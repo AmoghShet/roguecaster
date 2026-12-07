@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Roguecaster</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles/main.css" />
+  </head>
+  <body>
+    <main class="frame">
+      <canvas id="game" tabindex="0" aria-label="Roguecaster game canvas"></canvas>
+      <div class="crosshair" aria-hidden="true"></div>
+      <p class="slice-note" id="sliceNote">
+        Look slice. Click to lock view. WASD move, mouse aim, Mouse 1 fire, Esc release, ` stats.
+      </p>
+      <pre class="debug hidden" id="debug"></pre>
+      <p class="fatal hidden" id="fatal"></p>
+    </main>
+
+    <script src="js/core/namespace.js"></script>
+    <script src="js/core/math.js"></script>
+    <script src="js/core/rng.js"></script>
+    <script src="js/core/grid.js"></script>
+    <script src="js/render/gl.js"></script>
+    <script src="js/render/shaders.js"></script>
+    <script src="js/render/textures.js"></script>
+    <script src="js/render/lightgrid.js"></script>
+    <script src="js/render/worldmesh.js"></script>
+    <script src="js/render/primitives.js"></script>
+    <script src="js/render/particles.js"></script>
+    <script src="js/render/rig.js"></script>
+    <script src="js/render/rigs/scout.js"></script>
+    <script src="js/render/rigs/rifle.js"></script>
+    <script src="js/render/renderer.js"></script>
+    <script src="js/slice/slice.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>

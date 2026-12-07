@@ -1,0 +1,482 @@
+(function () {
+  "use strict";
+  const RC = globalThis.RC;
+  const { clamp, lerp } = RC.core.math;
+  const S = RC.render.shaders.TEXTURE_SIZE;
+
+  const LAYERS = {
+    wallPlate: 0,
+    wallPlateB: 1,
+    wallPlateC: 2,
+    wallRibs: 3,
+    wallVent: 4,
+    wallTrim: 5,
+    wallTrimInscribed: 6,
+    floorPanel: 7,
+    floorPanelB: 8,
+    floorGrate: 9,
+    ceilPanel: 10,
+    ceilLamp: 11,
+    rigMetal: 12,
+  };
+  const LAYER_COUNT = Object.keys(LAYERS).length;
+
+  const PAINT = [0.6, 0.29, 0.17];
+  const PAINT_DARK = [0.44, 0.2, 0.13];
+  const STEEL = [0.24, 0.21, 0.22];
+  const STEEL_DARK = [0.11, 0.1, 0.12];
+  const SEAM = [0.05, 0.04, 0.05];
+  const HOT = [1.0, 0.5, 0.14];
+  const GLYPH = [1.0, 0.5, 0.16];
+  const COLD = [0.62, 0.9, 1.0];
+
+  // A layer is authored as separate planes; y = 0 is the bottom row so "up" in the texture is up on a wall.
+  function createLayer() {
+    return {
+      height: new Float32Array(S * S),
+      color: new Float32Array(S * S * 3),
+      emissive: new Float32Array(S * S),
+      spec: new Float32Array(S * S),
+    };
+  }
+
+  function at(x, y) {
+    return (((y % S) + S) % S) * S + (((x % S) + S) % S);
+  }
+
+  function hash(x, y, seed) {
+    let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 1274126177);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+
+  // Tileable value noise; `cell` must divide the texture size.
+  function noise(x, y, cell, seed) {
+    const wrap = S / cell;
+    const gx = x / cell;
+    const gy = y / cell;
+    const x0 = Math.floor(gx);
+    const y0 = Math.floor(gy);
+    const fx = gx - x0;
+    const fy = gy - y0;
+    const sx = fx * fx * (3 - 2 * fx);
+    const sy = fy * fy * (3 - 2 * fy);
+    const a = hash(x0 % wrap, y0 % wrap, seed);
+    const b = hash((x0 + 1) % wrap, y0 % wrap, seed);
+    const c = hash(x0 % wrap, (y0 + 1) % wrap, seed);
+    const d = hash((x0 + 1) % wrap, (y0 + 1) % wrap, seed);
+    return lerp(lerp(a, b, sx), lerp(c, d, sx), sy);
+  }
+
+  function fbm(x, y, seed) {
+    return noise(x, y, 16, seed) * 0.5 + noise(x, y, 8, seed + 1) * 0.3 + noise(x, y, 4, seed + 2) * 0.2;
+  }
+
+  function put(layer, x, y, color, shade = 1, spec = null, height = null) {
+    const i = at(x, y);
+    layer.color[i * 3] = color[0] * shade;
+    layer.color[i * 3 + 1] = color[1] * shade;
+    layer.color[i * 3 + 2] = color[2] * shade;
+    if (spec !== null) {
+      layer.spec[i] = spec;
+    }
+    if (height !== null) {
+      layer.height[i] = height;
+    }
+  }
+
+  function shadeAt(layer, x, y, factor) {
+    const i = at(x, y);
+    layer.color[i * 3] *= factor;
+    layer.color[i * 3 + 1] *= factor;
+    layer.color[i * 3 + 2] *= factor;
+  }
+
+  function glow(layer, x, y, color, strength) {
+    put(layer, x, y, color, 1, 0, 0);
+    layer.emissive[at(x, y)] = strength;
+  }
+
+  function fill(layer, color, spec, seed, variation) {
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        put(layer, x, y, color, 1 - variation + fbm(x, y, seed) * variation * 2, spec, 0);
+      }
+    }
+  }
+
+  // Raised bevelled plate over [x0, x1) x [y0, y1). `chipSeed` wears paint off down to bare steel.
+  function plate(layer, x0, y0, x1, y1, color, options = {}) {
+    const { rise = 1, bevel = 2, spec = 0.28, seed = 1, chipSeed = 0, rivets = true } = options;
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        const edge = Math.min(x - x0, x1 - 1 - x, y - y0, y1 - 1 - y);
+        const height = rise * clamp((edge + 1) / bevel, 0, 1);
+        const grain = 0.86 + fbm(x, y, seed) * 0.28;
+        const chipped = chipSeed && fbm(x * 2, y * 2, chipSeed) > 0.76 - (edge < 2 ? 0.16 : 0);
+        if (chipped) {
+          put(layer, x, y, STEEL, grain * 1.05, 0.75, height * 0.9);
+        } else {
+          put(layer, x, y, color, grain, spec, height);
+        }
+      }
+    }
+    if (!rivets) {
+      return;
+    }
+    for (const [rx, ry] of [
+      [x0 + 3, y0 + 3],
+      [x1 - 5, y0 + 3],
+      [x0 + 3, y1 - 5],
+      [x1 - 5, y1 - 5],
+    ]) {
+      rivet(layer, rx, ry);
+      for (let k = 1; k < 7; k += 1) {
+        if (ry - k > y0) {
+          shadeAt(layer, rx, ry - k, 0.72 + k * 0.04);
+        }
+      }
+    }
+  }
+
+  function rivet(layer, x, y) {
+    for (let dy = 0; dy < 2; dy += 1) {
+      for (let dx = 0; dx < 2; dx += 1) {
+        put(layer, x + dx, y + dy, STEEL, dy === 1 ? 1.5 : 1.05, 0.9, 1.6);
+      }
+    }
+  }
+
+  function seams(layer, color) {
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        put(layer, x, y, color, 1, 0.05, -0.4);
+      }
+    }
+  }
+
+  // Three layouts of the same painted plating so adjacent wall cells do not repeat exactly.
+  function paintWallPlate(layer, _rng, variant = 0) {
+    const seed = 11 + variant * 100;
+    seams(layer, SEAM);
+    if (variant === 0) {
+      plate(layer, 1, 43, 63, 63, PAINT, { seed, chipSeed: seed + 10 });
+      plate(layer, 1, 1, 31, 41, PAINT, { seed: seed + 1, chipSeed: seed + 11 });
+      plate(layer, 33, 1, 63, 41, PAINT_DARK, { seed: seed + 2, chipSeed: seed + 12 });
+    } else if (variant === 1) {
+      plate(layer, 1, 1, 63, 21, PAINT_DARK, { seed, chipSeed: seed + 10 });
+      plate(layer, 1, 23, 63, 63, PAINT, { seed: seed + 1, chipSeed: seed + 11 });
+    } else {
+      plate(layer, 1, 1, 21, 63, PAINT_DARK, { seed, chipSeed: seed + 10 });
+      plate(layer, 23, 1, 63, 31, PAINT, { seed: seed + 1, chipSeed: seed + 11 });
+      plate(layer, 23, 33, 63, 63, PAINT, { seed: seed + 2, chipSeed: seed + 12 });
+    }
+    for (let x = 4; x < 60; x += 1) {
+      if (hash(x, variant, 31) > 0.45) {
+        shadeAt(layer, x, 61, 1.25);
+      }
+    }
+    // Grime gathers toward the floor.
+    for (let y = 1; y < 14; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        shadeAt(layer, x, y, 0.62 + (y / 14) * 0.38 + fbm(x, y, seed + 20) * 0.12);
+      }
+    }
+  }
+
+  function paintWallRibs(layer) {
+    seams(layer, SEAM);
+    for (let y = 1; y < 63; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const phase = (x % 8) / 8;
+        const profile = Math.sin(phase * Math.PI);
+        const grain = 0.82 + fbm(x, y, 41) * 0.3;
+        const chipped = fbm(x * 2, y, 42) > 0.74;
+        put(layer, x, y, chipped ? STEEL : PAINT_DARK, grain * (0.7 + profile * 0.45), chipped ? 0.7 : 0.3, profile * 1.3);
+      }
+    }
+    for (let y = 27; y < 36; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const edge = Math.min(y - 27, 35 - y);
+        put(layer, x, y, STEEL, 0.85 + fbm(x, y, 43) * 0.3, 0.75, 1.5 + clamp(edge / 2, 0, 1) * 0.5);
+      }
+    }
+    for (let x = 6; x < S; x += 16) {
+      rivet(layer, x, 30);
+    }
+  }
+
+  function paintWallVent(layer, rng) {
+    paintWallPlate(layer, rng, 0);
+    for (let y = 8; y < 40; y += 1) {
+      for (let x = 10; x < 54; x += 1) {
+        const edge = Math.min(x - 10, 53 - x, y - 8, 39 - y);
+        if (edge < 3) {
+          put(layer, x, y, STEEL, 0.9 + (edge === 0 ? 0.5 : 0) + fbm(x, y, 51) * 0.2, 0.8, 2 - edge * 0.2);
+          continue;
+        }
+        const row = (y - 11) % 5;
+        if (row < 3) {
+          const across = 1 - Math.abs((x - 32) / 22);
+          const heat = 0.55 + across * 0.45 - (row === 1 ? 0 : 0.18);
+          glow(layer, x, y, [HOT[0], HOT[1] * (0.6 + across * 0.5), HOT[2]], heat);
+        } else {
+          put(layer, x, y, STEEL_DARK, 1 + (row === 3 ? 0.5 : 0), 0.6, 1.2);
+        }
+      }
+    }
+    for (const [rx, ry] of [[11, 9], [51, 9], [11, 37], [51, 37]]) {
+      rivet(layer, rx, ry);
+    }
+  }
+
+  // Only the lower half is ever shown (the trim band is half a cell tall); the upper half repeats it.
+  // Inscribed trim carries a line of Synod script: a stem with ticks, cut into the band and faintly lit.
+  function paintWallTrim(layer, rng, inscribed = false) {
+    for (let half = 0; half < 2; half += 1) {
+      const oy = half * 32;
+      for (let y = 0; y < 32; y += 1) {
+        for (let x = 0; x < S; x += 1) {
+          const grain = 0.84 + fbm(x, y + oy, 61) * 0.32;
+          if (y < 4) {
+            put(layer, x, y + oy, STEEL, grain * (y === 3 ? 1.5 : 1), 0.8, 2 - (y === 0 ? 0.8 : 0));
+          } else if (y < 15) {
+            put(layer, x, y + oy, STEEL_DARK, grain * 0.7, 0.2, 0.2);
+          } else if (y < 19) {
+            const tube = Math.sin(((y - 15 + 0.5) / 4) * Math.PI);
+            put(layer, x, y + oy, STEEL, grain * (0.6 + tube * 0.8), 0.85, 0.8 + tube * 1.4);
+          } else {
+            put(layer, x, y + oy, STEEL_DARK, grain, 0.35, 0.9);
+          }
+        }
+      }
+      for (let x = 7; x < S; x += 16) {
+        rivet(layer, x, 24 + oy);
+        for (let y = 15; y < 19; y += 1) {
+          put(layer, x, y + oy, STEEL_DARK, 1.6, 0.6, 2.4);
+          put(layer, x + 1, y + oy, STEEL_DARK, 1.2, 0.6, 2.4);
+        }
+      }
+      if (!inscribed) {
+        continue;
+      }
+      for (let x = 5; x < 59; ) {
+        if (rng.next() < 0.18) {
+          x += 4;
+          continue;
+        }
+        for (let gy = 0; gy < 7; gy += 1) {
+          glow(layer, x + 1, 6 + gy + oy, GLYPH, 0.16);
+        }
+        const ticks = rng.int(1, 3);
+        for (let t = 0; t < ticks; t += 1) {
+          const row = rng.int(0, 6);
+          const side = rng.next() < 0.5 ? -1 : 1;
+          glow(layer, x + 1 + side, 6 + row + oy, GLYPH, 0.16);
+          if (rng.next() < 0.4) {
+            glow(layer, x + 1 + side, 6 + Math.min(6, row + 1) + oy, GLYPH, 0.16);
+          }
+        }
+        x += 5;
+      }
+    }
+  }
+
+  function paintFloorPanel(layer, _rng, variant = 0) {
+    const base = variant === 0 ? [0.2, 0.19, 0.21] : [0.17, 0.165, 0.185];
+    seams(layer, SEAM);
+    for (let py = 0; py < 2; py += 1) {
+      for (let px = 0; px < 2; px += 1) {
+        plate(layer, px * 32 + 1, py * 32 + 1, px * 32 + 31, py * 32 + 31, base, {
+          rise: 0.8,
+          bevel: 2,
+          spec: 0.5,
+          seed: 71 + px + py * 2 + variant * 40,
+          rivets: false,
+        });
+      }
+    }
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const lx = x % 32;
+        const ly = y % 32;
+        if (lx < 4 || lx > 27 || ly < 4 || ly > 27) {
+          continue;
+        }
+        const u = (lx + ly) % 8;
+        const v = (lx - ly + 32) % 8;
+        if ((u === 0 && v < 3) || (v === 4 && u > 3 && u < 7)) {
+          const i = at(x, y);
+          layer.height[i] += 0.9;
+          layer.spec[i] = 0.6;
+          shadeAt(layer, x, y, 1.16);
+        }
+        if (fbm(x, y, 75 + variant * 9) > 0.7) {
+          shadeAt(layer, x, y, 0.72);
+        }
+      }
+    }
+  }
+
+  function paintFloorGrate(layer) {
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const frame = Math.min(x, 63 - x, y, 63 - y) < 4;
+        const barX = x % 6 < 2;
+        const barY = y % 12 < 2;
+        if (frame) {
+          put(layer, x, y, STEEL, 0.75 + fbm(x, y, 81) * 0.35, 0.7, 1.4);
+        } else if (barX || barY) {
+          put(layer, x, y, STEEL_DARK, 1.1 + (x % 6 === 0 ? 0.5 : 0), 0.75, 1.2);
+        } else {
+          const heat = 0.1 + fbm(x, y, 82) * 0.16;
+          glow(layer, x, y, [HOT[0], HOT[1] * 0.7, HOT[2] * 0.6], heat);
+        }
+      }
+    }
+  }
+
+  function paintCeilPanel(layer) {
+    const base = [0.12, 0.11, 0.13];
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const beam = (x >= 27 && x < 37) || (y >= 27 && y < 37);
+        const lip = x === 27 || x === 36 || y === 27 || y === 36;
+        const grain = 0.8 + fbm(x, y, 91) * 0.4;
+        if (beam) {
+          put(layer, x, y, STEEL, grain * (lip ? 0.55 : 0.8), 0.6, lip ? 1.6 : 2);
+        } else {
+          put(layer, x, y, base, grain, 0.2, 0);
+        }
+      }
+    }
+    for (const [rx, ry] of [[31, 4], [31, 56], [4, 31], [56, 31], [31, 31]]) {
+      rivet(layer, rx, ry);
+    }
+  }
+
+  function paintCeilLamp(layer) {
+    paintCeilPanel(layer);
+    for (let y = 18; y < 46; y += 1) {
+      for (let x = 12; x < 52; x += 1) {
+        const edge = Math.min(x - 12, 51 - x, y - 18, 45 - y);
+        if (edge < 3) {
+          put(layer, x, y, STEEL, 1.1 + (edge === 2 ? 0.4 : 0), 0.8, 2.6);
+        } else if ((x - 12) % 13 === 0) {
+          put(layer, x, y, STEEL_DARK, 1, 0.5, 2.2);
+        } else {
+          glow(layer, x, y, COLD, 0.9);
+        }
+      }
+    }
+  }
+
+  function paintRigMetal(layer, rng) {
+    const base = [0.8, 0.8, 0.8];
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        put(layer, x, y, base, 0.9 + fbm(x, y, 101) * 0.2, 0.7, 0);
+      }
+    }
+    for (let i = 0; i < S; i += 1) {
+      put(layer, i, 31, base, 0.5, 0.2, -1);
+      put(layer, 31, i, base, 0.5, 0.2, -1);
+      put(layer, i, 32, base, 1.12, 0.9, 0.3);
+      put(layer, 32, i, base, 1.12, 0.9, 0.3);
+    }
+    for (let n = 0; n < 14; n += 1) {
+      let x = rng.int(0, 63);
+      let y = rng.int(0, 63);
+      const length = rng.int(3, 8);
+      const slope = rng.pick([0, 0, 0, 1]);
+      for (let k = 0; k < length; k += 1) {
+        shadeAt(layer, x, y, 1.18);
+        layer.spec[at(x, y)] = 1;
+        x += 1;
+        y += slope;
+      }
+    }
+  }
+
+  function encodeLayer(layer, normalStrength) {
+    const albedo = new Uint8Array(S * S * 4);
+    const normal = new Uint8Array(S * S * 4);
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const i = at(x, y);
+        albedo[i * 4] = clamp(layer.color[i * 3], 0, 1) * 255;
+        albedo[i * 4 + 1] = clamp(layer.color[i * 3 + 1], 0, 1) * 255;
+        albedo[i * 4 + 2] = clamp(layer.color[i * 3 + 2], 0, 1) * 255;
+        albedo[i * 4 + 3] = clamp(layer.emissive[i], 0, 1) * 255;
+        const dx = (layer.height[at(x + 1, y)] - layer.height[at(x - 1, y)]) * normalStrength;
+        const dy = (layer.height[at(x, y + 1)] - layer.height[at(x, y - 1)]) * normalStrength;
+        const inv = 1 / Math.hypot(dx, dy, 1);
+        normal[i * 4] = (-dx * inv * 0.5 + 0.5) * 255;
+        normal[i * 4 + 1] = (-dy * inv * 0.5 + 0.5) * 255;
+        normal[i * 4 + 2] = (inv * 0.5 + 0.5) * 255;
+        normal[i * 4 + 3] = clamp(layer.spec[i], 0, 1) * 255;
+      }
+    }
+    return { albedo, normal };
+  }
+
+  function buildLayers() {
+    const rng = RC.core.createRng(0x5ca57);
+    const painters = {
+      wallPlate: (layer) => paintWallPlate(layer, rng, 0),
+      wallPlateB: (layer) => paintWallPlate(layer, rng, 1),
+      wallPlateC: (layer) => paintWallPlate(layer, rng, 2),
+      wallRibs: paintWallRibs,
+      wallVent: (layer) => paintWallVent(layer, rng),
+      wallTrim: (layer) => paintWallTrim(layer, rng, false),
+      wallTrimInscribed: (layer) => paintWallTrim(layer, rng, true),
+      floorPanel: (layer) => paintFloorPanel(layer, rng, 0),
+      floorPanelB: (layer) => paintFloorPanel(layer, rng, 1),
+      floorGrate: paintFloorGrate,
+      ceilPanel: paintCeilPanel,
+      ceilLamp: paintCeilLamp,
+      rigMetal: paintRigMetal,
+    };
+    const encoded = new Array(LAYER_COUNT);
+    for (const [name, index] of Object.entries(LAYERS)) {
+      const layer = createLayer();
+      painters[name](layer, rng);
+      encoded[index] = encodeLayer(layer, name === "rigMetal" ? 0.35 : 0.9);
+    }
+    return encoded;
+  }
+
+  function uploadArray(gl, internalFormat, layers, key) {
+    const { glx } = RC.render;
+    const texture = glx.createTexture(gl, gl.TEXTURE_2D_ARRAY, {
+      min: gl.LINEAR_MIPMAP_LINEAR,
+      mag: gl.LINEAR,
+      wrap: gl.REPEAT,
+    });
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(S) + 1, internalFormat, S, S, layers.length);
+    layers.forEach((layer, index) => {
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, index, S, S, 1, gl.RGBA, gl.UNSIGNED_BYTE, layer[key]);
+    });
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    const anisotropy = gl.getExtension("EXT_texture_filter_anisotropic");
+    if (anisotropy) {
+      gl.texParameterf(
+        gl.TEXTURE_2D_ARRAY,
+        anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,
+        Math.min(8, gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
+      );
+    }
+    return texture;
+  }
+
+  function createSurfaceTextures(gl) {
+    const layers = buildLayers();
+    return {
+      albedo: uploadArray(gl, gl.SRGB8_ALPHA8, layers, "albedo"),
+      normal: uploadArray(gl, gl.RGBA8, layers, "normal"),
+      layers,
+    };
+  }
+
+  RC.render.textures = { LAYERS, LAYER_COUNT, createSurfaceTextures };
+})();

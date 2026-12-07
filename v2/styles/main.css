@@ -1,0 +1,96 @@
+:root {
+  color-scheme: dark;
+  --ink: #f3e6d8;
+  --ember: #ff8c58;
+  --void: #07060a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--void);
+  color: var(--ink);
+  font-family: "Avenir Next Condensed", "Trebuchet MS", sans-serif;
+  overflow: hidden;
+}
+
+.frame {
+  position: relative;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+#game {
+  display: block;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  outline: none;
+  cursor: crosshair;
+}
+
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background:
+    linear-gradient(#ffdca8, #ffdca8) center top / 2px 5px no-repeat,
+    linear-gradient(#ffdca8, #ffdca8) center bottom / 2px 5px no-repeat,
+    linear-gradient(#ffdca8, #ffdca8) left center / 5px 2px no-repeat,
+    linear-gradient(#ffdca8, #ffdca8) right center / 5px 2px no-repeat;
+  opacity: 0.8;
+}
+
+.slice-note {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(243, 230, 216, 0.72);
+  background: rgba(7, 6, 10, 0.55);
+  border: 1px solid rgba(255, 140, 88, 0.28);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.debug {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  margin: 0;
+  font: 12px/1.4 ui-monospace, Menlo, monospace;
+  color: #9ed8ff;
+  background: rgba(7, 6, 10, 0.6);
+  padding: 6px 8px;
+  pointer-events: none;
+}
+
+.fatal {
+  position: absolute;
+  inset: auto 10% 40%;
+  margin: 0;
+  padding: 16px 20px;
+  font-size: 16px;
+  text-align: center;
+  color: var(--ink);
+  background: rgba(40, 10, 8, 0.92);
+  border: 1px solid var(--ember);
+}
+
+.hidden {
+  display: none;
+}

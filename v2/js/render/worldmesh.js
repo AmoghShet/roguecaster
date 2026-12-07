@@ -1,0 +1,176 @@
+(function () {
+  "use strict";
+  const RC = globalThis.RC;
+  const { isFloorCell } = RC.core.grid;
+  const { LAYERS } = RC.render.textures;
+
+  const WALL_HEIGHT = 1.5;
+  const TRIM_BASE = 1.0;
+  const DIRECTIONS = [
+    [0, -1],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+  ];
+
+  const FURNACE_LIGHT = { color: [3.6, 1.2, 0.3], radius: 6.2, height: 0.42, spacing: 3.9 };
+  const LAMP_LIGHT = { color: [0.3, 0.54, 0.76], radius: 5.4, height: 1.36, spacing: 5.5 };
+  const PLATE_VARIANTS = [LAYERS.wallPlate, LAYERS.wallPlateB, LAYERS.wallPlateC];
+
+  function cellHash(x, y, seed) {
+    let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 1274126177);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  }
+
+  // Chooses surface layers and static light positions for a grid. Purely cosmetic: no gameplay reads it.
+  function planDecor(grid, seed) {
+    const rng = RC.core.createRng(seed);
+    const { width, height } = grid;
+    const wallFaces = new Uint8Array(width * height * 4);
+    const wallTrims = new Uint8Array(width * height * 4).fill(LAYERS.wallTrim);
+    const floors = new Uint8Array(width * height).fill(LAYERS.floorPanel);
+    const ceilings = new Uint8Array(width * height).fill(LAYERS.ceilPanel);
+    const lights = [];
+    const ventCandidates = [];
+    const lampCandidates = [];
+
+    for (let cy = 0; cy < height; cy += 1) {
+      for (let cx = 0; cx < width; cx += 1) {
+        if (!isFloorCell(grid, cx, cy)) {
+          continue;
+        }
+        if (cellHash(cx, cy, seed + 3) < 0.3) {
+          floors[cy * width + cx] = LAYERS.floorPanelB;
+        }
+        let openNeighbours = 0;
+        for (let oy = -1; oy <= 1; oy += 1) {
+          for (let ox = -1; ox <= 1; ox += 1) {
+            openNeighbours += isFloorCell(grid, cx + ox, cy + oy) ? 1 : 0;
+          }
+        }
+        if (openNeighbours === 9) {
+          lampCandidates.push([cx, cy]);
+        }
+        DIRECTIONS.forEach(([dx, dy], dir) => {
+          if (isFloorCell(grid, cx + dx, cy + dy)) {
+            return;
+          }
+          const style = cellHash(cx + dx, cy + dy, seed);
+          const face = (cy * width + cx) * 4 + dir;
+          wallFaces[face] = style < 0.2 ? LAYERS.wallRibs : PLATE_VARIANTS[Math.floor(cellHash(cx * 4 + dir, cy, seed + 1) * 3)];
+          if (cellHash(cx + dx, cy + dy, seed + 2) < 0.16) {
+            wallTrims[face] = LAYERS.wallTrimInscribed;
+          }
+          ventCandidates.push([cx, cy, dir]);
+        });
+      }
+    }
+
+    const farFrom = (x, y, spacing) => lights.every((light) => Math.hypot(light.x - x, light.y - y) >= spacing);
+
+    for (const [cx, cy] of rng.shuffle(lampCandidates)) {
+      const x = cx + 0.5;
+      const y = cy + 0.5;
+      if (farFrom(x, y, LAMP_LIGHT.spacing)) {
+        lights.push({ x, y, kind: "lamp", ...LAMP_LIGHT });
+        ceilings[cy * width + cx] = LAYERS.ceilLamp;
+      }
+    }
+
+    for (const [cx, cy, dir] of rng.shuffle(ventCandidates)) {
+      const [dx, dy] = DIRECTIONS[dir];
+      const x = cx + 0.5 + dx * 0.34;
+      const y = cy + 0.5 + dy * 0.34;
+      if (farFrom(x, y, FURNACE_LIGHT.spacing)) {
+        lights.push({ x, y, kind: "furnace", dirX: -dx, dirY: -dy, ...FURNACE_LIGHT });
+        wallFaces[(cy * width + cx) * 4 + dir] = LAYERS.wallVent;
+        if (rng.next() < 0.4) {
+          floors[cy * width + cx] = LAYERS.floorGrate;
+        }
+      }
+    }
+
+    return { wallFaces, wallTrims, floors, ceilings, lights };
+  }
+
+  function buildWorldMesh(gl, grid, decor) {
+    const { width, height } = grid;
+    const vertices = [];
+
+    // Corners in any order around the quad; winding is fixed up from the normal.
+    function quad(a, b, c, d, normal, layer) {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const facing =
+        (uy * vz - uz * vy) * normal[0] + (uz * vx - ux * vz) * normal[1] + (ux * vy - uy * vx) * normal[2];
+      const order = facing >= 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c];
+      for (const p of order) {
+        vertices.push(p[0], p[1], p[2], normal[0], normal[1], normal[2], layer);
+      }
+    }
+
+    for (let cy = 0; cy < height; cy += 1) {
+      for (let cx = 0; cx < width; cx += 1) {
+        if (!isFloorCell(grid, cx, cy)) {
+          continue;
+        }
+        const cell = cy * width + cx;
+        quad([cx, 0, cy], [cx, 0, cy + 1], [cx + 1, 0, cy + 1], [cx + 1, 0, cy], [0, 1, 0], decor.floors[cell]);
+        quad(
+          [cx, WALL_HEIGHT, cy],
+          [cx, WALL_HEIGHT, cy + 1],
+          [cx + 1, WALL_HEIGHT, cy + 1],
+          [cx + 1, WALL_HEIGHT, cy],
+          [0, -1, 0],
+          decor.ceilings[cell],
+        );
+        DIRECTIONS.forEach(([dx, dy], dir) => {
+          if (isFloorCell(grid, cx + dx, cy + dy)) {
+            return;
+          }
+          const ax = dx === 0 ? cx : cx + (dx > 0 ? 1 : 0);
+          const az = dy === 0 ? cy : cy + (dy > 0 ? 1 : 0);
+          const bx = dx === 0 ? cx + 1 : ax;
+          const bz = dy === 0 ? cy + 1 : az;
+          const normal = [-dx, 0, -dy];
+          quad([ax, 0, az], [bx, 0, bz], [bx, TRIM_BASE, bz], [ax, TRIM_BASE, az], normal, decor.wallFaces[cell * 4 + dir]);
+          quad(
+            [ax, TRIM_BASE, az],
+            [bx, TRIM_BASE, bz],
+            [bx, WALL_HEIGHT, bz],
+            [ax, WALL_HEIGHT, az],
+            normal,
+            decor.wallTrims[cell * 4 + dir],
+          );
+        });
+      }
+    }
+
+    const data = new Float32Array(vertices);
+    const vao = gl.createVertexArray();
+    const buffer = gl.createBuffer();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    const stride = 7 * 4;
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 1, gl.FLOAT, false, stride, 24);
+    gl.bindVertexArray(null);
+
+    return {
+      vao,
+      vertexCount: data.length / 7,
+      dispose() {
+        gl.deleteVertexArray(vao);
+        gl.deleteBuffer(buffer);
+      },
+    };
+  }
+
+  RC.render.worldmesh = { WALL_HEIGHT, planDecor, buildWorldMesh };
+})();

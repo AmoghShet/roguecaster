@@ -1,0 +1,371 @@
+(function () {
+  "use strict";
+  const RC = globalThis.RC;
+  const { mat4 } = RC.core.math;
+  const { glx, shaders, textures, primitives, particles, lightgrid, worldmesh } = RC.render;
+
+  const ASPECT = 16 / 9;
+  const HORIZONTAL_FOV = Math.PI / 3;
+  const VERTICAL_FOV = 2 * Math.atan(Math.tan(HORIZONTAL_FOV / 2) / ASPECT);
+  const NEAR = 0.04;
+  const FAR = 64;
+  // The weapon is drawn with its own wider lens so it sits small and low instead of filling the narrow game view.
+  const VIEWMODEL_FOV = (54 * Math.PI) / 180;
+  const VIEWMODEL_SCALE = Math.tan(VERTICAL_FOV / 2) / Math.tan(VIEWMODEL_FOV / 2);
+  const BLOOM_LEVELS = 5;
+
+  // Every art-direction dial lives here.
+  const look = {
+    maxRenderHeight: 900,
+    ambient: [0.09, 0.07, 0.12],
+    fogColor: [0.034, 0.02, 0.03],
+    fogDensity: 0.052,
+    emissiveBoost: 5.5,
+    rigTexelDensity: 2.5,
+    viewmodelTexelDensity: 8,
+    exposure: 1.25,
+    bloomThreshold: 1.0,
+    bloomStrength: 0.42,
+    vignette: 0.55,
+    grain: 0.035,
+    chromatic: 0.012,
+  };
+
+  function createRenderer(canvas) {
+    const gl = glx.createContext(canvas);
+    const sharedPrimAttributes = { aPos: 0, aNormal: 1, aM0: 2, aM1: 3, aM2: 4, aM3: 5, aColor: 6, aFx: 7 };
+    const programs = {
+      world: glx.createProgram(gl, "world", shaders.WORLD_VS, shaders.WORLD_FS, { aPos: 0, aNormal: 1, aLayer: 2 }),
+      prim: glx.createProgram(gl, "prim", shaders.PRIM_VS, shaders.PRIM_FS, sharedPrimAttributes),
+      particle: glx.createProgram(gl, "particle", shaders.PARTICLE_VS, shaders.PARTICLE_FS, {
+        aCorner: 0,
+        aCenter: 1,
+        aVel: 2,
+        aColor: 3,
+      }),
+      shadow: glx.createProgram(gl, "shadow", shaders.SHADOW_VS, shaders.SHADOW_FS, { aCorner: 0, aBlob: 1 }),
+      bloomDown: glx.createProgram(gl, "bloomDown", shaders.FULLSCREEN_VS, shaders.BLOOM_DOWN_FS),
+      bloomUp: glx.createProgram(gl, "bloomUp", shaders.FULLSCREEN_VS, shaders.BLOOM_UP_FS),
+      composite: glx.createProgram(gl, "composite", shaders.FULLSCREEN_VS, shaders.COMPOSITE_FS),
+    };
+
+    const surface = textures.createSurfaceTextures(gl);
+    const worldBatch = primitives.createPrimitiveBatch(gl, 4096);
+    const viewBatch = primitives.createPrimitiveBatch(gl, 256);
+    const worldParticles = particles.createParticleSystem(gl, 3072);
+    const viewParticles = particles.createParticleSystem(gl, 256);
+    const shadows = particles.createShadowBatch(gl, 256);
+    const fullscreenVao = gl.createVertexArray();
+    const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+
+    const proj = mat4.create();
+    const viewmodelProj = mat4.create();
+    const view = mat4.create();
+    const viewProj = mat4.create();
+    const viewmodelViewProj = mat4.create();
+    const viewPoint = new Float32Array(3);
+    const cameraWorld = mat4.create();
+    const camPos = new Float32Array(3);
+    const dynPos = new Float32Array(shaders.MAX_DYNAMIC_LIGHTS * 4);
+    const dynColor = new Float32Array(shaders.MAX_DYNAMIC_LIGHTS * 3);
+    const lights = [];
+    let world = null;
+    let targets = null;
+
+    mat4.perspective(proj, VERTICAL_FOV, ASPECT, NEAR, FAR);
+    mat4.perspective(viewmodelProj, VIEWMODEL_FOV, ASPECT, 0.02, 8);
+
+    function setWorld(grid, decor) {
+      if (world) {
+        world.mesh.dispose();
+        world.lightField.dispose();
+      }
+      world = {
+        mesh: worldmesh.buildWorldMesh(gl, grid, decor),
+        lightField: lightgrid.createLightField(gl, grid, decor.lights),
+      };
+    }
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      const height = Math.max(180, Math.min(look.maxRenderHeight, Math.round(canvas.clientHeight * dpr)));
+      const width = Math.round(height * ASPECT);
+      if (targets && targets.width === width && targets.height === height) {
+        return;
+      }
+      if (targets) {
+        gl.deleteFramebuffer(targets.msaa.framebuffer);
+        gl.deleteRenderbuffer(targets.msaa.color);
+        gl.deleteRenderbuffer(targets.msaa.depth);
+        for (const target of [targets.resolve, ...targets.bloom]) {
+          gl.deleteFramebuffer(target.framebuffer);
+          gl.deleteTexture(target.texture);
+        }
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const bloom = [];
+      for (let level = 0; level < BLOOM_LEVELS; level += 1) {
+        bloom.push(
+          glx.createColorTarget(gl, Math.max(2, width >> (level + 1)), Math.max(2, height >> (level + 1))),
+        );
+      }
+      targets = {
+        width,
+        height,
+        msaa: glx.createMultisampleTarget(gl, width, height, samples),
+        resolve: glx.createColorTarget(gl, width, height),
+        bloom,
+      };
+    }
+
+    // Queued per frame; when more than the shader cap are queued, the nearest to the camera win.
+    function addLight(x, y, z, color, radius) {
+      lights.push({ x, y, z, color, radius });
+    }
+
+    function packLights() {
+      lights.sort((a, b) => {
+        const da = (a.x - camPos[0]) ** 2 + (a.z - camPos[2]) ** 2;
+        const db = (b.x - camPos[0]) ** 2 + (b.z - camPos[2]) ** 2;
+        return da - db;
+      });
+      const count = Math.min(lights.length, shaders.MAX_DYNAMIC_LIGHTS);
+      for (let i = 0; i < count; i += 1) {
+        const light = lights[i];
+        dynPos.set([light.x, light.y, light.z, light.radius], i * 4);
+        dynColor.set(light.color, i * 3);
+      }
+      lights.length = 0;
+      return count;
+    }
+
+    function bindLitProgram(entry, lightCount) {
+      const u = entry.uniforms;
+      gl.useProgram(entry.program);
+      gl.uniformMatrix4fv(u.uViewProj, false, viewProj);
+      gl.uniform1i(u.uAlbedoTex, 0);
+      gl.uniform1i(u.uNormalTex, 1);
+      gl.uniform1i(u.uLightColorTex, 2);
+      gl.uniform1i(u.uLightDirTex, 3);
+      gl.uniform1i(u.uWallDistTex, 4);
+      gl.uniform1f(u.uWallHeight, worldmesh.WALL_HEIGHT);
+      gl.uniform2fv(u.uLightGridInvSize, world.lightField.invSize);
+      gl.uniform3fv(u.uAmbient, look.ambient);
+      gl.uniform3fv(u.uCamPos, camPos);
+      gl.uniform3fv(u.uFogColor, look.fogColor);
+      gl.uniform1f(u.uFogDensity, look.fogDensity);
+      gl.uniform1f(u.uEmissiveBoost, look.emissiveBoost);
+      gl.uniform1i(u.uDynCount, lightCount);
+      gl.uniform4fv(u.uDynPos, dynPos);
+      gl.uniform3fv(u.uDynColor, dynColor);
+    }
+
+    function bindSceneTextures() {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, surface.albedo);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, surface.normal);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, world.lightField.colorTex);
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, world.lightField.dirTex);
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, world.lightField.distTex);
+    }
+
+    function drawParticles(system) {
+      const u = programs.particle.uniforms;
+      gl.useProgram(programs.particle.program);
+      gl.uniformMatrix4fv(u.uView, false, view);
+      gl.uniformMatrix4fv(u.uProj, false, proj);
+      return system.draw();
+    }
+
+    function drawFullscreen() {
+      gl.bindVertexArray(fullscreenVao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    function runBloom() {
+      const down = programs.bloomDown;
+      gl.useProgram(down.program);
+      gl.uniform1i(down.uniforms.uSrc, 0);
+      gl.activeTexture(gl.TEXTURE0);
+      let source = targets.resolve;
+      targets.bloom.forEach((target, level) => {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+        gl.viewport(0, 0, target.width, target.height);
+        gl.bindTexture(gl.TEXTURE_2D, source.texture);
+        gl.uniform2f(down.uniforms.uTexel, 1 / source.width, 1 / source.height);
+        gl.uniform1f(down.uniforms.uThreshold, level === 0 ? look.bloomThreshold : -1);
+        drawFullscreen();
+        source = target;
+      });
+
+      const up = programs.bloomUp;
+      gl.useProgram(up.program);
+      gl.uniform1i(up.uniforms.uSrc, 0);
+      gl.uniform1f(up.uniforms.uWeight, 1);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      for (let level = BLOOM_LEVELS - 1; level > 0; level -= 1) {
+        const from = targets.bloom[level];
+        const to = targets.bloom[level - 1];
+        gl.bindFramebuffer(gl.FRAMEBUFFER, to.framebuffer);
+        gl.viewport(0, 0, to.width, to.height);
+        gl.bindTexture(gl.TEXTURE_2D, from.texture);
+        gl.uniform2f(up.uniforms.uTexel, 1 / from.width, 1 / from.height);
+        drawFullscreen();
+      }
+      gl.disable(gl.BLEND);
+    }
+
+    // camera: { x, y, z, yaw, pitch, roll } in world space (y up; yaw is the sim angle).
+    function setCamera(camera) {
+      mat4.identity(view);
+      mat4.rotateZ(view, view, camera.roll);
+      mat4.rotateX(view, view, -camera.pitch);
+      mat4.rotateY(view, view, camera.yaw + Math.PI / 2);
+      mat4.translate(view, view, -camera.x, -camera.y, -camera.z);
+      mat4.multiply(viewProj, proj, view);
+      mat4.multiply(viewmodelViewProj, viewmodelProj, view);
+
+      mat4.identity(cameraWorld);
+      mat4.translate(cameraWorld, cameraWorld, camera.x, camera.y, camera.z);
+      mat4.rotateY(cameraWorld, cameraWorld, -camera.yaw - Math.PI / 2);
+      mat4.rotateX(cameraWorld, cameraWorld, camera.pitch);
+      mat4.rotateZ(cameraWorld, cameraWorld, -camera.roll);
+      camPos[0] = camera.x;
+      camPos[1] = camera.y;
+      camPos[2] = camera.z;
+    }
+
+    // A world point on the viewmodel, moved to where it appears through the game lens, so tracers
+    // and muzzle lights start at the muzzle the player sees.
+    function viewmodelToScene(out, x, y, z) {
+      mat4.transformPoint(viewPoint, view, x, y, z);
+      return mat4.transformPoint(
+        out, cameraWorld, viewPoint[0] * VIEWMODEL_SCALE, viewPoint[1] * VIEWMODEL_SCALE, viewPoint[2],
+      );
+    }
+
+    // fx: { time, flash: [r, g, b, a], chromatic }
+    function render(fx) {
+      if (!world) {
+        throw new Error("Renderer has no world. Call setWorld first.");
+      }
+      resize();
+      let drawCalls = 0;
+      const lightCount = packLights();
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, targets.msaa.framebuffer);
+      gl.viewport(0, 0, targets.width, targets.height);
+      gl.clearColor(look.fogColor[0], look.fogColor[1], look.fogColor[2], 1);
+      gl.depthMask(true);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.enable(gl.CULL_FACE);
+      gl.disable(gl.BLEND);
+      bindSceneTextures();
+
+      bindLitProgram(programs.world, lightCount);
+      gl.bindVertexArray(world.mesh.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, world.mesh.vertexCount);
+      drawCalls += 1;
+
+      bindLitProgram(programs.prim, lightCount);
+      gl.uniform1f(programs.prim.uniforms.uRigLayer, textures.LAYERS.rigMetal);
+      gl.uniform1f(programs.prim.uniforms.uTexelDensity, look.rigTexelDensity);
+      drawCalls += worldBatch.draw();
+
+      gl.enable(gl.BLEND);
+      gl.depthMask(false);
+      gl.disable(gl.CULL_FACE);
+      gl.blendFunc(gl.DST_COLOR, gl.ZERO);
+      gl.useProgram(programs.shadow.program);
+      gl.uniformMatrix4fv(programs.shadow.uniforms.uViewProj, false, viewProj);
+      gl.uniform3fv(programs.shadow.uniforms.uCamPos, camPos);
+      gl.uniform1f(programs.shadow.uniforms.uFogDensity, look.fogDensity);
+      drawCalls += shadows.draw();
+
+      gl.blendFunc(gl.ONE, gl.ONE);
+      drawCalls += drawParticles(worldParticles);
+
+      // The viewmodel is drawn over a cleared depth buffer so it never clips into walls.
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.enable(gl.CULL_FACE);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(programs.prim.program);
+      gl.uniformMatrix4fv(programs.prim.uniforms.uViewProj, false, viewmodelViewProj);
+      gl.uniform1f(programs.prim.uniforms.uTexelDensity, look.viewmodelTexelDensity);
+      drawCalls += viewBatch.draw();
+      gl.enable(gl.BLEND);
+      gl.depthMask(false);
+      gl.disable(gl.CULL_FACE);
+      drawCalls += drawParticles(viewParticles);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.disable(gl.DEPTH_TEST);
+
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, targets.msaa.framebuffer);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, targets.resolve.framebuffer);
+      gl.blitFramebuffer(
+        0, 0, targets.width, targets.height,
+        0, 0, targets.width, targets.height,
+        gl.COLOR_BUFFER_BIT, gl.NEAREST,
+      );
+
+      runBloom();
+      drawCalls += BLOOM_LEVELS * 2 - 1;
+
+      const composite = programs.composite;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, targets.width, targets.height);
+      gl.useProgram(composite.program);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, targets.resolve.texture);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, targets.bloom[0].texture);
+      gl.uniform1i(composite.uniforms.uScene, 0);
+      gl.uniform1i(composite.uniforms.uBloom, 1);
+      gl.uniform2f(composite.uniforms.uResolution, targets.width, targets.height);
+      gl.uniform1f(composite.uniforms.uTime, fx.time);
+      gl.uniform1f(composite.uniforms.uExposure, look.exposure);
+      gl.uniform1f(composite.uniforms.uBloomStrength, look.bloomStrength);
+      gl.uniform1f(composite.uniforms.uChromatic, look.chromatic + fx.chromatic);
+      gl.uniform1f(composite.uniforms.uVignette, look.vignette);
+      gl.uniform1f(composite.uniforms.uGrain, look.grain);
+      gl.uniform4fv(composite.uniforms.uFlash, fx.flash);
+      drawFullscreen();
+      gl.bindVertexArray(null);
+      drawCalls += 1;
+
+      worldBatch.clear();
+      viewBatch.clear();
+      shadows.clear();
+      return { drawCalls, width: targets.width, height: targets.height };
+    }
+
+    return {
+      gl,
+      look,
+      surface,
+      worldBatch,
+      viewBatch,
+      worldParticles,
+      viewParticles,
+      shadows,
+      cameraWorld,
+      setWorld,
+      setCamera,
+      viewmodelToScene,
+      addLight,
+      render,
+    };
+  }
+
+  RC.render.createRenderer = createRenderer;
+})();
