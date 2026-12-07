@@ -27,8 +27,11 @@
     });
   }
 
-  function createInterface(sim) {
-    RC.ui.createOverlay(sim);
+  // hooks.showcase(request): the renderer's Archive turntable. request is
+  // { kind: "enemy" | "weapon", id, anchor: { x, y }, height } in stage fractions, or null to clear.
+  function createInterface(sim, hooks) {
+    RC.ui.createSkin();
+    RC.ui.createOverlay(sim, hooks.showcase);
     const hud = RC.ui.createHud(sim);
     const minimap = RC.ui.createMinimap(sim);
     wireHoverSound(sim);

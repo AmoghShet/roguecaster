@@ -14,7 +14,7 @@
         <div id="feedback"></div>
         <div class="crosshair" id="crosshair" aria-hidden="true"></div>
         <div class="hud" id="hud"></div>
-        <canvas id="minimap" class="minimap hidden" aria-hidden="true"></canvas>
+        <div class="relay-plot plate hidden" id="minimapFrame"><canvas id="minimap" aria-hidden="true"></canvas></div>
         <section class="overlay hidden" id="overlay" data-mode="hidden"></section>
         <pre class="debug hidden" id="debug"></pre>
         <p class="fatal hidden" id="fatal"></p>
@@ -72,10 +72,14 @@
     <script src="js/render/viewmodel.js"></script>
     <script src="js/render/impacts.js"></script>
     <script src="js/render/world.js"></script>
+    <script src="js/render/showcase.js"></script>
     <script src="js/render/scene.js"></script>
 
     <script src="js/audio/audio.js"></script>
 
+    <script src="js/ui/dom.js"></script>
+    <script src="js/ui/skin.js"></script>
+    <script src="js/ui/archive.js"></script>
     <script src="js/ui/overlay.js"></script>
     <script src="js/ui/hud.js"></script>
     <script src="js/ui/minimap.js"></script>

@@ -1,41 +1,89 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { VIEW_WIDTH, VIEW_HEIGHT } = RC.data.constants;
+  const { VIEW_WIDTH } = RC.data.constants;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { isFloorCell } = RC.core.grid;
   const { clamp } = RC.core.math;
-  const { requireElement } = RC.ui.dom;
+  const { requireElement, trackStageWidth, V1_PIXEL_EM } = RC.ui.dom;
 
-  const PADDING = 8;
+  const PADDING = 6;
   const TAU = Math.PI * 2;
+  const BACKING = "#0a080c";
+  const FLOOR = "#3a333e";
+  const WALL = "#2b1810";
+  const PLAYER = "#f0e6d8";
 
-  // Drawn in v1's 960x540 pixel units so cell and marker sizes match v1 at any stage size.
+  // The relay plot. Sizes are in v1's 960x540 pixel units so cells and markers match v1 at any
+  // stage size; the static cell grid is painted once per arena change and blitted each frame.
   function createMinimap(sim) {
+    const frame = requireElement("minimapFrame");
     const canvas = requireElement("minimap");
-    const stage = requireElement("stage");
     const ctx = canvas.getContext("2d");
+    const gridLayer = document.createElement("canvas");
+    const gridCtx = gridLayer.getContext("2d");
+    const stage = trackStageWidth();
     let layout = "";
+    let gridDirty = true;
+    let shown = null;
 
-    function dot(x, y, radius) {
+    sim.on("arenaChanged", () => {
+      gridDirty = true;
+    });
+    sim.on("runReset", () => {
+      gridDirty = true;
+    });
+
+    function setShown(on) {
+      if (on !== shown) {
+        shown = on;
+        frame.classList.toggle("hidden", !on);
+      }
+    }
+
+    function paintGrid(state, cellSize, scaleX, scaleY) {
+      gridLayer.width = canvas.width;
+      gridLayer.height = canvas.height;
+      gridCtx.fillStyle = BACKING;
+      gridCtx.fillRect(0, 0, gridLayer.width, gridLayer.height);
+      for (let y = 0; y < state.mapHeight; y += 1) {
+        const top = Math.round((PADDING + y * cellSize) * scaleY);
+        const bottom = Math.round((PADDING + (y + 1) * cellSize - 1) * scaleY);
+        for (let x = 0; x < state.mapWidth; x += 1) {
+          const left = Math.round((PADDING + x * cellSize) * scaleX);
+          const right = Math.round((PADDING + (x + 1) * cellSize - 1) * scaleX);
+          gridCtx.fillStyle = isFloorCell(state.map, x, y) ? FLOOR : WALL;
+          gridCtx.fillRect(left, top, Math.max(1, right - left), Math.max(1, bottom - top));
+        }
+      }
+    }
+
+    function square(x, y, half) {
       ctx.beginPath();
-      ctx.arc(x, y, radius, 0, TAU);
+      ctx.rect(x - half, y - half, half * 2, half * 2);
+    }
+
+    function diamond(x, y, half) {
+      ctx.beginPath();
+      ctx.moveTo(x, y - half);
+      ctx.lineTo(x + half, y);
+      ctx.lineTo(x, y + half);
+      ctx.lineTo(x - half, y);
+      ctx.closePath();
     }
 
     function draw() {
       const state = sim.state;
       if (state.mapWidth === 0 || state.mapHeight === 0) {
-        canvas.classList.add("hidden");
+        setShown(false);
         return;
       }
-      canvas.classList.remove("hidden");
+      setShown(true);
 
       const cellSize = clamp(170 / Math.max(state.mapWidth, state.mapHeight, 1), 4, 6);
-      const mapWidth = state.mapWidth * cellSize;
-      const mapHeight = state.mapHeight * cellSize;
-      const boxWidth = mapWidth + PADDING * 2;
-      const boxHeight = mapHeight + PADDING * 2;
-      const pixelScale = (stage.clientWidth / VIEW_WIDTH) * window.devicePixelRatio;
+      const boxWidth = state.mapWidth * cellSize + PADDING * 2;
+      const boxHeight = state.mapHeight * cellSize + PADDING * 2;
+      const pixelScale = (stage.width / VIEW_WIDTH) * window.devicePixelRatio;
       const pixelWidth = Math.max(1, Math.round(boxWidth * pixelScale));
       const pixelHeight = Math.max(1, Math.round(boxHeight * pixelScale));
       const nextLayout = `${boxWidth}:${boxHeight}:${pixelWidth}:${pixelHeight}`;
@@ -43,71 +91,78 @@
         layout = nextLayout;
         canvas.width = pixelWidth;
         canvas.height = pixelHeight;
-        canvas.style.width = `${(boxWidth / VIEW_WIDTH) * 100}%`;
-        canvas.style.height = `${(boxHeight / VIEW_HEIGHT) * 100}%`;
+        canvas.style.width = `${boxWidth * V1_PIXEL_EM}em`;
+        canvas.style.height = `${boxHeight * V1_PIXEL_EM}em`;
+        gridDirty = true;
+      }
+      const scaleX = pixelWidth / boxWidth;
+      const scaleY = pixelHeight / boxHeight;
+      if (gridDirty) {
+        gridDirty = false;
+        paintGrid(state, cellSize, scaleX, scaleY);
       }
 
       const px = (worldX) => PADDING + worldX * cellSize;
       const py = (worldY) => PADDING + worldY * cellSize;
 
-      ctx.setTransform(pixelWidth / boxWidth, 0, 0, pixelHeight / boxHeight, 0, 0);
-      ctx.clearRect(0, 0, boxWidth, boxHeight);
-      ctx.globalAlpha = 0.88;
-      ctx.fillStyle = "rgba(6, 10, 18, 0.74)";
-      ctx.fillRect(0, 0, boxWidth, boxHeight);
-
-      for (let y = 0; y < state.mapHeight; y += 1) {
-        for (let x = 0; x < state.mapWidth; x += 1) {
-          ctx.fillStyle = isFloorCell(state.map, x, y) ? "rgba(141,255,216,0.1)" : "rgba(255,140,66,0.16)";
-          ctx.fillRect(px(x), py(y), cellSize - 1, cellSize - 1);
-        }
-      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(gridLayer, 0, 0);
+      ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
 
       for (const pickup of state.pickups) {
         ctx.fillStyle = POWERUP_DEFS[pickup.type].color;
-        dot(px(pickup.x), py(pickup.y), 2.2);
+        diamond(px(pickup.x), py(pickup.y), 2.8);
         ctx.fill();
       }
 
       for (const hazard of state.hazards) {
         ctx.fillStyle = `${hazard.color}44`;
-        dot(px(hazard.x), py(hazard.y), Math.max(2.6, hazard.radius * cellSize * 0.9));
+        ctx.beginPath();
+        ctx.arc(px(hazard.x), py(hazard.y), Math.max(2.6, hazard.radius * cellSize * 0.9), 0, TAU);
         ctx.fill();
         ctx.strokeStyle = hazard.color;
         ctx.lineWidth = 1;
-        dot(px(hazard.x), py(hazard.y), Math.max(3.2, hazard.radius * cellSize));
+        ctx.beginPath();
+        ctx.arc(px(hazard.x), py(hazard.y), Math.max(3.2, hazard.radius * cellSize), 0, TAU);
         ctx.stroke();
       }
 
       for (const enemy of state.enemies) {
+        const x = px(enemy.x);
+        const y = py(enemy.y);
         ctx.fillStyle = enemy.color;
-        dot(px(enemy.x), py(enemy.y), enemy.isElite ? 3.1 : 2.4);
+        square(x, y, enemy.isElite ? 2.9 : 2.2);
         ctx.fill();
 
         if (enemy.isElite || enemy.attackState === "windup" || enemy.markedIntensity > 0) {
           ctx.strokeStyle = enemy.isElite ? enemy.eliteAccent : "#ffffff";
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1.2;
           ctx.globalAlpha = enemy.markedIntensity > 0 ? 0.55 + enemy.markedIntensity * 0.35 : 0.9;
-          dot(
-            px(enemy.x),
-            py(enemy.y),
-            enemy.markedIntensity > 0 || enemy.isElite ? 4.1 + enemy.markedIntensity * 1.4 : 3.4,
-          );
+          square(x, y, enemy.markedIntensity > 0 || enemy.isElite ? 4.3 + enemy.markedIntensity * 1.4 : 3.6);
           ctx.stroke();
-          ctx.globalAlpha = 0.88;
+          ctx.globalAlpha = 1;
         }
       }
 
       const player = state.player;
-      ctx.fillStyle = "#ffffff";
-      dot(px(player.x), py(player.y), 3.2);
-      ctx.fill();
-      ctx.strokeStyle = "#ffffff";
+      const x = px(player.x);
+      const y = py(player.y);
+      const forwardX = Math.cos(player.angle);
+      const forwardY = Math.sin(player.angle);
+      ctx.strokeStyle = PLAYER;
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(px(player.x), py(player.y));
-      ctx.lineTo(px(player.x + Math.cos(player.angle) * 1.3), py(player.y + Math.sin(player.angle) * 1.3));
+      ctx.moveTo(x, y);
+      ctx.lineTo(px(player.x + forwardX * 1.3), py(player.y + forwardY * 1.3));
       ctx.stroke();
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = PLAYER;
+      ctx.beginPath();
+      ctx.moveTo(x + forwardX * 4.4, y + forwardY * 4.4);
+      ctx.lineTo(x - forwardX * 2.6 - forwardY * 3, y - forwardY * 2.6 + forwardX * 3);
+      ctx.lineTo(x - forwardX * 2.6 + forwardY * 3, y - forwardY * 2.6 - forwardX * 3);
+      ctx.closePath();
+      ctx.fill();
     }
 
     return { draw };

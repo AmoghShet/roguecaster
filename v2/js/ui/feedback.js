@@ -2,20 +2,23 @@
   "use strict";
   const RC = globalThis.RC;
   const { clamp } = RC.core.math;
-  const { DAMAGE_NUMBER_COLORS } = RC.data.constants;
+  const { DAMAGE_NUMBER_COLORS, VIEW_WIDTH, VIEW_HEIGHT } = RC.data.constants;
 
   const MAX_NUMBERS = 24;
   const MAX_INDICATORS = 8;
   const INDICATOR_LIFE = 0.68;
   const NUMBER_HEIGHT = 0.95;
-  // v1 measured rise in pixels on a 540-line view; the stage font is 2.6% of its height.
-  const PX_TO_EM = 1 / (540 * 0.026);
+  const EDGES = ["top", "bottom", "left", "right"];
 
   // Screen-space combat feedback over the view: damage numbers, hit confirm, damage direction.
   function createFeedback() {
-    const { requireElement } = RC.ui.dom;
+    const { requireElement, createWriter, trackStageWidth, V1_PIXEL_EM } = RC.ui.dom;
+    const stage = trackStageWidth();
     const root = requireElement("feedback");
     const crosshair = requireElement("crosshair");
+    crosshair.innerHTML = `<i class="tick n"></i><i class="tick e"></i><i class="tick s"></i><i class="tick w"></i><i class="pip"></i>`;
+    const write = createWriter();
+    const strength = { top: 0, bottom: 0, left: 0, right: 0 };
     const numbers = [];
     const indicators = [];
     const projected = [0, 0, 0];
@@ -28,13 +31,9 @@
       root.append(node);
       return node;
     }
-    const edges = {
-      top: element("damage-edge top"),
-      bottom: element("damage-edge bottom"),
-      left: element("damage-edge left"),
-      right: element("damage-edge right"),
-    };
+    const edges = Object.fromEntries(EDGES.map((side) => [side, element(`damage-edge ${side}`)]));
     const confirm = element("hit-confirm");
+    confirm.innerHTML = "<i></i><i></i><i></i><i></i>";
     const numberLayer = element("damage-numbers");
 
     function removeNumber(index) {
@@ -56,7 +55,7 @@
           y,
           life,
           maxLife: life,
-          rise: (shotgun ? 16 + Math.random() * 8 : 18 + Math.random() * 8) * PX_TO_EM,
+          rise: (shotgun ? 16 + Math.random() * 8 : 18 + Math.random() * 8) * V1_PIXEL_EM,
           drift: (Math.random() * 2 - 1) * (shotgun ? 0.12 : 0.08),
           node,
         });
@@ -88,6 +87,8 @@
 
       // view: { project(out, x, y, z) -> [ndcX, ndcY, w], playerAngle, spread, visible }
       update(dt, view) {
+        const stageHeight = (stage.width * VIEW_HEIGHT) / VIEW_WIDTH;
+        const emPixels = stage.width / VIEW_WIDTH / V1_PIXEL_EM;
         for (let i = numbers.length - 1; i >= 0; i -= 1) {
           const number = numbers[i];
           number.life -= dt;
@@ -103,14 +104,15 @@
             continue;
           }
           const scale = clamp(2.4 / projected[2], 0.7, 1.35);
-          style.opacity = String(clamp(1 - progress * 0.92, 0, 1));
-          style.left = `${(projected[0] * 0.5 + 0.5) * 100}%`;
-          style.top = `${(0.5 - projected[1] * 0.5) * 100}%`;
-          style.transform =
-            `translate(-50%, -50%) translate(${number.drift * 8 * scale}em, ${-number.rise * progress}em) scale(${scale})`;
+          const x = (projected[0] * 0.5 + 0.5) * stage.width + number.drift * 8 * scale * emPixels;
+          const y = (0.5 - projected[1] * 0.5) * stageHeight - number.rise * progress * emPixels;
+          style.opacity = clamp(1 - progress * 0.92, 0, 1).toFixed(2);
+          style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
         }
 
-        const strength = { top: 0, bottom: 0, left: 0, right: 0 };
+        for (const side of EDGES) {
+          strength[side] = 0;
+        }
         for (let i = indicators.length - 1; i >= 0; i -= 1) {
           const indicator = indicators[i];
           indicator.life -= dt;
@@ -127,14 +129,14 @@
           strength.right = Math.max(strength.right, pulse * side);
           strength.left = Math.max(strength.left, pulse * -side);
         }
-        for (const side of Object.keys(edges)) {
-          edges[side].style.opacity = String(clamp(strength[side], 0, 1));
+        for (const side of EDGES) {
+          write.style(edges[side], "opacity", clamp(strength[side], 0, 1).toFixed(2));
         }
 
         confirmTimer = Math.max(0, confirmTimer - dt * 1.8);
-        confirm.style.opacity = String(confirmTimer / confirmLife);
-        crosshair.style.transform = `translate(-50%, -50%) scale(${1 + clamp(view.spread, 0, 1.2)})`;
-        crosshair.style.visibility = view.visible ? "visible" : "hidden";
+        write.variable(confirm, "--k", (confirmTimer / confirmLife).toFixed(2));
+        write.variable(crosshair, "--spread", clamp(view.spread, 0, 1.2).toFixed(2));
+        write.style(crosshair, "visibility", view.visible ? "visible" : "hidden");
       },
     };
   }

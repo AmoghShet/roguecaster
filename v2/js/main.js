@@ -21,7 +21,7 @@
   const feedback = RC.ui.createFeedback();
   const scene = RC.render.createScene(renderer, sim, feedback);
   const audio = RC.audio.createAudio(sim);
-  const ui = RC.ui.createInterface(sim);
+  const ui = RC.ui.createInterface(sim, { showcase: scene.showcase });
   const state = sim.state;
   let pointerLocked = false;
 

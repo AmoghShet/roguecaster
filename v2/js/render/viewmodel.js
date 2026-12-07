@@ -36,6 +36,18 @@
     },
   };
 
+  // tags: hand = the firing arm, grip = the support arm. The Archive shows a weapon with neither.
+  function createWeaponStyle(id, tags) {
+    return {
+      colors: { ...SHARED_COLORS, ...WEAPON_COLORS[id] },
+      channels: { base: 1, heat: 0, charge: 1 },
+      tags,
+      flash: 0,
+      rim: 0.1,
+      heat: 0,
+    };
+  }
+
   // Common weapon animation contract, passed to a weapon rig's animate(instance, anim):
   //   time, bobPhase, bobAmount, swayX, swayY, kick, climb, twist (springs), lower 0..1 (swap),
   //   stow 0..1 (rolled aside for the frame strike), pump 0..1 (shotgun fore-grip).
@@ -50,14 +62,7 @@
         model,
         instance: createRigInstance(model.rig),
         gun: model.rig.index.get("gun"),
-        style: {
-          colors: { ...SHARED_COLORS, ...WEAPON_COLORS[id] },
-          channels: { base: 1, heat: 0, charge: 1 },
-          tags: { grip: true },
-          flash: 0,
-          rim: 0.1,
-          heat: 0,
-        },
+        style: createWeaponStyle(id, { hand: true, grip: true }),
       };
     }
     const striker = RC.render.rigs.striker;
@@ -277,5 +282,5 @@
     };
   }
 
-  RC.render.viewmodel = { FEEL, createViewmodel };
+  RC.render.viewmodel = { FEEL, createViewmodel, createWeaponStyle };
 })();

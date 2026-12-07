@@ -362,6 +362,7 @@
     return {
       gl,
       look,
+      lens: { aspect: ASPECT, viewmodelFov: VIEWMODEL_FOV },
       surface,
       worldBatch,
       viewBatch,

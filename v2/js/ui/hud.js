@@ -1,186 +1,261 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, TUNING } = RC.data.constants;
+  const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, TUNING } = RC.data.constants;
   const { HUD, STATUS } = RC.data.copy;
+  const { POWERUP_DEFS } = RC.data.powerups;
   const { getRunBuffOutputScale, formatPercent } = RC.data.modules;
   const { clamp } = RC.core.math;
-  const { requireElement, escapeHtml } = RC.ui.dom;
+  const { requireElement, escapeHtml, replay, createWriter } = RC.ui.dom;
 
   const WEAPON_ORDER = ["rifle", "shotgun"];
+  const GAUGE_STEPS = 400;
+  const CRITICAL_FRACTION = 0.3;
+  const BANNER_WIPE_OUT = 0.16;
+  const STRIP_CELLS = [
+    { id: "waveLabel", label: HUD.waveLabel, digits: 2, hot: true },
+    { id: "enemyLabel", label: HUD.enemyLabel, digits: 2 },
+    { id: "scoreLabel", label: HUD.scoreLabel, digits: 6 },
+    { id: "bestLabel", label: HUD.bestLabel, digits: 6 },
+  ];
 
-  function metricPanel(label, id) {
-    return `<section class="panel metric-panel">
-      <p class="panel-label">${escapeHtml(label)}</p>
-      <p class="panel-value" id="${id}">0</p>
-    </section>`;
-  }
-
-  function barGroup(label, valueId, fillId, fillClass) {
-    return `<div class="bar-group">
-      <div class="bar-copy">
-        <span>${escapeHtml(label)}</span>
-        <span id="${valueId}"></span>
-      </div>
-      <div class="bar-track"><div class="bar-fill ${fillClass}" id="${fillId}"></div></div>
-    </div>`;
+  // Instrument readout: the value right-aligned in a fixed field, unlit leading zeros.
+  function readoutMarkup(value, digits) {
+    const text = String(value);
+    return `<i>${"0".repeat(Math.max(0, digits - text.length))}</i>${escapeHtml(text)}`;
   }
 
   function hudMarkup() {
-    return `<div class="hud-row top-row">
-        ${metricPanel(HUD.waveLabel, "waveLabel")}
-        ${metricPanel(HUD.enemyLabel, "enemyLabel")}
-        ${metricPanel(HUD.scoreLabel, "scoreLabel")}
-        ${metricPanel(HUD.bestLabel, "bestLabel")}
-      </div>
-      <div class="hud-row bottom-row">
-        <section class="panel status-panel">
-          ${barGroup(HUD.healthLabel, "healthValue", "healthFill", "health-fill")}
-          ${barGroup(HUD.regenLabel, "regenValue", "regenFill", "regen-fill")}
-          <p class="status-copy" id="statusCopy"></p>
-        </section>
-        <section class="panel power-panel">
-          <p class="panel-label">${escapeHtml(HUD.powerupsLabel)}</p>
-          <div class="weapon-readout" id="weaponReadout"></div>
-          <div class="powerup-list" id="powerups"></div>
-        </section>
-      </div>
-      <div class="wave-banner hidden" id="banner"></div>`;
-  }
+    const strip = STRIP_CELLS.map(
+      (cell) => `<div class="strip-cell${cell.hot ? " hot" : ""}">
+        <p class="label">${escapeHtml(cell.label)}</p>
+        <p class="readout" id="${cell.id}"></p>
+      </div>`,
+    ).join("");
 
-  function chip(left, right, color = "") {
-    const style = color ? ` style="border-color:${color}; box-shadow: inset 0 0 0 1px ${color}33;"` : "";
-    return `<div class="powerup-chip"${style}>
-      <span>${escapeHtml(left)}</span>
-      <span>${escapeHtml(right)}</span>
-    </div>`;
+    const sockets = RUN_BUFF_LANES.map(
+      (lane) => `<div class="socket" data-socket="${lane}" data-state="open" style="--lane-accent:${RUN_BUFF_LANE_COLORS[lane]};">
+        <span class="socket-key"></span>
+        <span class="label">${escapeHtml(RUN_BUFF_LANE_LABELS[lane])}</span>
+        <span class="socket-value"></span>
+      </div>`,
+    ).join("");
+
+    return `<div class="hud-strip plate">${strip}</div>
+      <div class="wave-banner hidden" id="banner">
+        <div class="banner-plate"><span class="glyphs"></span><p id="bannerText"></p><span class="glyphs"></span></div>
+      </div>
+      <section class="hud-vitals plate" id="vitals">
+        <p class="ticker" id="statusCopy"></p>
+        <div class="gauge-head">
+          <span class="label">${escapeHtml(HUD.healthLabel)}</span>
+          <span class="readout" id="healthValue"></span>
+        </div>
+        <div class="gauge">
+          <div class="gauge-ghost" id="healthGhost"></div>
+          <div class="gauge-fill" id="healthFill"></div>
+        </div>
+        <div class="regen-row" id="regenRow">
+          <span class="label">${escapeHtml(HUD.regenLabel)}</span>
+          <div class="regen-track"><div class="regen-fill" id="regenFill"></div></div>
+          <span class="regen-value" id="regenValue">${escapeHtml(HUD.regenInitial)}</span>
+        </div>
+      </section>
+      <section class="hud-rig plate">
+        <p class="label rig-tab">${escapeHtml(HUD.powerupsLabel)}</p>
+        <div class="tool-list" id="powerups"></div>
+        <p class="empty-copy" id="noFieldTools">${escapeHtml(HUD.noFieldTools)}</p>
+        <div class="weapon-rack" id="weaponReadout"></div>
+        <div class="socket-list" id="sockets">${sockets}</div>
+      </section>`;
   }
 
   function createHud(sim) {
-    requireElement("hud").innerHTML = hudMarkup();
+    const root = requireElement("hud");
+    root.innerHTML = hudMarkup();
 
-    const waveNode = requireElement("waveLabel");
-    const enemyNode = requireElement("enemyLabel");
-    const scoreNode = requireElement("scoreLabel");
-    const bestNode = requireElement("bestLabel");
+    const stripNodes = STRIP_CELLS.map((cell) => requireElement(cell.id));
+    const [waveNode, enemyNode, scoreNode, bestNode] = stripNodes;
+    const vitals = requireElement("vitals");
     const healthValue = requireElement("healthValue");
     const healthFill = requireElement("healthFill");
+    const healthGhost = requireElement("healthGhost");
+    const regenRow = requireElement("regenRow");
     const regenValue = requireElement("regenValue");
     const regenFill = requireElement("regenFill");
     const statusNode = requireElement("statusCopy");
     const weaponReadout = requireElement("weaponReadout");
-    const powerupsNode = requireElement("powerups");
+    const toolsNode = requireElement("powerups");
+    const noToolsNode = requireElement("noFieldTools");
     const bannerNode = requireElement("banner");
+    const bannerText = requireElement("bannerText");
+    const sockets = RUN_BUFF_LANES.map((lane) => {
+      const row = root.querySelector(`[data-socket="${lane}"]`);
+      return { lane, row, value: row.querySelector(".socket-value") };
+    });
 
-    // update() runs every frame; the DOM is only written when a value actually changed.
-    const written = new Map();
-    function changed(node, value) {
-      if (written.get(node) === value) {
+    const write = createWriter();
+    const toolRows = new Map();
+    let gaugeFraction = -1;
+    let rackKey = null;
+
+    function setReadout(node, value, digits) {
+      if (!write.changed(node, "value", value)) {
         return false;
       }
-      written.set(node, value);
+      node.innerHTML = readoutMarkup(value, digits);
       return true;
     }
-    function setText(node, value) {
-      const text = String(value);
-      if (changed(node, text)) {
-        node.textContent = text;
+
+    function updateGauge(player) {
+      const fraction = Math.round(clamp(player.health / player.maxHealth, 0, 1) * GAUGE_STEPS) / GAUGE_STEPS;
+      if (fraction !== gaugeFraction) {
+        // Losses leave a ghost that drains after a beat; gains are shown at once.
+        healthGhost.classList.toggle("snap", fraction > gaugeFraction);
+        healthGhost.style.setProperty("--f", fraction);
+        healthFill.style.setProperty("--f", fraction);
+        gaugeFraction = fraction;
       }
-    }
-    function setHtml(node, html) {
-      if (changed(node, html)) {
-        node.innerHTML = html;
-      }
-    }
-    function setFill(node, fraction) {
-      const width = `${(fraction * 100).toFixed(2)}%`;
-      if (changed(node, width)) {
-        node.style.width = width;
-      }
+      write.flag(vitals, "critical", fraction <= CRITICAL_FRACTION);
+      write.text(healthValue, HUD.health(player.health, player.maxHealth));
     }
 
-    function weaponMarkup() {
-      if (!sim.hasWeapon("shotgun")) {
-        return "";
-      }
-      return `<div class="weapon-rack">${WEAPON_ORDER.map((weaponId) => {
-        const live = sim.state.activeWeaponId === weaponId;
-        return `<div class="weapon-chip" data-weapon="${weaponId}" data-state="${live ? "live" : "stowed"}">
-          <p class="weapon-chip-state">${escapeHtml(live ? HUD.weaponLive : HUD.weaponStowed)}</p>
-          <p class="weapon-chip-name">${escapeHtml(sim.getWeapon(weaponId).label)}</p>
-        </div>`;
-      }).join("")}</div>`;
+    function updateRegen(state, player) {
+      const regenElapsed = state.time - player.lastDamageAt;
+      const regenDelay = Math.max(player.regenDelay, 0.01);
+      const ready = regenElapsed > regenDelay;
+      write.variable(regenFill, "--f", String(Math.round(clamp(regenElapsed / regenDelay, 0, 1) * 100) / 100));
+      write.text(
+        regenValue,
+        player.regenRate <= 0
+          ? HUD.regenDisabled
+          : ready
+            ? HUD.regenActive
+            : HUD.regenCountdown(regenDelay - regenElapsed),
+      );
+      write.flag(regenRow, "disabled", player.regenRate <= 0);
+      write.flag(regenRow, "active", player.regenRate > 0 && ready && player.health < player.maxHealth);
     }
 
-    function powerupMarkup() {
-      const state = sim.state;
-      const slotted = RUN_BUFF_LANES.map((lane) => {
-        const slotEntry = state.runBuffs[lane];
+    function updateWeaponRack(state) {
+      const key = sim.hasWeapon("shotgun") ? state.activeWeaponId : "";
+      if (key === rackKey) {
+        return;
+      }
+      rackKey = key;
+      weaponReadout.innerHTML = key
+        ? WEAPON_ORDER.map((weaponId, index) => {
+            const weapon = sim.getWeapon(weaponId);
+            const live = key === weaponId;
+            return `<div class="weapon-chip" data-weapon="${weaponId}" data-state="${live ? "live" : "stowed"}" style="--accent:${weapon.color};">
+              <span class="key-cap">${index + 1}</span>
+              <p class="weapon-chip-name">${escapeHtml(weapon.label)}</p>
+              <p class="weapon-chip-state">${escapeHtml(live ? HUD.weaponLive : HUD.weaponStowed)}</p>
+            </div>`;
+          }).join("")
+        : "";
+    }
+
+    function updateSockets(state) {
+      for (const socket of sockets) {
+        const slotEntry = state.runBuffs[socket.lane];
         if (!slotEntry) {
-          return chip(RUN_BUFF_LANE_LABELS[lane], HUD.slotOpen);
+          write.attribute(socket.row, "data-state", "open");
+          write.text(socket.value, HUD.slotOpen);
+          continue;
         }
         const buff = sim.getRunBuff(slotEntry.id);
-        return chip(
-          RUN_BUFF_LANE_LABELS[lane],
-          HUD.slotFilled(buff.label, formatPercent(getRunBuffOutputScale(lane, buff, slotEntry) * 100)),
-          buff.color,
+        write.attribute(socket.row, "data-state", "seated");
+        write.variable(socket.row, "--accent", buff.color);
+        write.text(
+          socket.value,
+          HUD.slotFilled(buff.label, formatPercent(getRunBuffOutputScale(socket.lane, buff, slotEntry) * 100)),
         );
-      }).join("");
+      }
+    }
 
-      const timed = [...state.activePowerups]
-        .sort((a, b) => a.expiresAt - b.expiresAt)
-        .map((tool) =>
-          chip(tool.label, HUD.fieldToolRemaining(Math.max(0, tool.expiresAt - state.time)), tool.color),
-        )
-        .join("");
+    function createToolRow(tool) {
+      const row = document.createElement("div");
+      row.className = "tool-row";
+      row.style.setProperty("--accent", tool.color);
+      row.innerHTML = `<span class="tool-name">${escapeHtml(tool.label)}</span>
+        <span class="tool-time"></span>
+        <span class="tool-drain"></span>`;
+      return { row, time: row.querySelector(".tool-time"), drain: row.querySelector(".tool-drain") };
+    }
 
-      return timed ? `${slotted}${timed}` : `${slotted}<p class="empty-copy">${escapeHtml(HUD.noFieldTools)}</p>`;
+    // The sim keeps activePowerups sorted by soonest expiry, so rows are laid out in array order.
+    function updateFieldTools(state) {
+      const live = state.activePowerups;
+      for (const [type, entry] of toolRows) {
+        if (!live.some((tool) => tool.type === type)) {
+          entry.row.remove();
+          toolRows.delete(type);
+        }
+      }
+      let expected = toolsNode.firstChild;
+      for (const tool of live) {
+        let entry = toolRows.get(tool.type);
+        if (!entry) {
+          entry = createToolRow(tool);
+          toolRows.set(tool.type, entry);
+        }
+        if (entry.row !== expected) {
+          toolsNode.insertBefore(entry.row, expected);
+        }
+        expected = entry.row.nextSibling;
+        const remaining = HUD.fieldToolRemaining(Math.max(0, tool.expiresAt - state.time));
+        if (write.changed(entry.time, "text", remaining)) {
+          entry.time.textContent = remaining;
+          entry.drain.style.setProperty("--f", clamp(parseFloat(remaining) / POWERUP_DEFS[tool.type].duration, 0, 1));
+        }
+      }
+      write.flag(noToolsNode, "hidden", live.length > 0);
     }
 
     function update() {
       const state = sim.state;
       const player = state.player;
-      setText(waveNode, state.wave);
-      setText(enemyNode, state.enemies.length);
-      setText(scoreNode, state.score);
-      setText(bestNode, Math.max(state.bestScore, state.score));
-      setHtml(weaponReadout, weaponMarkup());
-
-      setText(healthValue, HUD.health(player.health, player.maxHealth));
-      setFill(healthFill, clamp(player.health / player.maxHealth, 0, 1));
-
-      const regenElapsed = state.time - player.lastDamageAt;
-      const regenDelay = Math.max(player.regenDelay, 0.01);
-      setFill(regenFill, clamp(regenElapsed / regenDelay, 0, 1));
-      setText(
-        regenValue,
-        player.regenRate <= 0
-          ? HUD.regenDisabled
-          : regenElapsed > regenDelay
-            ? HUD.regenActive
-            : HUD.regenCountdown(regenDelay - regenElapsed),
-      );
-
-      setHtml(powerupsNode, powerupMarkup());
+      if (setReadout(waveNode, state.wave, STRIP_CELLS[0].digits)) {
+        replay(waveNode.parentNode, "stamp");
+      }
+      setReadout(enemyNode, state.enemies.length, STRIP_CELLS[1].digits);
+      setReadout(scoreNode, state.score, STRIP_CELLS[2].digits);
+      setReadout(bestNode, Math.max(state.bestScore, state.score), STRIP_CELLS[3].digits);
+      updateGauge(player);
+      updateRegen(state, player);
+      updateWeaponRack(state);
+      updateSockets(state);
+      updateFieldTools(state);
     }
 
     let bannerTimer = 0;
     sim.on("banner", ({ text }) => {
-      bannerNode.textContent = text;
-      bannerNode.classList.remove("hidden");
+      bannerText.textContent = text;
+      bannerNode.classList.remove("hidden", "leaving");
+      replay(bannerNode, "entering");
       bannerTimer = TUNING.waves.bannerDuration;
     });
     sim.on("tick", ({ dt }) => {
       if (bannerTimer <= 0) {
         return;
       }
+      const wasLeaving = bannerTimer <= BANNER_WIPE_OUT;
       bannerTimer -= dt;
       if (bannerTimer <= 0) {
         bannerNode.classList.add("hidden");
+      } else if (bannerTimer <= BANNER_WIPE_OUT && !wasLeaving) {
+        bannerNode.classList.add("leaving");
       }
     });
     sim.on("status", ({ text }) => {
       statusNode.textContent = text;
+      replay(statusNode, "fresh");
+    });
+    sim.on("playerDamaged", () => replay(vitals, "struck"));
+    sim.on("runReset", () => {
+      bannerTimer = 0;
+      bannerNode.classList.add("hidden");
     });
 
     statusNode.textContent = STATUS.initial;

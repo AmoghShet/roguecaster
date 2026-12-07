@@ -1,0 +1,304 @@
+(function () {
+  "use strict";
+  const RC = globalThis.RC;
+  const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS } = RC.data.constants;
+  const { WIKI_LORE_CARDS, ARCHIVE_SECTIONS, ARCHIVE_LABELS } = RC.data.archive;
+  const { PERMANENT_UPGRADES } = RC.data.upgrades;
+  const { ENEMY_ARCHETYPES, ENEMY_WIKI, ELITE_MODS } = RC.data.enemies;
+  const { WEAPON_DEFS, WEAPON_WIKI } = RC.data.weapons;
+  const { POWERUP_DEFS, FIELD_TOOL_WIKI } = RC.data.powerups;
+  const { RUN_BUFF_DEFS } = RC.data.modules;
+  const { requireElement, escapeHtml } = RC.ui.dom;
+
+  const META_SEPARATOR = / • | \/\/ /;
+  const OPENING_CATEGORY = "enemies";
+
+  // The Archive as a codex: category rail, entry list, and a file pane. Enemy and armament files
+  // sit under a window cut through the overlay, where the main canvas shows the live model.
+  // Each entry is { id, title, meta, lines: [[kind, text]], accent, model }.
+  function buildCategories() {
+    const moduleGroups = RUN_BUFF_LANES.map((lane) => {
+      const laneLabel = RUN_BUFF_LANE_LABELS[lane];
+      return {
+        title: ARCHIVE_LABELS.moduleSectionTitle(laneLabel),
+        note: ARCHIVE_LABELS.moduleSectionNote,
+        entries: Object.entries(RUN_BUFF_DEFS)
+          .filter(([, buff]) => buff.lane === lane)
+          .map(([id, buff]) => ({
+            id: `module:${id}`,
+            title: buff.label,
+            meta: ARCHIVE_LABELS.moduleMeta(
+              laneLabel,
+              buff.unlockedBy
+                ? ARCHIVE_LABELS.moduleRequires(PERMANENT_UPGRADES[buff.unlockedBy].label)
+                : ARCHIVE_LABELS.moduleFieldReady,
+            ),
+            lines: [
+              ["up", buff.summary],
+              ["down", buff.drawback],
+              ["note", buff.description],
+            ],
+            accent: RUN_BUFF_LANE_COLORS[lane],
+          })),
+      };
+    });
+
+    return [
+      {
+        id: "world",
+        section: ARCHIVE_SECTIONS.world,
+        groups: [
+          {
+            entries: WIKI_LORE_CARDS.map((card, index) => ({
+              id: `lore:${index}`,
+              title: card.title,
+              meta: "",
+              lines: [["lead", card.body]],
+            })),
+          },
+        ],
+      },
+      {
+        id: "enemies",
+        section: ARCHIVE_SECTIONS.enemies,
+        groups: [
+          {
+            entries: Object.entries(ENEMY_ARCHETYPES).map(([id, enemy]) => ({
+              id: `enemy:${id}`,
+              title: enemy.label,
+              meta: ARCHIVE_LABELS.enemyMeta(enemy),
+              lines: [
+                ["lead", ENEMY_WIKI[id].summary],
+                ["counter", ENEMY_WIKI[id].counter],
+                ["tags", ARCHIVE_LABELS.enemyEliteTags(enemy.eliteMods.map((modId) => ELITE_MODS[modId].label))],
+              ],
+              accent: enemy.color,
+              model: { kind: "enemy", id },
+            })),
+          },
+        ],
+      },
+      {
+        id: "systems",
+        section: ARCHIVE_SECTIONS.systems,
+        groups: [
+          {
+            title: ARCHIVE_LABELS.armamentsTitle,
+            entries: Object.values(WEAPON_DEFS).map((weapon) => ({
+              id: `weapon:${weapon.id}`,
+              title: weapon.label,
+              meta: ARCHIVE_LABELS.armamentMeta(weapon.family),
+              lines: [
+                ["lead", WEAPON_WIKI[weapon.id].role],
+                ["note", WEAPON_WIKI[weapon.id].note],
+              ],
+              accent: weapon.color,
+              model: { kind: "weapon", id: weapon.id },
+            })),
+          },
+          ...moduleGroups,
+          {
+            title: ARCHIVE_LABELS.fieldToolsTitle,
+            entries: Object.entries(POWERUP_DEFS).map(([id, tool]) => ({
+              id: `tool:${id}`,
+              title: tool.label,
+              meta: ARCHIVE_LABELS.fieldToolMeta,
+              lines: [
+                ["lead", FIELD_TOOL_WIKI[id].effect],
+                ["note", FIELD_TOOL_WIKI[id].note],
+              ],
+              accent: tool.color,
+            })),
+          },
+        ],
+      },
+    ];
+  }
+
+  function accentStyle(entry) {
+    return entry.accent ? ` style="--accent:${entry.accent};"` : "";
+  }
+
+  function createArchive(overlayRoot, showcase) {
+    const categories = buildCategories();
+    categories
+      .flatMap((category) => category.groups)
+      .flatMap((group) => group.entries)
+      .forEach((entry, index) => {
+        entry.inscription = index * 3;
+      });
+    const section = requireElement("wikiSection");
+    section.innerHTML = `<nav class="codex-rail plate" id="codexRail"></nav>
+      <div class="codex-list plate">
+        <p class="codex-note" id="codexNote"></p>
+        <div class="glyphs"></div>
+        <div class="codex-entries" id="codexEntries"></div>
+      </div>
+      <div class="codex-detail" id="codexDetail">
+        <div class="codex-window" id="codexWindow"><i></i><i></i><i></i><i></i></div>
+        <article class="codex-file plate riveted" id="codexFile"></article>
+      </div>`;
+
+    const railNode = requireElement("codexRail");
+    const noteNode = requireElement("codexNote");
+    const entriesNode = requireElement("codexEntries");
+    const detailNode = requireElement("codexDetail");
+    const windowNode = requireElement("codexWindow");
+    const fileNode = requireElement("codexFile");
+
+    const selectedEntry = Object.fromEntries(
+      categories.map((category) => [category.id, category.groups[0].entries[0].id]),
+    );
+    let categoryId = OPENING_CATEGORY;
+    let isOpen = false;
+    let showing = false;
+
+    function currentCategory() {
+      return categories.find((category) => category.id === categoryId);
+    }
+
+    function currentEntry() {
+      const entry = currentCategory()
+        .groups.flatMap((group) => group.entries)
+        .find((candidate) => candidate.id === selectedEntry[categoryId]);
+      if (!entry) {
+        throw new Error(`Archive entry "${selectedEntry[categoryId]}" is not in "${categoryId}".`);
+      }
+      return entry;
+    }
+
+    function renderRail() {
+      railNode.innerHTML = categories
+        .map(
+          (category) =>
+            `<button type="button" class="codex-tab" data-category="${category.id}" aria-pressed="${category.id === categoryId}">
+              <i class="lamp"></i><span>${escapeHtml(category.section.title)}</span>
+            </button>`,
+        )
+        .join("");
+    }
+
+    function renderList() {
+      const category = currentCategory();
+      noteNode.textContent = category.section.note;
+      entriesNode.innerHTML = category.groups
+        .map((group) => {
+          const heading = group.title
+            ? `<p class="label codex-group-title">${escapeHtml(group.title)}</p>
+               ${group.note ? `<p class="codex-group-note">${escapeHtml(group.note)}</p>` : ""}`
+            : "";
+          const entries = group.entries
+            .map(
+              (entry) =>
+                `<button type="button" class="codex-entry" data-entry="${escapeHtml(entry.id)}" aria-pressed="${entry.id === selectedEntry[categoryId]}"${accentStyle(entry)}>
+                  <i class="lamp"></i><span>${escapeHtml(entry.title)}</span>
+                </button>`,
+            )
+            .join("");
+          return heading + entries;
+        })
+        .join("");
+    }
+
+    function renderFile() {
+      const entry = currentEntry();
+      detailNode.dataset.model = entry.model ? entry.model.kind : "none";
+      // Files without a model carry an inscription instead; each entry reads a different stretch of it.
+      detailNode.style.setProperty("--inscription", entry.inscription);
+      if (entry.accent) {
+        detailNode.style.setProperty("--accent", entry.accent);
+      } else {
+        detailNode.style.removeProperty("--accent");
+      }
+      const chips = entry.meta
+        ? `<div class="file-meta">${entry.meta
+            .split(META_SEPARATOR)
+            .map((part) => `<span class="chip">${escapeHtml(part)}</span>`)
+            .join("")}</div>`
+        : "";
+      fileNode.innerHTML = `<header class="file-head">
+          <h2 class="file-title">${escapeHtml(entry.title)}</h2>
+          ${chips}
+        </header>
+        <div class="glyphs"></div>
+        ${entry.lines.map(([kind, text]) => `<p class="file-line ${kind}">${escapeHtml(text)}</p>`).join("")}`;
+    }
+
+    // Points the scrim's cut-out and the renderer's showcase at the model window, or clears both.
+    function syncShowcase() {
+      const model = isOpen ? currentEntry().model : null;
+      if (!model) {
+        for (const side of ["l", "t", "r", "b"]) {
+          overlayRoot.style.removeProperty(`--hole-${side}`);
+        }
+        if (showing) {
+          showing = false;
+          showcase(null);
+        }
+        return;
+      }
+      const bounds = overlayRoot.getBoundingClientRect();
+      const rect = windowNode.getBoundingClientRect();
+      const left = (rect.left - bounds.left) / bounds.width;
+      const top = (rect.top - bounds.top) / bounds.height;
+      const width = rect.width / bounds.width;
+      const height = rect.height / bounds.height;
+      overlayRoot.style.setProperty("--hole-l", `${left * 100}%`);
+      overlayRoot.style.setProperty("--hole-t", `${top * 100}%`);
+      overlayRoot.style.setProperty("--hole-r", `${(left + width) * 100}%`);
+      overlayRoot.style.setProperty("--hole-b", `${(top + height) * 100}%`);
+      showing = true;
+      showcase({ kind: model.kind, id: model.id, anchor: { x: left + width / 2, y: top + height / 2 }, height });
+    }
+
+    function render() {
+      renderRail();
+      renderList();
+      renderFile();
+      syncShowcase();
+    }
+
+    railNode.addEventListener("click", (event) => {
+      const tab = event.target.closest("[data-category]");
+      if (!tab || tab.dataset.category === categoryId) {
+        return;
+      }
+      categoryId = tab.dataset.category;
+      render();
+    });
+
+    entriesNode.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-entry]");
+      if (!button || button.dataset.entry === selectedEntry[categoryId]) {
+        return;
+      }
+      entriesNode.querySelector('[aria-pressed="true"]').setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-pressed", "true");
+      selectedEntry[categoryId] = button.dataset.entry;
+      renderFile();
+      syncShowcase();
+    });
+
+    window.addEventListener("resize", () => {
+      if (isOpen) {
+        syncShowcase();
+      }
+    });
+
+    return {
+      open() {
+        isOpen = true;
+        render();
+      },
+      close() {
+        if (!isOpen) {
+          return;
+        }
+        isOpen = false;
+        syncShowcase();
+      },
+    };
+  }
+
+  RC.ui.createArchive = createArchive;
+})();

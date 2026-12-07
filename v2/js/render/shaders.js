@@ -209,7 +209,7 @@ void main() {
   color += vColor.rgb * vColor.a * uEmissiveBoost;
   color += vec3(1.0, 0.3, 0.06) * vFx.z * 5.0;
   color = applyFog(color, vPos);
-  color = mix(color, vec3(2.6, 2.4, 2.1), vFx.x);
+  color = mix(color, vec3(1.7, 1.55, 1.4), vFx.x);
   outColor = vec4(color, 1.0);
 }
 `;

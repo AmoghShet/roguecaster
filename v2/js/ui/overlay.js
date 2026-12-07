@@ -3,32 +3,23 @@
   const RC = globalThis.RC;
   const { RUN_BUFF_LANES, RUN_BUFF_SLOT_LIMIT, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, ARMAMENT_FAMILY } =
     RC.data.constants;
-  const { OVERLAY_MODES, CONTROLS, FOUNDRY, QUIT, REFIT } = RC.data.copy;
-  const { WIKI_LORE_CARDS, ARCHIVE_SECTIONS, ARCHIVE_LABELS } = RC.data.archive;
+  const { OVERLAY_MODES, CONTROLS, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
-  const { ENEMY_ARCHETYPES, ENEMY_WIKI, ELITE_MODS } = RC.data.enemies;
-  const { WEAPON_DEFS, WEAPON_WIKI } = RC.data.weapons;
-  const { POWERUP_DEFS, FIELD_TOOL_WIKI } = RC.data.powerups;
-  const { RUN_BUFF_DEFS, getRunBuffDisplayName, getSlotPowerLabel, formatPercent } = RC.data.modules;
+  const { MODULE_VARIANTS, getRunBuffDisplayName, getRunBuffScale, getSlotPowerLabel, formatPercent } =
+    RC.data.modules;
+  const { requireElement, escapeHtml, replay } = RC.ui.dom;
 
-  function requireElement(id) {
-    const node = document.getElementById(id);
-    if (!node) {
-      throw new Error(`Interface element #${id} is missing.`);
-    }
-    return node;
-  }
-
-  const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-
-  function escapeHtml(value) {
-    return String(value).replace(/[&<>"]/g, (character) => HTML_ESCAPES[character]);
-  }
-
-  RC.ui.dom = { requireElement, escapeHtml };
-
-  const COMPACT_MODES = new Set(["pause", "gameover"]);
-  const WIDE_MODES = new Set(["foundry", "wiki", "controls", "intermission"]);
+  // menu: title and breakers over the idle cast-site. compact: one stacked console.
+  // wide: head, bay and control rail across the whole stage.
+  const LAYOUT_BY_MODE = {
+    start: "menu",
+    pause: "compact",
+    gameover: "compact",
+    foundry: "wide",
+    wiki: "wide",
+    controls: "wide",
+    intermission: "wide",
+  };
   const SECTION_BY_MODE = {
     controls: "controlsSection",
     foundry: "shopSection",
@@ -43,179 +34,114 @@
     Kills: (state) => state.kills,
   };
 
-  function sectionHeading(label, titleHtml, asideHtml = "") {
-    return `<div class="section-heading">
+  // A binding reads as key caps joined by its small words: capitalised words and digits are
+  // keys ("Mouse 1" is one key), a run of capitals is one key per letter.
+  const KEY_TOKEN = /Mouse \d|[A-Z][a-z]+|[A-Z]+|\d+|[a-z]+|[^\sA-Za-z0-9]/g;
+  const KEY_JOIN = /^[a-z]+$|^[^A-Za-z0-9]$/;
+  const KEY_RUN = /^[A-Z]{2,}$/;
+
+  function keyCapsMarkup(keys) {
+    return keys
+      .match(KEY_TOKEN)
+      .map((token) => {
+        if (KEY_JOIN.test(token)) {
+          return `<span class="key-join">${escapeHtml(token)}</span>`;
+        }
+        return (KEY_RUN.test(token) ? [...token] : [token])
+          .map((cap) => `<kbd class="key-cap">${escapeHtml(cap)}</kbd>`)
+          .join("");
+      })
+      .join("");
+  }
+
+  function bayHead(label, titleHtml, readoutLabel = "", readoutHtml = "") {
+    return `<div class="bay-head">
       <div>
-        <p class="instruction-label">${escapeHtml(label)}</p>
-        <p class="section-title">${titleHtml}</p>
+        <p class="label">${escapeHtml(label)}</p>
+        <p class="bay-title">${titleHtml}</p>
       </div>
-      ${asideHtml}
-    </div>`;
+      ${
+        readoutLabel
+          ? `<div class="bay-readout">
+              <p class="label">${escapeHtml(readoutLabel)}</p>
+              <p class="bay-value">${readoutHtml}</p>
+            </div>`
+          : ""
+      }
+    </div>
+    <div class="glyphs"></div>`;
   }
 
   function shellMarkup() {
     const bindings = CONTROLS.bindings
       .map(
-        (binding) => `<div>
-          <p class="instruction-label">${escapeHtml(binding.label)}</p>
-          <p>${escapeHtml(binding.keys)}</p>
+        (binding) => `<div class="binding plate inset">
+          <p class="label">${escapeHtml(binding.label)}</p>
+          <p class="binding-keys">${keyCapsMarkup(binding.keys)}</p>
         </div>`,
       )
       .join("");
 
-    return `<div class="overlay-card" id="overlayCard">
-      <p class="eyebrow" id="overlayEyebrow"></p>
-      <h1 id="overlayTitle"></h1>
-      <p class="lede" id="overlayBody"></p>
-      <div class="overlay-shell">
-        <aside class="overlay-rail">
-          <div class="overlay-stats hidden" id="overlayStats"></div>
-          <div class="button-column" id="overlayActions"></div>
-          <p class="fine-print" id="overlayHint"></p>
-        </aside>
-        <div class="overlay-content" id="overlayContent">
-          <section class="menu-section hidden" id="controlsSection">
-            ${sectionHeading(CONTROLS.label, escapeHtml(CONTROLS.title))}
+    return `<div class="console" id="overlayCard">
+      <header class="console-head plate riveted">
+        <div class="head-band"></div>
+        <div class="head-title">
+          <p class="eyebrow" id="overlayEyebrow"></p>
+          <h1 id="overlayTitle"></h1>
+        </div>
+        <p class="lede" id="overlayBody"></p>
+      </header>
+      <div class="console-bay" id="overlayContent">
+        <section class="bay-section plate riveted hidden" id="controlsSection">
+          <div class="bay-scroll">
             <div class="instruction-grid">${bindings}</div>
-            <div class="controls-notes"><p>${escapeHtml(CONTROLS.note)}</p></div>
-          </section>
-          <section class="menu-section hidden" id="shopSection">
-            ${sectionHeading(
+            <p class="controls-notes console-line">${escapeHtml(CONTROLS.note)}</p>
+          </div>
+        </section>
+        <section class="bay-section plate riveted hidden" id="shopSection">
+          <div class="bay-scroll">
+            ${bayHead(
               FOUNDRY.label,
               escapeHtml(FOUNDRY.title),
-              `<div class="section-points">
-                <p class="instruction-label">${escapeHtml(FOUNDRY.pointsLabel)}</p>
-                <p id="shopPoints">0</p>
-              </div>`,
+              FOUNDRY.pointsLabel,
+              `<b class="mark"></b><span id="shopPoints">0</span>`,
             )}
             <div class="shop-list" id="shopList"></div>
-          </section>
-          <section class="menu-section hidden" id="wikiSection">
-            ${sectionHeading(OVERLAY_MODES.wiki.eyebrow, escapeHtml(OVERLAY_MODES.wiki.title))}
-            <div class="wiki-stack" id="wikiContent"></div>
-          </section>
-          <section class="menu-section hidden" id="intermissionSection">
-            ${sectionHeading(
-              REFIT.label,
-              `<span id="refitStageTitle"></span>`,
-              `<div class="section-points">
-                <p class="instruction-label">${escapeHtml(REFIT.slotsLabel)}</p>
-                <p id="buffSlotCount"></p>
-              </div>`,
-            )}
+          </div>
+        </section>
+        <section class="codex hidden" id="wikiSection"></section>
+        <section class="bay-section plate riveted hidden" id="intermissionSection">
+          <div class="bay-scroll">
+            ${bayHead(REFIT.label, `<span id="refitStageTitle"></span>`, REFIT.slotsLabel, `<span id="buffSlotCount"></span>`)}
             <div class="selected-module-banner" id="selectedModuleBanner"></div>
             <div class="buff-slot-list" id="slottedBuffs"></div>
             <div class="offer-grid" id="buffOffers"></div>
-          </section>
-        </div>
+          </div>
+        </section>
       </div>
+      <aside class="console-rail plate">
+        <div class="overlay-stats hidden" id="overlayStats"></div>
+        <div class="button-column" id="overlayActions"></div>
+        <p class="fine-print console-line" id="overlayHint"></p>
+      </aside>
+    </div>
+    <div class="record-strip plate hidden" id="startRecord"></div>`;
+  }
+
+  function statMarkup(label, value) {
+    return `<div class="overlay-stat">
+      <p class="label">${escapeHtml(label)}</p>
+      <p class="readout">${escapeHtml(value)}</p>
     </div>`;
   }
 
-  function wikiCard(title, meta, bodies, accent = "") {
-    return `<article class="wiki-card"${accent ? ` style="--lane-accent:${accent};"` : ""}>
-      <p class="wiki-card-title">${escapeHtml(title)}</p>
-      <p class="wiki-card-meta">${escapeHtml(meta)}</p>
-      ${bodies.map((body) => `<p class="wiki-card-body">${escapeHtml(body)}</p>`).join("")}
-    </article>`;
+  function fitState(lane, buff) {
+    return getRunBuffScale(lane, buff) === 1 ? "matched" : "cross";
   }
 
-  function wikiEntry(section, body) {
-    return `<details class="wiki-entry">
-      <summary>${escapeHtml(section.title)}</summary>
-      <div class="wiki-body">
-        <p class="wiki-note">${escapeHtml(section.note)}</p>
-        ${body}
-      </div>
-    </details>`;
-  }
-
-  function wikiMarkup() {
-    const loreCards = WIKI_LORE_CARDS.map(
-      (entry) => `<article class="wiki-card">
-        <p class="wiki-card-title">${escapeHtml(entry.title)}</p>
-        <p class="wiki-card-body">${escapeHtml(entry.body)}</p>
-      </article>`,
-    ).join("");
-
-    const enemyCards = Object.entries(ENEMY_ARCHETYPES)
-      .map(([id, enemy]) =>
-        wikiCard(
-          enemy.label,
-          ARCHIVE_LABELS.enemyMeta(enemy),
-          [
-            ENEMY_WIKI[id].summary,
-            ENEMY_WIKI[id].counter,
-            ARCHIVE_LABELS.enemyEliteTags(enemy.eliteMods.map((modId) => ELITE_MODS[modId].label)),
-          ],
-          enemy.color,
-        ),
-      )
-      .join("");
-
-    const armamentCards = Object.values(WEAPON_DEFS)
-      .map((weapon) =>
-        wikiCard(weapon.label, ARCHIVE_LABELS.armamentMeta(weapon.family), [
-          WEAPON_WIKI[weapon.id].role,
-          WEAPON_WIKI[weapon.id].note,
-        ]),
-      )
-      .join("");
-
-    const moduleSections = RUN_BUFF_LANES.map((lane) => {
-      const laneLabel = RUN_BUFF_LANE_LABELS[lane];
-      const moduleCards = Object.values(RUN_BUFF_DEFS)
-        .filter((buff) => buff.lane === lane)
-        .map((buff) => {
-          const requirement = buff.unlockedBy
-            ? ARCHIVE_LABELS.moduleRequires(PERMANENT_UPGRADES[buff.unlockedBy].label)
-            : ARCHIVE_LABELS.moduleFieldReady;
-          return wikiCard(
-            buff.label,
-            ARCHIVE_LABELS.moduleMeta(laneLabel, requirement),
-            [buff.summary, buff.drawback, buff.description],
-            RUN_BUFF_LANE_COLORS[lane],
-          );
-        })
-        .join("");
-      return `<section class="wiki-subsection">
-        <p class="wiki-subsection-title">${escapeHtml(ARCHIVE_LABELS.moduleSectionTitle(laneLabel))}</p>
-        <p class="wiki-card-meta">${escapeHtml(ARCHIVE_LABELS.moduleSectionNote)}</p>
-        <div class="wiki-grid">${moduleCards}</div>
-      </section>`;
-    }).join("");
-
-    const fieldToolCards = Object.entries(POWERUP_DEFS)
-      .map(([id, tool]) =>
-        wikiCard(
-          tool.label,
-          ARCHIVE_LABELS.fieldToolMeta,
-          [FIELD_TOOL_WIKI[id].effect, FIELD_TOOL_WIKI[id].note],
-          tool.color,
-        ),
-      )
-      .join("");
-
-    return (
-      wikiEntry(ARCHIVE_SECTIONS.world, `<div class="wiki-grid">${loreCards}</div>`) +
-      wikiEntry(ARCHIVE_SECTIONS.enemies, `<div class="wiki-grid">${enemyCards}</div>`) +
-      wikiEntry(
-        ARCHIVE_SECTIONS.systems,
-        `<section class="wiki-subsection">
-          <p class="wiki-subsection-title">${escapeHtml(ARCHIVE_LABELS.armamentsTitle)}</p>
-          <div class="wiki-grid">${armamentCards}</div>
-        </section>
-        ${moduleSections}
-        <section class="wiki-subsection">
-          <p class="wiki-subsection-title">${escapeHtml(ARCHIVE_LABELS.fieldToolsTitle)}</p>
-          <div class="wiki-grid single">${fieldToolCards}</div>
-        </section>`,
-      )
-    );
-  }
-
-  function createOverlay(sim) {
+  function createOverlay(sim, showcase) {
     const root = requireElement("overlay");
+    const stage = requireElement("stage");
     root.innerHTML = shellMarkup();
 
     const card = requireElement("overlayCard");
@@ -226,9 +152,9 @@
     const statsNode = requireElement("overlayStats");
     const actionsNode = requireElement("overlayActions");
     const contentNode = requireElement("overlayContent");
+    const recordNode = requireElement("startRecord");
     const shopPoints = requireElement("shopPoints");
     const shopList = requireElement("shopList");
-    const wikiContent = requireElement("wikiContent");
     const refitStageTitle = requireElement("refitStageTitle");
     const buffSlotCount = requireElement("buffSlotCount");
     const selectedModuleBanner = requireElement("selectedModuleBanner");
@@ -237,6 +163,9 @@
     const sections = Object.fromEntries(
       Object.entries(SECTION_BY_MODE).map(([mode, id]) => [mode, requireElement(id)]),
     );
+    const archive = RC.ui.createArchive(root, showcase);
+    let shownMode = null;
+    let shopLevels = null;
 
     function refitContext() {
       const state = sim.state;
@@ -278,10 +207,7 @@
           if (!read) {
             throw new Error(`No overlay stat reader for "${label}".`);
           }
-          return `<div class="overlay-stat">
-            <p class="instruction-label">${escapeHtml(label)}</p>
-            <p>${escapeHtml(read(sim.state))}</p>
-          </div>`;
+          return statMarkup(label, read(sim.state));
         })
         .join("");
     }
@@ -289,14 +215,27 @@
     function renderButtons(buttons) {
       actionsNode.innerHTML = buttons
         .map(
-          (button) =>
-            `<button type="button" data-action="${escapeHtml(button.action)}">${escapeHtml(button.text)}</button>`,
+          (button, index) =>
+            `<button type="button"${index === 0 ? ' class="primary"' : ""} data-action="${escapeHtml(button.action)}">
+              <i class="lamp"></i><span>${escapeHtml(button.text)}</span>
+            </button>`,
         )
         .join("");
     }
 
+    // The HUD is put away behind the menus, so the standing record is shown on the start screen.
+    function renderRecord() {
+      recordNode.innerHTML =
+        statMarkup(HUD.bestLabel, sim.state.bestScore) +
+        `<div class="overlay-stat">
+          <p class="label">${escapeHtml(FOUNDRY.pointsLabel)}</p>
+          <p class="readout"><b class="mark"></b>${escapeHtml(sim.state.bankedPoints)}</p>
+        </div>`;
+    }
+
     function renderShop() {
       const state = sim.state;
+      const levels = {};
       shopPoints.textContent = state.bankedPoints;
       shopList.innerHTML = Object.entries(PERMANENT_UPGRADES)
         .map(([id, upgrade]) => {
@@ -304,37 +243,24 @@
           const cost = sim.getUpgradeCost(id);
           const isMaxed = cost === null;
           const canAfford = cost !== null && state.bankedPoints >= cost;
-          return `<article class="shop-row">
+          const stamped = shopLevels && level > shopLevels[id];
+          levels[id] = level;
+          const pips = upgrade.costs.map((_, index) => `<i${index < level ? ' class="on"' : ""}></i>`).join("");
+          const accent = upgrade.lane ? ` style="--accent:${RUN_BUFF_LANE_COLORS[upgrade.lane]};"` : "";
+          return `<article class="shop-row plate inset spined${isMaxed ? " maxed" : ""}${stamped ? " stamped" : ""}"${accent}>
+            <div class="pips">${pips}</div>
             <div class="shop-copy">
-              <p>${escapeHtml(upgrade.label)}</p>
-              <p>${escapeHtml(upgrade.description)}</p>
+              <p class="shop-name">${escapeHtml(upgrade.label)}</p>
+              <p class="shop-desc">${escapeHtml(upgrade.description)}</p>
             </div>
-            <div class="shop-meta">
-              <p class="shop-level">${escapeHtml(FOUNDRY.level(level, upgrade.costs.length))}</p>
-              <button type="button" class="shop-buy" data-upgrade-id="${escapeHtml(id)}" ${!canAfford || isMaxed ? "disabled" : ""}>
-                ${escapeHtml(isMaxed ? FOUNDRY.maxed : FOUNDRY.buy(cost))}
-              </button>
-            </div>
+            <p class="shop-level">${escapeHtml(FOUNDRY.level(level, upgrade.costs.length))}</p>
+            <button type="button" class="shop-buy" data-upgrade-id="${escapeHtml(id)}" ${!canAfford || isMaxed ? "disabled" : ""}>
+              <span>${escapeHtml(isMaxed ? FOUNDRY.maxed : FOUNDRY.buy(cost))}</span>${isMaxed ? "" : '<b class="mark"></b>'}
+            </button>
           </article>`;
         })
         .join("");
-    }
-
-    function renderWikiPanel() {
-      wikiContent.innerHTML = wikiMarkup();
-      const entries = [...wikiContent.querySelectorAll(".wiki-entry")];
-      for (const entry of entries) {
-        entry.addEventListener("toggle", () => {
-          if (!entry.open) {
-            return;
-          }
-          for (const other of entries) {
-            if (other !== entry) {
-              other.open = false;
-            }
-          }
-        });
-      }
+      shopLevels = levels;
     }
 
     function slotMarkup(lane, selectedOffer, selectedBuff) {
@@ -345,22 +271,29 @@
       const slotKey = selectedBuff ? ` data-slot-key="${lane}"` : "";
       const selectedName = selectedBuff ? getRunBuffDisplayName(selectedOffer) : "";
       const selectedPower = selectedBuff ? getSlotPowerLabel(lane, selectedBuff, selectedOffer) : "";
+      const selectedFit = selectedBuff ? ` data-fit="${fitState(lane, selectedBuff)}"` : "";
 
       if (!slotEntry) {
-        return `<article class="buff-slot${armed}" data-lane="${lane}" style="--lane-accent:${laneColor};"${slotKey}>
-          <p class="instruction-label">${escapeHtml(REFIT.slotLabel(laneLabel))}</p>
-          <p>${escapeHtml(REFIT.openSocket)}</p>
-          <p>${escapeHtml(selectedBuff ? REFIT.openSocketArmed : REFIT.openSocketIdle(laneLabel))}</p>
-          ${selectedBuff ? `<p class="slot-preview">${escapeHtml(REFIT.slotPreview(selectedName, selectedPower))}</p>` : ""}
+        return `<article class="buff-slot plate inset${armed}" data-lane="${lane}" style="--lane-accent:${laneColor};"${slotKey}>
+          <div class="socket-well"></div>
+          <div class="slot-copy">
+            <p class="label">${escapeHtml(REFIT.slotLabel(laneLabel))}</p>
+            <p class="slot-name">${escapeHtml(REFIT.openSocket)}</p>
+            <p class="slot-note">${escapeHtml(selectedBuff ? REFIT.openSocketArmed : REFIT.openSocketIdle(laneLabel))}</p>
+            ${selectedBuff ? `<p class="slot-preview"${selectedFit}>${escapeHtml(REFIT.slotPreview(selectedName, selectedPower))}</p>` : ""}
+          </div>
         </article>`;
       }
 
       const buff = sim.getRunBuff(slotEntry.id);
-      return `<article class="buff-slot occupied-slot${armed}" data-lane="${lane}" style="--lane-accent:${laneColor}; --slot-fill:${RUN_BUFF_LANE_COLORS[buff.lane]};"${slotKey}>
-        <p class="instruction-label">${escapeHtml(REFIT.slotLabel(laneLabel))}</p>
-        <p>${escapeHtml(getRunBuffDisplayName(slotEntry))}</p>
-        <p class="slot-fit">${escapeHtml(getSlotPowerLabel(lane, buff, slotEntry))}</p>
-        <p class="slot-preview">${escapeHtml(selectedBuff ? REFIT.occupiedPreview(selectedName, selectedPower) : buff.drawback)}</p>
+      return `<article class="buff-slot plate inset occupied-slot${armed}" data-lane="${lane}" style="--lane-accent:${laneColor}; --slot-fill:${RUN_BUFF_LANE_COLORS[buff.lane]};"${slotKey}>
+        <div class="socket-well"></div>
+        <div class="slot-copy">
+          <p class="label">${escapeHtml(REFIT.slotLabel(laneLabel))}</p>
+          <p class="slot-name">${escapeHtml(getRunBuffDisplayName(slotEntry))}</p>
+          <p class="slot-fit" data-fit="${fitState(lane, buff)}">${escapeHtml(getSlotPowerLabel(lane, buff, slotEntry))}</p>
+          <p class="slot-preview"${selectedFit}>${escapeHtml(selectedBuff ? REFIT.occupiedPreview(selectedName, selectedPower) : buff.drawback)}</p>
+        </div>
       </article>`;
     }
 
@@ -368,36 +301,43 @@
       const offerId = escapeHtml(offer.offerId);
       if (offer.kind === "armament") {
         const weapon = sim.getWeapon(offer.id);
-        return `<article class="offer-card" data-kind="armament" data-offer-card-id="${offerId}" style="--lane-accent:${ARMAMENT_FAMILY.accent};">
+        return `<article class="offer-card plate spined" data-kind="armament" data-offer-card-id="${offerId}" style="--lane-accent:${ARMAMENT_FAMILY.accent}; --accent:${ARMAMENT_FAMILY.accent};">
           <div>
             <div class="offer-card-head">
               <span class="offer-tag">${escapeHtml(REFIT.armamentTag)}</span>
             </div>
             <p class="offer-name">${escapeHtml(weapon.label)}</p>
-            <p class="slot-fit">${escapeHtml(REFIT.armamentFit)}</p>
-            <p>${escapeHtml(weapon.summary)}</p>
-            <p class="offer-detail">${escapeHtml(weapon.drawback)}</p>
+            <div class="bias"><span class="slot-fit">${escapeHtml(REFIT.armamentFit)}</span></div>
+            <p class="offer-up">${escapeHtml(weapon.summary)}</p>
+            <p class="offer-down">${escapeHtml(weapon.drawback)}</p>
             <p class="offer-detail">${escapeHtml(weapon.description)}</p>
           </div>
-          <button type="button" class="shop-buy" data-offer-button-id="${offerId}">${escapeHtml(REFIT.armamentButton)}</button>
+          <button type="button" class="shop-buy" data-offer-button-id="${offerId}"><span>${escapeHtml(REFIT.armamentButton)}</span></button>
         </article>`;
       }
 
       const buff = sim.getRunBuff(offer.id);
+      const laneColor = RUN_BUFF_LANE_COLORS[buff.lane];
       const selected = sim.state.pendingBuffChoice === offer.offerId;
-      return `<article class="offer-card${selected ? " selected" : ""}" data-lane="${buff.lane}" data-kind="module" data-offer-card-id="${offerId}" style="--lane-accent:${RUN_BUFF_LANE_COLORS[buff.lane]};">
+      const variantRank = MODULE_VARIANTS.findIndex((variant) => variant.id === offer.variantId);
+      const meter = MODULE_VARIANTS.map((_, index) => `<i${index <= variantRank ? ' class="on"' : ""}></i>`).join("");
+      return `<article class="offer-card plate spined${selected ? " selected" : ""}" data-lane="${buff.lane}" data-kind="module" data-offer-card-id="${offerId}" style="--lane-accent:${laneColor}; --accent:${laneColor};">
         <div>
           <div class="offer-card-head">
             <span class="offer-tag">${escapeHtml(REFIT.moduleTag(RUN_BUFF_LANE_LABELS[buff.lane]))}</span>
             ${selected ? `<span class="offer-selected-mark">${escapeHtml(REFIT.selectedMark)}</span>` : ""}
           </div>
           <p class="offer-name">${escapeHtml(getRunBuffDisplayName(offer))}</p>
-          <p class="slot-fit">${escapeHtml(REFIT.moduleBias(formatPercent(offer.powerScale * 100)))}</p>
-          <p>${escapeHtml(buff.summary)}</p>
-          <p class="offer-detail">${escapeHtml(buff.drawback)}</p>
+          <div class="bias">
+            <span class="bias-meter">${meter}</span>
+            <span class="slot-fit">${escapeHtml(REFIT.moduleBias(formatPercent(offer.powerScale * 100)))}</span>
+            <span class="variant-stamp" data-variant="${escapeHtml(offer.variantId)}">${escapeHtml(offer.variantLabel)}</span>
+          </div>
+          <p class="offer-up">${escapeHtml(buff.summary)}</p>
+          <p class="offer-down">${escapeHtml(buff.drawback)}</p>
           <p class="offer-detail">${escapeHtml(buff.description)}</p>
         </div>
-        <button type="button" class="shop-buy" data-offer-button-id="${offerId}" ${selected ? "disabled" : ""}>${escapeHtml(REFIT.moduleButton(selected))}</button>
+        <button type="button" class="shop-buy" data-offer-button-id="${offerId}" ${selected ? "disabled" : ""}><span>${escapeHtml(REFIT.moduleButton(selected))}</span></button>
       </article>`;
     }
 
@@ -411,31 +351,40 @@
       selectedModuleBanner.innerHTML = `<p class="selected-module-note">${escapeHtml(
         pendingBuff ? REFIT.selectedNote(getRunBuffDisplayName(pendingOffer)) : REFIT.idleNote(hasArmamentOffer),
       )}</p>`;
+      sections.intermission.dataset.state = pendingBuff ? "armed" : "idle";
       slottedBuffsNode.innerHTML = RUN_BUFF_LANES.map((lane) => slotMarkup(lane, pendingOffer, pendingBuff)).join("");
       buffOffersNode.innerHTML = state.intermissionChoices.map(offerMarkup).join("");
     }
 
     const PANEL_RENDERERS = {
+      start: renderRecord,
       foundry: renderShop,
-      wiki: renderWikiPanel,
+      wiki: () => archive.open(),
       intermission: renderIntermissionPanel,
     };
 
     function render(mode) {
       root.dataset.mode = mode;
+      stage.dataset.overlay = mode;
+      if (mode !== "wiki") {
+        archive.close();
+      }
+      if (mode !== "foundry") {
+        shopLevels = null;
+      }
       if (mode === "hidden") {
+        shownMode = null;
         root.classList.add("hidden");
         return;
       }
       const view = describeMode(mode);
       root.classList.remove("hidden");
-      card.classList.toggle("compact", COMPACT_MODES.has(mode));
-      card.classList.toggle("wide", WIDE_MODES.has(mode));
-      card.classList.toggle("rail-only", !SECTION_BY_MODE[mode]);
+      root.dataset.layout = LAYOUT_BY_MODE[mode];
       contentNode.classList.toggle("hidden", !SECTION_BY_MODE[mode]);
       for (const [sectionMode, node] of Object.entries(sections)) {
         node.classList.toggle("hidden", sectionMode !== mode);
       }
+      recordNode.classList.toggle("hidden", mode !== "start");
       eyebrowNode.textContent = view.eyebrow;
       titleNode.textContent = view.title;
       bodyNode.textContent = view.body;
@@ -443,6 +392,10 @@
       renderStats(view.stats);
       renderButtons(view.buttons);
       PANEL_RENDERERS[mode]?.();
+      if (mode !== shownMode) {
+        shownMode = mode;
+        replay(card, "arriving");
+      }
     }
 
     function attemptQuit() {

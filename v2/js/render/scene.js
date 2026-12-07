@@ -20,6 +20,7 @@
     const props = RC.render.createProps(renderer, sim, draw, actors);
     const viewmodel = createViewmodel(renderer, sim, draw);
     const impacts = RC.render.createImpacts(renderer, sim, draw, viewmodel, feedback);
+    const showcase = RC.render.createShowcase(renderer);
 
     let time = 0;
     let hitFlash = 0;
@@ -153,12 +154,17 @@
         const blend = live ? alpha : 1;
         draw.update(dt);
         updateCamera(dt, blend, live);
-        viewmodel.draw(dt, time, camera);
+        if (!showcase.active) {
+          viewmodel.draw(dt, time, camera);
+        }
         actors.draw(dt, blend, time);
         props.draw(dt, blend, time);
         impacts.draw(dt);
       } else {
         backdropCamera();
+      }
+      if (showcase.active) {
+        showcase.draw(frameDt);
       }
       world.draw(dt, frameDt, time);
       renderer.worldParticles.update(hasArena ? dt : frameDt);
@@ -179,7 +185,7 @@
       });
     }
 
-    return { beforeStep, frame };
+    return { beforeStep, frame, showcase: showcase.set };
   }
 
   RC.render.createScene = createScene;
