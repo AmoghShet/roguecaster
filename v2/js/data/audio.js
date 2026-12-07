@@ -36,5 +36,34 @@
     stopOut: 0.22,
   };
 
-  RC.data.audio = { AUDIO_LIBRARY, ALT_MUSIC_TRACK_IDS, MUSIC_FADES };
+  // v2 only. Random pitch spread per play, as a fraction either side of the file's own pitch.
+  // Footsteps are zero because the sim already varies them, as v1 did.
+  const SFX_PITCH_VARIANCE = {
+    rifleShot: 0.03,
+    shotgunShot: 0.03,
+    swapWeapon: 0.02,
+    footstep: 0,
+    fieldRefit: 0,
+    meleeSwing: 0.04,
+    enemyHit: 0.05,
+    enemyKill: 0.04,
+    playerHurt: 0.03,
+    pickupCollect: 0.02,
+    moduleSelect: 0,
+    uiHover: 0,
+  };
+
+  // v2 only. How a sound with a place in the arena is heard. Distances are in cells.
+  const SFX_SPATIAL = {
+    fullDistance: 1.5,
+    farDistance: 14,
+    farGain: 0.12,
+    panWidth: 0.7,
+    panFullDistance: 1.2,
+    nearCutoffHz: 18000,
+    farCutoffHz: 2800,
+    rearCutoffScale: 0.65,
+  };
+
+  RC.data.audio = { AUDIO_LIBRARY, ALT_MUSIC_TRACK_IDS, MUSIC_FADES, SFX_PITCH_VARIANCE, SFX_SPATIAL };
 })();

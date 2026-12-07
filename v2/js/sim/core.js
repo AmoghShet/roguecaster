@@ -157,8 +157,9 @@
     return min + Math.random() * (max - min);
   };
 
-  proto.playSfx = function (soundId, options = {}) {
-    this.emit("sfx", { soundId, options });
+  // source: anything with x and y (an enemy, a point). The event carries a copy, never the entity.
+  proto.playSfx = function (soundId, options = {}, source = null) {
+    this.emit("sfx", { soundId, options, source: source ? { x: source.x, y: source.y } : null });
   };
   proto.showBanner = function (text) {
     this.emit("banner", { text });

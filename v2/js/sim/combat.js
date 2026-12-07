@@ -38,7 +38,7 @@
     this.addDamageNumber(enemy.x, enemy.y, damage, { color: tint, kill: enemy.health <= 0, weaponId: "aux" });
     this.emit("enemyHit", { enemy, damage, weaponId: "aux", braced: false });
     if (enemy.health > 0) {
-      this.playSfx("enemyHit");
+      this.playSfx("enemyHit", {}, enemy);
       return false;
     }
     this.removeEnemy(enemy);
@@ -53,7 +53,7 @@
     }
     const state = this.state;
     enemy.dead = true;
-    this.playSfx("enemyKill");
+    this.playSfx("enemyKill", {}, enemy);
     enemy.health = 0;
     state.score += enemy.reward;
     state.kills += 1;
@@ -210,7 +210,7 @@
     });
     this.emit("enemyHit", { enemy: target, damage: MELEE_DAMAGE, weaponId: "melee", braced: false });
     if (target.health > 0) {
-      this.playSfx("enemyHit");
+      this.playSfx("enemyHit", {}, target);
     }
     this.applyRunBuffHitEffects(target, MELEE_DAMAGE);
     if (target.health <= 0) {
@@ -298,7 +298,7 @@
     }
 
     if (landedHit && !scoredKill) {
-      this.playSfx("enemyHit");
+      this.playSfx("enemyHit", {}, piercedTargets[0].enemy);
     }
 
     const terminalHit = piercedTargets[piercedTargets.length - 1].enemy;
@@ -479,7 +479,7 @@
     }
 
     if (landedHit && !scoredKill) {
-      this.playSfx("enemyHit");
+      this.playSfx("enemyHit", {}, enemyOrder[0]);
     }
 
     if (scoredKill) {
