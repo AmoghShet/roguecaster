@@ -1,0 +1,393 @@
+(function () {
+  "use strict";
+  const RC = globalThis.RC;
+  const { clamp, lerp, damp, smoothstep, stepSpring, mat4 } = RC.core.math;
+  const { createRigInstance, updateRig, emitRig, createDebrisField } = RC.render.rig;
+  const { SHAPES } = RC.render.primitives;
+  const { rgb, scaled, mix, fx } = RC.render.draw;
+  const { ENEMY_ARCHETYPES } = RC.data.enemies;
+
+  const CAST_TIME = 0.75;
+  const CAST_DEPTH = 0.35;
+  const EMBER = [1.0, 0.42, 0.1];
+  const WHITE = [1, 1, 1];
+  const FRAME = [0.1, 0.095, 0.115];
+  const STEEL = [0.36, 0.35, 0.38];
+  const BONE = [0.9, 0.87, 0.82];
+  const BRACE = rgb("#9ee0ff");
+  const TELEGRAPH = { lunge: rgb("#8effc8"), seed: rgb("#ff9ec2") };
+
+  // Common animation contract, passed to every enemy rig's animate(instance, anim, channels):
+  //   time, gait (radians, pi per stride), walk 0..1, raise 0..1 (windup pose), strike 0..1 (blow
+  //   landed, easing back out over the recovery), kind (standard | lunge | seed | ranged),
+  //   flinchPitch, flinchYaw (radians), brace 0..1, links (allies a relay is feeding).
+  // A rig exports { rig, animate, stride, strikeTime, core, height, shadow, flinch?, muzzle? }.
+
+  function modelOf(type) {
+    const model = RC.render.rigs[type];
+    if (!model) {
+      throw new Error(`No rig for enemy type "${type}".`);
+    }
+    return model;
+  }
+
+  function createStyle(model, color, accent, tags) {
+    const tint = rgb(color);
+    const channels = {};
+    for (const channel of model.rig.channels) {
+      channels[channel] = 1;
+    }
+    return {
+      colors: {
+        armor: scaled(tint, 0.62),
+        plate: scaled(tint, 0.34),
+        frame: FRAME,
+        steel: STEEL,
+        glow: tint,
+        blade: BONE,
+        accent: accent ? rgb(accent) : tint,
+        hot: EMBER,
+        brace: BRACE,
+      },
+      channels,
+      tags,
+      flash: 0,
+      rim: 0.2,
+      heat: 0,
+    };
+  }
+
+  function createAnim() {
+    return { time: 0, gait: 0, walk: 0, raise: 0, strike: 0, kind: "standard", flinchPitch: 0, flinchYaw: 0, brace: 0, links: 0 };
+  }
+
+  function telegraphOf(enemy) {
+    let progress = 0;
+    if (enemy.attackState === "windup") {
+      progress = clamp(1 - enemy.attackTimer / Math.max(enemy.attackDuration, 0.001), 0, 1);
+    } else if (enemy.attackState === "burst_pause") {
+      progress = 1;
+    }
+    const color = TELEGRAPH[enemy.attackKind] || (enemy.isElite ? rgb(enemy.eliteAccent) : WHITE);
+    return { progress, color };
+  }
+
+  // Draws every enemy as an animated rig, driven only by what the sim says happened.
+  function createActors(renderer, sim, draw) {
+    const visuals = new Map();
+    const prev = new Map();
+    const debris = createDebrisField();
+    const debrisRng = RC.core.rngFromSource(Math.random);
+    const root = mat4.create();
+    const spike = mat4.create();
+    const links = new Map();
+    let frameId = 0;
+
+    function createVisual(enemy) {
+      const model = modelOf(enemy.type);
+      const tags = enemy.isElite ? { elite: true, [enemy.eliteMod]: true } : {};
+      return {
+        model,
+        instance: createRigInstance(model.rig),
+        style: createStyle(model, enemy.color, enemy.isElite ? enemy.eliteAccent : null, tags),
+        tint: rgb(enemy.color),
+        anim: createAnim(),
+        seed: fx(0, 40),
+        age: 0,
+        gait: fx(0, Math.PI * 2),
+        walk: 0,
+        x: enemy.x,
+        z: enemy.y,
+        lastX: enemy.x,
+        lastZ: enemy.y,
+        slideX: 0,
+        slideZ: 0,
+        scale: 1,
+        flinchPitch: { x: 0, v: 0 },
+        flinchYaw: { x: 0, v: 0 },
+        raise: 0,
+        strike: 0,
+        kind: "standard",
+        strikeTimer: -1,
+        recoverLength: 0.3,
+        hold: false,
+        drawn: false,
+        seen: 0,
+      };
+    }
+
+    function updateAttack(visual, enemy, dt) {
+      if (enemy.attackState === "windup") {
+        const progress = clamp(1 - enemy.attackTimer / Math.max(enemy.attackDuration, 0.001), 0, 1);
+        visual.raise = smoothstep(0, 1, progress);
+        visual.strike = damp(visual.strike, 0, 14, dt);
+        visual.strikeTimer = -1;
+        visual.kind = enemy.attackKind;
+        return;
+      }
+      if (visual.strikeTimer < 0) {
+        visual.raise = damp(visual.raise, 0, 12, dt);
+        visual.strike = damp(visual.strike, 0, 12, dt);
+        return;
+      }
+      visual.strikeTimer += dt;
+      const strikeTime = visual.model.strikeTime;
+      if (visual.strikeTimer < strikeTime) {
+        const k = visual.strikeTimer / strikeTime;
+        visual.raise = visual.hold ? 1 : 1 - k * k;
+        visual.strike = 1 - (1 - k) * (1 - k);
+        return;
+      }
+      const t = clamp((visual.strikeTimer - strikeTime) / visual.recoverLength, 0, 1);
+      visual.raise = visual.hold ? 1 : 0;
+      visual.strike = 1 - smoothstep(0, 1, t);
+      if (t >= 1 && !visual.hold) {
+        visual.strikeTimer = -1;
+      }
+    }
+
+    function drawTelegraph(enemy, visual, telegraph, x, z) {
+      const reach = visual.model.shadow * visual.scale;
+      draw.floorRing(x, z, reach * (1.5 - telegraph.progress * 0.5), telegraph.color, 0.2 + telegraph.progress * 0.8, visual.age * 2.4);
+      renderer.addLight(x, visual.model.core * visual.scale, z, scaled(telegraph.color, telegraph.progress * 1.3), 1.9);
+      if (enemy.attackKind === "lunge") {
+        draw.beam(
+          x, 0.03, z,
+          x + Math.cos(enemy.aimAngle) * 1.1, 0.03, z + Math.sin(enemy.aimAngle) * 1.1,
+          0.035, telegraph.color, 0.6 + telegraph.progress * 2,
+        );
+      } else if (enemy.attackKind === "seed") {
+        draw.floorRing(
+          enemy.attackTargetX, enemy.attackTargetY, enemy.hazardRadius * (1.35 - 0.35 * telegraph.progress),
+          telegraph.color, 0.25 + telegraph.progress * 0.9, -visual.age * 3, 12, 0.04,
+        );
+      }
+    }
+
+    function drawEnemy(enemy, dt, alpha, time) {
+      let visual = visuals.get(enemy.id);
+      if (!visual) {
+        visual = createVisual(enemy);
+        visuals.set(enemy.id, visual);
+        draw.motes(enemy.x, 0.02, enemy.y, 0.2, EMBER, 10, 1);
+      }
+      visual.seen = frameId;
+
+      const before = prev.get(enemy.id);
+      const baseX = before ? lerp(before[0], enemy.x, alpha) : enemy.x;
+      const baseZ = before ? lerp(before[1], enemy.y, alpha) : enemy.y;
+      if (dt > 0) {
+        visual.age += dt;
+        const dx = baseX - visual.lastX;
+        const dz = baseZ - visual.lastZ;
+        let moved = Math.hypot(dx, dz);
+        // A dash or a reroute teleport is not a step.
+        if (moved > enemy.speed * 2 * dt + 0.004) {
+          moved = 0;
+        }
+        const forward = dx * Math.cos(enemy.facingAngle) + dz * Math.sin(enemy.facingAngle);
+        visual.gait += (forward < -moved * 0.4 ? -1 : 1) * (moved / visual.model.stride) * Math.PI;
+        visual.walk = damp(visual.walk, clamp(moved / dt / (enemy.speed * 0.45), 0, 1), 10, dt);
+        stepSpring(visual.flinchPitch, 0, 240, 17, dt);
+        stepSpring(visual.flinchYaw, 0, 240, 17, dt);
+        visual.slideX = damp(visual.slideX, 0, 24, dt);
+        visual.slideZ = damp(visual.slideZ, 0, 24, dt);
+        updateAttack(visual, enemy, dt);
+      }
+      visual.lastX = baseX;
+      visual.lastZ = baseZ;
+
+      const x = baseX + visual.slideX;
+      const z = baseZ + visual.slideZ;
+      const cast = clamp(visual.age / CAST_TIME, 0, 1);
+      const rise = 1 - (1 - cast) * (1 - cast);
+      const scale = enemy.size / ENEMY_ARCHETYPES[enemy.type].size;
+      visual.x = x;
+      visual.z = z;
+      visual.scale = scale;
+
+      mat4.identity(root);
+      mat4.translate(root, root, x, -CAST_DEPTH * (1 - rise), z);
+      mat4.rotateY(root, root, -enemy.facingAngle);
+      mat4.scale(root, root, scale, scale * (0.25 + 0.75 * rise), scale);
+
+      const anim = visual.anim;
+      anim.time = time + visual.seed;
+      anim.gait = visual.gait;
+      anim.walk = visual.walk;
+      anim.raise = visual.raise;
+      anim.strike = visual.strike;
+      anim.kind = visual.kind;
+      anim.flinchPitch = visual.flinchPitch.x * 0.03;
+      anim.flinchYaw = visual.flinchYaw.x * 0.03;
+      anim.brace = enemy.braceStrength;
+      anim.links = links.get(enemy.id) || 0;
+      visual.model.animate(visual.instance, anim, visual.style.channels);
+      updateRig(visual.instance, root);
+      visual.drawn = true;
+
+      const telegraph = telegraphOf(enemy);
+      const style = visual.style;
+      style.colors.glow = mix(visual.tint, telegraph.color, telegraph.progress);
+      style.flash = clamp(enemy.flash / 0.14, 0, 1) * 0.5;
+      style.heat = (1 - cast) * (1 - cast);
+      emitRig(visual.instance, renderer.worldBatch, style);
+
+      renderer.shadows.add(x, z, visual.model.shadow * scale * 2, 0.6 * rise);
+      if (cast < 1) {
+        renderer.addLight(x, 0.25, z, scaled(EMBER, 5 * (1 - cast)), 3);
+        if (dt > 0 && Math.random() < dt * 30) {
+          draw.motes(x, 0.02, z, visual.model.shadow, EMBER, 1, 1.2);
+        }
+      }
+      if (telegraph.progress > 0) {
+        drawTelegraph(enemy, visual, telegraph, x, z);
+      }
+      if (enemy.isElite && enemy.markedIntensity > 0) {
+        mat4.identity(spike);
+        mat4.translate(spike, spike, x, visual.model.height * scale + 0.2 + Math.sin(anim.time * 3) * 0.02, z);
+        mat4.rotateY(spike, spike, anim.time * 1.6);
+        mat4.rotateZ(spike, spike, Math.PI);
+        mat4.scale(spike, spike, 0.09, 0.15, 0.09);
+        renderer.worldBatch.add(SHAPES.spike, spike, style.colors.accent, (0.45 + 0.55 * enemy.markedIntensity) * 2.2, 0, 0, 0);
+      }
+    }
+
+    sim.on("enemyHit", ({ enemy, braced }) => {
+      const visual = visuals.get(enemy.id);
+      if (!visual) {
+        return;
+      }
+      const weight = (visual.model.flinch ?? 1) * (braced ? 0.35 : 1);
+      visual.flinchPitch.v += 7 * weight;
+      visual.flinchYaw.v += fx(-6, 6) * weight;
+      if (braced) {
+        const reach = visual.model.shadow * visual.scale;
+        draw.sparks(
+          renderer.worldParticles,
+          visual.x + Math.cos(enemy.facingAngle) * reach, visual.model.core * visual.scale, visual.z + Math.sin(enemy.facingAngle) * reach,
+          BRACE, 8, 2.6, Math.cos(enemy.facingAngle), 0.3, Math.sin(enemy.facingAngle),
+        );
+      }
+    });
+
+    sim.on("enemyAttackResolved", ({ enemy, kind }) => {
+      const visual = visuals.get(enemy.id);
+      if (!visual) {
+        return;
+      }
+      visual.kind = kind;
+      visual.strikeTimer = 0;
+      visual.hold = enemy.attackState === "burst_pause";
+      visual.recoverLength = visual.hold ? enemy.attackTimer : Math.min(enemy.attackTimer * 0.85, 0.55);
+      if (kind === "lunge") {
+        // The sim moves a lunge in one step; the body is shown crossing that gap over a few frames.
+        const before = prev.get(enemy.id);
+        if (before) {
+          visual.slideX = before[0] - enemy.x;
+          visual.slideZ = before[1] - enemy.y;
+          prev.set(enemy.id, [enemy.x, enemy.y]);
+          visual.lastX = enemy.x;
+          visual.lastZ = enemy.y;
+        }
+      }
+    });
+
+    sim.on("enemyTeleported", ({ enemy }) => {
+      prev.set(enemy.id, [enemy.x, enemy.y]);
+      const visual = visuals.get(enemy.id);
+      if (visual) {
+        visual.lastX = enemy.x;
+        visual.lastZ = enemy.y;
+      }
+    });
+
+    sim.on("enemyKilled", ({ enemy }) => {
+      const visual = visuals.get(enemy.id);
+      const tint = rgb(enemy.color);
+      const core = visual ? visual.model.core * visual.scale : 0.6;
+      const x = visual ? visual.x : enemy.x;
+      const z = visual ? visual.z : enemy.y;
+      if (visual && visual.drawn) {
+        const { player } = sim.state;
+        const away = Math.atan2(enemy.y - player.y, enemy.x - player.x);
+        visual.style.flash = 0;
+        visual.style.heat = 0;
+        debris.shatter(visual.instance, visual.style, debrisRng, {
+          x, z, pushX: Math.cos(away) * 1.6, pushZ: Math.sin(away) * 1.6, force: 1,
+        });
+      }
+      visuals.delete(enemy.id);
+      draw.sparks(renderer.worldParticles, x, core, z, tint, 26, 3.4, 0, 0.4, 0);
+      draw.sparks(renderer.worldParticles, x, core - 0.1, z, EMBER, 18, 2.6, 0, 0.6, 0);
+      draw.flash(x, core, z, scaled(tint, 7), 5, 0.32);
+      draw.shake(0.06, 0.2);
+    });
+
+    sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
+      if (reason === "stage") {
+        prev.clear();
+        debris.shift(offsetX, offsetY);
+      }
+    });
+
+    return {
+      beforeStep() {
+        prev.clear();
+        for (const enemy of sim.state.enemies) {
+          prev.set(enemy.id, [enemy.x, enemy.y]);
+        }
+      },
+
+      reset() {
+        visuals.clear();
+        prev.clear();
+        debris.clear();
+      },
+
+      draw(dt, alpha, time) {
+        frameId += 1;
+        const state = sim.state;
+        links.clear();
+        for (const link of state.relayLinks) {
+          links.set(link.from.id, (links.get(link.from.id) || 0) + 1);
+        }
+        for (const enemy of state.enemies) {
+          if (enemy.health > 0) {
+            drawEnemy(enemy, dt, alpha, time);
+          }
+        }
+        for (const [id, visual] of visuals) {
+          if (visual.seen !== frameId) {
+            visuals.delete(id);
+          }
+        }
+        debris.update(dt);
+        debris.emit(renderer.worldBatch);
+      },
+
+      // Where an enemy's chest is on screen this frame: the anchor for beams and impacts.
+      corePoint(out, enemy) {
+        const visual = visuals.get(enemy.id);
+        out[0] = visual ? visual.x : enemy.x;
+        out[1] = visual ? visual.model.core * visual.scale : 0.6;
+        out[2] = visual ? visual.z : enemy.y;
+        return out;
+      },
+
+      muzzlePoint(out, enemy) {
+        const visual = visuals.get(enemy.id);
+        if (!visual || !visual.drawn) {
+          out[0] = enemy.x;
+          out[1] = 0.55;
+          out[2] = enemy.y;
+          return out;
+        }
+        const { joint, offset } = visual.model.muzzle;
+        return mat4.transformPoint(out, visual.instance.world[visual.model.rig.index.get(joint)], offset[0], offset[1], offset[2]);
+      },
+    };
+  }
+
+  RC.render.actors = { createActors, createStyle, createAnim, modelOf };
+})();

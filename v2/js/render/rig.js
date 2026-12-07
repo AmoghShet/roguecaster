@@ -5,9 +5,11 @@
   const { SHAPES } = RC.render.primitives;
 
   const GRAVITY = 7.5;
+  const MAX_PIECES = 720;
 
   // spec.joints: [{ name, parent, pos: [x, y, z] }] with parents listed before children.
-  // spec.parts:  [{ joint, shape, size, offset?, rot?, color, emissive? }]
+  // spec.parts:  [{ joint, shape, size, offset?, rot?, color, emissive?, channel?, when? }]
+  // A part with `when` is only drawn for a style that carries that tag (elite trims).
   // A joint carries rotation and translation only; size lives on the part, so child joints never inherit scale.
   function defineRig(spec) {
     const index = new Map();
@@ -34,9 +36,10 @@
         color: part.color,
         emissive: part.emissive || 0,
         channel: part.channel || "base",
+        when: part.when || null,
       };
     });
-    return { joints, parts, index };
+    return { joints, parts, index, channels: [...new Set(parts.map((part) => part.channel))] };
   }
 
   function createRigInstance(def) {
@@ -96,10 +99,13 @@
     return mat4.scale(out, out, part.size[0], part.size[1], part.size[2]);
   }
 
-  // style: { colors: { key: [r, g, b] }, channels: { base, ... }, flash, rim, heat }
+  // style: { colors: { key: [r, g, b] }, channels: { base, ... }, tags: { name: true }, flash, rim, heat }
   // A part's emissive is scaled by its channel, so one rig can drive several independent glows.
   function emitRig(instance, batch, style) {
     for (const part of instance.def.parts) {
+      if (part.when && !style.tags[part.when]) {
+        continue;
+      }
       partWorldMatrix(instance.partMatrix, instance, part);
       batch.add(
         part.shape,
@@ -121,6 +127,9 @@
     // burst: { x, z, pushX, pushZ, force } - parts fly outward from (x, z) plus a shared push.
     function shatter(instance, style, rng, burst) {
       for (const part of instance.def.parts) {
+        if (part.when && !style.tags[part.when]) {
+          continue;
+        }
         const m = partWorldMatrix(mat4.create(), instance, part);
         const pos = [m[12], m[13], m[14]];
         m[12] = 0;
@@ -147,6 +156,9 @@
           age: 0,
           matrix: mat4.create(),
         });
+      }
+      if (pieces.length > MAX_PIECES) {
+        pieces.splice(0, pieces.length - MAX_PIECES);
       }
     }
 
@@ -194,7 +206,18 @@
       }
     }
 
-    return { shatter, update, emit, pieces };
+    function shift(dx, dz) {
+      for (const piece of pieces) {
+        piece.pos[0] += dx;
+        piece.pos[2] += dz;
+      }
+    }
+
+    function clear() {
+      pieces.length = 0;
+    }
+
+    return { shatter, update, emit, shift, clear, pieces };
   }
 
   RC.render.rig = { defineRig, createRigInstance, resetPose, updateRig, emitRig, createDebrisField };

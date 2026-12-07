@@ -60,6 +60,13 @@
       { joint: "head", shape: "spike", size: [0.02, 0.2, 0.02], offset: [-0.03, 0.15, 0.07], rot: [0, 0, 0.35], color: "steel" },
       ...left.parts,
       ...right.parts,
+      { joint: "torso", shape: "cube", size: [0.31, 0.022, 0.31], offset: [0.05, 0.16, 0], color: "accent", emissive: 0.9, when: "elite" },
+      { joint: "head", shape: "spike", size: [0.03, 0.16, 0.03], offset: [0.0, 0.14, 0], rot: [0, 0, 0.5], color: "accent", emissive: 0.8, when: "elite" },
+      { joint: "torso", shape: "spike", size: [0.04, 0.2, 0.04], offset: [-0.08, 0.3, -0.08], rot: [0, 0, 0.7], color: "accent", emissive: 0.8, when: "frenzied" },
+      { joint: "torso", shape: "spike", size: [0.04, 0.2, 0.04], offset: [-0.08, 0.3, 0.08], rot: [0, 0, 0.7], color: "accent", emissive: 0.8, when: "frenzied" },
+      { joint: "torso", shape: "cube", size: [0.14, 0.16, 0.36], offset: [0.2, 0.12, 0], color: "steel", when: "armored" },
+      { joint: "armL", shape: "cube", size: [0.15, 0.09, 0.12], offset: [-0.01, 0.09, -0.02], color: "steel", when: "armored" },
+      { joint: "armR", shape: "cube", size: [0.15, 0.09, 0.12], offset: [-0.01, 0.09, 0.02], color: "steel", when: "armored" },
     ],
   });
 
@@ -73,10 +80,12 @@
     blade: 0.9,
   };
 
-  // anim: { time, gait, walk (0..1), raise (0..1 blades up), lunge (0..1 slam), flinchPitch, flinchYaw }
-  function animateScout(instance, anim) {
+  // anim: the common enemy contract (see actors.js). raise = blades up, strike = slam.
+  function animateScout(instance, anim, channels) {
     resetPose(instance);
     const p = instance.pose;
+    const lunge = anim.strike;
+    channels.eye = 0.8 + anim.raise * 1.8;
     const walk = anim.walk;
     const s = Math.sin(anim.gait);
     const c = Math.cos(anim.gait);
@@ -84,28 +93,36 @@
     const breath = Math.sin(anim.time * 2.1);
 
     p.pelvis.ty = -0.02 * walk + walk * 0.026 * Math.cos(anim.gait * 2) + idle * breath * 0.006
-      - anim.raise * 0.07 - anim.lunge * 0.05;
-    p.pelvis.tx = anim.lunge * 0.14 - Math.abs(anim.flinchPitch) * 0.08;
+      - anim.raise * 0.07 - lunge * 0.05;
+    p.pelvis.tx = lunge * 0.14 - Math.abs(anim.flinchPitch) * 0.08;
     p.pelvis.rx = walk * s * 0.07;
     p.pelvis.ry = walk * s * 0.1;
 
-    p.torso.rz = REST.torso - walk * 0.1 + idle * breath * 0.015 + anim.raise * 0.3 - anim.lunge * 0.5 + anim.flinchPitch;
+    p.torso.rz = REST.torso - walk * 0.1 + idle * breath * 0.015 + anim.raise * 0.3 - lunge * 0.5 + anim.flinchPitch;
     p.torso.ry = -walk * s * 0.2 + anim.flinchYaw;
-    p.head.rz = REST.head + walk * 0.06 - anim.raise * 0.2 + anim.lunge * 0.3 - anim.flinchPitch * 0.6;
+    p.head.rz = REST.head + walk * 0.06 - anim.raise * 0.2 + lunge * 0.3 - anim.flinchPitch * 0.6;
     p.head.ry = walk * s * 0.1 + idle * Math.sin(anim.time * 0.9) * 0.4 * (1 - anim.raise);
 
     for (const [side, sign] of [["L", 1], ["R", -1]]) {
       const swing = s * sign;
       const lift = Math.max(0, c * sign);
       p[`thigh${side}`].rz = REST.thigh + walk * swing * 0.6 + anim.raise * 0.12;
-      p[`shin${side}`].rz = REST.shin - walk * lift * 0.6 - anim.raise * 0.2 + anim.lunge * 0.15;
+      p[`shin${side}`].rz = REST.shin - walk * lift * 0.6 - anim.raise * 0.2 + lunge * 0.15;
       p[`foot${side}`].rz = REST.foot - walk * swing * 0.25 + walk * lift * 0.3 + anim.raise * 0.08;
-      p[`arm${side}`].rz = REST.arm - walk * swing * 0.4 + anim.raise * 1.55 - anim.lunge * 1.0;
+      p[`arm${side}`].rz = REST.arm - walk * swing * 0.4 + anim.raise * 1.55 - lunge * 1.0;
       p[`arm${side}`].rx = (side === "L" ? -1 : 1) * (0.12 + anim.raise * 0.35);
-      p[`blade${side}`].rz = REST.blade + walk * 0.08 - anim.raise * 0.75 + anim.lunge * 0.55;
+      p[`blade${side}`].rz = REST.blade + walk * 0.08 - anim.raise * 0.75 + lunge * 0.55;
     }
   }
 
   RC.render.rigs = RC.render.rigs || {};
-  RC.render.rigs.scout = { rig: scoutRig, animate: animateScout, radius: 0.28, eyeJoint: "head" };
+  RC.render.rigs.scout = {
+    rig: scoutRig,
+    animate: animateScout,
+    stride: 0.44,
+    strikeTime: 0.12,
+    core: 0.62,
+    height: 0.98,
+    shadow: 0.3,
+  };
 })();

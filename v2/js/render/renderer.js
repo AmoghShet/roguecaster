@@ -50,7 +50,7 @@
     };
 
     const surface = textures.createSurfaceTextures(gl);
-    const worldBatch = primitives.createPrimitiveBatch(gl, 4096);
+    const worldBatch = primitives.createPrimitiveBatch(gl, 8192);
     const viewBatch = primitives.createPrimitiveBatch(gl, 256);
     const worldParticles = particles.createParticleSystem(gl, 3072);
     const viewParticles = particles.createParticleSystem(gl, 256);

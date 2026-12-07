@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Roguecaster dev shot</title>
+    <base href="../" />
+    <style>
+      #devSheet { display: none; position: fixed; inset: 0; z-index: 50; background: #08080c; grid-template-columns: repeat(var(--columns, 3), 1fr); align-content: start; gap: 2px; padding: 2px; box-sizing: border-box; font: 12px ui-monospace, Menlo, monospace; color: #d8d2c8; }
+      #devSheet figure { margin: 0; position: relative; }
+      #devSheet img { display: block; width: 100%; }
+      #devSheet figcaption { position: absolute; left: 4px; top: 3px; background: rgba(0, 0, 0, 0.7); padding: 1px 5px; }
+      #devError { position: fixed; left: 8px; bottom: 8px; z-index: 60; color: #ff7a6a; font: 12px ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <div id="devSheet"></div>
+    <div id="devError"></div>
+    <script src="dev/shot.js"></script>
+  </body>
+</html>
