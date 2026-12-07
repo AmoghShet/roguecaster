@@ -1,0 +1,45 @@
+(function () {
+  "use strict";
+  const RC = globalThis.RC;
+  const { UI_HOVER_SELECTOR } = RC.data.constants;
+
+  const HOVER_SOUND_GAP_MS = 45;
+
+  function wireHoverSound(sim) {
+    let lastHoverTarget = null;
+    let lastHoverAt = 0;
+    document.addEventListener("mouseover", (event) => {
+      const target = event.target.closest(UI_HOVER_SELECTOR);
+      if (!target || target.matches(":disabled")) {
+        lastHoverTarget = null;
+        return;
+      }
+      if (target === lastHoverTarget) {
+        return;
+      }
+      lastHoverTarget = target;
+      const now = performance.now();
+      if (now - lastHoverAt < HOVER_SOUND_GAP_MS) {
+        return;
+      }
+      lastHoverAt = now;
+      sim.playSfx("uiHover");
+    });
+  }
+
+  function createInterface(sim) {
+    RC.ui.createOverlay(sim);
+    const hud = RC.ui.createHud(sim);
+    const minimap = RC.ui.createMinimap(sim);
+    wireHoverSound(sim);
+
+    return {
+      update() {
+        hud.update();
+        minimap.draw();
+      },
+    };
+  }
+
+  RC.ui.createInterface = createInterface;
+})();

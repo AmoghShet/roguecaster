@@ -3,18 +3,8 @@
   const RC = globalThis.RC;
 
   // Semantics of range/int/pick/shuffle match v1's rand/randInt/pick/shuffle exactly;
-  // only the source of randomness (seeded mulberry32 instead of Math.random) differs.
-  function createRng(seed) {
-    let s = seed >>> 0;
-
-    function next() {
-      s = (s + 0x6d2b79f5) >>> 0;
-      let t = s;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    }
-
+  // only the source of randomness differs. `next` returns a float in [0, 1).
+  function rngFromSource(next) {
     function range(min, max) {
       return min + next() * (max - min);
     }
@@ -38,5 +28,18 @@
     return { next, range, int, pick, shuffle };
   }
 
+  // Seeded mulberry32.
+  function createRng(seed) {
+    let s = seed >>> 0;
+    return rngFromSource(() => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    });
+  }
+
   RC.core.createRng = createRng;
+  RC.core.rngFromSource = rngFromSource;
 })();

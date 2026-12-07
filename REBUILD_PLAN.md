@@ -1,6 +1,6 @@
 # Roguecaster v2 — Rebuild Plan
 
-Written 2026-12-08. Status: **approved. M0 done, M1 built and awaiting the look gate.** Progress log: `WORKING_NOTES.md`. Audit list: `PARITY_CHECKLIST.md`.
+Written 2026-12-08. Status: **approved. M0, M1, M2 done (look gate and "plays like v1" gate passed 2026-12-08). In progress: M3 enemies, melee animation from M4, and M6 interface pulled forward at the user's request.** Progress log: `WORKING_NOTES.md`. Audit list: `PARITY_CHECKLIST.md`.
 
 ## 1. Goal and boundary
 

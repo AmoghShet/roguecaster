@@ -18,6 +18,7 @@
     ceilPanel: 10,
     ceilLamp: 11,
     rigMetal: 12,
+    wallSecret: 13,
   };
   const LAYER_COUNT = Object.keys(LAYERS).length;
 
@@ -28,6 +29,7 @@
   const SEAM = [0.05, 0.04, 0.05];
   const HOT = [1.0, 0.5, 0.14];
   const GLYPH = [1.0, 0.5, 0.16];
+  const SECRET = [0.45, 0.84, 0.48];
   const COLD = [0.62, 0.9, 1.0];
 
   // A layer is authored as separate planes; y = 0 is the bottom row so "up" in the texture is up on a wall.
@@ -181,6 +183,21 @@
       for (let x = 0; x < S; x += 1) {
         shadeAt(layer, x, y, 0.62 + (y / 14) * 0.38 + fbm(x, y, seed + 20) * 0.12);
       }
+    }
+  }
+
+  // An unopened secret gate: the same plating gone green, with a lit seam under the trim.
+  function paintWallSecret(layer, rng) {
+    paintWallPlate(layer, rng, 1);
+    for (let i = 0; i < S * S; i += 1) {
+      const luma = (layer.color[i * 3] + layer.color[i * 3 + 1] + layer.color[i * 3 + 2]) / 3;
+      for (let c = 0; c < 3; c += 1) {
+        layer.color[i * 3 + c] = lerp(layer.color[i * 3 + c], luma * SECRET[c] * 1.7, 0.72);
+      }
+    }
+    for (let x = 3; x < 61; x += 1) {
+      glow(layer, x, 57, SECRET, 0.5);
+      glow(layer, x, 58, SECRET, 0.5);
     }
   }
 
@@ -436,6 +453,7 @@
       ceilPanel: paintCeilPanel,
       ceilLamp: paintCeilLamp,
       rigMetal: paintRigMetal,
+      wallSecret: (layer) => paintWallSecret(layer, rng),
     };
     const encoded = new Array(LAYER_COUNT);
     for (const [name, index] of Object.entries(LAYERS)) {

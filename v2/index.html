@@ -9,19 +9,43 @@
   </head>
   <body>
     <main class="frame">
-      <canvas id="game" tabindex="0" aria-label="Roguecaster game canvas"></canvas>
-      <div class="crosshair" aria-hidden="true"></div>
-      <p class="slice-note" id="sliceNote">
-        Look slice. Click to lock view. WASD move, mouse aim, Mouse 1 fire, Esc release, ` stats.
-      </p>
-      <pre class="debug hidden" id="debug"></pre>
-      <p class="fatal hidden" id="fatal"></p>
+      <div class="stage" id="stage">
+        <canvas id="game" tabindex="0" aria-label="Roguecaster game canvas"></canvas>
+        <div id="feedback"></div>
+        <div class="crosshair" id="crosshair" aria-hidden="true"></div>
+        <div class="hud" id="hud"></div>
+        <canvas id="minimap" class="minimap hidden" aria-hidden="true"></canvas>
+        <section class="overlay hidden" id="overlay" data-mode="hidden"></section>
+        <pre class="debug hidden" id="debug"></pre>
+        <p class="fatal hidden" id="fatal"></p>
+      </div>
     </main>
 
     <script src="js/core/namespace.js"></script>
     <script src="js/core/math.js"></script>
     <script src="js/core/rng.js"></script>
     <script src="js/core/grid.js"></script>
+
+    <script src="js/data/constants.js"></script>
+    <script src="js/data/weapons.js"></script>
+    <script src="js/data/powerups.js"></script>
+    <script src="js/data/enemies.js"></script>
+    <script src="js/data/upgrades.js"></script>
+    <script src="js/data/modules.js"></script>
+    <script src="js/data/waves.js"></script>
+    <script src="js/data/archive.js"></script>
+    <script src="js/data/audio.js"></script>
+    <script src="js/data/cheats.js"></script>
+    <script src="js/data/copy.js"></script>
+
+    <script src="js/sim/core.js"></script>
+    <script src="js/sim/arena.js"></script>
+    <script src="js/sim/player.js"></script>
+    <script src="js/sim/combat.js"></script>
+    <script src="js/sim/enemies.js"></script>
+    <script src="js/sim/waves.js"></script>
+    <script src="js/sim/meta.js"></script>
+
     <script src="js/render/gl.js"></script>
     <script src="js/render/shaders.js"></script>
     <script src="js/render/textures.js"></script>
@@ -33,7 +57,16 @@
     <script src="js/render/rigs/scout.js"></script>
     <script src="js/render/rigs/rifle.js"></script>
     <script src="js/render/renderer.js"></script>
-    <script src="js/slice/slice.js"></script>
+    <script src="js/render/scene.js"></script>
+
+    <script src="js/audio/audio.js"></script>
+
+    <script src="js/ui/overlay.js"></script>
+    <script src="js/ui/hud.js"></script>
+    <script src="js/ui/minimap.js"></script>
+    <script src="js/ui/feedback.js"></script>
+    <script src="js/ui/interface.js"></script>
+
     <script src="js/main.js"></script>
   </body>
 </html>

@@ -243,6 +243,16 @@
 
     // A world point on the viewmodel, moved to where it appears through the game lens, so tracers
     // and muzzle lights start at the muzzle the player sees.
+    // World point to normalised device coordinates. out = [x, y, w]; w <= 0 means behind the camera.
+    function projectToScreen(out, x, y, z) {
+      const m = viewProj;
+      const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+      out[0] = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w;
+      out[1] = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w;
+      out[2] = w;
+      return out;
+    }
+
     function viewmodelToScene(out, x, y, z) {
       mat4.transformPoint(viewPoint, view, x, y, z);
       return mat4.transformPoint(
@@ -362,6 +372,7 @@
       setWorld,
       setCamera,
       viewmodelToScene,
+      projectToScreen,
       addLight,
       render,
     };

@@ -24,9 +24,11 @@
   }
 
   // Chooses surface layers and static light positions for a grid. Purely cosmetic: no gameplay reads it.
-  function planDecor(grid, seed) {
-    const rng = RC.core.createRng(seed);
+  // Every choice hashes the cell's position in the full map (grid cell + origin), so a stage that
+  // grows keeps the decor it already had. `secretGates` are wall cells drawn as unopened gates.
+  function planDecor(grid, seed, origin = { x: 0, y: 0 }, secretGates = []) {
     const { width, height } = grid;
+    const gates = new Set(secretGates.map((cell) => cell.y * width + cell.x));
     const wallFaces = new Uint8Array(width * height * 4);
     const wallTrims = new Uint8Array(width * height * 4).fill(LAYERS.wallTrim);
     const floors = new Uint8Array(width * height).fill(LAYERS.floorPanel);
@@ -34,13 +36,15 @@
     const lights = [];
     const ventCandidates = [];
     const lampCandidates = [];
+    const cell = (cx, cy, salt) => cellHash(cx + origin.x, cy + origin.y, seed + salt);
+    const side = (cx, cy, dir, salt) => cellHash((cx + origin.x) * 4 + dir, cy + origin.y, seed + salt);
 
     for (let cy = 0; cy < height; cy += 1) {
       for (let cx = 0; cx < width; cx += 1) {
         if (!isFloorCell(grid, cx, cy)) {
           continue;
         }
-        if (cellHash(cx, cy, seed + 3) < 0.3) {
+        if (cell(cx, cy, 3) < 0.3) {
           floors[cy * width + cx] = LAYERS.floorPanelB;
         }
         let openNeighbours = 0;
@@ -50,26 +54,31 @@
           }
         }
         if (openNeighbours === 9) {
-          lampCandidates.push([cx, cy]);
+          lampCandidates.push({ cx, cy, rank: cell(cx, cy, 5) });
         }
         DIRECTIONS.forEach(([dx, dy], dir) => {
           if (isFloorCell(grid, cx + dx, cy + dy)) {
             return;
           }
-          const style = cellHash(cx + dx, cy + dy, seed);
           const face = (cy * width + cx) * 4 + dir;
-          wallFaces[face] = style < 0.2 ? LAYERS.wallRibs : PLATE_VARIANTS[Math.floor(cellHash(cx * 4 + dir, cy, seed + 1) * 3)];
-          if (cellHash(cx + dx, cy + dy, seed + 2) < 0.16) {
+          if (gates.has((cy + dy) * width + cx + dx)) {
+            wallFaces[face] = LAYERS.wallSecret;
+            return;
+          }
+          wallFaces[face] =
+            cell(cx + dx, cy + dy, 0) < 0.2 ? LAYERS.wallRibs : PLATE_VARIANTS[Math.floor(side(cx, cy, dir, 1) * 3)];
+          if (cell(cx + dx, cy + dy, 2) < 0.16) {
             wallTrims[face] = LAYERS.wallTrimInscribed;
           }
-          ventCandidates.push([cx, cy, dir]);
+          ventCandidates.push({ cx, cy, dir, rank: side(cx, cy, dir, 6) });
         });
       }
     }
 
+    const byRank = (a, b) => a.rank - b.rank;
     const farFrom = (x, y, spacing) => lights.every((light) => Math.hypot(light.x - x, light.y - y) >= spacing);
 
-    for (const [cx, cy] of rng.shuffle(lampCandidates)) {
+    for (const { cx, cy } of lampCandidates.sort(byRank)) {
       const x = cx + 0.5;
       const y = cy + 0.5;
       if (farFrom(x, y, LAMP_LIGHT.spacing)) {
@@ -78,14 +87,14 @@
       }
     }
 
-    for (const [cx, cy, dir] of rng.shuffle(ventCandidates)) {
+    for (const { cx, cy, dir } of ventCandidates.sort(byRank)) {
       const [dx, dy] = DIRECTIONS[dir];
       const x = cx + 0.5 + dx * 0.34;
       const y = cy + 0.5 + dy * 0.34;
       if (farFrom(x, y, FURNACE_LIGHT.spacing)) {
         lights.push({ x, y, kind: "furnace", dirX: -dx, dirY: -dy, ...FURNACE_LIGHT });
         wallFaces[(cy * width + cx) * 4 + dir] = LAYERS.wallVent;
-        if (rng.next() < 0.4) {
+        if (cell(cx, cy, 7) < 0.4) {
           floors[cy * width + cx] = LAYERS.floorGrate;
         }
       }

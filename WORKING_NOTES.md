@@ -70,3 +70,32 @@
 - Edit tool rejects writes after shell-side patches: Read first.
 
 **Next:** user feedback on look → then M2 sim port (read v1 section by section against the checklist; 60 Hz fixed step; replace slice.js).
+
+## 2026-12-08 03:55 — Look approved, M2 sim port started
+
+- User: "Looks good, continue" → M1 gate passed. No objection to the oddities rule, so it stands: keep balance quirks (slowFactor never resets, flat melee 28, same module in several slots), fix no-balance bugs (double kill via corpse, best score saved only on death).
+- Session was interrupted once (tool error + preview server died + user rewound). Disk was intact. Server must be restarted by hand after any restart: `/usr/bin/python3 -m http.server 8766 --bind 127.0.0.1` from project root, in background.
+- **M2 architecture (decided):**
+  - `v2/js/sim/core.js` (written): `RC.sim.proto` holds every v1 rule function under its v1 name; v1 `foo(a)` → `sim.foo(a)`, v1 `state.x` → `sim.state.x`. Other sim files add methods to `RC.sim.proto`. `RC.sim.createSim({seed, storage})`, `RC.sim.STEP = 1/60`, `sim.step()` runs one `update(STEP)` when running and not paused.
+  - Randomness in rules: `this.rand/randInt/pick/shuffle/random` (seeded). Presentation-only values: `this.fxRand`.
+  - `state.map` is a core grid `{width,height,cells}`; `state.keys` (Set of key codes) and `state.mouseDelta` stay in sim state as v1. Presentation-only v1 state (particles, traces, shake, flashes, banner timer) is NOT in the sim.
+  - Events: `sfx {soundId, options}`, `banner {text}`, `status {text}`, `burst {x,y,color,count}`, `shotTrace {x,y,options}`, `damageNumber {x,y,amount,options}`, `overlay {mode}` ("hidden" when closed), `overlayRefresh {hint}`, `pointer {lock}`, `music {action: runStart|pause|resume|menu}`, `arenaChanged {reason, offsetX, offsetY}`, `runReset`, `runEnded`, `waveStarted {wave}`, `tick {dt}` (end of each sim update), plus combat events added as written.
+  - Fire/melee/swap are called directly from input handlers between steps (same as v1; no queue needed since handlers always run on a step boundary).
+  - Storage is injected (`localStorage` in the browser, a Map stub in tests).
+- Split: arena (`sim/arena.js`) and plain UI (`ui/*`, index.html, css) go to background forks; I write player/weapons/enemies/waves/meta, the greybox scene presenter, audio, main loop.
+
+## 2026-12-08 04:35 — M2 done (sim port), user passed the gate, next: enemies + melee + UI overhaul
+
+**M2 state:** all v1 rules run in `v2/js/sim/{core,arena,player,combat,enemies,waves,meta}.js`; greybox presenter `render/scene.js`; `audio/audio.js` (v1 pooled HTMLAudio + music logic, dry); `ui/{overlay,hud,minimap,feedback,interface}.js`; `main.js` (60 Hz fixed step, max 2 steps/frame, v1 input handlers transcribed). `slice/slice.js` deleted (still in git at 5592f20 — it holds the scout patrol/windup/strike/flinch/death driver).
+**Tests (all green):** `node v2/tests/sim.test.js` 66,703 checks (~40 s); `arena.test.js` 22,283; `data-parity.test.js` 238,186. `tests/harness.js` = shared loader + v1-in-vm sandbox. sim.test runs v1 and v2 side by side with the same constant random and compares every primitive field of player/enemies/projectiles/hazards/pickups after every tick, **bit-exact (EPSILON 0)**: 21 single-type fights, 5 mixed, 5 elite, 18 module fights; plus stats for every module x socket x power, enemy creation, shot damage matrix, kill payout, wave budgets over 40 seeds x 24 waves, bot runs, determinism, saves, Foundry, cheats.
+**Lessons from parity work:**
+- Float order matters: `moveX * speed * a * b` != `moveX * (speed * a * b)` in the last bit, and fights then drift within seconds. Keep v1's exact expression order in rule code.
+- v1's HUD sorted `state.activePowerups` in place each frame (by expiresAt); that fixes the order field-tool effects apply in. v2 sorts at the end of `sim.update`.
+- v1 enemies can deadlock on a corridor mouth (two enemies repel each other, no traffic pressure) until the player comes into view. Inherited, left as is (rule parity). A bot must hunt stragglers.
+- `rng.js` now has `RC.core.rngFromSource(next)`; tests use it for constant random.
+**v1 behaviours fixed in v2:** double kill payout via corpse (removeEnemy idempotent), corpse acting one more tick, best score lost on restart/menu, random comparator in spawn-sector choice, inert Select Socket button disabled.
+**Finding to keep:** v1 never generates a secret cache (0 of 600 maps; only one-cell shortcuts). v2 matches. Told user at gate; no decision yet.
+**Browser play-test (driven by script, hidden pane):** start, fight, refit (prime + socket), wave 2 arena growth, waves 1-7 with all 7 types + elites, shotgun, all key/mouse paths, pause/blur, death, game over, menu, Foundry purchase, Archive (4+7+25 cards), Controls, secret shortcut reveal: all work, no console errors. Timing: sim step 0.07 ms, scene 0.09 ms; GL submit stalls in a hidden tab are backpressure, real frame rate still unmeasured by me.
+**Testing how-to:** in the test tab set `window.requestAnimationFrame = () => 0` after load, then drive `RC.debug.tick(ts)` with increasing timestamps (mixing real rAF and manual ticks gives negative dt and garbage). Screenshots need the tab fronted; use innerText/JS otherwise. Scripts cache hard: `fetch(url, {cache:'reload'})` for every script before reloading. Use a separate tab from the user's (they play in tab-1). My bot runs wrote to the shared localStorage save on localhost:8766 (best 4744, marks, 1 Vitality) — told user.
+**User feedback at M2 gate (2026-12-08):** "going fine". Wants: (1) massive UI overhaul — old UI style does not fit the new 3D art; (2) enemies need proper run cycles and to disintegrate on death like the look slice; (3) a melee animation (missing from the slice); (4) better attack animations for all enemies; (5) everything in line with lore/tone (DOCS/04).
+**Plan now:** commit M2 -> UI overhaul (M6 pulled forward) in a background fork -> me: M3 enemy rigs + animation + death shatter, melee viewmodel animation (part of M4).

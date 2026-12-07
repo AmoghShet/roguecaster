@@ -1,85 +1,196 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
+  const { STEP } = RC.sim;
+  const { requireElement } = RC.ui.dom;
 
-  const canvas = document.getElementById("game");
-  const debugNode = document.getElementById("debug");
-  const fatalNode = document.getElementById("fatal");
+  const MENU_OVERLAYS = ["foundry", "wiki", "controls"];
 
-  function fail(error) {
-    fatalNode.textContent = error.message;
+  const canvas = requireElement("game");
+  const debugNode = requireElement("debug");
+  const fatalNode = requireElement("fatal");
+
+  window.addEventListener("error", (event) => {
+    fatalNode.textContent = event.message;
     fatalNode.classList.remove("hidden");
-    throw error;
-  }
+  });
 
-  let renderer;
-  let slice;
-  const input = { keys: new Set(), mouseDelta: 0, fireQueued: 0, locked: false };
-  try {
-    renderer = RC.render.createRenderer(canvas);
-    slice = RC.slice.createSlice(renderer, input);
-  } catch (error) {
-    fail(error);
-  }
+  const seed = (Math.random() * 0x100000000) >>> 0;
+  const sim = RC.sim.createSim({ seed, storage: localStorage });
+  const renderer = RC.render.createRenderer(canvas);
+  const feedback = RC.ui.createFeedback();
+  const scene = RC.render.createScene(renderer, sim, feedback);
+  const audio = RC.audio.createAudio(sim);
+  const ui = RC.ui.createInterface(sim);
+  const state = sim.state;
+  let pointerLocked = false;
 
-  window.addEventListener("keydown", (event) => {
+  sim.on("pointer", ({ lock }) => {
+    if (!lock) {
+      document.exitPointerLock();
+      return;
+    }
+    canvas.focus();
+    // Chrome refuses a re-lock for about a second after Escape; the next click on the view asks again.
+    canvas.requestPointerLock()?.catch(() => {});
+  });
+
+  function handleKeyDown(event) {
+    if (!event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      sim.processCheatKey(event.key);
+    }
+
+    if (event.code === "Space" || event.code === "Tab") {
+      event.preventDefault();
+    }
+
     if (event.code === "Backquote") {
       debugNode.classList.toggle("hidden");
       return;
     }
-    if (event.code === "Space") {
-      event.preventDefault();
-      if (!event.repeat) {
-        input.fireQueued += 1;
+
+    if (event.code === "KeyP" && state.running && !state.gameOver) {
+      if (state.paused) {
+        sim.resumeRun();
+      } else {
+        sim.pauseRun();
       }
       return;
     }
-    input.keys.add(event.code);
-  });
-  window.addEventListener("keyup", (event) => input.keys.delete(event.code));
-  window.addEventListener("blur", () => input.keys.clear());
-  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
-  canvas.addEventListener("mousedown", (event) => {
-    canvas.focus();
-    if (!input.locked) {
-      canvas.requestPointerLock?.();
+
+    if (event.code === "Escape") {
+      if (!state.running && MENU_OVERLAYS.includes(state.overlayMode)) {
+        sim.showOverlay("start");
+        return;
+      }
+      if (state.paused) {
+        sim.resumeRun();
+        return;
+      }
+      if (state.running && !state.gameOver && !pointerLocked) {
+        sim.pauseRun();
+        return;
+      }
+    }
+
+    if (state.paused && event.code === "Enter") {
+      sim.resumeRun();
       return;
     }
-    if (event.button === 0) {
-      input.fireQueued += 1;
+
+    if (!state.running && event.code === "Enter") {
+      sim.beginRun();
+      return;
+    }
+
+    if (!state.running || state.paused) {
+      return;
+    }
+
+    if (event.code === "Digit1") {
+      sim.switchWeapon("rifle");
+    } else if (event.code === "Digit2") {
+      sim.switchWeapon("shotgun");
+    } else if (event.code === "Tab") {
+      sim.cycleWeapons(1);
+    } else if (event.code === "Space") {
+      if (!event.repeat) {
+        sim.fireActiveWeapon();
+      }
+    } else if (event.code === "KeyF") {
+      sim.performMelee();
+    } else {
+      state.keys.add(event.code);
+    }
+  }
+
+  window.addEventListener("keydown", handleKeyDown);
+  window.addEventListener("keyup", (event) => state.keys.delete(event.code));
+  window.addEventListener("pointerdown", () => audio.unlock(), { passive: true });
+  window.addEventListener("keydown", () => audio.unlock(), { capture: true });
+  window.addEventListener("blur", () => sim.pauseRun("pointerlock"));
+
+  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+
+  canvas.addEventListener("mousedown", (event) => {
+    if (!state.running || state.paused) {
+      return;
+    }
+    sim.requestGameplayFocus();
+    if (event.button === 2) {
+      sim.performMelee();
+    } else if (event.button === 0) {
+      sim.fireActiveWeapon();
     }
   });
+
+  canvas.addEventListener(
+    "wheel",
+    (event) => {
+      if (!state.running || state.paused) {
+        return;
+      }
+      event.preventDefault();
+      sim.requestGameplayFocus();
+      sim.cycleWeapons(event.deltaY > 0 ? 1 : -1);
+    },
+    { passive: false },
+  );
+
   document.addEventListener("pointerlockchange", () => {
-    input.locked = document.pointerLockElement === canvas;
+    const wasLocked = pointerLocked;
+    pointerLocked = document.pointerLockElement === canvas;
+    if (wasLocked && !pointerLocked && state.running && !state.paused && !state.gameOver) {
+      sim.pauseRun("pointerlock");
+    }
   });
+
   document.addEventListener("mousemove", (event) => {
-    if (input.locked) {
-      input.mouseDelta += event.movementX;
+    if (pointerLocked && state.running && !state.paused) {
+      state.mouseDelta += event.movementX;
     }
   });
 
   let last = 0;
+  let accumulator = 0;
   let smoothedMs = 16.7;
-  function frame(timestamp) {
+
+  function tick(timestamp) {
     const elapsed = last ? timestamp - last : 16.7;
     last = timestamp;
-    const dt = Math.min(elapsed / 1000, 0.033);
-    try {
-      slice.update(dt);
-      const stats = slice.render(dt);
-      smoothedMs += (elapsed - smoothedMs) * 0.05;
-      if (!debugNode.classList.contains("hidden")) {
-        debugNode.textContent =
-          `${(1000 / smoothedMs).toFixed(0)} fps  ${smoothedMs.toFixed(1)} ms\n` +
-          `${stats.width}x${stats.height}  ${stats.drawCalls} draws\n` +
-          `${renderer.worldParticles.count} particles`;
+    // Below 30 fps the game slows down rather than skipping ahead, as v1 did (dt capped at 0.033).
+    const frameDt = Math.min(elapsed / 1000, STEP * 2);
+
+    audio.update(frameDt);
+
+    accumulator += frameDt;
+    while (accumulator >= STEP) {
+      scene.beforeStep();
+      if (!sim.step()) {
+        accumulator = 0;
+        break;
       }
-    } catch (error) {
-      fail(error);
+      accumulator -= STEP;
     }
+
+    ui.update();
+    const stats = scene.frame(frameDt, accumulator / STEP);
+
+    smoothedMs += (elapsed - smoothedMs) * 0.05;
+    if (!debugNode.classList.contains("hidden")) {
+      debugNode.textContent =
+        `${(1000 / smoothedMs).toFixed(0)} fps  ${smoothedMs.toFixed(1)} ms\n` +
+        `${stats.width}x${stats.height}  ${stats.drawCalls} draws\n` +
+        `${renderer.worldParticles.count} particles  ${state.enemies.length} enemies\n` +
+        `seed ${seed}  wave ${state.wave}  map ${state.mapWidth}x${state.mapHeight}`;
+    }
+  }
+
+  function frame(timestamp) {
+    tick(timestamp);
     requestAnimationFrame(frame);
   }
 
-  RC.debug = { renderer, slice, input };
+  RC.debug = { sim, renderer, scene, audio, feedback, seed, tick };
   requestAnimationFrame(frame);
 })();
