@@ -162,6 +162,16 @@
       }
     }
 
+    // One loose body that is not part of a rig (a spent cell, a chip of plating).
+    function add(shape, size, pos, vel, spin, color, emissive, life) {
+      const base = mat4.create();
+      mat4.scale(base, base, size[0], size[1], size[2]);
+      pieces.push({
+        base, pos, vel, angle: [0, 0, 0], spin, rest: Math.max(0.01, Math.min(size[0], size[1], size[2]) * 0.5),
+        shape, color, emissive, life, age: 0, matrix: mat4.create(),
+      });
+    }
+
     function update(dt) {
       for (let i = pieces.length - 1; i >= 0; i -= 1) {
         const piece = pieces[i];
@@ -217,7 +227,7 @@
       pieces.length = 0;
     }
 
-    return { shatter, update, emit, shift, clear, pieces };
+    return { shatter, add, update, emit, shift, clear, pieces };
   }
 
   RC.render.rig = { defineRig, createRigInstance, resetPose, updateRig, emitRig, createDebrisField };

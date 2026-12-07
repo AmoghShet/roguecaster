@@ -229,7 +229,7 @@
       const telegraph = telegraphOf(enemy);
       const style = visual.style;
       style.colors.glow = mix(visual.tint, telegraph.color, telegraph.progress);
-      style.flash = clamp(enemy.flash / 0.14, 0, 1) * 0.5;
+      style.flash = clamp(enemy.flash / 0.14, 0, 1) * 0.3;
       style.heat = (1 - cast) * (1 - cast);
       emitRig(visual.instance, renderer.worldBatch, style);
 

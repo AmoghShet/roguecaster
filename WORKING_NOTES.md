@@ -124,3 +124,13 @@
 sim: 66703 checks passed, 0 failed
 arena: 22283 checks passed, 0 failed
 data-parity: 238186 checks passed, 0 failed
+
+## 2026-12-08 05:14 — M4 done (weapons and feedback)
+
+- `render/rigs/shotgun.js` (twin-bore scatter armament, sliding fore-grip, wine paint + armament accent glow), `render/rigs/striker.js` (melee: plated left forearm with piston ram), rifle rig gained `lower`/`stow` and a `grip`-tagged support arm (hidden while the arm strikes).
+- `render/viewmodel.js` rewritten: common weapon anim contract (time, bob, sway, kick/climb/twist springs, lower, stow, pump); swap = old gun drops for the first half of `weaponSwapTimer`, new one rises for the second; shotgun pump at 16-50% of its cycle and ejects a spent cell at 22%; rifle ejects per shot (cells are loose debris bodies, world space); muzzle flare geometry (spike + crossed blades) for the flash time; **frame strike**: 0.36 s visual (sim's hit is instant, so wind 0-20%, drive 20-38%, hold to 56%, return), ember light + sparks + shake at impact, gun rolls aside.
+- `render/impacts.js`: tracers with a travelling head and chasing tail, hit sparks in the target's colour, wall sparks + scorch decals (face found from the sim's inset impact point; 48 max, 9 s, glow for 0.7 s; shifted when the arena grows), pellets scatter in height. `shotTrace` handling left scene.js.
+- Camera: melee dips the pitch, a hit rocks the roll away from its source (`camera.jolt` spring).
+- Debris field has `add()` for single loose bodies. Enemy hit flash lowered to 0.3 (a point-blank enemy whited out the screen).
+- Dev run `weapon` (`run=weapon&ui=off&columns=4`). Lesson: a dev run that empties `state.enemies` ends the wave and the game pauses into refit; park one immortal enemy with speed 0 instead.
+- Known: at contact distance a tall chassis (brute 1.2, eye 0.6) fills the view and its overhead tell is out of frame; chest strips, eye and the telegraph light still read. Left as is; revisit only if the user finds telegraphs hard to read.

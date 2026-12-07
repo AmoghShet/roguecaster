@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { lerp, damp, stepSpring } = RC.core.math;
   const { planDecor } = RC.render.worldmesh;
-  const { rgb, scaled, fx, createDraw } = RC.render.draw;
+  const { rgb, fx, createDraw } = RC.render.draw;
   const { FEEL, createViewmodel } = RC.render.viewmodel;
   const { TUNING } = RC.data.constants;
 
@@ -36,6 +36,7 @@
     const actors = RC.render.actors.createActors(renderer, sim, draw);
     const props = RC.render.createProps(renderer, sim, draw, actors);
     const viewmodel = createViewmodel(renderer, sim, draw);
+    const impacts = RC.render.createImpacts(renderer, sim, draw, viewmodel, feedback);
 
     let time = 0;
     let worldSeed = 20261208;
@@ -45,8 +46,9 @@
     let hitFlash = 0;
 
     const prevPlayer = { x: 0, y: 0 };
-    const tracers = [];
-    const camera = { bobPhase: 0, bobAmount: 0, roll: 0, pitch: { x: 0, v: 0 }, yawRate: 0, lastX: 0, lastY: 0, lastYaw: 0 };
+    const camera = {
+      bobPhase: 0, bobAmount: 0, roll: 0, pitch: { x: 0, v: 0 }, jolt: { x: 0, v: 0 }, yawRate: 0, lastX: 0, lastY: 0, lastYaw: 0,
+    };
 
     function snapPlayer() {
       prevPlayer.x = sim.state.player.x;
@@ -79,7 +81,7 @@
     }
 
     sim.on("runReset", () => {
-      tracers.length = 0;
+      impacts.reset();
       draw.reset();
       actors.reset();
       props.reset();
@@ -88,12 +90,12 @@
       worldSeed = Math.floor(Math.random() * 0x7fffffff);
       hitFlash = 0;
     });
-    sim.on("arenaChanged", ({ reason }) => {
+    sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
       hasArena = true;
       worldDirty = true;
       if (reason === "stage") {
         snapPlayer();
-        tracers.length = 0;
+        impacts.shift(offsetX, offsetY);
       }
     });
 
@@ -103,23 +105,9 @@
       camera.pitch.v += feel.pitch;
     });
 
-    sim.on("meleeSwing", () => draw.shake(0.038, 0.24));
-
-    sim.on("shotTrace", ({ x, y, options }) => {
-      if (options.hit) {
-        feedback.hitConfirm(Boolean(options.kill));
-      }
-      const impact = rgb(options.impactColor ?? options.color ?? "#ffdca8");
-      draw.flash(x, AIM_HEIGHT, y, scaled(impact, 3.2), 2.6, 0.14);
-      if (options.weaponId === "melee") {
-        return;
-      }
-      const muzzle = viewmodel.muzzleWorld();
-      const life = options.life ?? 0.12;
-      tracers.push({
-        ax: muzzle[0], ay: muzzle[1], az: muzzle[2], bx: x, by: AIM_HEIGHT, bz: y,
-        age: 0, life: life * 0.6, width: (options.width ?? 2.6) * 0.001, color: rgb(options.color ?? "#ffdca8"),
-      });
+    sim.on("meleeSwing", () => {
+      draw.shake(0.02, 0.24);
+      camera.pitch.v -= 0.55;
     });
 
     sim.on("burst", ({ x, y, color, count }) => {
@@ -143,7 +131,10 @@
       draw.shake(amount * 0.008, 0.3);
       hitFlash = HIT_FLASH;
       if (source) {
-        feedback.damageIndicator(Math.atan2(source.y - player.y, source.x - player.x));
+        const toward = Math.atan2(source.y - player.y, source.x - player.x);
+        feedback.damageIndicator(toward);
+        // The frame rocks away from the blow.
+        camera.jolt.v += Math.sin(toward - player.angle) * Math.min(amount, 24) * 0.012;
       }
     });
 
@@ -169,6 +160,7 @@
       camera.lastYaw = yaw;
 
       stepSpring(camera.pitch, 0, 200, 20, dt);
+      stepSpring(camera.jolt, 0, 150, 14, dt);
       const shake = draw.shakeAmount;
       const shakeX = (Math.random() - 0.5) * shake * 0.05;
       const shakeY = (Math.random() - 0.5) * shake * 0.05;
@@ -178,25 +170,12 @@
         z: y + shakeX,
         yaw,
         pitch: camera.pitch.x,
-        roll: camera.roll + Math.sin(camera.bobPhase) * 0.004 * camera.bobAmount,
+        roll: camera.roll + camera.jolt.x + Math.sin(camera.bobPhase) * 0.004 * camera.bobAmount,
       });
     }
 
     function backdropCamera() {
       renderer.setCamera({ x: 8.6, y: EYE_HEIGHT, z: 2.2, yaw: 0.14 + Math.sin(time * 0.11) * 0.42, pitch: 0, roll: 0 });
-    }
-
-    function drawTracers(dt) {
-      for (let i = tracers.length - 1; i >= 0; i -= 1) {
-        const tracer = tracers[i];
-        tracer.age += dt;
-        if (tracer.age > tracer.life) {
-          tracers.splice(i, 1);
-          continue;
-        }
-        const k = 1 - tracer.age / tracer.life;
-        draw.beam(tracer.ax, tracer.ay, tracer.az, tracer.bx, tracer.by, tracer.bz, tracer.width * k, tracer.color, 2.2 * k);
-      }
     }
 
     function drawFurnaces(dt, viewX, viewY) {
@@ -245,7 +224,7 @@
         viewmodel.draw(dt, time, camera);
         actors.draw(dt, blend, time);
         props.draw(dt, blend, time);
-        drawTracers(dt);
+        impacts.draw(dt);
         drawFurnaces(dt, state.player.x, state.player.y);
       } else {
         backdropCamera();

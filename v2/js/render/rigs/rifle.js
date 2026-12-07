@@ -48,27 +48,30 @@
       { joint: "armR", shape: "cube", size: [0.046, 0.05, 0.06], offset: [0, 0.006, -0.008], color: "glove" },
       { joint: "armR", shape: "cube", size: [0.052, 0.052, 0.34], offset: [0, 0, 0.19], color: "plate" },
       { joint: "armR", shape: "cube", size: [0.056, 0.012, 0.05], offset: [0, 0.024, 0.07], color: "steel" },
-      { joint: "armL", shape: "cube", size: [0.054, 0.034, 0.07], color: "glove" },
-      { joint: "armL", shape: "cube", size: [0.05, 0.05, 0.38], offset: [0, -0.012, 0.21], color: "plate" },
-      { joint: "armL", shape: "cube", size: [0.054, 0.012, 0.05], offset: [0, 0.014, 0.1], color: "steel" },
+      { joint: "armL", shape: "cube", size: [0.054, 0.034, 0.07], color: "glove", when: "grip" },
+      { joint: "armL", shape: "cube", size: [0.05, 0.05, 0.38], offset: [0, -0.012, 0.21], color: "plate", when: "grip" },
+      { joint: "armL", shape: "cube", size: [0.054, 0.012, 0.05], offset: [0, 0.014, 0.1], color: "steel", when: "grip" },
     ],
   });
 
   const MUZZLE = [0, BORE_Y, -0.42];
 
-  // anim: { time, bobPhase, bobAmount, swayX, swayY, kick, climb, twist }
-  //   kick  = recoil travel toward the camera, climb = muzzle rise, twist = roll; all spring-driven by the caller.
+  // anim: the common weapon contract (see viewmodel.js).
+  //   kick = recoil travel toward the camera, climb = muzzle rise, twist = roll; all spring-driven by the caller.
+  //   lower = dropped out of view for a swap, stow = rolled aside while the frame strikes.
   function animateRifle(instance, anim) {
     resetPose(instance);
     const p = instance.pose;
     const breath = Math.sin(anim.time * 1.7);
-    p.root.tx = anim.swayX + Math.sin(anim.bobPhase) * 0.006 * anim.bobAmount;
-    p.root.ty = anim.swayY - Math.abs(Math.cos(anim.bobPhase)) * 0.005 * anim.bobAmount + breath * 0.0014;
+    p.root.tx = anim.swayX + Math.sin(anim.bobPhase) * 0.006 * anim.bobAmount + anim.stow * 0.06;
+    p.root.ty = anim.swayY - Math.abs(Math.cos(anim.bobPhase)) * 0.005 * anim.bobAmount + breath * 0.0014
+      - anim.lower * 0.15 - anim.stow * 0.035;
+    p.root.tz = anim.stow * 0.05;
     p.gun.tz = anim.kick;
     p.gun.ty = anim.climb * 0.03;
-    p.gun.rx = anim.climb + breath * 0.004;
-    p.gun.ry = -anim.swayX * 2.2 + 0.06;
-    p.gun.rz = anim.twist - anim.swayX * 1.4;
+    p.gun.rx = anim.climb + breath * 0.004 - anim.lower * 0.5 + anim.stow * 0.12;
+    p.gun.ry = -anim.swayX * 2.2 + 0.06 - anim.stow * 0.55;
+    p.gun.rz = anim.twist - anim.swayX * 1.4 - anim.stow * 0.7;
     p.armR.rx = 0.62;
     p.armR.ry = 0.42;
     p.armL.rx = 0.5;
@@ -76,5 +79,5 @@
   }
 
   RC.render.rigs = RC.render.rigs || {};
-  RC.render.rigs.rifle = { rig: rifleRig, animate: animateRifle, muzzle: MUZZLE };
+  RC.render.rigs.rifle = { rig: rifleRig, animate: animateRifle, muzzle: MUZZLE, port: [0.03, 0.04, 0.02] };
 })();
