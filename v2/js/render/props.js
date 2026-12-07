@@ -10,12 +10,17 @@
   const STEEL = [0.36, 0.35, 0.38];
   const BOLT_HEIGHT = 0.52;
   const LOB_TIME = 0.24;
+  const PICKUP_CAST = 0.3;
+  const PULSE_TIME = 0.45;
+  const HALF_PI = Math.PI / 2;
 
   // Everything in the arena that is not a wall, an enemy or the player: bolts, hazard pods,
   // relay links, field-tool pickups.
   function createProps(renderer, sim, draw, actors) {
     const prev = new Map();
     const lobs = new Map();
+    const pickupAge = new WeakMap();
+    const pulses = [];
     const matrix = mat4.create();
     const base = mat4.create();
     const from = new Float32Array(3);
@@ -35,10 +40,19 @@
       draw.sparks(renderer.worldParticles, from[0], from[1], from[2], rgb(hazard.color), 6, 1.8, 0, 1, 0);
     });
 
+    sim.on("pickupCollected", ({ pickup }) => {
+      const tint = toolPaint(pickup.type);
+      // Taken at the player's feet: nothing may rise into the eye, so the cradle discharges along the floor.
+      pulses.push({ x: pickup.x, z: pickup.y, tint, age: 0 });
+      draw.motes(pickup.x, 0.03, pickup.y, 0.3, tint, 6, 0.2);
+      draw.flash(pickup.x, 0.3, pickup.y, scaled(tint, 2.2), 3, 0.3);
+    });
+
     sim.on("arenaChanged", ({ reason }) => {
       if (reason === "stage") {
         prev.clear();
         lobs.clear();
+        pulses.length = 0;
       }
     });
 
@@ -138,17 +152,102 @@
       }
     }
 
-    function drawPickups() {
+    function part(shapeId, ox, oy, oz, rx, rz, sx, sy, sz, color, emissive) {
+      mat4.copy(matrix, base);
+      mat4.translate(matrix, matrix, ox, oy, oz);
+      mat4.rotateZ(matrix, matrix, rz);
+      mat4.rotateX(matrix, matrix, rx);
+      mat4.scale(matrix, matrix, sx, sy, sz);
+      renderer.worldBatch.add(shapeId, matrix, color, emissive, 0, 0.18, 0);
+    }
+
+    // The tools' colours are pastel and bloom to white; squaring them keeps the hue under glow.
+    const paints = new Map();
+    function toolPaint(type) {
+      if (!paints.has(type)) {
+        const tint = rgb(POWERUP_DEFS[type].color);
+        paints.set(type, [tint[0] ** 2, tint[1] ** 2, tint[2] ** 2]);
+      }
+      return paints.get(type);
+    }
+
+    // The body each field tool carries above its cradle.
+    const TOOL_BODIES = {
+      medigel(tint, glow) {
+        part(SHAPES.hex, 0, 0, 0, 0, 0, 0.1, 0.19, 0.1, tint, glow);
+        part(SHAPES.hex, 0, 0.11, 0, 0, 0, 0.125, 0.035, 0.125, STEEL, 0);
+        part(SHAPES.hex, 0, -0.11, 0, 0, 0, 0.125, 0.035, 0.125, STEEL, 0);
+        part(SHAPES.cube, 0, 0.15, 0, 0, 0, 0.05, 0.05, 0.05, FRAME, 0);
+      },
+      barrier(tint, glow) {
+        part(SHAPES.hex, 0, 0, 0, HALF_PI, 0, 0.25, 0.04, 0.25, tint, glow * 0.45);
+        part(SHAPES.hex, 0, 0, 0, HALF_PI, 0, 0.3, 0.022, 0.3, FRAME, 0);
+        part(SHAPES.cube, 0, 0, 0, 0, 0, 0.06, 0.06, 0.08, STEEL, 0);
+      },
+      overdrive(tint, glow) {
+        part(SHAPES.hex, 0, 0, 0, 0, 0, 0.13, 0.2, 0.13, FRAME, 0);
+        part(SHAPES.hex, 0, 0.05, 0, 0, 0, 0.148, 0.03, 0.148, tint, glow);
+        part(SHAPES.hex, 0, -0.05, 0, 0, 0, 0.148, 0.03, 0.148, tint, glow);
+        part(SHAPES.spike, 0, 0.15, 0, 0, 0, 0.08, 0.1, 0.08, STEEL, 0);
+      },
+      shockAmpoule(tint, glow) {
+        part(SHAPES.spike, 0, 0.075, 0, 0, 0, 0.09, 0.15, 0.09, tint, glow);
+        part(SHAPES.spike, 0, -0.075, 0, Math.PI, 0, 0.09, 0.15, 0.09, tint, glow);
+        part(SHAPES.hex, 0, 0, 0, 0, 0, 0.135, 0.028, 0.135, STEEL, 0);
+        part(SHAPES.cube, 0.1, 0, 0, 0, 0, 0.02, 0.2, 0.02, FRAME, 0);
+        part(SHAPES.cube, -0.1, 0, 0, 0, 0, 0.02, 0.2, 0.02, FRAME, 0);
+      },
+      coolantCapsule(tint, glow) {
+        part(SHAPES.hex, 0, 0, 0, 0, HALF_PI, 0.11, 0.2, 0.11, tint, glow);
+        part(SHAPES.cube, 0.115, 0, 0, 0, 0, 0.04, 0.125, 0.125, STEEL, 0);
+        part(SHAPES.cube, -0.115, 0, 0, 0, 0, 0.04, 0.125, 0.125, STEEL, 0);
+        part(SHAPES.cube, 0, 0.068, 0, 0, 0, 0.15, 0.02, 0.035, FRAME, 0);
+      },
+    };
+
+    function drawPickups(dt, time) {
       for (const pickup of sim.state.pickups) {
-        const tint = rgb(POWERUP_DEFS[pickup.type].color);
-        mat4.identity(matrix);
-        mat4.translate(matrix, matrix, pickup.x, 0.3 + Math.sin(pickup.bob) * 0.05, pickup.y);
-        mat4.rotateY(matrix, matrix, pickup.bob);
-        mat4.rotateZ(matrix, matrix, 0.6);
-        mat4.scale(matrix, matrix, 0.16, 0.16, 0.16);
-        renderer.worldBatch.add(SHAPES.cube, matrix, tint, 1.6, 0, 0, 0);
-        renderer.shadows.add(pickup.x, pickup.y, 0.2, 0.4);
-        renderer.addLight(pickup.x, 0.3, pickup.y, scaled(tint, 0.9), 1.7);
+        const tint = toolPaint(pickup.type);
+        const age = (pickupAge.get(pickup) || 0) + dt;
+        pickupAge.set(pickup, age);
+        const cast = clamp(age / PICKUP_CAST, 0, 1);
+        const pulse = 0.5 + 0.5 * Math.sin(pickup.bob * 2);
+        const { x, y } = pickup;
+
+        draw.shape(SHAPES.hex, x, 0.02, y, 0, 0.26, 0.04, 0.26, FRAME, 0);
+        draw.shape(SHAPES.hex, x, 0.05, y, 0, 0.15, 0.03, 0.15, tint, 0.25 + pulse * 0.2);
+        for (let i = 0; i < 3; i += 1) {
+          const angle = (i / 3) * Math.PI * 2 + 0.5;
+          draw.shape(
+            SHAPES.wedge, x + Math.cos(angle) * 0.13, 0.08, y + Math.sin(angle) * 0.13, -angle,
+            0.09, 0.12, 0.04, STEEL, 0,
+          );
+        }
+        draw.floorRing(x, y, 0.3, tint, 0.2 + pulse * 0.15, -pickup.bob * 0.35, 6, 0.012);
+        draw.beam(x, 0.62, y, x, 0.62 + 0.5 * cast, y, 0.006, tint, 0.4);
+
+        mat4.identity(base);
+        mat4.translate(base, base, x, 0.34 + Math.sin(pickup.bob) * 0.035, y);
+        mat4.rotateY(base, base, pickup.bob * 0.7);
+        mat4.rotateZ(base, base, 0.22);
+        mat4.scale(base, base, cast, cast, cast);
+        TOOL_BODIES[pickup.type](tint, 0.4 + pulse * 0.2);
+
+        renderer.shadows.add(x, y, 0.2, 0.4);
+        renderer.addLight(x, 0.34, y, scaled(tint, 0.45 * cast), 1.4);
+        if (dt > 0 && Math.random() < dt * 2.5) {
+          draw.motes(x, 0.1, y, 0.12, tint, 1, 0.2);
+        }
+      }
+      for (let i = pulses.length - 1; i >= 0; i -= 1) {
+        const pulse = pulses[i];
+        pulse.age += dt;
+        if (pulse.age >= PULSE_TIME) {
+          pulses.splice(i, 1);
+          continue;
+        }
+        const k = pulse.age / PULSE_TIME;
+        draw.floorRing(pulse.x, pulse.z, 0.3 + k * 0.9, pulse.tint, 1.4 * (1 - k) ** 2, k * 1.5, 12, 0.03);
       }
     }
 
@@ -163,13 +262,14 @@
       reset() {
         prev.clear();
         lobs.clear();
+        pulses.length = 0;
       },
 
       draw(dt, alpha, time) {
         drawLinks(time);
         drawProjectiles(dt, alpha, time);
         drawHazards(dt, time);
-        drawPickups();
+        drawPickups(dt, time);
       },
     };
   }

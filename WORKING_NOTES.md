@@ -134,3 +134,13 @@ data-parity: 238186 checks passed, 0 failed
 - Debris field has `add()` for single loose bodies. Enemy hit flash lowered to 0.3 (a point-blank enemy whited out the screen).
 - Dev run `weapon` (`run=weapon&ui=off&columns=4`). Lesson: a dev run that empties `state.enemies` ends the wave and the game pauses into refit; park one immortal enemy with speed 0 instead.
 - Known: at contact distance a tall chassis (brute 1.2, eye 0.6) fills the view and its overhead tell is out of frame; chest strips, eye and the telegraph light still read. Left as is; revisit only if the user finds telegraphs hard to read.
+
+## 2026-12-08 05:24 — M5 done (world: arena growth, hidden seams, field-tool props); M6 fork reported
+
+- `render/world.js` (new): owns the arena mesh rebuild, backdrop, furnace flicker, and **sinking walls**. On `arenaChanged` every cell that is floor now and was not before becomes a block that glows dull (heat), shudders, then sinks into the floor over 1.25 s, rippling outward from the player (0.07 s per cell, max 0.9 s), with seam ring, motes, sparks and rumble. `scene.js` is now only camera + event wiring + orchestration.
+- **Finding:** a stage is a window cut from the full map; growth is mostly *outside* the old window (its edge was drawn closed), plus sealed pockets inside. So "was wall" must include everything outside the old window. Comparing only old-window cells finds almost nothing.
+- Expansion happens in `nextWave` (after refit resumes), so the sink plays live.
+- `render/props.js`: field tools are now props: cradle + type body (medigel vial, barrier hex cell, overdrive canister, shock ampoule double spike, coolant capsule), floor ring, beacon, cast-in 0.3 s, floor pulse on collect. Tool colours are squared before glowing (pastels bloom to white).
+- `shaders.js`: particles fade out within 0.35 m of the lens (a mote at the eye filled the screen).
+- Dev run `world` (`run=world&ui=off&columns=4`): tools, seam opening, stage widening.
+- **M6 fork report:** interface rewritten (HUD plates, relay plot, codex Archive with transparent window, key caps). Needs `main.js` to pass `{ showcase }`; real tree throws at boot until then. Showcase requests: enemy `anchor (0.704, 0.398) height 0.498`, weapon `anchor (0.704, 0.413) height 0.528`, else null; re-sent on resize. copy.js untouched. Unverified by fork: hover states, file://, Safari.

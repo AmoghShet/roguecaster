@@ -233,7 +233,8 @@ void main() {
   float halfLength = aCenter.w + speed * aVel.w;
   vec2 offset = dir * aCorner.x * halfLength + vec2(-dir.y, dir.x) * aCorner.y * aCenter.w;
   vCorner = aCorner;
-  vColor = aColor;
+  // A mote at the lens would fill the screen: fade it out over the last third of a metre.
+  vColor = vec4(aColor.rgb, aColor.a * smoothstep(0.08, 0.35, -center.z));
   gl_Position = uProj * vec4(center + vec3(offset, 0.0), 1.0);
 }
 `;

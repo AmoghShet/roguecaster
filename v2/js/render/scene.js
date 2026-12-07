@@ -2,7 +2,6 @@
   "use strict";
   const RC = globalThis.RC;
   const { lerp, damp, stepSpring } = RC.core.math;
-  const { planDecor } = RC.render.worldmesh;
   const { rgb, fx, createDraw } = RC.render.draw;
   const { FEEL, createViewmodel } = RC.render.viewmodel;
   const { TUNING } = RC.data.constants;
@@ -13,36 +12,16 @@
   const EYE_HEIGHT = 0.6;
   const AIM_HEIGHT = 0.56;
   const HIT_FLASH = 0.28;
-  const EMBER = [1.0, 0.42, 0.1];
-  // Shown behind the start menu until a run has cast an arena.
-  const BACKDROP_ROWS = [
-    "################",
-    "#......#.......#",
-    "#......#.......#",
-    "#..............#",
-    "#......#..##...#",
-    "###.####..##...#",
-    "#......#.......#",
-    "#.####.#.......#",
-    "#.#....####.####",
-    "#.#.##.........#",
-    "#......#.......#",
-    "################",
-  ];
 
   function createScene(renderer, sim, feedback) {
-    const backdrop = RC.core.grid.gridFromRows(BACKDROP_ROWS);
     const draw = createDraw(renderer);
+    const world = RC.render.createWorld(renderer, sim, draw);
     const actors = RC.render.actors.createActors(renderer, sim, draw);
     const props = RC.render.createProps(renderer, sim, draw, actors);
     const viewmodel = createViewmodel(renderer, sim, draw);
     const impacts = RC.render.createImpacts(renderer, sim, draw, viewmodel, feedback);
 
     let time = 0;
-    let worldSeed = 20261208;
-    let worldDirty = true;
-    let hasArena = false;
-    let furnaces = [];
     let hitFlash = 0;
 
     const prevPlayer = { x: 0, y: 0 };
@@ -65,21 +44,6 @@
       props.beforeStep();
     }
 
-    function rebuildWorld() {
-      const state = sim.state;
-      let decor;
-      if (hasArena) {
-        const gates = state.secretRoutes.filter((route) => !route.opened).map((route) => route.gate);
-        decor = planDecor(state.map, worldSeed, { x: state.arenaOriginX, y: state.arenaOriginY }, gates);
-        renderer.setWorld(state.map, decor);
-      } else {
-        decor = planDecor(backdrop, worldSeed);
-        renderer.setWorld(backdrop, decor);
-      }
-      furnaces = decor.lights.filter((light) => light.kind === "furnace");
-      worldDirty = false;
-    }
-
     sim.on("runReset", () => {
       impacts.reset();
       draw.reset();
@@ -87,12 +51,9 @@
       props.reset();
       viewmodel.reset();
       feedback.reset();
-      worldSeed = Math.floor(Math.random() * 0x7fffffff);
       hitFlash = 0;
     });
     sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
-      hasArena = true;
-      worldDirty = true;
       if (reason === "stage") {
         snapPlayer();
         impacts.shift(offsetX, offsetY);
@@ -175,35 +136,8 @@
     }
 
     function backdropCamera() {
-      renderer.setCamera({ x: 8.6, y: EYE_HEIGHT, z: 2.2, yaw: 0.14 + Math.sin(time * 0.11) * 0.42, pitch: 0, roll: 0 });
-    }
-
-    function drawFurnaces(dt, viewX, viewY) {
-      for (const furnace of furnaces) {
-        if (Math.hypot(furnace.x - viewX, furnace.y - viewY) > 12) {
-          continue;
-        }
-        const flicker =
-          0.55 + 0.25 * Math.sin(time * 9.1 + furnace.x * 3.7) + 0.2 * Math.sin(time * 23.3 + furnace.y * 5.1);
-        renderer.addLight(furnace.x, furnace.height, furnace.y, [1.5 * flicker, 0.5 * flicker, 0.12 * flicker], 2.6);
-        if (Math.random() < dt * 5) {
-          renderer.worldParticles.spawn({
-            x: furnace.x + fx(-0.25, 0.25),
-            y: fx(0.15, 0.6),
-            z: furnace.y + fx(-0.25, 0.25),
-            vx: furnace.dirX * fx(0.05, 0.3) + fx(-0.08, 0.08),
-            vy: fx(0.12, 0.42),
-            vz: furnace.dirY * fx(0.05, 0.3) + fx(-0.08, 0.08),
-            life: fx(1.6, 3.6),
-            size: fx(0.006, 0.013),
-            color: EMBER,
-            intensity: fx(2, 6),
-            gravity: -0.06,
-            drag: 0.5,
-            stretch: 0.02,
-          });
-        }
-      }
+      const view = world.BACKDROP_VIEW;
+      renderer.setCamera({ x: view.x, y: EYE_HEIGHT, z: view.y, yaw: 0.14 + Math.sin(time * 0.11) * 0.42, pitch: 0, roll: 0 });
     }
 
     // frameDt: real seconds since the last frame. alpha: how far between the last two sim steps.
@@ -213,9 +147,7 @@
       // Effects run on sim time, so they freeze with the sim (pause, refit) as v1's did.
       const dt = live ? frameDt : 0;
       time += frameDt;
-      if (worldDirty) {
-        rebuildWorld();
-      }
+      const hasArena = world.hasArena;
 
       if (hasArena) {
         const blend = live ? alpha : 1;
@@ -225,11 +157,10 @@
         actors.draw(dt, blend, time);
         props.draw(dt, blend, time);
         impacts.draw(dt);
-        drawFurnaces(dt, state.player.x, state.player.y);
       } else {
         backdropCamera();
-        drawFurnaces(frameDt, 8.6, 2.2);
       }
+      world.draw(dt, frameDt, time);
       renderer.worldParticles.update(hasArena ? dt : frameDt);
       renderer.viewParticles.update(dt);
 
