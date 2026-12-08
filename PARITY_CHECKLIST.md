@@ -2,6 +2,8 @@
 
 Written 2026-12-08 (M0). Source of truth: v1 `game.js` at git tag `v1-original`. Line refs are `L<n>` in that file unless marked `html`.
 
+**Traffic pass, 2026-12-08 (after v2.0):** the first deliberate change to v1's rules. Section 11 and the behaviour preamble carry **v2** notes; `tests/traffic.test.js` covers the new rules, and `tests/sim.test.js` puts v1's versions back for its tick-by-tick scenarios. Measured effect: every closing chassis now reaches the player (v1: about one in six did not within the time allowed), and a player who stands still takes roughly 10-25% more damage per wave because more of the wave arrives.
+
 **Audit, 2026-12-08 (M8):** every item was checked against the v2 code by two independent read-only passes (sections 1-15 against `js/sim` and the tests; 16-22 against interface, audio and render). All items are ticked; an item that v2 changes on purpose carries a **v2** note saying how. Evidence limits: `sim.test.js` compares every field each tick against v1 but with enemies at 400x health, so kills inside a fight, wave flow, refit and input were verified by reading; rendering and sound were not observed by the auditors (they were checked separately with headless contact sheets and a full-loop bot run).
 
 How to use: every `- [ ]` is one rule v2 must reproduce (M2) or give an equivalent for (M3–M7). Tick it when the v2 behaviour has been checked against v1. Items tagged **[data]** are already transcribed into `js/data/*` and covered by `node tests/data-parity.test.js`; they still need ticking once the sim actually uses them. Angles are radians, distances are map cells, times are seconds.
@@ -244,17 +246,17 @@ Notation: `rand(a,b)` uniform float; `randInt(a,b)` inclusive integer; `pick(lis
 
 - [x] Flow field: BFS step count from the player's cell over floor cells, 4-connected; unreachable cells are `Infinity`; if the player's cell is not floor the field is all `Infinity` (L3303-3339). Also rebuilt at wave start and when a secret opens.
 - [x] `getFlowDirection(x, y)`: unit vector toward the centre of the 4-neighbour with the lowest value below the current cell's; zero vector if none (L4533-4569).
-- [x] Crowd steering (L4578-4611): for each other living enemy within `sizeA + sizeB + 0.95` (0.38 while phasing), weight `((R − d) / R) × (ahead ? 1.28 : 0.82) × (phasing ? 0.28 : 1)`; result is the normalised repulsion and `strength = min(1.45, Σweight)`.
+- [x] Crowd steering (L4578-4611): for each other living enemy within `sizeA + sizeB + 0.95` (0.38 while phasing), weight `((R − d) / R) × (ahead ? 1.28 : 0.82) × (phasing ? 0.28 : 1)`; result is the normalised repulsion and `strength = min(1.45, Σweight)`. — **v2 (2026-12-08, traffic pass): changed on purpose.** An enemy gives way only to those with right of way over it (lower flow value; lower id on a tie), and the repulsion is scaled by `min(1, Σweight)` instead of always being unit length. v1's pairs held each other on the jambs of a one-wide door.
 - [x] Final move direction when a behaviour wants to move (L5335-5361): `base + crowd × avoid × crowdScale + flank × flankStrength × flankScale − base × jamBackoff`, normalised. `avoid` 0.72 melee / 0.52 ranged; `flank = perpendicular(base) × routeBias`; `flankStrength = min(0.42 | 0.28, 0.08 + crowd.strength × (0.26 | 0.14))`; `jamBackoff = min(0.22, blockedTime × 0.8)` for melee types blocked over 0.12 s and not phasing; while phasing `crowdScale 0.18`, `flankScale 0.58`.
 - [x] Speed applied = `speed × slow × stateMultiplier × supportSpeedScale × behaviourSpeedScale`; `stateMultiplier`: windup 0.58 melee / 0.08 ranged; recover 0.9 melee / 0.84 ranged; otherwise 1 (L5363-5375).
 - [x] `slow = slowFactor` (default 0.85 when unset) while `slowUntil > time`, else 1 (L5308-5309).
-- [x] Blocked timer: wanted to move (`> 0.12`) but moved `< 0.012` this tick → `blockedTime = min(0.5, +dt)`; otherwise `max(0, −1.6 dt)` (L5377-5381). See oddity 9 before choosing the sim step.
+- [x] Blocked timer: wanted to move (`> 0.12`) but moved `< 0.012` this tick → `blockedTime = min(0.5, +dt)`; otherwise `max(0, −1.6 dt)` (L5377-5381). See oddity 9 before choosing the sim step. — **v2 (2026-12-08, traffic pass): changed on purpose.** Stuck is now moving under 30% of the step asked for, or (melee chaser, shield advancer, flanker only) walking without net progress: under 35% of each 0.3 cells of path. This also retires oddity 9.
 - [x] Traffic pressure = another living enemy within `sizeA + sizeB + 0.34` (L4617-4627).
 - [x] Blocked over 0.12 s with pressure → phase for 0.72 s (`phaseUntil = max(…, time + 0.72)`) (L5383-5386).
 - [x] Release (L5388-5396, L4644-4706): blocked over 0.24 s (0.16 s when ≤ 3 enemies), reroute cooldown 0, pressure → teleport to the best nearby floor-cell centre within 6 rings (7 when ≤ 3 enemies), scored `progress × 3.4 − travel × 0.9 − crowdPenalty × 1.6` (accept at ring end if `progress > 0.2` or `score > 0.35`; final fallback needs `score > 0.45`); then phase 0.85 s, reroute cooldown ≥ 0.5, randomly flip `routeBias` and `strafeDir`, `blockedTime = 0.04`.
 - [x] Force advance (L5398-5405, L4708-4728): with ≤ 3 enemies, blocked over 0.34 s and pressure → teleport to the nearest open point 1.35 cells along the flow direction (8 rings); phase 0.7 s; `blockedTime = 0.02`; reroute cooldown ≥ 0.38.
 - [x] Reroute flip: blocked over 0.22 s with cooldown 0 → flip `routeBias` and `strafeDir`, cooldown 0.46, `blockedTime = 0.08` (L5407-5412).
-- [x] Separation after all enemies moved (L4907-4932): each pair closer than `(sizeA + sizeB) × k` is pushed apart by `overlap × strength` each; `k / strength` = 0.84 / 0.45 normally, 0.5 / 0.24 if either is jammed (blocked > 0.18), 0.14 / 0.12 if either is phasing; both are unstuck afterwards.
+- [x] Separation after all enemies moved (L4907-4932): each pair closer than `(sizeA + sizeB) × k` is pushed apart by `overlap × strength` each; `k / strength` = 0.84 / 0.45 normally, 0.5 / 0.24 if either is jammed (blocked > 0.18), 0.14 / 0.12 if either is phasing; both are unstuck afterwards. — **v2 (2026-12-08, traffic pass): changed on purpose.** Each push goes through `moveWithCollision`, so it stops at walls; nothing is snapped to a cell centre.
 
 ## 12. Enemy core
 
@@ -278,7 +280,7 @@ Notation: `rand(a,b)` uniform float; `randInt(a,b)` inclusive integer; `pick(lis
 
 ## 13. Enemy behaviours
 
-Each returns a wanted move vector, desired facing, speed scale and shield flag. `d` = distance to player; `clear` = `hasClearPath(enemy, player)`; `dir` = unit vector to player; `flow` = flow direction.
+Each returns a wanted move vector, desired facing, speed scale and shield flag. `d` = distance to player; `clear` = `hasClearPath(enemy, player)`; `dir` = unit vector to player; `flow` = flow direction. **v2 (2026-12-08, traffic pass):** the melee chaser, shield advancer and flanker walk straight at the player only when `clearWalk` holds: `clear` plus the body fitting (`canOccupyPoint` every 0.1 cells) along the line up to `attackRange × 0.86` short of the player. Attack conditions still use `clear`. v1 chased along the zero-width sight line and a lone enemy could oscillate at a doorway corner forever.
 
 - [x] **melee_chaser** (scout, brute; L4992-5015): move toward the player while `d > 0.9 × attackRange` (straight if `clear`, else `flow`). Attack when ready, `clear`, `d <= attackRange + 0.14`, timer ≤ 0. Faces the player.
 - [x] **ranged_strafer** (spitter; L5017-5051): preferred range = `attackRange` (5.6). If not `clear` or `d > preferred + 0.7` → follow `flow` (or `dir`); if `d < preferred − 0.9` → back away; otherwise strafe at 0.62 perpendicular (`strafeDir`) while ready or recovering. Fire when ready, `clear`, `d <= preferred + 0.65`, timer ≤ 0. After a volley `strafeDir` randomly flips.
@@ -467,7 +469,7 @@ Only the cheat emits from data. The sim itself will need the same four plus `dam
 
 ## v1 oddities (listed; see the audit line for what v2 did with each)
 
-**v2 (audit 2026-12-08):** kept 1, 4, 5, 7, 8, 9, 11, 13-18, 21-24, 26-28 (balance or harmless). Fixed on purpose 2, 10, 12, 25 (no design intent, no balance value). Gone with the new picture and interface: 3, 6, 19, 20.
+**v2 (audit 2026-12-08):** kept 1, 4, 5, 7, 8, 11, 13-18, 21-24, 26-28 (balance or harmless). Fixed on purpose 2, 10, 12, 25 (no design intent, no balance value), and 9 in the traffic pass (the stuck test is now relative to the step asked for). Gone with the new picture and interface: 3, 6, 19, 20.
 
 1. `deepestWave` is saved and loaded but never shown.
 2. Best score is written only on death; leaving through Main Menu or Restart Run discards it.

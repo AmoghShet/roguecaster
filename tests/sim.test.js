@@ -6,6 +6,11 @@
 // Parity sections run v1 in a vm context beside v2 with the same inputs. Where a rule draws random
 // numbers, both sides get the same constant, so every draw agrees however many each side makes
 // (v1 also draws for particles, which v2's sim does not have).
+//
+// v2 changed how enemies share passages (body-width chase, right of way, wall-aware separation, what
+// counts as stuck); tests/traffic.test.js covers those. The whole-update scenarios here put v1's
+// versions of those four rules back on the v2 sim (useV1Traffic), so every other rule is still
+// compared tick by tick.
 
 const { CORE_AND_DATA, SIM, loadV2, loadV1, createStorage, createChecker } = require("./harness.js");
 
@@ -37,6 +42,66 @@ function createSim(seed, storage = createStorage()) {
 function useConstantRandom(sim, value) {
   sim.rng = RC.core.rngFromSource(() => value);
   v1.setRandom(() => value);
+}
+
+function useV1Traffic(sim) {
+  sim.canWalkStraight = () => true;
+  sim.isStuck = (enemy, movedDistance) => movedDistance < 0.012;
+
+  sim.getCrowdSteering = function (enemy, baseX, baseY) {
+    const phasing = this.isEnemyPhasing(enemy);
+    let repelX = 0;
+    let repelY = 0;
+    let pressure = 0;
+    for (const other of this.state.enemies) {
+      if (other === enemy || other.health <= 0) {
+        continue;
+      }
+      const dx = enemy.x - other.x;
+      const dy = enemy.y - other.y;
+      const dist = Math.hypot(dx, dy) || 0.0001;
+      const influenceRadius = enemy.size + other.size + (phasing ? 0.38 : 0.95);
+      if (dist >= influenceRadius) {
+        continue;
+      }
+      const aheadDot = (other.x - enemy.x) * baseX + (other.y - enemy.y) * baseY;
+      const aheadWeight = (aheadDot > 0 ? 1.28 : 0.82) * (phasing ? 0.28 : 1);
+      const weight = ((influenceRadius - dist) / influenceRadius) * aheadWeight;
+      repelX += (dx / dist) * weight;
+      repelY += (dy / dist) * weight;
+      pressure += weight;
+    }
+    const length = Math.hypot(repelX, repelY) || 1;
+    return { x: repelX / length, y: repelY / length, strength: Math.min(1.45, pressure) };
+  };
+
+  sim.separateEnemies = function () {
+    const enemies = this.state.enemies;
+    for (let i = 0; i < enemies.length; i += 1) {
+      for (let j = i + 1; j < enemies.length; j += 1) {
+        const a = enemies[i];
+        const b = enemies[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const distanceBetween = Math.hypot(dx, dy) || 0.0001;
+        const jammed = (a.blockedTime || 0) > 0.18 || (b.blockedTime || 0) > 0.18;
+        const phasing = this.isEnemyPhasing(a) || this.isEnemyPhasing(b);
+        const desiredDistance = (a.size + b.size) * (phasing ? 0.14 : jammed ? 0.5 : 0.84);
+        const overlap = desiredDistance - distanceBetween;
+        if (overlap > 0) {
+          const pushStrength = phasing ? 0.12 : jammed ? 0.24 : 0.45;
+          const pushX = (dx / distanceBetween) * overlap * pushStrength;
+          const pushY = (dy / distanceBetween) * overlap * pushStrength;
+          a.x -= pushX;
+          a.y -= pushY;
+          b.x += pushX;
+          b.y += pushY;
+          this.unstickEntity(a, a.size);
+          this.unstickEntity(b, b.size);
+        }
+      }
+    }
+  };
 }
 
 function sameValue(a, b) {
@@ -440,6 +505,7 @@ function compareTick(sim) {
 
 function runScenario(name, { random, roster, loadout = {}, pickups = [], ticks = 900, shotgunAt = 300, rifleAt = 700 }) {
   const sim = createSim(4242);
+  useV1Traffic(sim);
   startScenario(sim, 4242);
   useConstantRandom(sim, random);
   setLoadout(sim, loadout);

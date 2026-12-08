@@ -14,6 +14,12 @@
     [0, 1],
     [0, -1],
   ];
+  const WALK_PROBE_STEP = 0.1;
+  // Chassis that walk up to the player. The rest hold a range or an ally and pace about by design.
+  const CLOSING_BEHAVIORS = new Set(["melee_chaser", "shield_advancer", "flanker_lunge"]);
+  const STUCK_SHARE = 0.3;
+  const WANDER_PATH = 0.3;
+  const WANDER_RATIO = 0.35;
 
   proto.applyEliteMod = function (enemy, modId) {
     const mod = ELITE_MODS[modId];
@@ -105,6 +111,10 @@
       strafeDir: this.random() < 0.5 ? -1 : 1,
       routeBias: this.random() < 0.5 ? -1 : 1,
       blockedTime: 0,
+      walked: 0,
+      anchorX: x,
+      anchorY: y,
+      wandering: false,
       rerouteCooldown: 0,
       phaseUntil: 0,
       attackState: "ready",
@@ -197,6 +207,17 @@
     return (enemy.phaseUntil || 0) > this.state.time;
   };
 
+  // Whoever is nearer the player along the route goes first; the older body wins a tie.
+  proto.hasRightOfWay = function (enemy, other) {
+    const mine = this.getFlowValueAt(enemy.x, enemy.y);
+    const theirs = this.getFlowValueAt(other.x, other.y);
+    return mine < theirs || (mine === theirs && enemy.id < other.id);
+  };
+
+  // An enemy gives way only to those with right of way over it, and by how close they are. v1 had
+  // every pair repel each other at full strength anywhere inside the influence radius, so two bodies
+  // converging on a one-wide door held each other on its jambs, and a queue never closed up on a
+  // body that had stopped to attack.
   proto.getCrowdSteering = function (enemy, baseX, baseY) {
     const phasing = this.isEnemyPhasing(enemy);
     let repelX = 0;
@@ -204,7 +225,7 @@
     let pressure = 0;
 
     for (const other of this.state.enemies) {
-      if (other === enemy || other.health <= 0) {
+      if (other === enemy || other.health <= 0 || this.hasRightOfWay(enemy, other)) {
         continue;
       }
       const dx = enemy.x - other.x;
@@ -223,7 +244,30 @@
     }
 
     const length = Math.hypot(repelX, repelY) || 1;
-    return { x: repelX / length, y: repelY / length, strength: Math.min(1.45, pressure) };
+    const give = Math.min(1, pressure);
+    return { x: (repelX / length) * give, y: (repelY / length) * give, strength: Math.min(1.45, pressure) };
+  };
+
+  // Stuck is getting under a share of the step it asked for or, for a chassis closing on the player,
+  // stepping without getting anywhere (jitter against a corner or another body; judged once per
+  // WANDER_PATH of walking). v1 used a fixed 0.012 per tick: 30% of a scout's step but 84% of a
+  // braced bulwark's, so a slow chassis counted as stuck whenever it was deflected and teleported
+  // its way down corridors, while jitter never counted at all.
+  proto.isStuck = function (enemy, movedDistance, askedStep) {
+    if (movedDistance < askedStep * STUCK_SHARE) {
+      return true;
+    }
+    if (!CLOSING_BEHAVIORS.has(enemy.behavior)) {
+      return false;
+    }
+    enemy.walked += movedDistance;
+    if (enemy.walked >= WANDER_PATH) {
+      enemy.wandering = distance(enemy.x, enemy.y, enemy.anchorX, enemy.anchorY) < enemy.walked * WANDER_RATIO;
+      enemy.walked = 0;
+      enemy.anchorX = enemy.x;
+      enemy.anchorY = enemy.y;
+    }
+    return enemy.wandering;
   };
 
   proto.hasTrafficPressure = function (enemy) {
@@ -501,12 +545,10 @@
           const pushStrength = phasing ? 0.12 : jammed ? 0.24 : 0.45;
           const pushX = (dx / distanceBetween) * overlap * pushStrength;
           const pushY = (dy / distanceBetween) * overlap * pushStrength;
-          a.x -= pushX;
-          a.y -= pushY;
-          b.x += pushX;
-          b.y += pushY;
-          this.unstickEntity(a, a.size);
-          this.unstickEntity(b, b.size);
+          // v1 pushed through walls and then snapped each body to the nearest cell centre, which
+          // in a one-wide corridor put them back on top of each other.
+          this.moveWithCollision(a, -pushX, -pushY, 1, a.size);
+          this.moveWithCollision(b, pushX, pushY, 1, b.size);
         }
       }
     }
@@ -579,17 +621,29 @@
     this.emit("enemyAttackResolved", { enemy, kind });
   };
 
+  // Whether the body, not only a sight line, fits along the straight walk at the player. The sight
+  // line has no width: v1 chased along it, caught the body on the corner it grazed and stayed there.
+  proto.canWalkStraight = function (enemy, directionX, directionY, distToPlayer) {
+    const reach = distToPlayer - enemy.attackRange * 0.86;
+    for (let travelled = WALK_PROBE_STEP; travelled < reach; travelled += WALK_PROBE_STEP) {
+      if (!this.canOccupyPoint(enemy.x + directionX * travelled, enemy.y + directionY * travelled, enemy.size)) {
+        return false;
+      }
+    }
+    return true;
+  };
+
   function result(moveX, moveY, desiredFacing, speedScale = 1, shielded = false) {
     return { moveX, moveY, desiredFacing, speedScale, shielded };
   }
 
   proto.runMeleeChaserBehavior = function (enemy, context) {
-    const { clearPath, distToPlayer, directionX, directionY, flowDirection, angleToPlayer } = context;
+    const { clearPath, clearWalk, distToPlayer, directionX, directionY, flowDirection, angleToPlayer } = context;
     let moveX = 0;
     let moveY = 0;
     if (distToPlayer > enemy.attackRange * 0.9) {
-      moveX = clearPath ? directionX : flowDirection.x;
-      moveY = clearPath ? directionY : flowDirection.y;
+      moveX = clearWalk ? directionX : flowDirection.x;
+      moveY = clearWalk ? directionY : flowDirection.y;
     }
     if (
       enemy.attackState === "ready" &&
@@ -632,7 +686,7 @@
   };
 
   proto.runFlankerLungeBehavior = function (enemy, context) {
-    const { clearPath, distToPlayer, directionX, directionY, flowDirection, angleToPlayer } = context;
+    const { clearPath, clearWalk, distToPlayer, directionX, directionY, flowDirection, angleToPlayer } = context;
     let moveX = 0;
     let moveY = 0;
     const flankWeight =
@@ -651,7 +705,7 @@
     ) {
       this.startEnemyAttack(enemy, angleToPlayer, "lunge");
     } else if (distToPlayer > enemy.attackRange * 0.86) {
-      if (clearPath) {
+      if (clearWalk) {
         moveX = directionX + flankX * flankWeight;
         moveY = directionY + flankY * flankWeight;
       } else {
@@ -710,7 +764,7 @@
   };
 
   proto.runShieldAdvancerBehavior = function (enemy, context) {
-    const { clearPath, distToPlayer, directionX, directionY, flowDirection, angleToPlayer } = context;
+    const { clearPath, clearWalk, distToPlayer, directionX, directionY, flowDirection, angleToPlayer } = context;
     let moveX = 0;
     let moveY = 0;
     const shielded = enemy.attackState === "ready" && distToPlayer > enemy.attackRange * 0.94;
@@ -723,8 +777,8 @@
     ) {
       this.startEnemyAttack(enemy, angleToPlayer);
     } else if (distToPlayer > enemy.attackRange * 0.9) {
-      moveX = clearPath ? directionX : flowDirection.x;
-      moveY = clearPath ? directionY : flowDirection.y;
+      moveX = clearWalk ? directionX : flowDirection.x;
+      moveY = clearWalk ? directionY : flowDirection.y;
     }
     return result(moveX, moveY, angleToPlayer, shielded ? enemy.braceMoveScale : 1, shielded);
   };
@@ -815,6 +869,7 @@
 
       const behaviorState = this.runEnemyBehavior(enemy, {
         clearPath,
+        clearWalk: clearPath && this.canWalkStraight(enemy, directionX, directionY, distToPlayer),
         distToPlayer,
         directionX,
         directionY,
@@ -874,15 +929,11 @@
       // the last bit of the result, and a fight then drifts away from v1's within seconds.
       const supportScale = enemy.supportSpeedScale || 1;
       const behaviorScale = behaviorState.speedScale || 1;
-      const movedDistance = this.moveWithCollision(
-        enemy,
-        moveX * enemy.speed * slowMultiplier * stateSpeedMultiplier * supportScale * behaviorScale,
-        moveY * enemy.speed * slowMultiplier * stateSpeedMultiplier * supportScale * behaviorScale,
-        dt,
-        enemy.size,
-      );
+      const stepX = moveX * enemy.speed * slowMultiplier * stateSpeedMultiplier * supportScale * behaviorScale;
+      const stepY = moveY * enemy.speed * slowMultiplier * stateSpeedMultiplier * supportScale * behaviorScale;
+      const movedDistance = this.moveWithCollision(enemy, stepX, stepY, dt, enemy.size);
 
-      if (moveMagnitude > 0.12 && movedDistance < 0.012) {
+      if (moveMagnitude > 0.12 && this.isStuck(enemy, movedDistance, Math.hypot(stepX, stepY) * dt)) {
         enemy.blockedTime = Math.min(0.5, enemy.blockedTime + dt);
       } else {
         enemy.blockedTime = Math.max(0, enemy.blockedTime - dt * 1.6);
