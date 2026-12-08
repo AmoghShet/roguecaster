@@ -829,3 +829,15 @@ Changed (js/sim/armaments.js cutKatana): with the licence no edge is spent, noth
 Said to the user, not acted on: this is an instant kill on anything in reach five times a second, with the 25% run speed, so it is the one place the game is a power fantasy; the 20,000 price is the only check on it.
 
 Tests: weapons.test.js Unbreakable block rewritten (117). All sixteen suites pass.
+
+## 2026-12-09 03:51 — Tutorial text rewritten for a first-time player
+
+User: the socket tutorial text is not enough; tutorial text must be written and reviewed from the point of view of someone playing for the first time; the flavour voice is fine elsewhere but fails as a tutorial. (Saved as memory roguecaster-tutorial-voice.)
+
+Changed:
+- Every teaching line rewritten in plain words (data/v3.js): FIRST_NOTES (status line: fieldTool, district, slag, grenade keys/touch, annex, recast, weapon:lance, weapon:mortar, weapon:katana), INTRO_COPY (Foundry), and new FIRST_GUIDES for screens. A test rejects the game's own words in them (the frame, descent, hostiles, the Relay, lane, bias, stamp).
+- Screens now explain themselves in a plate of their own under the title (#overlayGuide, tag "How this works", root data-guide="on" adds a "guide" grid row), not in the small hint line. Used by the refit, the directive and the Foundry's first visit.
+- The refit's guide has two steps: `pick` before a card is chosen, `seat` once a module waits for its socket. Order of refit guides, one a refit, each only where it applies: sockets, armamentOffer (new: a weapon card among the modules), wager, variants.
+- New code "tutorial": forgets everything explained (save.told = {}), so every note, guide and prompt shows again without wiping the save. The wave-1 prompts are now gated on told "prompts" (set on reaching wave 2) instead of deepestWave, so the code replays them too. Side effect: a veteran save sees the three prompts once in its next first wave.
+
+Tests: notes 38, cheats 53; all sixteen suites pass. Photos checked at 1400x875 and 844x477: refit pick and seat, directive, Foundry guide and its "bought" follow-up, district note on the status line.

@@ -104,6 +104,12 @@
     return true;
   };
 
+  // The "tutorial" test code: nothing has been explained yet.
+  proto.forgetTold = function () {
+    this.v3.save.told = {};
+    this.saveV3();
+  };
+
   // Whether to point the player at the Foundry: a save that has bought nothing, has not yet been
   // shown the Foundry, and holds the marks for the licence it is introduced with.
   proto.isFoundryDue = function () {

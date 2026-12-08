@@ -5,7 +5,7 @@
   const { HUD, CONTROLS } = RC.data.copy;
   const {
     TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY, CHEAT_COPY, GRENADE_RULES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, DISTRICTS,
-    ARMAMENT_COPY, SLAG_COPY, SLAG_FLOOR, FIRST_NOTES, FIRST_PROMPTS, ARMAMENTS,
+    ARMAMENT_COPY, SLAG_COPY, SLAG_FLOOR, FIRST_NOTES, FIRST_PROMPTS,
   } = RC.data.v3;
   const HUNTER_BAND_SECONDS = 3.4;
   const { POWERUP_DEFS } = RC.data.powerups;
@@ -369,10 +369,6 @@
     }
 
     function firstNoteText(id) {
-      const [kind, key] = id.split(":");
-      if (kind === "weapon") {
-        return FIRST_NOTES.armament(ARMAMENTS[key].label, ARMAMENTS[key].drawback);
-      }
       const note = FIRST_NOTES[id];
       if (!note) {
         throw new Error(`There is no first-time note "${id}".`);

@@ -294,32 +294,51 @@
   // player has been told once is kept in the save's `told`: "marks", "foundry", and "shelf:<id>"
   // for each Foundry shelf opened.
   const INTRO_RULES = { licence: "wagers" };
-  // First-time notes: one line each, said once per save at the moment the thing first appears
-  // (sim/notes.js). A note is a string, or { keys, touch } where the controls change the words.
-  // An armament's note is its label and its drawback. `sockets`, `variants`, `wager` and
-  // `directive` are shown on the screens that hold the game; the rest on the HUD's status line,
-  // which they keep to themselves while they show.
+  // First-time notes: each said once per save, at the moment the thing first appears
+  // (sim/notes.js). They are the game's tutorial, so they are written for someone who has never
+  // played: plain words, what the thing is, then what to do. A term of the game's own (module,
+  // socket, marks) is explained where it is used; the Relay's voice is kept for everything else.
+  //
+  // FIRST_NOTES are said on the HUD's status line, which they keep to themselves while they
+  // show. Each is a string, or { keys, touch } where the controls change the words.
   const FIRST_NOTES = {
-    sockets: "The frame has three sockets. Each holds one module for the descent: at full strength in its own lane, at half in another.",
-    variants: "Damped, Tuned or Overclocked is how strong this copy of a module is. Its bias figure is that strength.",
-    wager: "A wager is yours to take or leave. It never costs the module pick.",
-    directive: "A directive changes one rule for the wave ahead.",
-    fieldTool: "A field tool lies close by. Walk over it to use it.",
-    district: "New ground. From now on kills in the Foundry drop no field tools; kills out there do.",
-    slag: "Slag burns the frame and slows it. Hostiles wade it slower still.",
-    annex: "The Relay has built an annex onto the map. Its doors are marked, and it will build more.",
-    recast: "The map is full. From here the Relay recasts one annex a wave: the same doors, a new inside.",
+    fieldTool: "A field tool (a power-up) is lying nearby. Walk over it and it switches on by itself.",
+    district: "A new area has opened: follow the arrow on the map to its doors. From now on, enemies killed in the starting area drop no power-ups. Enemies killed in the new areas do.",
+    slag: "You are standing in slag, the glowing floor. It hurts you and slows you for as long as you stand in it. It slows enemies even more.",
     grenade: {
-      keys: "A grenade is ready. F throws a frag, G a shock. Both spend the same belt.",
-      touch: "A grenade is ready: Frag or Shock, beside the map. Both spend the same belt.",
+      keys: "You have earned a grenade. Press F to throw a frag, which damages a group, or G to throw a shock, which stuns one. You can hold two, and kills earn more.",
+      touch: "You have earned a grenade. Tap Frag, which damages a group, or Shock, which stuns one. Both are beside the map. You can hold two, and kills earn more.",
     },
-    armament(label, drawback) {
-      return `${label}. ${drawback}`;
+    annex: "The map has grown: a new room was just added, and its doors are marked on the map. This keeps happening as you go deeper.",
+    recast: "The map has stopped growing. From now on one of the added rooms is rebuilt before each wave: the same doors, a new layout inside.",
+    "weapon:lance": "Lance: when you fire, it charges for a moment first, and you move slowly while it does. The shot passes through up to five enemies in a line and kills each one.",
+    "weapon:mortar": "Slag Mortar: it lobs a slow shell that leaves a burning patch on the floor for a few seconds. The patch hurts and slows enemies. It hurts you too.",
+    "weapon:katana": "Katana: every hit kills. You get four hits, and they come back slowly, faster while the katana is put away. Use all four in a row and it breaks.",
+  };
+  // FIRST_GUIDES are shown on the screens that hold the game, in a plate of their own under the
+  // screen's title. A refit's guide has two steps: `pick` before a card is chosen, `seat` once a
+  // module is waiting for its socket (left out when there is nothing more to say).
+  const FIRST_GUIDE_COPY = { tag: "How this works" };
+  const FIRST_GUIDES = {
+    sockets: {
+      pick: "After each wave you may add one upgrade, called a module. Each card shows what it gives you (+) and what it costs you (−). Choose a card to pick it up, or press Skip Refit to take nothing.",
+      seat: "Now choose one of the three sockets below. Each shows how strong the module would be there: Matched (the socket of its own colour) is full strength, Cross-wired is half. A socket holds one module for the rest of this run, and a new one replaces the old.",
     },
+    armamentOffer: {
+      pick: "One of these cards is a weapon, not a module. Choose it and it goes in your second weapon slot, and you can switch between your two weapons at any time. It uses up this refit's pick, so you take no module this time.",
+    },
+    wager: {
+      pick: "The card marked Wager is an optional bet on the next wave. It says what gets harder and what you win for it. Choose it to accept, or leave it alone. Either way you still pick a module.",
+    },
+    variants: {
+      pick: "The line under a module's name says how strong this copy is. Damped is weaker than normal, Tuned is normal, Overclocked is stronger. The percentage beside it is the exact strength.",
+    },
+    directive: "The next wave will have one changed rule, described above. It lasts for that wave only. Press Acknowledge to continue.",
   };
   // A field tool is explained the first time one lies in plain sight within `fieldToolWithin`
-  // cells. `refits`: the notes the refit screen carries, one a refit, in this order.
-  const FIRST_NOTE_RULES = { fieldToolWithin: 6, refits: ["sockets", "variants"] };
+  // cells. `refits`: the guides a refit may carry, one a refit, the first in this list that
+  // applies and has not been shown.
+  const FIRST_NOTE_RULES = { fieldToolWithin: 6, refits: ["sockets", "armamentOffer", "wager", "variants"] };
   // The first wave of a save that has never cleared it prompts for these controls, one at a time,
   // each until it is used. `binding` is the control's label on the Controls screen, whose words
   // the prompt shows.
@@ -329,14 +348,17 @@
     { id: "melee", binding: "Melee" },
   ];
   const INTRO_COPY = {
-    earned: "Marks enough for a licence. The Foundry stamps it between descents.",
-    due: "Your marks will buy a licence. Take them to the Foundry.",
+    // Said in the run, the first time the marks are there.
+    earned: "You now have enough marks to buy a permanent upgrade. When this run ends, open the Foundry.",
+    // On the start and game-over screens.
+    due: "You have enough marks to buy a permanent upgrade. Open the Foundry.",
     button: "Foundry",
+    // In the Foundry's guide plate on that first visit, and once the row has been bought.
     guide(label) {
-      return `Marks buy what lasts between descents. Stamp the ${label}.`;
+      return `Marks are the points you earn for kills, and you keep them when a run ends. Spend them here on upgrades that stay for every future run. Try it now: buy the ${label} below.`;
     },
     done(label) {
-      return `${label} stamped. The other shelves hold the rest of what marks buy.`;
+      return `Bought. The ${label} is yours in every run from now on. The other tabs above sell more: stronger stats, new weapons, and new rules for the game.`;
     },
   };
 
@@ -744,6 +766,8 @@
     rigged(label) {
       return `${label} rigged in the second slot.`;
     },
+    tutorial: "Tutorial reset",
+    tutorialStatus: "Every first-time note and prompt will show again.",
     marks: "Marks override",
     marksStatus(marks) {
       return `${marks} marks added.`;
@@ -855,6 +879,17 @@
       },
     },
     {
+      // For reading the tutorial again as a new player would, without wiping the save.
+      sequence: "tutorial",
+      note: "Forgets everything the game has explained, so each first-time note and prompt shows again.",
+      apply(sim) {
+        sim.forgetTold();
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: CHEAT_COPY.tutorial });
+        sim.emit("status", { text: CHEAT_COPY.tutorialStatus });
+      },
+    },
+    {
       sequence: "resetall",
       note: "Wipes the save: marks, calibrations, licenses, seals, records and bests.",
       apply(sim) {
@@ -883,6 +918,6 @@
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_NOTE_RULES, FIRST_PROMPTS,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();

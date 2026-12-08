@@ -1128,6 +1128,36 @@ html[data-input="touch"] .belt-keys {
   padding: 0.7em 0.9em;
 }
 
+/* What a screen met for the first time says of itself: plain words, read before anything else. */
+.console-guide {
+  grid-area: guide;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 1.1em;
+  padding: 0.6em 1.2em 0.56em;
+  font: 500 0.92em/1.45 var(--font-body);
+  color: #fff6ea;
+  box-shadow: inset 3px 0 0 var(--ember);
+}
+
+.console-guide .label {
+  color: var(--ember-hot);
+}
+
+.overlay[data-guide="on"][data-layout="compact"] .console {
+  grid-template: "head" auto "guide" auto "rail" auto / minmax(0, 1fr);
+}
+
+.overlay[data-guide="on"][data-layout="wide"] .console {
+  grid-template: "head" auto "guide" auto "bay" minmax(0, 1fr) "rail" auto / minmax(0, 1fr);
+}
+
+.overlay[data-layout="compact"] .console-guide {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0.3em;
+}
+
 .eyebrow {
   display: flex;
   align-items: center;

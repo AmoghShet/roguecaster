@@ -4,15 +4,16 @@
   const proto = RC.sim.proto;
   const { FIRST_PROMPTS, FIRST_NOTE_RULES, ARMAMENTS } = RC.data.v3;
 
-  // First-time notes (V3): each thing a new player could miss is explained in one line, once per
-  // save, at the moment it first appears. What has been said is kept in the save's `told`, as
-  // "note:<id>" and "prompt:<id>". The words are data (FIRST_NOTES); the interface shows them.
+  // First-time notes (V3): each thing a new player could miss is explained once per save, at
+  // the moment it first appears. What has been said is kept in the save's `told`, as "note:<id>"
+  // and "prompt:<id>" ("prompts" once the first wave has been cleared). The words are data
+  // (FIRST_NOTES, FIRST_GUIDES); the interface shows them.
   //
   // A note said during play is the event "firstNote" { id }. A note for a screen that holds the
   // game is kept here for as long as that screen may be open:
   // state.notes:
-  //   refit      the note the refit now open carries, or null
-  //   directive  the note the directive now announced carries, or null
+  //   refit      the guide the refit now open carries (a key of FIRST_GUIDES), or null
+  //   directive  the guide the directive now announced carries, or null
   //   prompt     the control the first wave is prompting for, or null
   //   from       where the frame stood when the first wave began
   function createNotesState() {
@@ -26,8 +27,13 @@
 
   // Called when a wave is cleared, once the refit and the next directive are settled.
   proto.settleScreenNotes = function () {
-    const { notes, refit, twists } = this.state;
-    notes.refit = (refit.offer && this.firstTime("wager") && "wager") || FIRST_NOTE_RULES.refits.find((id) => this.firstTime(id)) || null;
+    const { notes, refit, twists, intermissionChoices } = this.state;
+    // A guide about a card is for a refit that has that card.
+    const applies = {
+      armamentOffer: intermissionChoices.some((offer) => offer.kind === "armament"),
+      wager: Boolean(refit.offer),
+    };
+    notes.refit = FIRST_NOTE_RULES.refits.find((id) => applies[id] !== false && this.firstTime(id)) ?? null;
     notes.directive = twists.next.length > 0 && this.firstTime("directive") ? "directive" : null;
   };
 
@@ -56,8 +62,11 @@
       const { notes, player } = state;
       notes.refit = null;
       notes.directive = null;
-      // The controls are prompted for in the first wave of a save that has never cleared it.
-      notes.prompt = !sim.v3.classic && wave === 1 && state.deepestWave <= 1 ? nextPrompt() : null;
+      // The controls are prompted for in the first wave, until a save has once got past it.
+      if (!sim.v3.classic && wave > 1) {
+        sim.tell("prompts");
+      }
+      notes.prompt = !sim.v3.classic && wave === 1 && !sim.isTold("prompts") ? nextPrompt() : null;
       notes.from = { x: player.x, y: player.y };
       // One armament a wave: a second new one waits for the next.
       const held = state.weaponInventory.find((id) => ARMAMENTS[id] && !sim.isTold(`note:weapon:${id}`));

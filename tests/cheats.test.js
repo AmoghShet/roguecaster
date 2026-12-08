@@ -33,7 +33,7 @@ function type(sim, word) {
 // 1. The table
 {
   const all = [...CHEAT_CODES, ...CHEATS].map((entry) => entry.sequence);
-  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,grenades,purge,unlockall,resetall");
+  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,grenades,purge,unlockall,tutorial,resetall");
   check("none is longer than the typed buffer", CHEATS.every((entry) => entry.sequence.length <= MAX_CHEAT_SEQUENCE_LENGTH));
   check("no code is the tail of another", all.every((a) => all.every((b) => a === b || !b.endsWith(a))));
 }
@@ -69,6 +69,8 @@ function type(sim, word) {
   check("a code never takes the first slot", type(sim, "katana") && state.weaponInventory.join() === "rifle,katana" && state.activeWeaponId === "rifle");
   const marks = state.bankedPoints;
   check("payday adds 99,999 marks", type(sim, "payday") && state.bankedPoints === marks + 99999);
+  sim.tell("note:slag");
+  check("tutorial forgets what has been explained, and nothing else", type(sim, "tutorial") && Object.keys(sim.v3.save.told).length === 0 && state.bankedPoints === marks + 99999);
   check("every code has a note for the Archive", CHEATS.every((entry) => entry.note.length > 10) && CHEAT_COPY.boomstick.length > 10);
   const { fortyTwo } = RC.data.v3.LICENCES;
   check("the licence that opens the Archive's file of codes is 42, at 42,424 marks", fortyTwo.label === "42" && fortyTwo.cost === 42424 && !sim.hasLicence("fortyTwo"));

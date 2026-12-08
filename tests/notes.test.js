@@ -7,7 +7,7 @@ const { CORE_AND_DATA, SIM, loadV2, createStorage, createChecker } = require("./
 
 const RC = loadV2([...CORE_AND_DATA, ...SIM]);
 const { check, report } = createChecker();
-const { FIRST_NOTES, FIRST_PROMPTS, ARMAMENTS, GRENADE_RULES } = RC.data.v3;
+const { FIRST_NOTES, FIRST_GUIDES, FIRST_NOTE_RULES, FIRST_PROMPTS, ARMAMENTS, GRENADE_RULES } = RC.data.v3;
 const { CONTROLS } = RC.data.copy;
 
 function createSim(seed, storage = createStorage(), owned = []) {
@@ -47,10 +47,16 @@ function toWave(sim, wave) {
 
 // 1. The words
 {
-  const plain = Object.entries(FIRST_NOTES).filter(([, note]) => typeof note === "string");
-  check("every note is one or two short sentences", plain.every(([, note]) => note.length > 20 && note.length < 130));
+  const texts = (note) => (typeof note === "string" ? [note] : Object.values(note));
+  const all = [...Object.values(FIRST_NOTES), ...Object.entries(FIRST_GUIDES).map(([, guide]) => guide)].flatMap(texts);
+  check("every note is a few whole sentences", all.every((text) => typeof text === "string" && text.length > 40 && text.length < 290 && /[.]$/.test(text)));
+  // The game's own words for things a new player has not met yet.
+  const unexplained = /\b(the frame|descent|hostiles?|the Relay|lane|bias|stamp)\b/i;
+  check("none leans on the game's own words for things", all.every((text) => !unexplained.test(text)), all.filter((text) => unexplained.test(text)).join(" | "));
   check("a note that names controls has words for keys and for touch", typeof FIRST_NOTES.grenade.keys === "string" && typeof FIRST_NOTES.grenade.touch === "string");
-  check("an armament's note is its label and its drawback", FIRST_NOTES.armament("Katana", "It breaks.") === "Katana. It breaks." && Object.values(ARMAMENTS).every((weapon) => weapon.drawback.length > 10));
+  check("every armament has a note", Object.keys(ARMAMENTS).every((id) => typeof FIRST_NOTES[`weapon:${id}`] === "string"));
+  check("a refit's guide says what to do before a card is chosen", FIRST_NOTE_RULES.refits.every((id) => typeof FIRST_GUIDES[id].pick === "string"));
+  check("and the first one goes on to the sockets", typeof FIRST_GUIDES.sockets.seat === "string" && /socket/.test(FIRST_GUIDES.sockets.seat) && /module/.test(FIRST_GUIDES.sockets.pick));
   const labels = (list) => list.map((binding) => binding.label);
   check("every prompt is a control on the Controls screen, for keys and for touch", FIRST_PROMPTS.every(({ binding }) => labels(CONTROLS.bindings).includes(binding) && labels(CONTROLS.touchBindings).includes(binding)));
 }
@@ -106,32 +112,36 @@ function toWave(sim, wave) {
   check("the second wave prompts for nothing", again.state.notes.prompt === null);
   const veteran = createSim(7, half);
   veteran.beginRun();
-  check("a save that has cleared the first wave is never prompted", veteran.state.deepestWave >= 2 && veteran.state.notes.prompt === null);
+  check("a save that has cleared the first wave is not prompted again", veteran.isTold("prompts") && veteran.state.notes.prompt === null);
+  veteran.forgetTold();
+  veteran.returnToMainMenu();
+  veteran.beginRun();
+  check("unless it is made to forget", veteran.state.notes.prompt === "move");
 }
 
-// 4. The refit, the wager and the directive
+// 4. The refit and the directive
 {
   const storage = createStorage();
   const sim = createSim(8, storage, ["wagers", "twist:blackout"]);
   sim.beginRun();
   const state = sim.state;
   clearWave(sim);
-  check("the first refit explains sockets", state.notes.refit === "sockets" && sim.isTold("note:sockets"));
+  check("the first refit explains modules and sockets", state.notes.refit === "sockets" && sim.isTold("note:sockets"));
   check("which is not said on the status line", !sim.said.includes("sockets"));
   sim.skipBuffDraft();
   check("and it is gone when the wave starts", state.notes.refit === null);
   clearWave(sim);
-  check("the second explains what Damped, Tuned and Overclocked mean", state.notes.refit === "variants");
-  sim.skipBuffDraft();
-  clearWave(sim);
-  check("the third has nothing more to say of the refit itself", state.notes.refit === null || state.notes.refit === "wager");
-  let wagerAt = null;
+  // One guide a refit, in the rules' order, each only at a refit it applies to.
+  const guides = [];
   let directiveAt = null;
-  let extraWagers = 0;
   let extraDirectives = 0;
+  let misplaced = 0;
   while (state.wave < 26) {
-    if (state.refit.offer) {
-      wagerAt === null ? (wagerAt = state.notes.refit) : (extraWagers += state.notes.refit === null ? 0 : 1);
+    const guide = state.notes.refit;
+    if (guide) {
+      guides.push(guide);
+      misplaced += guide === "wager" && !state.refit.offer ? 1 : 0;
+      misplaced += guide === "armamentOffer" && !state.intermissionChoices.some((offer) => offer.kind === "armament") ? 1 : 0;
     }
     if (state.twists.next.length) {
       directiveAt === null ? (directiveAt = state.notes.directive) : (extraDirectives += state.notes.directive === null ? 0 : 1);
@@ -141,14 +151,15 @@ function toWave(sim, wave) {
     sim.skipBuffDraft();
     clearWave(sim);
   }
-  check("the first wager offered carries its note", wagerAt === "wager");
-  check("later ones carry none", extraWagers === 0);
-  check("the first directive carries its note", directiveAt === "directive");
+  check("the refits after it explain the rest, one a refit", ["variants", "wager"].every((id) => guides.includes(id)), guides.join());
+  check("each once", new Set(guides).size === guides.length && !guides.includes("sockets"), guides.join());
+  check("a guide about a card is shown only at a refit that has the card", misplaced === 0);
+  check("the first directive carries its guide", directiveAt === "directive");
   check("later ones carry none", extraDirectives === 0);
   const later = createSim(9, storage, ["wagers", "twist:blackout"]);
   later.beginRun();
   clearWave(later);
-  check("a later descent on the same save is told nothing again", later.state.notes.refit === null);
+  check("a later run on the same save is shown nothing again", later.state.notes.refit === null);
 }
 
 // 5. In the run
@@ -192,7 +203,7 @@ function toWave(sim, wave) {
   check("the first step into slag is explained", sim.said.filter((id) => id === "slag").length === 1);
   toWave(sim, 16);
   check("each was said once", new Set(sim.said).size === sim.said.length, sim.said.join());
-  check("and every one has words", sim.said.every((id) => (id.startsWith("weapon:") ? ARMAMENTS[id.slice(7)] : FIRST_NOTES[id])));
+  check("and every one has words", sim.said.every((id) => FIRST_NOTES[id]));
 
   const later = createSim(11, storage, ["grenades", "katana"]);
   later.beginRun();
