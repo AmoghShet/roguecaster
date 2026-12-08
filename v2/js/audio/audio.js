@@ -40,24 +40,23 @@
     let musicPaused = false;
     let fade = null;
 
+    // Decoding needs a context but no gesture: an offline one does it at load, so the very first
+    // click already has its sound.
+    const decoder = new OfflineAudioContext(2, 1, 44100);
+    const decoded = Promise.all(
+      soundIds.map(async (soundId) => {
+        try {
+          buffers.set(soundId, await decoder.decodeAudioData(bytesFromDataUrl(sfxData[soundId]).buffer));
+        } catch (cause) {
+          throw new Error(`Sound "${soundId}" could not be decoded: ${cause?.message || cause}`);
+        }
+      }),
+    );
+    decoded.catch((error) => reportError(error));
     let settleReady;
     const ready = new Promise((resolve) => {
       settleReady = resolve;
     });
-    ready.catch((error) => reportError(error));
-
-    async function decodeAll() {
-      await Promise.all(
-        soundIds.map(async (soundId) => {
-          try {
-            buffers.set(soundId, await context.decodeAudioData(bytesFromDataUrl(sfxData[soundId]).buffer));
-          } catch (cause) {
-            throw new Error(`Sound "${soundId}" could not be decoded: ${cause?.message || cause}`);
-          }
-        }),
-      );
-      return { context, master, decoded: buffers.size };
-    }
 
     function placement(source) {
       const player = sim.state.player;
@@ -90,7 +89,7 @@
         throw new Error(`Unknown sound "${soundId}".`);
       }
       const buffer = buffers.get(soundId);
-      if (!buffer) {
+      if (!buffer || !context) {
         return;
       }
       const now = performance.now();
@@ -229,7 +228,7 @@
         context = new AudioContext();
         master = context.createGain();
         master.connect(context.destination);
-        settleReady(decodeAll());
+        settleReady(decoded.then(() => ({ context, master, decoded: buffers.size })));
         playMusicTrack("main");
       },
       update(dt) {

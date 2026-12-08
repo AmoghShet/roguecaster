@@ -274,6 +274,14 @@
     return multiplier;
   };
 
+  // Mouse turn that has not reached a step yet. The picture already shows it, so an action taken
+  // between steps (a shot, a strike) calls this first and goes where the player is looking.
+  proto.applyMouseTurn = function () {
+    const state = this.state;
+    state.player.angle = normalizeAngle(state.player.angle + state.mouseDelta * TUNING.player.mouseTurnRate);
+    state.mouseDelta = 0;
+  };
+
   proto.updatePlayer = function (dt) {
     const state = this.state;
     const player = state.player;

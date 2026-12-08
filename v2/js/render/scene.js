@@ -54,6 +54,7 @@
       feedback.reset();
       hitFlash = 0;
     });
+    sim.on("runEnded", () => feedback.reset());
     sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
       if (reason === "stage") {
         snapPlayer();
@@ -136,9 +137,9 @@
       });
     }
 
-    function backdropCamera() {
-      const view = world.BACKDROP_VIEW;
-      renderer.setCamera({ x: view.x, y: EYE_HEIGHT, z: view.y, yaw: 0.14 + Math.sin(time * 0.11) * 0.42, pitch: 0, roll: 0 });
+    // Behind the menus the view only looks slowly from side to side.
+    function menuCamera(x, y, yaw) {
+      renderer.setCamera({ x, y: EYE_HEIGHT, z: y, yaw: yaw + Math.sin(time * 0.11) * 0.42, pitch: 0, roll: 0 });
     }
 
     // frameDt: real seconds since the last frame. alpha: how far between the last two sim steps.
@@ -150,18 +151,22 @@
       time += frameDt;
       const hasArena = world.hasArena;
 
+      // Back at the menus after a run: the last arena stays as the backdrop, without the weapon.
+      const menu = !state.running && state.overlayMode !== "gameover";
       if (hasArena) {
         const blend = live ? alpha : 1;
         draw.update(dt);
-        updateCamera(dt, blend, live);
-        if (!showcase.active) {
+        if (menu) {
+          menuCamera(state.player.x, state.player.y, state.player.angle);
+        } else {
+          updateCamera(dt, blend, live);
           viewmodel.draw(dt, time, camera);
         }
         actors.draw(dt, blend, time);
         props.draw(dt, blend, time);
         impacts.draw(dt);
       } else {
-        backdropCamera();
+        menuCamera(world.BACKDROP_VIEW.x, world.BACKDROP_VIEW.y, 0.14);
       }
       if (showcase.active) {
         showcase.draw(frameDt);

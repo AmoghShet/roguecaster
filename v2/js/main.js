@@ -2,6 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const { STEP } = RC.sim;
+  const { TUNING } = RC.data.constants;
   const { requireElement } = RC.ui.dom;
 
   const MENU_OVERLAYS = ["foundry", "wiki", "controls"];
@@ -95,9 +96,11 @@
       sim.cycleWeapons(1);
     } else if (event.code === "Space") {
       if (!event.repeat) {
+        sim.applyMouseTurn();
         sim.fireActiveWeapon();
       }
     } else if (event.code === "KeyF") {
+      sim.applyMouseTurn();
       sim.performMelee();
     } else {
       state.keys.add(event.code);
@@ -117,6 +120,7 @@
       return;
     }
     sim.requestGameplayFocus();
+    sim.applyMouseTurn();
     if (event.button === 2) {
       sim.performMelee();
     } else if (event.button === 0) {
@@ -158,8 +162,8 @@
   function tick(timestamp) {
     const elapsed = last ? timestamp - last : 16.7;
     last = timestamp;
-    // Below 30 fps the game slows down rather than skipping ahead, as v1 did (dt capped at 0.033).
-    const frameDt = Math.min(elapsed / 1000, STEP * 2);
+    // Below 30 fps the game slows down rather than skipping ahead, as v1 did.
+    const frameDt = Math.min(elapsed / 1000, TUNING.player.frameDtCap);
 
     audio.update(frameDt);
 

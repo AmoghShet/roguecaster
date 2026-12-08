@@ -144,3 +144,25 @@ data-parity: 238186 checks passed, 0 failed
 - `shaders.js`: particles fade out within 0.35 m of the lens (a mote at the eye filled the screen).
 - Dev run `world` (`run=world&ui=off&columns=4`): tools, seam opening, stage widening.
 - **M6 fork report:** interface rewritten (HUD plates, relay plot, codex Archive with transparent window, key caps). Needs `main.js` to pass `{ showcase }`; real tree throws at boot until then. Showcase requests: enemy `anchor (0.704, 0.398) height 0.498`, weapon `anchor (0.704, 0.413) height 0.528`, else null; re-sent on resize. copy.js untouched. Unverified by fork: hover states, file://, Safari.
+
+## 2026-12-08 05:33 — M6 and M7 committed; M8 perf pass and loop check done; parity audit running
+
+- Commits: `e1c98c7` M5, `c6a8983` M6 (interface overhaul + Archive turntable), `28ffad6` M7 (WebAudio effects). Working tree after that: scene menu camera, dev runs `perf` and `loop`, plan ticks (uncommitted until the audit lands).
+- **M6 integration:** `main.js` passes `{ showcase: scene.showcase }`. `render/showcase.js` draws one live model through the weapon lens (viewBatch, so it never clips into walls) at the anchor the Archive sends: enemies loop walk -> settle -> windup -> strike -> recover on a turntable that swings +-0.85 rad; weapons show their left flank, fire-kick and pump on a cycle. Weapon rigs: firing arm tagged `when: "hand"` (hidden in the Archive). `renderer.lens` exposes aspect + viewmodel fov. HUD and relay plot are hidden under Field Refit (they showed through a gap). Hit flash colour lowered (1.7, 1.55, 1.4).
+- After a run, the menus show the last arena with a slow look-around and no weapon (`menuCamera`).
+- **M7 review:** sim diff is only `playSfx(id, options, source)` + 5 call sites; boots with `sfx-data.js` from http and from `file://` (headless Chrome screenshot of `file://.../v2/index.html` shows the start screen).
+- **Perf (JS side, background tab at 127.0.0.1, 28 hostiles of all chassis, firing):** sim 0.17 ms/step, scene build 0.37 ms, GL submit 1.7-4.4 ms, ~1250 shapes/frame, median whole frame 0.6 ms at 41 hostiles; periodic ~230 ms stalls every ~62 frames are the hidden tab's GPU throttle, not the game. GPU fill rate (MSAA + bloom at 900p) still not measured by me: user checks the backquote overlay.
+- **Loop bot (`run=loop&waves=6`):** 12259 frames through the real interface: waves 1-7, all seven chassis seen, refit prime+socket by clicking, arena 25 -> 29 -> 33, death -> game over -> main menu. No runtime error.
+- Perf timings need a real clock: `shot.sh` uses a virtual one. Use a background tab on `http://127.0.0.1:8766` (different origin from the user's `localhost`/`file://` saves).
+- Tests: sim 66703, arena 22283, data-parity 238186, all pass.
+
+## 2026-12-08 05:49 — M8 audit done; everything except promotion + v2.0 tag is finished
+
+- **Parity audit:** two read-only agents (sim sections 1-15; interface/audio/cues 16-22). All 301 checklist items ticked in `PARITY_CHECKLIST.md`; items v2 changes on purpose carry a **v2** note. No missing rule, string, control or cue.
+- **Fixed from the audit:** (1) `sim.applyMouseTurn()` is called by the fire/melee input handlers so a shot between steps uses the angle on screen (the step code is untouched, tests bit-exact); (2) `main.js` caps frame time with `TUNING.player.frameDtCap` (was 2 x STEP); (3) `runEnded` clears combat feedback; (4) sounds decode at load through an `OfflineAudioContext`, so the first click is heard (was: decode after the first gesture, first sound dropped).
+- **Left as deliberate differences (annotated):** particles not cleared at wave start; feel retunes in the rebuilt feedback (stride bob, shake decay 0.9/s, 0.36 s frame strike, longer muzzle flash, tracer life x0.75, burst spark life); corpse no longer acts one more tick (a kill now cancels a blow due next tick: small balance shift, logged as a bug fix at M2).
+- Unused data constants noted by the audit (hardcoded elsewhere with the same values): `collisionDiagonalScale`, `modules.matchedLaneScale/crossLaneScale`, `waves.rosterEstimateDivisor`, `MELEE_SWING_DURATION`. Not touched.
+- Sim events with no listener: `waveStarted`, `waveCleared`, `enemyAttackStarted`.
+- **Not verified by me:** Safari, real frame rate on the display (JS side is ~1-5 ms), how the audio sounds, hover/active states of the interface.
+- **Still open for the user:** promote v2 to root + tag v2.0 (sign-off); v1 never generates a secret cache (v2 matches) — keep or make caches real; my earlier bot play wrote to the save on `localhost:8766` (the `file://` save is separate).
+- Tests: sim 66703, arena 22283, data-parity 238186, all pass.
