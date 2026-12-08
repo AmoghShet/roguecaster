@@ -1,0 +1,189 @@
+(function () {
+  "use strict";
+  const RC = globalThis.RC;
+
+  const MOVES = {
+    ArrowUp: [0, -1],
+    KeyW: [0, -1],
+    ArrowDown: [0, 1],
+    KeyS: [0, 1],
+    ArrowLeft: [-1, 0],
+    KeyA: [-1, 0],
+    ArrowRight: [1, 0],
+    KeyD: [1, 0],
+  };
+  const CONFIRM = new Set(["Enter", "NumpadEnter", "Space"]);
+  const KEY_FIELDS = ["action", "offerId", "slotKey", "upgradeId", "category", "entry"];
+  // Lists that show what an item holds as soon as the cursor lands on it.
+  const PREVIEW_ON_MOVE = ".codex-tab, .codex-entry";
+  // A screen that cuts into play ignores confirms this long: Space and Mouse 1 are also fire, and a
+  // held or mashed shot would otherwise restart the run or seat a module the moment it appears.
+  const ARMING_MS = 450;
+  // A control straight ahead always beats one off to the side; among those off to the side, a step
+  // sideways costs this much more than a step along the move.
+  const ACROSS_COST = 4;
+  const OFF_BEAM = 1e6;
+
+  function gap(aStart, aEnd, bStart, bEnd) {
+    return Math.max(0, bStart - aEnd, aStart - bEnd);
+  }
+
+  // One cursor for the overlay, shared by keyboard and mouse: the control carrying [data-cursor],
+  // which the pointer moves too. `screen` names what is on show; the cursor goes to that screen's
+  // [data-cursor-home] when the screen changes and otherwise stays on the control it was on.
+  function createNav(root, sim) {
+    let screen = null;
+    let cursorKey = null;
+    let armedAt = 0;
+
+    function keyOf(node) {
+      for (const field of KEY_FIELDS) {
+        if (node.dataset[field] !== undefined) {
+          return `${field}:${node.dataset[field]}`;
+        }
+      }
+      throw new Error(`Overlay control has no cursor key: ${node.outerHTML.slice(0, 80)}`);
+    }
+
+    function controls() {
+      return [...root.querySelectorAll("button:not(:disabled)")].filter((node) => node.offsetParent !== null);
+    }
+
+    // The look hangs on the attribute, not on :focus, which stops matching whenever the window
+    // itself is not focused.
+    function place(node) {
+      cursorKey = keyOf(node);
+      for (const marked of root.querySelectorAll("[data-cursor]")) {
+        if (marked !== node) {
+          marked.removeAttribute("data-cursor");
+        }
+      }
+      node.setAttribute("data-cursor", "");
+      if (document.activeElement !== node) {
+        node.focus();
+      }
+    }
+
+    function current(list) {
+      return list.find((node) => keyOf(node) === cursorKey);
+    }
+
+    function sync(nextScreen) {
+      const list = controls();
+      const entering = nextScreen !== screen;
+      if (entering && screen === null) {
+        armedAt = performance.now() + ARMING_MS;
+      }
+      screen = nextScreen;
+      const kept = entering ? null : list.find((node) => keyOf(node) === cursorKey);
+      const target = kept || list.find((node) => node.dataset.cursorHome !== undefined) || list[0];
+      if (!target) {
+        throw new Error(`Overlay screen "${nextScreen}" has nothing to select.`);
+      }
+      place(target);
+    }
+
+    function clear() {
+      screen = null;
+      cursorKey = null;
+      root.querySelector("[data-cursor]")?.removeAttribute("data-cursor");
+      if (root.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+    }
+
+    function move(dx, dy) {
+      const list = controls();
+      const from = current(list);
+      if (!from) {
+        return;
+      }
+      const a = from.getBoundingClientRect();
+      let best = null;
+      let bestScore = Infinity;
+      for (const node of list) {
+        if (node === from) {
+          continue;
+        }
+        const b = node.getBoundingClientRect();
+        const travel = dx
+          ? (b.left + b.width / 2 - a.left - a.width / 2) * dx
+          : (b.top + b.height / 2 - a.top - a.height / 2) * dy;
+        if (travel <= 1) {
+          continue;
+        }
+        const along = dx ? gap(a.left, a.right, b.left, b.right) : gap(a.top, a.bottom, b.top, b.bottom);
+        const across = dx ? gap(a.top, a.bottom, b.top, b.bottom) : gap(a.left, a.right, b.left, b.right);
+        const score = along + (across > 0 ? OFF_BEAM + across * ACROSS_COST : 0);
+        if (score < bestScore) {
+          best = node;
+          bestScore = score;
+        }
+      }
+      if (!best) {
+        return;
+      }
+      // Stepping into a list lands on the item it has selected, not the one that happens to be level.
+      if (best.parentElement !== from.parentElement) {
+        best = best.parentElement.querySelector(':scope > button[aria-pressed="true"]:not(:disabled)') || best;
+      }
+      place(best);
+      sim.playSfx("uiHover");
+      if (best.matches(PREVIEW_ON_MOVE)) {
+        best.click();
+      }
+    }
+
+    root.addEventListener("mousemove", (event) => {
+      const control = event.target.closest("button:not(:disabled)");
+      if (control && root.contains(control) && !control.hasAttribute("data-cursor")) {
+        place(control);
+      }
+    });
+
+    // The confirm keys act on key-down through handleKey; this stops the browser's own activation.
+    root.addEventListener("keyup", (event) => {
+      if (CONFIRM.has(event.code)) {
+        event.preventDefault();
+      }
+    });
+
+    root.addEventListener(
+      "click",
+      (event) => {
+        // detail is 0 for a click made by code (the confirm key), which has its own check.
+        if (event.detail > 0 && performance.now() < armedAt) {
+          event.stopPropagation();
+        }
+      },
+      true,
+    );
+
+    return {
+      sync,
+      clear,
+      // Returns whether the key belonged to the overlay.
+      handleKey(event) {
+        if (screen === null) {
+          return false;
+        }
+        const step = MOVES[event.code];
+        if (step) {
+          event.preventDefault();
+          move(step[0], step[1]);
+          return true;
+        }
+        if (CONFIRM.has(event.code)) {
+          event.preventDefault();
+          if (!event.repeat && performance.now() >= armedAt) {
+            current(controls())?.click();
+          }
+          return true;
+        }
+        return false;
+      },
+    };
+  }
+
+  RC.ui.createNav = createNav;
+})();

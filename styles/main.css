@@ -967,21 +967,25 @@ body {
   transform: translateY(0.04em);
 }
 
-.overlay button.primary,
-.overlay button:hover:not(:disabled),
-.overlay button[aria-pressed="true"] {
-  --plate-hi: var(--ember-hot);
-  --plate-lo: var(--ember-deep);
+/* One cursor, [data-cursor], moved by the keyboard and by the pointer (js/ui/nav.js), so there is
+   no separate hover look. A pressed tab keeps its lamp without the cursor's fill. */
+.overlay button:focus {
+  outline: none;
 }
 
-.overlay button:hover:not(:disabled),
-.overlay button[aria-pressed="true"] {
+.overlay button[data-cursor] {
+  --plate-hi: var(--ember-hot);
+  --plate-lo: var(--ember-deep);
   --plate-fill: linear-gradient(rgba(74, 31, 10, 0.72), rgba(26, 11, 6, 0.86));
   color: #fff6ea;
 }
 
-.overlay button.primary .lamp,
-.overlay button:hover:not(:disabled) .lamp,
+.overlay button[aria-pressed="true"] {
+  --plate-hi: var(--ember);
+  --plate-lo: var(--ember-deep);
+}
+
+.overlay button[data-cursor] .lamp,
 .overlay button[aria-pressed="true"] .lamp {
   background: var(--accent, var(--ember-hot));
   box-shadow: 0 0 0 1px var(--ember-deep);
@@ -1245,6 +1249,16 @@ body {
   min-width: 13em;
 }
 
+.overlay[data-mode="intermission"] .console-rail {
+  padding: 0;
+  background: none;
+  clip-path: none;
+}
+
+.overlay[data-mode="intermission"] .console-rail::before {
+  display: none;
+}
+
 .bay-section {
   --c-tr: 1em;
   display: grid;
@@ -1312,6 +1326,10 @@ body {
 .binding {
   --c-br: 0.6em;
   padding: 0.9em 1em 1.3em;
+}
+
+.binding:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
 }
 
 .binding-keys {
@@ -1411,160 +1429,56 @@ body {
 
 /* ---------------------------------------------------------------- Field Refit */
 
-.selected-module-banner {
-  margin-bottom: 0.45em;
-  padding: 0.4em 0.8em 0.36em;
-  background: #09070b;
-  box-shadow: inset 0.3em 0 0 #3a3238;
+/* One decision at a time: the cards carry the screen until a module is primed, then the socket
+   rail lights and the other cards stand down. */
+
+.refit {
+  display: grid;
+  align-content: center;
+  gap: 0.6em;
+  min-height: 0;
 }
 
-.selected-module-note {
-  font-size: 0.78em;
-  color: var(--bone-dim);
-}
-
-.selected-module-banner[data-state="armed"] {
-  box-shadow: inset 0.3em 0 0 var(--ember);
-}
-
-.selected-module-banner[data-state="armed"] .selected-module-note {
-  color: var(--bone);
-}
-
-.buff-slot-list,
-.offer-grid {
+.offer-grid,
+.socket-rail {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.45em;
-}
-
-.buff-slot-list {
-  margin-bottom: 0.45em;
-}
-
-.buff-slot {
-  --c-tl: 0.6em;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.8em;
-  min-height: 4.4em;
-  padding: 0.45em 0.8em;
-}
-
-.socket-well {
-  position: relative;
-  width: 2.6em;
-  height: 2.6em;
-  background: var(--tile-grate) 0 0 / 0.8em 0.8em;
-  image-rendering: pixelated;
-  box-shadow:
-    inset 0 0 0 var(--bw) #09070b,
-    0 0 0 var(--bw) color-mix(in srgb, var(--lane-accent) 55%, #09070b);
-}
-
-.occupied-slot .socket-well::after {
-  content: "";
-  position: absolute;
-  inset: 0.42em;
-  background: linear-gradient(135deg, var(--slot-fill), color-mix(in srgb, var(--slot-fill) 55%, #09070b));
-  box-shadow: 0 0 0 1px #09070b;
-}
-
-.buff-slot .label {
-  color: var(--lane-accent);
-}
-
-.slot-name {
-  margin-top: 0.36em;
-  font: 700 0.84em/1.1 var(--font-label);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.slot-note,
-.slot-preview {
-  margin-top: 0.3em;
-  font-size: 0.74em;
-  line-height: 1.3;
-  color: var(--bone-dim);
-}
-
-.slot-fit {
-  margin-top: 0.3em;
-  font: 600 0.64em/1.1 var(--font-read);
-  color: var(--lane-accent);
-}
-
-.slot-fit[data-fit="cross"],
-.slot-preview[data-fit="cross"] {
-  color: var(--bone-dim);
-}
-
-.slot-preview[data-fit] {
-  font-weight: 600;
-}
-
-.slot-preview[data-fit="matched"] {
-  color: var(--lane-accent);
-}
-
-.buff-slot[data-slot-key] {
-  --plate-hi: var(--lane-accent);
-  --plate-lo: var(--lane-accent);
-  cursor: pointer;
-}
-
-.buff-slot[data-slot-key]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--lane-accent);
-  opacity: 0.07;
-  animation: armed 0.8s steps(2) infinite;
-}
-
-.buff-slot[data-slot-key]:hover::after {
-  opacity: 0.24;
-  animation: none;
-}
-
-.offer-card {
-  --c-tl: 0.8em;
-  --c-br: 0.8em;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
   gap: 0.6em;
-  padding: 0.65em 0.85em 0.7em 1.2em;
-  cursor: pointer;
 }
 
-.offer-card:hover {
+.overlay button.offer-card {
+  --c-tl: 0.9em;
+  --c-br: 0.9em;
+  --plate-fill: linear-gradient(rgba(25, 21, 27, 0.9), rgba(12, 10, 14, 0.95));
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0;
+  min-height: 10em;
+  padding: 1.15em 1.2em 1.2em 1.7em;
+  font: 500 1em/1.3 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.overlay button.offer-card[data-cursor] {
   --plate-hi: var(--lane-accent);
+  --plate-lo: color-mix(in srgb, var(--lane-accent) 45%, #09070b);
+  --plate-fill: linear-gradient(rgba(44, 37, 46, 0.94), rgba(20, 17, 23, 0.96));
 }
 
-.offer-card,
-.codex-file {
-  --plate-fill: linear-gradient(rgba(25, 21, 27, 0.88), rgba(12, 10, 14, 0.94));
-}
-
-.offer-card.selected {
+.overlay button.offer-card.primed {
   --plate-hi: var(--ember-hot);
   --plate-lo: var(--ember);
-  --plate-fill: linear-gradient(rgba(64, 27, 9, 0.66), rgba(22, 10, 6, 0.84));
+  --plate-fill: linear-gradient(rgba(64, 27, 9, 0.7), rgba(22, 10, 6, 0.86));
 }
 
-[data-state="armed"] .offer-card:not(.selected) > div {
-  opacity: 0.5;
+[data-state="primed"] .offer-card:not(.primed) {
+  opacity: 0.4;
 }
 
-.offer-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 1.2em;
+[data-state="primed"] .offer-card:not(.primed)[data-cursor] {
+  opacity: 0.85;
 }
 
 .offer-tag {
@@ -1574,66 +1488,25 @@ body {
   color: var(--lane-accent);
 }
 
-.offer-selected-mark {
-  padding: 0.36em 0.6em 0.28em;
-  font: 700 0.58em/1 var(--font-label);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--ink);
-  background: var(--ember-hot);
-}
-
 .offer-name {
-  margin-top: 0.4em;
-  font: 700 1.02em/1.1 var(--font-label);
-  letter-spacing: 0.08em;
+  margin-top: 0.55em;
+  font: 700 1.55em/0.95 var(--font-display);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  color: var(--bone);
 }
 
-.bias {
-  display: flex;
-  align-items: center;
-  gap: 0.55em;
-  min-height: 1.3em;
-  margin-top: 0.4em;
-}
-
-.bias .slot-fit {
-  margin-top: 0;
-  font-size: 0.7em;
-}
-
-.bias-meter {
-  display: flex;
-  gap: 0.16em;
-}
-
-.bias-meter i {
-  width: 0.34em;
-  height: 0.85em;
-  background: #2a242b;
-}
-
-.bias-meter i.on {
-  background: var(--lane-accent);
-}
-
-.variant-stamp {
-  margin-left: auto;
-  padding: 0.34em 0.55em 0.24em;
-  border: var(--bw) solid currentColor;
-  font: 700 0.56em/1 var(--font-label);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+.offer-grade {
+  margin-top: 0.55em;
+  font: 600 0.66em/1 var(--font-read);
   color: var(--bone-dim);
-  transform: rotate(-3deg);
 }
 
-.variant-stamp[data-variant="overclocked"] {
+.offer-grade[data-variant="overclocked"] {
   color: var(--ember-hot);
 }
 
-.variant-stamp[data-variant="damped"] {
+.offer-grade[data-variant="damped"] {
   color: var(--bone-faint);
 }
 
@@ -1647,13 +1520,17 @@ body {
 
 .offer-up,
 .offer-down {
-  margin-top: 0.4em;
-  font-size: 0.84em;
+  font-size: 0.92em;
   line-height: 1.25;
 }
 
+.offer-up {
+  margin-top: 1.1em;
+  color: var(--bone);
+}
+
 .offer-down {
-  margin-top: 0.3em;
+  margin-top: 0.4em;
 }
 
 .offer-up::before,
@@ -1682,16 +1559,95 @@ body {
   color: var(--furnace);
 }
 
-.offer-detail {
-  margin-top: 0.45em;
-  font-size: 0.74em;
-  line-height: 1.35;
+.socket,
+.overlay button.socket {
+  --c-tl: 0px;
+  --c-br: 0.6em;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 0.5em 0.7em;
+  min-height: 3.5em;
+  padding: 0.65em 0.9em 0.6em;
+  font: 500 1em/1.2 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+}
+
+.socket .label {
+  color: var(--lane-accent);
+}
+
+.socket-pip {
+  width: 0.7em;
+  height: 0.7em;
+  background: var(--tile-grate) 0 0 / 0.35em 0.35em;
+  box-shadow: 0 0 0 var(--bw) color-mix(in srgb, var(--lane-accent) 55%, #09070b);
+}
+
+.socket.seated .socket-pip {
+  background: var(--slot-fill);
+}
+
+.socket-name {
+  justify-self: end;
+  overflow: hidden;
+  font: 700 0.74em/1.1 var(--font-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--bone-dim);
 }
 
-.overlay .offer-card .shop-buy {
-  width: 100%;
-  font-size: 0.74em;
+.socket.seated .socket-name {
+  color: var(--bone);
+}
+
+button.socket.seated .socket-name {
+  color: var(--bone-dim);
+  text-decoration: line-through;
+  text-decoration-color: var(--furnace);
+}
+
+.socket-power {
+  grid-column: 1 / -1;
+  font: 600 0.66em/1.2 var(--font-read);
+  color: var(--bone-dim);
+}
+
+.socket-power[data-fit="matched"] {
+  color: var(--lane-accent);
+}
+
+div.socket {
+  opacity: 0.8;
+}
+
+.overlay button.socket {
+  --plate-hi: var(--lane-accent);
+  --plate-lo: color-mix(in srgb, var(--lane-accent) 45%, #09070b);
+}
+
+.overlay button.socket::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--lane-accent);
+  opacity: 0.07;
+  animation: armed 0.8s steps(2) infinite;
+}
+
+.overlay button.socket[data-cursor] {
+  --plate-fill: linear-gradient(rgba(44, 37, 46, 0.94), rgba(20, 17, 23, 0.96));
+}
+
+.overlay button.socket[data-cursor]::after {
+  opacity: 0.26;
+  animation: none;
 }
 
 /* ---------------------------------------------------------------- Archive */
@@ -1836,6 +1792,7 @@ body {
 }
 
 .codex-file {
+  --plate-fill: linear-gradient(rgba(25, 21, 27, 0.88), rgba(12, 10, 14, 0.94));
   --c-br: 1em;
   padding: 0.9em 1.3em 1.1em;
 }

@@ -18,7 +18,7 @@ RCDEV.runs.loop = async function (api, params) {
     if (state.overlayMode === "intermission") {
       refits += 1;
       api.pump(10);
-      api.click("[data-offer-button-id]");
+      api.click("[data-offer-id]");
       api.pump(4);
       if (state.overlayMode === "intermission") {
         const slots = [...document.querySelectorAll("[data-slot-key]")];

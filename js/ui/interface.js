@@ -31,7 +31,7 @@
   // { kind: "enemy" | "weapon", id, anchor: { x, y }, height } in stage fractions, or null to clear.
   function createInterface(sim, hooks) {
     RC.ui.createSkin();
-    RC.ui.createOverlay(sim, hooks.showcase);
+    const overlay = RC.ui.createOverlay(sim, hooks.showcase);
     const hud = RC.ui.createHud(sim);
     const minimap = RC.ui.createMinimap(sim);
     wireHoverSound(sim);
@@ -41,6 +41,8 @@
         hud.update();
         minimap.draw();
       },
+      // Returns whether a key-down belonged to the menus.
+      handleKey: overlay.handleKey,
     };
   }
 

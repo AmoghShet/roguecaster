@@ -2,9 +2,9 @@
   "use strict";
   const RC = globalThis.RC;
 
-  // Every player-facing string v1 builds outside the data tables. Wording is tone canon
-  // (DOCS/04) and is checked against the v1 sources by v2/tests/data-parity.test.js.
-  // Line refs are v1 game.js unless marked index.html.
+  // The interface's strings outside the data tables. Wording is tone canon (DOCS/04). Almost all of
+  // it is v1's and is checked against the v1 sources by tests/data-parity.test.js; the few strings
+  // v2 wrote itself are listed there as V2_OWN_COPY. Line refs are v1 game.js unless marked index.html.
 
   const BACK_TO_MENU = [{ text: "Back To Menu", action: "back-menu" }];
 
@@ -61,7 +61,6 @@
       ],
     },
     intermission: {
-      eyebrow: "Field Refit",
       title(hasPendingOffer) {
         return hasPendingOffer ? "Socket The Module" : "Field Refit";
       },
@@ -71,13 +70,6 @@
           : hasArmamentOffer
             ? "The Relay surfaced fresh systems. Modules socket in. Armaments rig live."
             : "The Relay surfaced three modules. Prime one. Seat it where the frame needs it.";
-      },
-      hint(hasPendingOffer, hasArmamentOffer) {
-        return hasPendingOffer
-          ? "Pick a socket or skip."
-          : hasArmamentOffer
-            ? "Modules need sockets. Armaments install on contact."
-            : "Bias can surface damped, tuned, or overclocked.";
       },
       stats: [],
       buttons: [{ text: "Skip Refit", action: "skip-buff" }],
@@ -106,6 +98,7 @@
       { label: "Melee", keys: "F or Mouse 2" },
       { label: "Swap Weapon", keys: "Tab, 1 / 2, or Wheel" },
       { label: "Pause", keys: "Esc" },
+      { label: "Menus", keys: "Arrows or WASD, then Enter or Space" },
     ],
     note: "Click the frame to lock view control. Press Esc to release it and open the pause hold.",
   };
@@ -136,48 +129,19 @@
     refusedDelayMs: 250,
   };
 
-  // index.html 210-222, renderIntermissionPanel 2654-2755.
+  // index.html 210-222, renderIntermissionPanel 2654-2755. v2 shows fewer of v1's lines here.
   const REFIT = {
-    label: "Live Refit",
-    slotsLabel: "Slots",
-    stageTitle(hasSelectedModule) {
-      return hasSelectedModule ? "Select A Socket" : "Prime A Module";
-    },
-    slotCount(filled, limit) {
-      return `${filled} / ${limit}`;
-    },
-    selectedNote(moduleName) {
-      return `${moduleName} selected. Pick a socket.`;
-    },
-    idleNote(hasArmamentOffer) {
-      return `Prime one module. Click again to clear it.${hasArmamentOffer ? " Armaments rig live." : ""}`;
-    },
     slotLabel(laneLabel) {
       return `${laneLabel} Slot`;
     },
     openSocket: "Open socket",
-    openSocketArmed: "Seat the selected module here.",
-    openSocketIdle(laneLabel) {
-      return `Built for ${laneLabel.toLowerCase()} modules.`;
-    },
-    slotPreview(moduleName, powerLabel) {
-      return `${moduleName} // ${powerLabel}`;
-    },
-    occupiedPreview(moduleName, powerLabel) {
-      return `Seat ${moduleName}. ${powerLabel}`;
-    },
     armamentTag: "Armament",
     armamentFit: "Rare surface",
-    armamentButton: "Acquire Armament",
     moduleTag(laneLabel) {
       return `${laneLabel} Module`;
     },
-    selectedMark: "Selected",
     moduleBias(biasPercent) {
       return `${biasPercent} bias`;
-    },
-    moduleButton(isSelected) {
-      return isSelected ? "Select Socket" : "Prime Module";
     },
   };
 

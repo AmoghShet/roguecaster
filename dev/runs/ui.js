@@ -106,7 +106,7 @@ RCDEV.runs.ui = async function (api, params) {
       sim.showOverlay("intermission");
     }
     if (screen === "socket") {
-      api.click("[data-offer-button-id]");
+      api.click("[data-offer-id]");
     }
     api.pump(20);
   } else if (screen === "gameover") {

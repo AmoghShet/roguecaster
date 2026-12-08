@@ -57,7 +57,7 @@ const RCDEV = { runs: {} };
         window.RC.ui = {
           dom: { requireElement: (id) => document.getElementById(id) || document.body.appendChild(Object.assign(document.createElement("div"), { id })) },
           createFeedback: () => ({ reset: nothing, hitConfirm: nothing, damageNumber: nothing, damageIndicator: nothing, update: nothing }),
-          createInterface: () => ({ update: nothing }),
+          createInterface: () => ({ update: nothing, handleKey: () => false }),
         };
       }
       await loadScript(src);

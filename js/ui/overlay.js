@@ -5,8 +5,7 @@
     RC.data.constants;
   const { OVERLAY_MODES, CONTROLS, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
-  const { MODULE_VARIANTS, getRunBuffDisplayName, getRunBuffScale, getSlotPowerLabel, formatPercent } =
-    RC.data.modules;
+  const { getRunBuffDisplayName, getRunBuffScale, getSlotPowerLabel, formatPercent } = RC.data.modules;
   const { requireElement, escapeHtml, replay } = RC.ui.dom;
 
   // menu: title and breakers over the idle cast-site. compact: one stacked console.
@@ -54,20 +53,16 @@
       .join("");
   }
 
-  function bayHead(label, titleHtml, readoutLabel = "", readoutHtml = "") {
+  function bayHead(label, titleHtml, readoutLabel, readoutHtml) {
     return `<div class="bay-head">
       <div>
         <p class="label">${escapeHtml(label)}</p>
         <p class="bay-title">${titleHtml}</p>
       </div>
-      ${
-        readoutLabel
-          ? `<div class="bay-readout">
-              <p class="label">${escapeHtml(readoutLabel)}</p>
-              <p class="bay-value">${readoutHtml}</p>
-            </div>`
-          : ""
-      }
+      <div class="bay-readout">
+        <p class="label">${escapeHtml(readoutLabel)}</p>
+        <p class="bay-value">${readoutHtml}</p>
+      </div>
     </div>
     <div class="glyphs"></div>`;
   }
@@ -110,13 +105,9 @@
           </div>
         </section>
         <section class="codex hidden" id="wikiSection"></section>
-        <section class="bay-section plate riveted hidden" id="intermissionSection">
-          <div class="bay-scroll">
-            ${bayHead(REFIT.label, `<span id="refitStageTitle"></span>`, REFIT.slotsLabel, `<span id="buffSlotCount"></span>`)}
-            <div class="selected-module-banner" id="selectedModuleBanner"></div>
-            <div class="buff-slot-list" id="slottedBuffs"></div>
-            <div class="offer-grid" id="buffOffers"></div>
-          </div>
+        <section class="refit hidden" id="intermissionSection">
+          <div class="offer-grid" id="buffOffers"></div>
+          <div class="socket-rail" id="slottedBuffs"></div>
         </section>
       </div>
       <aside class="console-rail plate">
@@ -155,17 +146,16 @@
     const recordNode = requireElement("startRecord");
     const shopPoints = requireElement("shopPoints");
     const shopList = requireElement("shopList");
-    const refitStageTitle = requireElement("refitStageTitle");
-    const buffSlotCount = requireElement("buffSlotCount");
-    const selectedModuleBanner = requireElement("selectedModuleBanner");
     const slottedBuffsNode = requireElement("slottedBuffs");
     const buffOffersNode = requireElement("buffOffers");
     const sections = Object.fromEntries(
       Object.entries(SECTION_BY_MODE).map(([mode, id]) => [mode, requireElement(id)]),
     );
-    const archive = RC.ui.createArchive(root, showcase);
+    const nav = RC.ui.createNav(root, sim);
+    const archive = RC.ui.createArchive(root, showcase, () => nav.sync("wiki"));
     let shownMode = null;
     let shopLevels = null;
+    let lastPrimedOffer = null;
 
     function refitContext() {
       const state = sim.state;
@@ -187,13 +177,13 @@
       }
       const { pendingOffer, pendingBuff, hasArmamentOffer } = refitContext();
       return {
-        eyebrow: definition.eyebrow,
+        eyebrow: "",
         title: definition.title(Boolean(pendingOffer)),
         body: definition.body(
           pendingOffer && pendingBuff ? getRunBuffDisplayName(pendingOffer) : null,
           hasArmamentOffer,
         ),
-        hint: definition.hint(Boolean(pendingOffer), hasArmamentOffer),
+        hint: "",
         stats: definition.stats,
         buttons: definition.buttons,
       };
@@ -216,7 +206,7 @@
       actionsNode.innerHTML = buttons
         .map(
           (button, index) =>
-            `<button type="button"${index === 0 ? ' class="primary"' : ""} data-action="${escapeHtml(button.action)}">
+            `<button type="button"${index === 0 ? " data-cursor-home" : ""} data-action="${escapeHtml(button.action)}">
               <i class="lamp"></i><span>${escapeHtml(button.text)}</span>
             </button>`,
         )
@@ -237,12 +227,15 @@
       const state = sim.state;
       const levels = {};
       shopPoints.textContent = state.bankedPoints;
+      let homeGiven = false;
       shopList.innerHTML = Object.entries(PERMANENT_UPGRADES)
         .map(([id, upgrade]) => {
           const level = state.persistentUpgrades[id] || 0;
           const cost = sim.getUpgradeCost(id);
           const isMaxed = cost === null;
           const canAfford = cost !== null && state.bankedPoints >= cost;
+          const home = canAfford && !homeGiven ? " data-cursor-home" : "";
+          homeGiven = homeGiven || canAfford;
           const stamped = shopLevels && level > shopLevels[id];
           levels[id] = level;
           const pips = upgrade.costs.map((_, index) => `<i${index < level ? ' class="on"' : ""}></i>`).join("");
@@ -254,7 +247,7 @@
               <p class="shop-desc">${escapeHtml(upgrade.description)}</p>
             </div>
             <p class="shop-level">${escapeHtml(FOUNDRY.level(level, upgrade.costs.length))}</p>
-            <button type="button" class="shop-buy" data-upgrade-id="${escapeHtml(id)}" ${!canAfford || isMaxed ? "disabled" : ""}>
+            <button type="button" class="shop-buy" data-upgrade-id="${escapeHtml(id)}"${home} ${!canAfford || isMaxed ? "disabled" : ""}>
               <span>${escapeHtml(isMaxed ? FOUNDRY.maxed : FOUNDRY.buy(cost))}</span>${isMaxed ? "" : '<b class="mark"></b>'}
             </button>
           </article>`;
@@ -263,97 +256,67 @@
       shopLevels = levels;
     }
 
-    function slotMarkup(lane, selectedOffer, selectedBuff) {
-      const slotEntry = sim.state.runBuffs[lane];
-      const laneLabel = RUN_BUFF_LANE_LABELS[lane];
+    // A socket is a control only while a module is primed; until then the rail just reports the frame.
+    // Primed, each shows what the module would put out there, and a seated module is struck through:
+    // seating over it strips it.
+    function socketMarkup(lane, primedOffer, primedBuff) {
+      const seated = sim.state.runBuffs[lane];
+      const seatedBuff = seated ? sim.getRunBuff(seated.id) : null;
       const laneColor = RUN_BUFF_LANE_COLORS[lane];
-      const armed = selectedBuff ? " armed-slot" : "";
-      const slotKey = selectedBuff ? ` data-slot-key="${lane}"` : "";
-      const selectedName = selectedBuff ? getRunBuffDisplayName(selectedOffer) : "";
-      const selectedPower = selectedBuff ? getSlotPowerLabel(lane, selectedBuff, selectedOffer) : "";
-      const selectedFit = selectedBuff ? ` data-fit="${fitState(lane, selectedBuff)}"` : "";
+      const fill = seatedBuff ? ` --slot-fill:${RUN_BUFF_LANE_COLORS[seatedBuff.lane]};` : "";
+      const head = `<i class="socket-pip"></i>
+        <span class="label">${escapeHtml(REFIT.slotLabel(RUN_BUFF_LANE_LABELS[lane]))}</span>
+        <span class="socket-name">${escapeHtml(seated ? getRunBuffDisplayName(seated) : REFIT.openSocket)}</span>`;
+      const classes = `socket plate inset${seated ? " seated" : ""}`;
+      const style = `style="--lane-accent:${laneColor};${fill}"`;
 
-      if (!slotEntry) {
-        return `<article class="buff-slot plate inset${armed}" data-lane="${lane}" style="--lane-accent:${laneColor};"${slotKey}>
-          <div class="socket-well"></div>
-          <div class="slot-copy">
-            <p class="label">${escapeHtml(REFIT.slotLabel(laneLabel))}</p>
-            <p class="slot-name">${escapeHtml(REFIT.openSocket)}</p>
-            <p class="slot-note">${escapeHtml(selectedBuff ? REFIT.openSocketArmed : REFIT.openSocketIdle(laneLabel))}</p>
-            ${selectedBuff ? `<p class="slot-preview"${selectedFit}>${escapeHtml(REFIT.slotPreview(selectedName, selectedPower))}</p>` : ""}
-          </div>
-        </article>`;
+      if (!primedBuff) {
+        const power = seated
+          ? `<span class="socket-power" data-fit="${fitState(lane, seatedBuff)}">${escapeHtml(getSlotPowerLabel(lane, seatedBuff, seated))}</span>`
+          : "";
+        return `<div class="${classes}" ${style}>${head}${power}</div>`;
       }
-
-      const buff = sim.getRunBuff(slotEntry.id);
-      return `<article class="buff-slot plate inset occupied-slot${armed}" data-lane="${lane}" style="--lane-accent:${laneColor}; --slot-fill:${RUN_BUFF_LANE_COLORS[buff.lane]};"${slotKey}>
-        <div class="socket-well"></div>
-        <div class="slot-copy">
-          <p class="label">${escapeHtml(REFIT.slotLabel(laneLabel))}</p>
-          <p class="slot-name">${escapeHtml(getRunBuffDisplayName(slotEntry))}</p>
-          <p class="slot-fit" data-fit="${fitState(lane, buff)}">${escapeHtml(getSlotPowerLabel(lane, buff, slotEntry))}</p>
-          <p class="slot-preview"${selectedFit}>${escapeHtml(selectedBuff ? REFIT.occupiedPreview(selectedName, selectedPower) : buff.drawback)}</p>
-        </div>
-      </article>`;
+      const home = lane === primedBuff.lane ? " data-cursor-home" : "";
+      return `<button type="button" class="${classes}" ${style} data-slot-key="${lane}"${home}>
+        ${head}<span class="socket-power" data-fit="${fitState(lane, primedBuff)}">${escapeHtml(getSlotPowerLabel(lane, primedBuff, primedOffer))}</span>
+      </button>`;
     }
 
-    function offerMarkup(offer) {
+    function offerMarkup(offer, index) {
       const offerId = escapeHtml(offer.offerId);
+      const stepsBackTo = lastPrimedOffer ? lastPrimedOffer === offer.offerId : index === 0;
+      const home = !sim.state.pendingBuffChoice && stepsBackTo ? " data-cursor-home" : "";
       if (offer.kind === "armament") {
         const weapon = sim.getWeapon(offer.id);
-        return `<article class="offer-card plate spined" data-kind="armament" data-offer-card-id="${offerId}" style="--lane-accent:${ARMAMENT_FAMILY.accent}; --accent:${ARMAMENT_FAMILY.accent};">
-          <div>
-            <div class="offer-card-head">
-              <span class="offer-tag">${escapeHtml(REFIT.armamentTag)}</span>
-            </div>
-            <p class="offer-name">${escapeHtml(weapon.label)}</p>
-            <div class="bias"><span class="slot-fit">${escapeHtml(REFIT.armamentFit)}</span></div>
-            <p class="offer-up">${escapeHtml(weapon.summary)}</p>
-            <p class="offer-down">${escapeHtml(weapon.drawback)}</p>
-            <p class="offer-detail">${escapeHtml(weapon.description)}</p>
-          </div>
-          <button type="button" class="shop-buy" data-offer-button-id="${offerId}"><span>${escapeHtml(REFIT.armamentButton)}</span></button>
-        </article>`;
+        return `<button type="button" class="offer-card plate spined" data-kind="armament" data-offer-id="${offerId}"${home} style="--lane-accent:${ARMAMENT_FAMILY.accent}; --accent:${ARMAMENT_FAMILY.accent};">
+          <span class="offer-tag">${escapeHtml(REFIT.armamentTag)}</span>
+          <span class="offer-name">${escapeHtml(weapon.label)}</span>
+          <span class="offer-grade">${escapeHtml(REFIT.armamentFit)}</span>
+          <span class="offer-up">${escapeHtml(weapon.summary)}</span>
+          <span class="offer-down">${escapeHtml(weapon.drawback)}</span>
+        </button>`;
       }
 
       const buff = sim.getRunBuff(offer.id);
       const laneColor = RUN_BUFF_LANE_COLORS[buff.lane];
-      const selected = sim.state.pendingBuffChoice === offer.offerId;
-      const variantRank = MODULE_VARIANTS.findIndex((variant) => variant.id === offer.variantId);
-      const meter = MODULE_VARIANTS.map((_, index) => `<i${index <= variantRank ? ' class="on"' : ""}></i>`).join("");
-      return `<article class="offer-card plate spined${selected ? " selected" : ""}" data-lane="${buff.lane}" data-kind="module" data-offer-card-id="${offerId}" style="--lane-accent:${laneColor}; --accent:${laneColor};">
-        <div>
-          <div class="offer-card-head">
-            <span class="offer-tag">${escapeHtml(REFIT.moduleTag(RUN_BUFF_LANE_LABELS[buff.lane]))}</span>
-            ${selected ? `<span class="offer-selected-mark">${escapeHtml(REFIT.selectedMark)}</span>` : ""}
-          </div>
-          <p class="offer-name">${escapeHtml(getRunBuffDisplayName(offer))}</p>
-          <div class="bias">
-            <span class="bias-meter">${meter}</span>
-            <span class="slot-fit">${escapeHtml(REFIT.moduleBias(formatPercent(offer.powerScale * 100)))}</span>
-            <span class="variant-stamp" data-variant="${escapeHtml(offer.variantId)}">${escapeHtml(offer.variantLabel)}</span>
-          </div>
-          <p class="offer-up">${escapeHtml(buff.summary)}</p>
-          <p class="offer-down">${escapeHtml(buff.drawback)}</p>
-          <p class="offer-detail">${escapeHtml(buff.description)}</p>
-        </div>
-        <button type="button" class="shop-buy" data-offer-button-id="${offerId}" ${selected ? "disabled" : ""}><span>${escapeHtml(REFIT.moduleButton(selected))}</span></button>
-      </article>`;
+      const primed = sim.state.pendingBuffChoice === offer.offerId;
+      const grade = `${offer.variantLabel} // ${REFIT.moduleBias(formatPercent(offer.powerScale * 100))}`;
+      return `<button type="button" class="offer-card plate spined${primed ? " primed" : ""}" data-kind="module" data-offer-id="${offerId}"${home} style="--lane-accent:${laneColor}; --accent:${laneColor};">
+        <span class="offer-tag">${escapeHtml(REFIT.moduleTag(RUN_BUFF_LANE_LABELS[buff.lane]))}</span>
+        <span class="offer-name">${escapeHtml(buff.label)}</span>
+        <span class="offer-grade" data-variant="${escapeHtml(offer.variantId)}">${escapeHtml(grade)}</span>
+        <span class="offer-up">${escapeHtml(buff.summary)}</span>
+        <span class="offer-down">${escapeHtml(buff.drawback)}</span>
+      </button>`;
     }
 
     function renderIntermissionPanel() {
       const state = sim.state;
-      const { pendingOffer, pendingBuff, hasArmamentOffer } = refitContext();
-      const slotsFilled = RUN_BUFF_LANES.filter((lane) => state.runBuffs[lane]).length;
-      buffSlotCount.textContent = REFIT.slotCount(slotsFilled, RUN_BUFF_SLOT_LIMIT);
-      refitStageTitle.textContent = REFIT.stageTitle(Boolean(pendingBuff));
-      selectedModuleBanner.dataset.state = pendingBuff ? "armed" : "idle";
-      selectedModuleBanner.innerHTML = `<p class="selected-module-note">${escapeHtml(
-        pendingBuff ? REFIT.selectedNote(getRunBuffDisplayName(pendingOffer)) : REFIT.idleNote(hasArmamentOffer),
-      )}</p>`;
-      sections.intermission.dataset.state = pendingBuff ? "armed" : "idle";
-      slottedBuffsNode.innerHTML = RUN_BUFF_LANES.map((lane) => slotMarkup(lane, pendingOffer, pendingBuff)).join("");
+      const { pendingOffer, pendingBuff } = refitContext();
+      sections.intermission.dataset.state = pendingBuff ? "primed" : "idle";
       buffOffersNode.innerHTML = state.intermissionChoices.map(offerMarkup).join("");
+      slottedBuffsNode.innerHTML = RUN_BUFF_LANES.map((lane) => socketMarkup(lane, pendingOffer, pendingBuff)).join("");
+      lastPrimedOffer = state.pendingBuffChoice;
     }
 
     const PANEL_RENDERERS = {
@@ -374,7 +337,9 @@
       }
       if (mode === "hidden") {
         shownMode = null;
+        lastPrimedOffer = null;
         root.classList.add("hidden");
+        nav.clear();
         return;
       }
       const view = describeMode(mode);
@@ -386,9 +351,11 @@
       }
       recordNode.classList.toggle("hidden", mode !== "start");
       eyebrowNode.textContent = view.eyebrow;
+      eyebrowNode.classList.toggle("hidden", !view.eyebrow);
       titleNode.textContent = view.title;
       bodyNode.textContent = view.body;
       hintNode.textContent = view.hint;
+      hintNode.classList.toggle("hidden", !view.hint);
       renderStats(view.stats);
       renderButtons(view.buttons);
       PANEL_RENDERERS[mode]?.();
@@ -396,6 +363,7 @@
         shownMode = mode;
         replay(card, "arriving");
       }
+      nav.sync(mode === "intermission" ? `intermission:${sim.state.pendingBuffChoice}` : mode);
     }
 
     function attemptQuit() {
@@ -441,16 +409,10 @@
     });
 
     buffOffersNode.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-offer-button-id]");
-      if (button) {
-        sim.chooseOfferedBuff(button.dataset.offerButtonId, "button");
-        return;
+      const card = event.target.closest("[data-offer-id]");
+      if (card) {
+        sim.chooseOfferedBuff(card.dataset.offerId, "card");
       }
-      const offerCard = event.target.closest("[data-offer-card-id]");
-      if (!offerCard) {
-        return;
-      }
-      sim.chooseOfferedBuff(offerCard.dataset.offerCardId, "card");
     });
 
     slottedBuffsNode.addEventListener("click", (event) => {
@@ -465,11 +427,12 @@
     sim.on("overlayRefresh", ({ hint }) => {
       render(sim.state.overlayMode);
       hintNode.textContent = hint;
+      hintNode.classList.remove("hidden");
     });
 
     render(sim.state.overlayMode);
 
-    return { render };
+    return { handleKey: nav.handleKey };
   }
 
   RC.ui.createOverlay = createOverlay;

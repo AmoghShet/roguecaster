@@ -119,7 +119,8 @@
     return entry.accent ? ` style="--accent:${entry.accent};"` : "";
   }
 
-  function createArchive(overlayRoot, showcase) {
+  // onRedraw: called after the Archive rebuilds its own lists, so the overlay can put its cursor back.
+  function createArchive(overlayRoot, showcase, onRedraw) {
     const categories = buildCategories();
     categories
       .flatMap((category) => category.groups)
@@ -190,7 +191,7 @@
           const entries = group.entries
             .map(
               (entry) =>
-                `<button type="button" class="codex-entry" data-entry="${escapeHtml(entry.id)}" aria-pressed="${entry.id === selectedEntry[categoryId]}"${accentStyle(entry)}>
+                `<button type="button" class="codex-entry" data-entry="${escapeHtml(entry.id)}" aria-pressed="${entry.id === selectedEntry[categoryId]}"${entry.id === selectedEntry[categoryId] ? " data-cursor-home" : ""}${accentStyle(entry)}>
                   <i class="lamp"></i><span>${escapeHtml(entry.title)}</span>
                 </button>`,
             )
@@ -265,6 +266,7 @@
       }
       categoryId = tab.dataset.category;
       render();
+      onRedraw();
     });
 
     entriesNode.addEventListener("click", (event) => {

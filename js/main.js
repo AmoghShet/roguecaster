@@ -64,6 +64,10 @@
         sim.showOverlay("start");
         return;
       }
+      if (state.pendingBuffChoice) {
+        sim.chooseOfferedBuff(state.pendingBuffChoice, "card");
+        return;
+      }
       if (state.paused) {
         sim.resumeRun();
         return;
@@ -74,17 +78,7 @@
       }
     }
 
-    if (state.paused && event.code === "Enter") {
-      sim.resumeRun();
-      return;
-    }
-
-    if (!state.running && event.code === "Enter") {
-      sim.beginRun();
-      return;
-    }
-
-    if (!state.running || state.paused) {
+    if (ui.handleKey(event) || !state.running || state.paused) {
       return;
     }
 
