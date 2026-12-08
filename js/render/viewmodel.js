@@ -71,7 +71,8 @@
   function createWeaponStyle(id, tags) {
     return {
       colors: { ...SHARED_COLORS, ...WEAPON_COLORS[id] },
-      channels: { base: 1, heat: 0, charge: 1, wind: 0, edge: 0.1 },
+      // seg1..3 and pip1..4 are the katana's: how far its blade glows and which guard marks are lit.
+      channels: { base: 1, heat: 0, charge: 1, wind: 0, edge: 0.1, seg1: 0, seg2: 0, seg3: 0, pip1: 1, pip2: 1, pip3: 1, pip4: 1 },
       tags,
       flash: 0,
       rim: 0.1,
@@ -191,7 +192,8 @@
     });
 
     sim.on("katanaCut", ({ number, broke }) => {
-      katanaCut = { number, age: 0, broke };
+      // A cut made while the last is still playing starts from where that one has the blade.
+      katanaCut = { number, age: 0, broke, start: katanaCut ? weapons.katana.instance.katanaPose : null };
     });
 
     function katanaPoint(out, index, offset) {
@@ -208,11 +210,12 @@
       const from = katana.sweepFrom(number);
       const to = katana.sweepTo(number);
       const { instance, style } = weapons.katana;
-      // A blade that broke on this cut comes apart as the sweep ends; one that did not is carried
-      // back to rest.
-      if (t >= (broke ? to : 1)) {
+      // A blade that broke on this cut comes apart as it crosses the middle of the view; one that
+      // did not is carried back to rest.
+      const breakAt = katana.crossing(number);
+      if (t >= (broke ? breakAt : 1)) {
         if (broke) {
-          anim.cut = { number, t: to };
+          anim.cut = { number, t: breakAt, start: katanaCut.start };
           katana.animate(instance, anim);
           updateRig(instance, renderer.cameraWorld);
           const { x, y, angle } = sim.state.player;
@@ -222,7 +225,7 @@
         anim.cut = null;
         return !broke;
       }
-      anim.cut = { number, t };
+      anim.cut = { number, t, start: katanaCut.start };
       if (t > from && t < to + 0.12) {
         // Oldest first, so the rig is left standing at the present moment for the draw.
         for (let i = KATANA_TRAIL_STEPS; i >= 0; i -= 1) {
@@ -436,6 +439,20 @@
         shown.style.channels.charge = anim.cycled < 1 ? 0.15 + 0.6 * anim.cycled : 1;
         shown.style.channels.wind = 0.05 + wind * wind * 1.6;
         shown.style.channels.edge = anim.cut ? 0.5 : 0.1;
+        if (shown === weapons.katana) {
+          // The blade glows a third further for each cut spent, hottest and unsteady with one
+          // left, and a guard mark goes out with each.
+          const most = RC.data.v3.ARMAMENTS.katana.edge;
+          const left = katanaCut && katanaCut.broke ? 0 : state.armament.katana.edge;
+          const spent = most - left;
+          const glow = spent >= most - 1 ? 1.1 + 0.4 * Math.sin(time * 31) : 0.55;
+          for (let third = 1; third <= 3; third += 1) {
+            shown.style.channels[`seg${third}`] = spent >= third ? glow : 0;
+          }
+          for (let mark = 1; mark <= most; mark += 1) {
+            shown.style.channels[`pip${mark}`] = mark <= left ? 1 : 0.03;
+          }
+        }
         shown.style.tags.grip = swipeTimer < 0;
         emitRig(shown.instance, renderer.viewBatch, shown.style);
 

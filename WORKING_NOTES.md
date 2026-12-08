@@ -708,3 +708,29 @@ Checked before writing:
 - Slag slows the frame 20% and hostiles 25% (it does apply to hostile movement); too small and invisible.
 - The Vault "doors" are the masonry wall variant with an arched niche.
 Owner's words worth keeping: "I think we have the bones for a great game here ... what we have right now is very much a beta. Let's iron things out with more and more playtests."
+
+## 2026-12-09 02:24 — Playtest round 3: feel pass built (after ee7c73c)
+
+Plan: PLAYTEST_PLAN.md. User approved with amendments: district-opening alert + nav point, slag 30% player / 40% hostile slow, frag knocks back but no hand shown, Unbreakable Edge 20000 marks, katana regen 10 s put away / 30 s in hand, katana spammable 1-2-3.
+
+Built in this batch (all on branch v3, local only):
+- Katana: each cut starts fully off one side of the screen and ends off the other, blade keeps its lean (carried slash, a little downward). Cuts chain from wherever the last one ended. fireRate 0.2. Blade segments and guard pips show spent edge; pip emissive lowered to 0.45 (bloomed at rest).
+- Frag: fireball (FIREBALL_TIME 0.34, white heart in an orange shell, light), 46 burning pieces thrown out and up, 26 lighter/larger smoke puffs, scorch, camera kick (BLAST_FELT 13 in scene.js), knockback 0.5. No throwing hand.
+- Shock: arcs between everything caught. Relay break: arcs to what it fed, dazed sparks.
+- Slag: wading sparks, heat glow on the HUD, "Slag: 30% slower, burning" plate.
+- Hunter: dark plating, 1.25 size, embers + red light, HUD band "HUNTER ON THE FLOOR" (top 36%, below the status callout), red screen edge, red line on the minimap, hunterAlert sound.
+- District opening: banner, new ground flashes on the minimap, edge arrow to its doors, door beacons in the world (state.newGround, event districtWidened for later stages).
+- Learned ground: its own plate on the HUD.
+- Foundry: Armaments shelf with Unbreakable Edge at 20000.
+- Vault wall niche redrawn as a lamp alcove.
+- dev/runs/alerts.js (show=hunter|district|slag|learned).
+
+Test change: seals.test.js "a directive is recorded when it runs" assumed a directive at wave 7; directives are now a 0.6 chance per wave, so the test plays on until one runs.
+
+All fourteen suites pass: sim 66703, arena 22283, data-parity 238133, traffic 1632, v3 22, ground 25, twists 37, refit 45, districts 53, weapons 116, seals 39, cheats 49, arrivals 24, grenades 47.
+
+Balance (240 seeds, balance/r3-*.md): V2 170/240 reach wave 5; V3 new save 157/240; V3 full save 157/240. Same as before this round. Limit: the scripted pilot dies by wave 8-10 even with everything owned, so it says nothing about slag slow, directive frequency, Relay stun or the katana, which all live past wave 7. Those rest on the user's play.
+
+Checked in pictures: Hunter band at desktop and 844x477, Armaments shelf at 844x477, katana cut sheet, grenade sheet, district banner, slag plates. Not checkable here: sounds, motion feel, a real phone.
+
+Not built: part C (ground that never stops growing). Needs a map sketch approved first, and the user's answer on the size cap (about 140x140, then recasting). A5 leftovers: "slot 2 empty" on the weapon plate.

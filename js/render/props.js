@@ -16,6 +16,17 @@
   const SHELL_ARC = 0.1;
   const SHELL_ARC_MOST = 0.42;
   const BURST_TIME = 0.5;
+  const ARC_TIME = 0.4;
+  const SCORCH_TIME = 7;
+  const WHITE_HOT = [1, 0.96, 0.85];
+  const SMOKE = [0.16, 0.14, 0.13];
+  const FIRE = [1, 0.5, 0.12];
+  const FIREBALL_TIME = 0.34;
+  const SCORCH_TINT = [0.02, 0.015, 0.012];
+  const DAZE_TINT = [0.7, 0.9, 1];
+  const HUNTER_EMBER = rgb(RC.data.v3.TWISTS.hunter.accent);
+  const HUNTER_LIGHT = scaled(HUNTER_EMBER, 1.1);
+  const BEACON_REACH = RC.data.v3.DISTRICT_RULES.beaconReach;
 
   const FRAME = [0.1, 0.095, 0.115];
   const STEEL = [0.36, 0.35, 0.38];
@@ -33,6 +44,9 @@
     const pickupAge = new WeakMap();
     const pulses = [];
     const bursts = [];
+    const arcs = [];
+    const fireballs = [];
+    const scorches = [];
     const matrix = mat4.create();
     const base = mat4.create();
     const from = new Float32Array(3);
@@ -59,31 +73,62 @@
       }
     });
 
-    // The link's charge bursts back out of everything the dead Relay was feeding.
+    // The link's charge cracks back down every line the dead Relay was feeding.
     sim.on("relayBroken", ({ relay, dazed }) => {
       const tint = rgb(relay.isElite ? relay.eliteAccent : relay.color);
+      draw.flash(relay.x, 0.6, relay.y, scaled(tint, 8), 4, 0.35);
+      bursts.push({ x: relay.x, z: relay.y, tint, radius: 2.2, age: 0 });
       for (const hostile of dazed) {
-        draw.sparks(renderer.worldParticles, hostile.x, 0.5, hostile.y, tint, 10, 2.6, 0, 1, 0);
-        draw.flash(hostile.x, 0.5, hostile.y, scaled(tint, 3), 2.4, 0.25);
+        arcs.push({ ax: relay.x, ay: 0.6, az: relay.y, bx: hostile.x, by: 0.55, bz: hostile.y, tint, age: 0 });
+        draw.sparks(renderer.worldParticles, hostile.x, 0.5, hostile.y, tint, 18, 3.4, 0, 1, 0);
+        draw.flash(hostile.x, 0.5, hostile.y, scaled(tint, 5), 2.8, 0.3);
       }
     });
 
     sim.on("grenadeBurst", ({ grenade }) => {
       const { color, radius } = GRENADES[grenade.type];
       const tint = rgb(color);
-      const near = Math.hypot(grenade.x - sim.state.player.x, grenade.y - sim.state.player.y) < 9;
+      const { x, y: z } = grenade;
       if (grenade.type === "frag") {
-        draw.sparks(renderer.worldParticles, grenade.x, 0.25, grenade.y, tint, 28, 4.5, 0, 0.6, 0);
-        draw.flash(grenade.x, 0.5, grenade.y, scaled(tint, 6), radius * 3.2, 0.3);
-        if (near) {
-          draw.shake(0.06, 0.32);
+        // The blast: a white heart, fire thrown wide and up, smoke rolling off it, and the floor
+        // left scorched.
+        draw.flash(x, 0.6, z, [9, 8.4, 7], radius * 3.4, 0.14);
+        draw.flash(x, 0.6, z, scaled(tint, 12), radius * 5.5, 0.5);
+        draw.sparks(renderer.worldParticles, x, 0.3, z, tint, 70, 7.5, 0, 0.35, 0);
+        draw.sparks(renderer.worldParticles, x, 0.3, z, WHITE_HOT, 34, 11, 0, 1, 0);
+        fireballs.push({ x, z, radius, age: 0 });
+        for (let i = 0; i < 46; i += 1) {
+          // Burning pieces thrown out and up, falling back.
+          const bearing = fx(0, Math.PI * 2);
+          const speed = fx(2.5, 7.5);
+          renderer.worldParticles.spawn({
+            x, y: fx(0.2, 0.6), z,
+            vx: Math.cos(bearing) * speed, vy: fx(1.5, 6), vz: Math.sin(bearing) * speed,
+            life: fx(0.45, 1.1), size: fx(0.03, 0.09), color: i % 3 ? tint : WHITE_HOT, intensity: fx(5, 9), gravity: 7, drag: 0.6, stretch: 0.03,
+          });
         }
+        for (let i = 0; i < 26; i += 1) {
+          const bearing = fx(0, Math.PI * 2);
+          const out = fx(0.1, radius * 0.8);
+          renderer.worldParticles.spawn({
+            x: x + Math.cos(bearing) * out, y: fx(0.2, 0.9), z: z + Math.sin(bearing) * out,
+            vx: Math.cos(bearing) * fx(0.3, 1.4), vy: fx(0.5, 1.8), vz: Math.sin(bearing) * fx(0.3, 1.4),
+            life: fx(1, 2.2), size: fx(0.16, 0.34), color: SMOKE, intensity: 1.6, gravity: -0.25, drag: 1.4,
+          });
+        }
+        bursts.push({ x, z, tint, radius, age: 0 }, { x, z, tint: WHITE_HOT, radius: radius * 1.5, age: -0.05 });
+        scorches.push({ x, z, radius: radius * 0.8, age: 0 });
       } else {
-        draw.sparks(renderer.worldParticles, grenade.x, 0.4, grenade.y, tint, 16, 3, 0, 0.2, 0);
-        draw.flash(grenade.x, 0.6, grenade.y, scaled(tint, 4), radius * 2.6, 0.4);
+        draw.flash(x, 0.7, z, scaled(tint, 9), radius * 4.5, 0.4);
+        draw.sparks(renderer.worldParticles, x, 0.5, z, tint, 40, 6, 0, 0.3, 0);
+        bursts.push({ x, z, tint, radius, age: 0 }, { x, z, tint, radius: radius * 0.6, age: -0.08 });
+        // The charge jumps from one hostile it caught to the next.
+        const caught = grenade.caught.filter((enemy) => enemy.health > 0);
+        caught.forEach((enemy, index) => {
+          const from = index === 0 ? { x, y: z } : caught[index - 1];
+          arcs.push({ ax: from.x, ay: 0.55, az: from.y, bx: enemy.x, by: 0.55, bz: enemy.y, tint, age: 0 });
+        });
       }
-      // The ring on the floor is the blast's reach.
-      bursts.push({ x: grenade.x, z: grenade.y, tint, radius, age: 0 });
     });
 
     sim.on("shellLanded", ({ shell }) => {
@@ -126,6 +171,86 @@
       }
     }
 
+    // What a blast or a broken link leaves for a moment: the ball of fire, arcs between what it
+    // struck, and the floor a frag has scorched.
+    function drawAftermath(dt, time) {
+      for (let i = fireballs.length - 1; i >= 0; i -= 1) {
+        const ball = fireballs[i];
+        ball.age += dt;
+        if (ball.age >= FIREBALL_TIME) {
+          fireballs.splice(i, 1);
+          continue;
+        }
+        // It swells fast and thins as it goes: a white heart inside an orange shell.
+        const k = ball.age / FIREBALL_TIME;
+        const swell = 1 - (1 - k) ** 3;
+        const fade = (1 - k) ** 2;
+        const size = ball.radius * (0.25 + 0.75 * swell);
+        draw.shape(SHAPES.hex, ball.x, 0.5, ball.z, time * 3, size * 1.25, size * 0.9, size * 1.25, FIRE, 5 * fade, 0);
+        draw.shape(SHAPES.hex, ball.x, 0.5, ball.z, -time * 4, size * 0.7, size * 0.6, size * 0.7, WHITE_HOT, 9 * fade, 0);
+        renderer.addLight(ball.x, 0.6, ball.z, scaled(FIRE, 6 * fade), ball.radius * 5);
+      }
+      for (let i = arcs.length - 1; i >= 0; i -= 1) {
+        const arc = arcs[i];
+        arc.age += dt;
+        if (arc.age >= ARC_TIME) {
+          arcs.splice(i, 1);
+          continue;
+        }
+        // A bolt is redrawn crooked each frame: two legs through a point that jumps about.
+        const fade = 1 - arc.age / ARC_TIME;
+        const mx = (arc.ax + arc.bx) / 2 + fx(-0.22, 0.22);
+        const my = (arc.ay + arc.by) / 2 + fx(-0.18, 0.28);
+        const mz = (arc.az + arc.bz) / 2 + fx(-0.22, 0.22);
+        draw.beam(arc.ax, arc.ay, arc.az, mx, my, mz, 0.022 * fade + 0.008, arc.tint, 3.4 * fade);
+        draw.beam(mx, my, mz, arc.bx, arc.by, arc.bz, 0.022 * fade + 0.008, arc.tint, 3.4 * fade);
+      }
+      for (let i = scorches.length - 1; i >= 0; i -= 1) {
+        const scorch = scorches[i];
+        scorch.age += dt;
+        if (scorch.age >= SCORCH_TIME) {
+          scorches.splice(i, 1);
+          continue;
+        }
+        const left = 1 - scorch.age / SCORCH_TIME;
+        // Black, with the last of the heat in it for the first second.
+        draw.floorDisc(scorch.x, scorch.z, scorch.radius, SCORCH_TINT, Math.max(0, 1 - scorch.age) * 0.25 * left);
+      }
+      // A dazed hostile sparks for as long as it is dazed; the Hunter trails embers always.
+      const state = sim.state;
+      for (const enemy of state.enemies) {
+        if (enemy.dazedUntil > state.time && dt > 0 && Math.random() < dt * 14) {
+          draw.sparks(renderer.worldParticles, enemy.x + fx(-0.2, 0.2), fx(0.3, 0.9), enemy.y + fx(-0.2, 0.2), DAZE_TINT, 2, 1.4, 0, 1, 0);
+        }
+        if (enemy.hunter) {
+          renderer.addLight(enemy.x, 0.7, enemy.y, HUNTER_LIGHT, 3.4);
+          if (dt > 0 && Math.random() < dt * 26) {
+            renderer.worldParticles.spawn({
+              x: enemy.x + fx(-0.25, 0.25), y: fx(0.2, 1.1), z: enemy.y + fx(-0.25, 0.25),
+              vx: fx(-0.15, 0.15), vy: fx(0.2, 0.7), vz: fx(-0.15, 0.15),
+              life: fx(0.7, 1.5), size: fx(0.008, 0.018), color: HUNTER_EMBER, intensity: fx(3, 7), gravity: -0.05, drag: 0.6, stretch: 0.02,
+            });
+          }
+        }
+      }
+      // A district that has just opened: a column of its own light stands in each doorway until
+      // the frame gets there.
+      const ground = state.newGround;
+      if (ground && ground.doors.length) {
+        const tint = ground.district.look.ember;
+        const { player } = state;
+        const reached = ground.doors.some((door) => Math.hypot(door.x + 0.5 - player.x, door.y + 0.5 - player.y) < BEACON_REACH);
+        if (!reached) {
+          for (const door of ground.doors) {
+            const pulse = 0.7 + 0.3 * Math.sin(time * 5 + door.x);
+            draw.beam(door.x + 0.5, 0.02, door.y + 0.5, door.x + 0.5, 1.46, door.y + 0.5, 0.05, tint, 1.6 * pulse);
+            draw.floorRing(door.x + 0.5, door.y + 0.5, 0.4 + 0.12 * pulse, tint, 1.4 * pulse, time, 8, 0.04);
+            renderer.addLight(door.x + 0.5, 0.8, door.y + 0.5, scaled(tint, 1.4 * pulse), 4);
+          }
+        }
+      }
+    }
+
     // A grenade on its arc, and the ring each burst leaves for a moment.
     function drawGrenades(dt, time) {
       for (const grenade of sim.state.grenades.flying) {
@@ -137,13 +262,23 @@
         const k = clamp(grenade.age / grenade.flight, 0, 1);
         const along = lerp(SHELL_START / reach, 1, k);
         const y = lerp(SHELL_LEAVE - 0.12, SHELL_LAND, k) + Math.min(SHELL_ARC_MOST, reach * SHELL_ARC) * 4 * k * (1 - k);
-        draw.shape(SHAPES.hex, lerp(grenade.fromX, grenade.x, along), y, lerp(grenade.fromY, grenade.y, along), time * 11 + grenade.id, 0.06, 0.08, 0.06, tint, 0.9, 0);
+        const gx = lerp(grenade.fromX, grenade.x, along);
+        const gz = lerp(grenade.fromY, grenade.y, along);
+        draw.shape(SHAPES.hex, gx, y, gz, time * 11 + grenade.id, 0.06, 0.08, 0.06, tint, 0.9, 0);
+        // It leaves a thread of light behind it, so the throw can be followed.
+        if (dt > 0) {
+          renderer.worldParticles.spawn({ x: gx, y, z: gz, vx: 0, vy: 0, vz: 0, life: 0.3, size: 0.02, color: tint, intensity: 3, gravity: 0, drag: 0 });
+        }
       }
       for (let i = bursts.length - 1; i >= 0; i -= 1) {
         const burst = bursts[i];
         burst.age += dt;
         if (burst.age >= BURST_TIME) {
           bursts.splice(i, 1);
+          continue;
+        }
+        // A second ring is given a negative age: it follows the first a moment later.
+        if (burst.age < 0) {
           continue;
         }
         const k = burst.age / BURST_TIME;
@@ -448,6 +583,7 @@
         drawShells(dt, time);
         drawArrivals(time);
         drawGrenades(dt, time);
+        drawAftermath(dt, time);
         drawHazards(dt, time);
         drawPickups(dt, time);
       },

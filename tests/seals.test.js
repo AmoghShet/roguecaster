@@ -158,6 +158,10 @@ function throws(action) {
   check("a run starts with nothing newly recorded", sim.state.newRecords.length === 0);
   toWave(sim, 7);
   check("a district is recorded when it opens", sim.state.newRecords.includes("district:quenchHall"));
+  // A directive is a chance per wave, not a certainty, so play on until one runs.
+  while (!sim.state.twists.active.length && sim.state.wave < 20) {
+    toWave(sim, sim.state.wave + 1);
+  }
   check("a directive is recorded when it runs", sim.hasRecord("twist:blackout") && sim.state.newRecords.includes("twist:blackout"));
   sim.rigArmament("lance");
   check("an armament is recorded when it is rigged", sim.hasRecord("weapon:lance") && sim.state.newRecords.includes("weapon:lance"));

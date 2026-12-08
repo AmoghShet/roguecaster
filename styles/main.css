@@ -271,6 +271,106 @@ body {
   padding: 0.5em 1.1em 0.42em 0.8em;
 }
 
+/* What the ground under the frame is doing to it: learned ground, and slag while it wades. */
+.ground-tag {
+  --c-br: 0.7em;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.5em 1.1em 0.42em 0.8em;
+}
+
+.ground-icon {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  background: var(--ember-hot);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.ground-tag.slag .ground-icon {
+  background: #ffb02e;
+  clip-path: polygon(0 55%, 25% 28%, 50% 55%, 75% 28%, 100% 55%, 100% 100%, 0 100%);
+}
+
+.ground-tag.slag .twist-name {
+  color: #ffb02e;
+}
+
+/* Heat off the slag the frame stands in, rising from the bottom of the view. */
+.slag-heat {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  background: linear-gradient(to top, rgba(255, 160, 30, 0.34), rgba(255, 160, 30, 0));
+  animation: slag-heat 0.8s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes slag-heat {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}
+
+/* A Hunter on the floor: the view's edge pulses red while it lives, and a band crosses the view
+   as it lands. */
+.hunter-edge {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 7em rgba(255, 30, 30, 0.4);
+  animation: hunter-pulse 1.1s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes hunter-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.hunter-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 36%;
+  display: grid;
+  place-items: center;
+  padding: 0.75em 0 0.65em;
+  border-top: 0.16em solid #ff2d2d;
+  border-bottom: 0.16em solid #ff2d2d;
+  background: linear-gradient(90deg, rgba(120, 6, 6, 0), rgba(120, 6, 6, 0.86) 16%, rgba(120, 6, 6, 0.86) 84%, rgba(120, 6, 6, 0));
+  pointer-events: none;
+}
+
+.hunter-band span {
+  font: 700 2em/1 var(--font-label);
+  letter-spacing: 0.36em;
+  text-indent: 0.36em;
+  text-transform: uppercase;
+  color: #ffe4df;
+  animation: hunter-blink 0.42s steps(2) 8;
+}
+
+.hunter-band.arriving {
+  animation: hunter-in 0.22s steps(5) both;
+}
+
+@keyframes hunter-blink {
+  50% { opacity: 0.25; }
+}
+
+@keyframes hunter-in {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+/* The Hunter's directive is red where the others are ember. */
+.overlay[data-directive="hunter"] {
+  --ember: #ff3b30;
+  --ember-hot: #ff6a5e;
+}
+
 .twist-name {
   margin-top: 0.34em;
   font: 700 0.92em/1 var(--font-label);
@@ -2321,6 +2421,16 @@ html[data-input="touch"] .twist-tag {
   position: absolute;
   left: 0;
   top: 9.05em;
+}
+
+html[data-input="touch"] .ground-tag {
+  position: absolute;
+  left: 0;
+  top: 12.5em;
+}
+
+html[data-input="touch"] .ground-tag.slag {
+  top: 15.95em;
 }
 
 /* With the top row full, what the Relay says goes to the one clear stretch: low, between the thumbs. */

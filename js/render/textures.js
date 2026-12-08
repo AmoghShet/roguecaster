@@ -300,20 +300,17 @@
       }
     }
     if (variant === 2) {
-      // A niche with a round head, and a lamp of inlay at the back of it.
-      for (let y = 8; y < 50; y += 1) {
-        for (let x = 22; x < 42; x += 1) {
-          const head = y > 40 ? Math.hypot(x - 31.5, y - 40) > 10 : false;
-          if (head) {
-            continue;
-          }
-          const edge = Math.min(x - 22, 41 - x, y - 8);
-          put(layer, x, y, STEEL_DARK, 0.7 + fbm(x, y, seed + 40) * 0.3 + (edge < 2 ? 0.25 : 0), 0.05, -1.2 + (edge < 2 ? 0.8 : 0));
+      // A lamp alcove at head height: a shallow square recess with a light at the back of it.
+      // (It was once a tall arched niche, and read as a door.)
+      for (let y = 34; y < 48; y += 1) {
+        for (let x = 25; x < 39; x += 1) {
+          const edge = Math.min(x - 25, 38 - x, y - 34, 47 - y);
+          put(layer, x, y, STEEL_DARK, 0.7 + fbm(x, y, seed + 40) * 0.3 + (edge < 2 ? 0.25 : 0), 0.05, -1 + (edge < 2 ? 0.7 : 0));
         }
       }
-      for (let y = 26; y < 34; y += 1) {
+      for (let y = 38; y < 44; y += 1) {
         for (let x = 29; x < 35; x += 1) {
-          if (Math.hypot(x - 31.5, y - 29.5) < 3.4) {
+          if (Math.hypot(x - 31.5, y - 40.5) < 3) {
             glow(layer, x, y, GLYPH, 0.4);
           }
         }

@@ -134,7 +134,10 @@
     }
     hunter.eliteLabel = TWISTS.hunter.label;
     hunter.eliteAccent = TWISTS.hunter.accent;
+    hunter.color = TWISTS.hunter.plating;
+    hunter.size *= TWISTS.hunter.size;
     hunter.hunter = true;
+    state.twists.hunterTold = false;
     state.twists.hunter = hunter;
     state.twists.reinforceAt = state.time + TWISTS.hunter.every;
   }
@@ -250,6 +253,15 @@
       if (enemy === twists.hunter) {
         twists.hunter = null;
         sim.spawnPickup(enemy.x, enemy.y, sim.v3.rng.pick(Object.keys(POWERUP_DEFS)));
+      }
+    });
+    // The Hunter is announced as it reaches the floor, not while its wave is still being cast in.
+    sim.on("tick", () => {
+      const { twists, enemies } = sim.state;
+      if (twists.hunter && !twists.hunterTold && enemies.includes(twists.hunter)) {
+        twists.hunterTold = true;
+        sim.playSfx("hunterAlert");
+        sim.emit("hunterLanded", { hunter: twists.hunter });
       }
     });
     sim.on("tick", () => {

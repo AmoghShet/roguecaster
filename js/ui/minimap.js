@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { VIEW_HEIGHT } = RC.data.constants;
   const { POWERUP_DEFS } = RC.data.powerups;
-  const { DISTRICTS, SLAG_FLOOR } = RC.data.v3;
+  const { DISTRICTS, SLAG_FLOOR, TWISTS } = RC.data.v3;
   const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
   // The most cells the plot shows across or down: the largest Foundry, which v1's plot was made
   // for. A bigger map (V3's districts) is shown as a window of this size that follows the frame.
@@ -171,6 +171,50 @@
         } else {
           ctx.stroke();
         }
+      }
+
+      // Ground that has just opened flashes; if its doors (or it) are off the plot, an arrow on
+      // the plot's edge points the way.
+      const ground = state.newGround;
+      if (ground && ground.cells.length) {
+        ctx.globalAlpha = 0.3 + 0.3 * Math.sin(state.time * 9);
+        ctx.fillStyle = "#ffffff";
+        let sumX = 0;
+        let sumY = 0;
+        for (const cell of ground.cells) {
+          ctx.fillRect(px(cell.x), py(cell.y), cellSize, cellSize);
+          sumX += cell.x + 0.5;
+          sumY += cell.y + 0.5;
+        }
+        ctx.globalAlpha = 1;
+        const goal = ground.doors.length
+          ? ground.doors.reduce((best, door) => (Math.hypot(door.x - state.player.x, door.y - state.player.y) < Math.hypot(best.x - state.player.x, best.y - state.player.y) ? door : best))
+          : { x: sumX / ground.cells.length, y: sumY / ground.cells.length };
+        const offPlot = goal.x < originX || goal.x > originX + viewWidth || goal.y < originY || goal.y > originY + viewHeight;
+        if (offPlot) {
+          const bearing = Math.atan2(goal.y - state.player.y, goal.x - state.player.x);
+          const ax = px(clamp(goal.x, originX + 1.5, originX + viewWidth - 1.5));
+          const ay = py(clamp(goal.y, originY + 1.5, originY + viewHeight - 1.5));
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.moveTo(ax + Math.cos(bearing) * 6, ay + Math.sin(bearing) * 6);
+          ctx.lineTo(ax + Math.cos(bearing + 2.5) * 5, ay + Math.sin(bearing + 2.5) * 5);
+          ctx.lineTo(ax + Math.cos(bearing - 2.5) * 5, ay + Math.sin(bearing - 2.5) * 5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      // A line to the Hunter, so it can always be found.
+      const { hunter } = state.twists;
+      if (hunter && state.enemies.includes(hunter)) {
+        ctx.strokeStyle = TWISTS.hunter.accent;
+        ctx.lineWidth = 1.4;
+        ctx.globalAlpha = 0.5 + 0.4 * Math.sin(state.time * 7);
+        ctx.beginPath();
+        ctx.moveTo(px(state.player.x), py(state.player.y));
+        ctx.lineTo(px(hunter.x), py(hunter.y));
+        ctx.stroke();
+        ctx.globalAlpha = 1;
       }
 
       // A wave being cast in shows as outlines where it will stand.

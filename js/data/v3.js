@@ -147,6 +147,10 @@
   // of the frame, in whatever district that is. The Relay takes `castIn` seconds to cast a wave
   // in, and where each hostile will stand is marked on the floor while it does.
   const ARRIVAL_RULES = { reach: 22, castIn: 3 };
+  // Ground that has just opened is pointed out for `newGround` seconds: on the map, and by a
+  // beacon at each door of a district that has just opened, until the frame comes within
+  // `beaconReach` cells of it.
+  const DISTRICT_RULES = { newGround: 14, beaconReach: 3 };
   // A Relay's death: what it was feeding is dazed for `seconds`. For the first `stagger` of them
   // they stand still; after that they crawl at `slow`. A strike they were winding up is lost.
   const RELAY_BREAK = { seconds: 4, stagger: 1.2, slow: 0.3 };
@@ -155,9 +159,18 @@
       return `Relay down. ${count} ${count === 1 ? "hostile" : "hostiles"} dazed.`;
     },
   };
+  const SLAG_COPY = {
+    plate: "Slag",
+    value(percent) {
+      return `${percent}% slower, burning`;
+    },
+  };
   const DISTRICT_COPY = {
     opened(label) {
       return `${label} opened`;
+    },
+    widened(label) {
+      return `${label} widens`;
     },
     // What fighting a wave in a district does to the refit after it: on the refit screen, and on
     // the district's Archive card. The Foundry gives nothing.
@@ -202,7 +215,10 @@
       pay: 0.3,
       cost: 150,
       every: 6,
-      accent: "#fff1c9",
+      // The Hunter is its own sight: black plating, red light, a quarter larger than its chassis.
+      accent: "#ff2d2d",
+      plating: "#1c0a0c",
+      size: 1.25,
     },
     dryCycle: {
       label: "Dry Cycle",
@@ -226,6 +242,7 @@
       return `Directive met. ${marks} marks added.`;
     },
     statLabel: "Directive",
+    hunterBand: "Hunter on the floor",
   };
   for (const [id, twist] of Object.entries(TWISTS)) {
     LICENCES[`twist:${id}`] = { label: TWIST_COPY.licence(twist.label), description: twist.change, cost: twist.cost, shelf: "directives" };
@@ -469,8 +486,9 @@
   // elsewhere. Walking through learned ground costs nothing.
   const LEARNED_GROUND = { threat: 0.1, maxLevel: 1 };
   const LEARNED_COPY = {
-    tag(percent) {
-      return `Learned Ground +${percent}%`;
+    plate: "Learned ground",
+    value(label, percent) {
+      return `${label} +${percent}%`;
     },
     news(label, percent) {
       return `The Relay has learned ${label}. A wave cast on the frame there is ${percent}% heavier; fight elsewhere to clear it.`;
@@ -750,7 +768,7 @@
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
-    SLAG_FLOOR, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
+    SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY,
   };
 })();

@@ -203,6 +203,13 @@
     }
   });
 
+  // A frag that kills holds the world for a moment too.
+  sim.on("grenadeBurst", ({ grenade }) => {
+    if (grenade.kills > 0) {
+      hitStop = { wait: 0, hold: 3 };
+    }
+  });
+
   let last = 0;
   let accumulator = 0;
   let smoothedMs = 16.7;

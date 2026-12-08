@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { DISTRICTS, SLAG_FLOOR, ARRIVAL_RULES, LEARNED_GROUND } = RC.data.v3;
+  const { DISTRICTS, SLAG_FLOOR, ARRIVAL_RULES, LEARNED_GROUND, DISTRICT_RULES } = RC.data.v3;
   // How long a hostile stays slowed after its last step in slag: a little over a tick, so the
   // slow is continuous while it wades and gone as it steps out.
   const SLAG_WAKE = 0.1;
@@ -531,12 +531,31 @@
         state.learned.kills[zone] = (state.learned.kills[zone] || 0) + 1;
       }
     });
+    // state.newGround: floor that has just opened in a district, pointed out for a while:
+    //   cells, district, until (game time), doors (the cells to make for, when it has just opened)
+    sim.state.newGround = null;
+    sim.on("runReset", () => {
+      sim.state.newGround = null;
+    });
     sim.on("arenaChanged", ({ reason }) => {
       const state = sim.state;
       const stage = state.arenaStages[state.arenaStageIndex];
       if (reason === "stage") {
         state.zones = stage.zones || new Uint8Array(stage.width * stage.height);
         state.slag = stage.slag || new Uint8Array(stage.width * stage.height);
+      }
+      if (reason === "stage" && stage.district) {
+        // A district's stages share one grid, so what is new is what the last stage had as wall.
+        const before = stage.opening ? null : state.arenaStages[state.arenaStageIndex - 1].map.cells;
+        const zone = DISTRICTS.findIndex((entry) => entry.id === stage.district);
+        const cells = state.floorCells.filter((cell) => {
+          const at = cell.y * state.mapWidth + cell.x;
+          return state.zones[at] === zone && (!before || before[at] !== 1);
+        });
+        state.newGround = { cells, district: DISTRICTS[zone], until: state.time + DISTRICT_RULES.newGround, doors: stage.opening ? stage.doors : [] };
+        if (!stage.opening && cells.length) {
+          sim.emit("districtWidened", { district: DISTRICTS[zone], cells });
+        }
       }
       if (reason === "stage" && stage.opening) {
         const district = DISTRICTS.find((entry) => entry.id === stage.district);
@@ -546,6 +565,9 @@
     sim.on("tick", ({ dt }) => {
       const state = sim.state;
       const { player } = state;
+      if (state.newGround && state.time >= state.newGround.until) {
+        state.newGround = null;
+      }
       // Hostiles wade slag slowly; it does not burn them.
       for (const enemy of state.enemies) {
         if (sim.isSlagAt(enemy.x, enemy.y)) {

@@ -35,6 +35,17 @@
       { joint: "blade", shape: "cube", size: [0.01, BLADE * 0.9, 0.01], offset: [0.012, GUARD + BLADE * 0.47, 0], color: "dark" },
       { joint: "blade", shape: "cube", size: [0.005, BLADE, 0.009], offset: [-0.0185, GUARD + BLADE / 2, 0], color: "hot", emissive: 1, channel: "edge" },
       { joint: "blade", shape: "spike", size: [0.034, 0.05, 0.008], offset: [0, GUARD + BLADE + 0.025, 0], color: "blade" },
+      // The blade tells how much edge is spent: it glows a third further for each cut made
+      // (channels seg1..seg3, from the guard outward), and a mark on the guard goes out with
+      // each (pip1..pip4).
+      ...[0, 1, 2].map((third) => ({
+        joint: "blade", shape: "cube", size: [0.026, BLADE / 3 - 0.008, 0.0095], offset: [0.002, GUARD + (BLADE * (third + 0.5)) / 3, 0],
+        color: "hot", emissive: 0.9, channel: `seg${third + 1}`,
+      })),
+      ...[0, 1, 2, 3].map((mark) => ({
+        joint: "blade", shape: "cube", size: [0.012, 0.008, 0.074], offset: [-0.03 + mark * 0.02, GUARD + 0.004, 0],
+        color: "hot", emissive: 0.45, channel: `pip${mark + 1}`,
+      })),
       { joint: "arm", shape: "cube", size: [0.056, ARM, 0.056], offset: [0, ARM / 2 + 0.03, 0], color: "plate", when: "hand" },
       { joint: "arm", shape: "cube", size: [0.064, 0.05, 0.064], offset: [0, 0.11, 0], color: "steel", when: "hand" },
       { joint: "arm", shape: "cube", size: [0.064, 0.05, 0.064], offset: [0, 0.27, 0], color: "steel", when: "hand" },
@@ -60,13 +71,17 @@
   //   4  the breaker: carried from the lower left up to the upper right, the widest
   const LEAN_RIGHT = unit([0.65, 0.65, -0.3]);
   const LEAN_LEFT = unit([-0.65, 0.65, -0.3]);
-  // The edge is on the blade's left; turned over, it faces right, the way cuts 2 and 4 travel.
+  // Every sweep starts with the whole katana off one side of the view and ends with it off the
+  // other: at the hand's depth the view is a little under one unit wide. After the sweep the
+  // blade waits where it ended until `hold`, so a cut made straight after starts from there (the
+  // next cut always starts on the side the last one ended), and only then comes back to rest.
+  // The edge is on the blade's left; turned over (roll), it faces right, the way cuts 2 and 4 travel.
   const CUTS = [
     null,
-    { time: 0.3, windUp: 0.2, sweep: 0.46, lean: LEAN_RIGHT, roll: 0, from: [0.17, -0.1, -0.38], to: [-0.31, -0.21, -0.38] },
-    { time: 0.32, windUp: 0.22, sweep: 0.46, lean: LEAN_LEFT, roll: Math.PI, from: [-0.2, -0.1, -0.38], to: [0.29, -0.21, -0.38] },
-    { time: 0.36, windUp: 0.22, sweep: 0.46, lean: unit([0.5, 0.8, -0.3]), roll: 0, from: [0.17, 0.0, -0.38], to: [-0.2, -0.27, -0.38] },
-    { time: 0.44, windUp: 0.26, sweep: 0.48, lean: unit([-0.7, 0.6, -0.35]), roll: Math.PI, from: [-0.25, -0.27, -0.36], to: [0.25, 0.02, -0.38] },
+    { time: 0.3, windUp: 0.13, sweep: 0.42, hold: 0.75, lean: LEAN_RIGHT, roll: 0, from: [0.54, -0.02, -0.38], to: [-0.8, -0.3, -0.38] },
+    { time: 0.3, windUp: 0.13, sweep: 0.42, hold: 0.75, lean: LEAN_LEFT, roll: Math.PI, from: [-0.54, -0.02, -0.38], to: [0.8, -0.3, -0.38] },
+    { time: 0.32, windUp: 0.14, sweep: 0.42, hold: 0.75, lean: unit([0.5, 0.8, -0.3]), roll: 0, from: [0.52, 0.14, -0.38], to: [-0.74, -0.5, -0.38] },
+    { time: 0.36, windUp: 0.18, sweep: 0.42, hold: 0.78, lean: unit([-0.7, 0.6, -0.35]), roll: Math.PI, from: [-0.52, -0.5, -0.36], to: [0.82, 0.1, -0.38] },
   ];
 
   function mix(a, b, k) {
@@ -77,20 +92,21 @@
     };
   }
 
-  // t: 0..1 through the whole move.
-  function cutPose(number, t) {
+  // t: 0..1 through the whole move. `start` is the pose the cut begins from: rest, or wherever
+  // the last cut left the blade if this one follows straight on.
+  function cutPose(number, t, start) {
     const cut = CUTS[number];
-    const start = { p: cut.from, d: cut.lean, roll: cut.roll };
-    const end = { p: cut.to, d: cut.lean, roll: cut.roll };
+    const from = { p: cut.from, d: cut.lean, roll: cut.roll };
+    const to = { p: cut.to, d: cut.lean, roll: cut.roll };
     if (t < cut.windUp) {
-      return mix(REST, start, smoothstep(0, 1, t / cut.windUp));
+      return mix(start, from, smoothstep(0, 1, t / cut.windUp));
     }
     const swept = (t - cut.windUp) / cut.sweep;
     if (swept < 1) {
       // Fast out of the gate, easing as it arrives. Only the hand moves.
-      return mix(start, end, 1 - (1 - swept) ** 2.4);
+      return mix(from, to, 1 - (1 - swept) ** 2.4);
     }
-    return mix(end, REST, smoothstep(0, 1, clamp((t - cut.windUp - cut.sweep) / (1 - cut.windUp - cut.sweep), 0, 1)));
+    return mix(to, REST, smoothstep(0, 1, clamp((t - cut.hold) / (1 - cut.hold), 0, 1)));
   }
 
   // Turns a joint so its +Y lies along d. updateRig turns about Z, then X.
@@ -99,11 +115,13 @@
     pose.rz = Math.atan2(-d[0], d[1]);
   }
 
-  // anim: the common weapon contract (see viewmodel.js), plus cut: { number, t } while a cut plays.
+  // anim: the common weapon contract (see viewmodel.js), plus cut: { number, t, start } while a cut plays.
   function animateKatana(instance, anim) {
     resetPose(instance);
     const p = instance.pose;
-    const pose = anim.cut ? cutPose(anim.cut.number, anim.cut.t) : REST;
+    const pose = anim.cut ? cutPose(anim.cut.number, anim.cut.t, anim.cut.start || REST) : REST;
+    // Kept so that a cut made straight after this one can start from here.
+    instance.katanaPose = pose;
     const breath = Math.sin(anim.time * 1.7);
     const hand = [
       pose.p[0] + anim.swayX + Math.sin(anim.bobPhase) * 0.006 * anim.bobAmount,
@@ -133,5 +151,8 @@
     // The shares of a cut's time at which its sweep starts and ends.
     sweepFrom: (number) => CUTS[number].windUp,
     sweepTo: (number) => CUTS[number].windUp + CUTS[number].sweep,
+    // The share of a cut's time at which the blade crosses the middle of the view, which is where
+    // a blade that breaks on the cut comes apart.
+    crossing: (number) => CUTS[number].windUp + CUTS[number].sweep * 0.27,
   };
 })();

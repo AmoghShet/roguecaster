@@ -94,10 +94,10 @@
       sim.playSfx("fragBurst", {}, grenade);
     },
     shock(sim, grenade) {
-      for (const enemy of sim.state.enemies) {
-        if (enemy.health > 0 && reached(sim, grenade, enemy, GRENADES.shock.radius) !== null) {
-          sim.dazeEnemy(enemy, GRENADES.shock);
-        }
+      // grenade.caught: what it dazed, for whoever shows the burst.
+      grenade.caught = sim.state.enemies.filter((enemy) => enemy.health > 0 && reached(sim, grenade, enemy, GRENADES.shock.radius) !== null);
+      for (const enemy of grenade.caught) {
+        sim.dazeEnemy(enemy, GRENADES.shock);
       }
       sim.playSfx("shockBurst", {}, grenade);
     },

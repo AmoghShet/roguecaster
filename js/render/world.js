@@ -24,6 +24,7 @@
   // Sparks off slag: tries a second (three a frame at most), within this many cells of the frame.
   const SLAG_SPITS = 40;
   const SLAG_SPIT_REACH = 7;
+  const WADE_SEEN = 14;
   const AIR_REACH = 6;
   const { DISTRICTS } = RC.data.v3;
   const SLAG_SPARK = rgb(RC.data.v3.SLAG_FLOOR.plot);
@@ -196,8 +197,15 @@
       }
     }
 
-    // Slag spits: sparks rise off the slag near the frame.
+    // Slag spits: sparks rise off the slag near the frame, and are kicked up by whatever wades it.
     function drawSlag(dt, viewX, viewY) {
+      if (dt > 0) {
+        for (const enemy of sim.state.enemies) {
+          if (Math.hypot(enemy.x - viewX, enemy.y - viewY) < WADE_SEEN && sim.isSlagAt(enemy.x, enemy.y) && Math.random() < dt * 22) {
+            draw.sparks(renderer.worldParticles, enemy.x + fx(-0.2, 0.2), 0.04, enemy.y + fx(-0.2, 0.2), SLAG_SPARK, 3, 1.8, 0, 1, 0);
+          }
+        }
+      }
       for (let tries = 0; tries < 3; tries += 1) {
         if (Math.random() >= dt * SLAG_SPITS) {
           continue;

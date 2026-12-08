@@ -5,8 +5,9 @@
   const { HUD } = RC.data.copy;
   const {
     TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY, CHEAT_COPY, GRENADE_RULES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, DISTRICTS,
-    ARMAMENT_COPY,
+    ARMAMENT_COPY, SLAG_COPY, SLAG_FLOOR,
   } = RC.data.v3;
+  const HUNTER_BAND_SECONDS = 3.4;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { getRunBuffOutputScale, formatPercent } = RC.data.modules;
   const { clamp } = RC.core.math;
@@ -86,7 +87,18 @@
           <p class="label" id="twistKind"></p>
           <p class="twist-name" id="twistName"></p>
         </div>
+        <div class="ground-tag plate hidden" id="groundTag">
+          <i class="ground-icon"></i>
+          <div><p class="label">${escapeHtml(LEARNED_COPY.plate)}</p><p class="twist-name" id="groundName"></p></div>
+        </div>
+        <div class="ground-tag slag plate hidden" id="slagTag">
+          <i class="ground-icon"></i>
+          <div><p class="label">${escapeHtml(SLAG_COPY.plate)}</p><p class="twist-name">${escapeHtml(SLAG_COPY.value(Math.round((1 - SLAG_FLOOR.slow) * 100)))}</p></div>
+        </div>
       </div>
+      <div class="slag-heat hidden" id="slagHeat"></div>
+      <div class="hunter-edge hidden" id="hunterEdge"></div>
+      <div class="hunter-band hidden" id="hunterBand"><span>${escapeHtml(TWIST_COPY.hunterBand)}</span></div>
       <div class="wave-banner hidden" id="banner">
         <div class="banner-plate"><span class="glyphs"></span><p id="bannerText"></p><span class="glyphs"></span></div>
       </div>
@@ -136,6 +148,14 @@
     const regenFill = requireElement("regenFill");
     const statusNode = requireElement("statusCopy");
     const weaponReadout = requireElement("weaponReadout");
+    const groundTag = requireElement("groundTag");
+    const groundName = requireElement("groundName");
+    const slagTag = requireElement("slagTag");
+    const slagHeat = requireElement("slagHeat");
+    const hunterEdge = requireElement("hunterEdge");
+    const hunterBand = requireElement("hunterBand");
+    // Seconds the Hunter's warning band has left on screen.
+    let hunterBandLeft = 0;
     const beltRow = requireElement("beltRow");
     const beltPips = [...requireElement("beltPips").children];
     const beltFill = requireElement("beltFill");
@@ -291,13 +311,20 @@
       if (state.invincible) {
         riding.push(CHEAT_COPY.tag);
       }
+      // The ground under the frame has plates of its own: learned ground, and slag while it wades.
+      write.flag(groundTag, "hidden", !state.learned.live);
       if (state.learned.live) {
-        riding.push(LEARNED_COPY.tag(Math.round(LEARNED_GROUND.threat * state.learned.live * 100)));
+        write.text(groundName, LEARNED_COPY.value(DISTRICTS[state.learned.zone].label, Math.round(LEARNED_GROUND.threat * state.learned.live * 100)));
       }
+      const wading = sim.isSlagAt(player.x, player.y);
+      write.flag(slagTag, "hidden", !wading);
+      write.flag(slagHeat, "hidden", !wading);
+      // The view's edge pulses for as long as a Hunter is on the floor.
+      write.flag(hunterEdge, "hidden", !state.twists.hunter || !state.enemies.includes(state.twists.hunter));
       write.flag(twistTag, "hidden", riding.length === 0);
       write.text(
         twistKind,
-        state.twists.active.length ? TWIST_COPY.statLabel : state.refit.live ? REFIT_COPY.wagerTag : state.invincible ? CHEAT_COPY.tagKind : DISTRICTS[state.learned.zone ?? 0].label,
+        state.twists.active.length ? TWIST_COPY.statLabel : state.refit.live ? REFIT_COPY.wagerTag : CHEAT_COPY.tagKind,
       );
       write.text(twistName, riding.join(" + "));
       updateGauge(player);
@@ -328,9 +355,21 @@
     sim.on("districtOpened", ({ district }) => {
       queuedBanner = DISTRICT_COPY.opened(district.label);
     });
+    sim.on("districtWidened", ({ district }) => {
+      queuedBanner = queuedBanner || DISTRICT_COPY.widened(district.label);
+    });
+    sim.on("hunterLanded", () => {
+      hunterBandLeft = HUNTER_BAND_SECONDS;
+      hunterBand.classList.remove("hidden");
+      replay(hunterBand, "arriving");
+    });
     sim.on("tick", ({ dt }) => {
       banner.tick(dt);
       callout.tick(dt);
+      if (hunterBandLeft > 0) {
+        hunterBandLeft -= dt;
+        hunterBand.classList.toggle("hidden", hunterBandLeft <= 0);
+      }
       if (queuedBanner && !banner.showing) {
         bannerText.textContent = queuedBanner;
         banner.show(TUNING.waves.bannerDuration);
@@ -342,6 +381,8 @@
       banner.clear();
       callout.clear();
       queuedBanner = null;
+      hunterBandLeft = 0;
+      hunterBand.classList.add("hidden");
     });
 
     update();

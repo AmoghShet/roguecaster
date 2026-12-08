@@ -401,9 +401,9 @@
       return rows;
     }
 
-    // Directive licences have a shelf of their own; `directives` picks which kind to list.
-    function licenceRows(home, directives) {
-      return Object.entries(LICENCES).filter(([id]) => id.startsWith("twist:") === directives).map(([id, licence]) => {
+    // Licences are spread over three shelves; a licence names its own, and the rest are on Licenses.
+    function licenceRows(home, onShelf) {
+      return Object.entries(LICENCES).filter(([, licence]) => (licence.shelf || "licences") === onShelf).map(([id, licence]) => {
         const owned = sim.hasLicence(id);
         const canAfford = !owned && sim.state.bankedPoints >= licence.cost;
         return shopRow({
@@ -464,8 +464,9 @@
 
     const SHELF_ROWS = {
       calibrations: calibrationRows,
-      directives: (home) => licenceRows(home, true),
-      licences: (home) => licenceRows(home, false),
+      directives: (home) => licenceRows(home, "directives"),
+      licences: (home) => licenceRows(home, "licences"),
+      armaments: (home) => licenceRows(home, "armaments"),
       kit: kitRows,
       seals: sealRows,
     };
@@ -532,10 +533,10 @@
 
     // A held weapon, as a socket to give up for the armament that is primed.
     function weaponSlotMarkup(weaponId, index, primedOffer) {
+      // Neither slot is picked beforehand: the cursor stays on the card until one is chosen.
       const weapon = sim.getWeapon(weaponId);
-      const inHand = sim.state.activeWeaponId === weaponId;
       return `<div class="socket-cell">
-        <button type="button" class="refit-socket plate inset seated" style="--lane-accent:${ARMAMENT_FAMILY.accent}; --slot-fill:${weapon.color};" data-weapon-slot="${escapeHtml(weaponId)}"${inHand ? "" : " data-cursor-home"}>
+        <button type="button" class="refit-socket plate inset seated" style="--lane-accent:${ARMAMENT_FAMILY.accent}; --slot-fill:${weapon.color};" data-weapon-slot="${escapeHtml(weaponId)}">
           <i class="socket-pip"></i>
           <span class="label">${escapeHtml(REFIT_COPY.weaponSlot(index + 1))}</span>
           <span class="socket-name">${escapeHtml(weapon.label)}</span>
@@ -606,6 +607,7 @@
 
     function render(mode) {
       root.dataset.mode = mode;
+      root.dataset.directive = mode === "directive" && sim.state.twists.next.includes("hunter") ? "hunter" : "";
       stage.dataset.overlay = mode;
       if (mode !== "wiki") {
         archive.close();

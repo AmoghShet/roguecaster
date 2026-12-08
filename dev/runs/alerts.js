@@ -1,0 +1,71 @@
+"use strict";
+
+// The HUD's alerts, each left live on screen to be photographed.
+//   ?run=alerts&show=hunter|district|slag|learned
+RCDEV.runs.alerts = async function (api, params) {
+  const { sim, state, RC } = api;
+  const { player } = state;
+  sim.v3.castIn = 0;
+  sim.beginRun();
+  api.pump(3);
+  const hold = (n) => {
+    for (let i = 0; i < n; i += 1) {
+      player.health = player.maxHealth;
+      api.pump(1);
+    }
+  };
+  const clearWave = () => {
+    for (let guard = 0; guard < 400 && !state.awaitingBuffPick; guard += 1) {
+      for (const enemy of [...state.enemies]) {
+        sim.applyAuxDamage(enemy, 1e6);
+      }
+      hold(1);
+    }
+  };
+  const toWave = (wave) => {
+    while (state.wave < wave) {
+      clearWave();
+      sim.skipBuffDraft();
+      hold(2);
+    }
+  };
+  const stillHostiles = () => {
+    for (const enemy of state.enemies) {
+      enemy.speed = 1e-6;
+      enemy.attackRange = 0;
+    }
+  };
+  const show = params.show || "hunter";
+  if (show === "hunter") {
+    clearWave();
+    state.twists.next = ["hunter"];
+    sim.skipBuffDraft();
+    stillHostiles();
+    const { hunter } = state.twists;
+    hunter.x = player.x + Math.cos(player.angle) * 2.6;
+    hunter.y = player.y + Math.sin(player.angle) * 2.6;
+    hold(50);
+  } else if (show === "district") {
+    toWave(5);
+    stillHostiles();
+    const [door] = state.newGround.doors;
+    player.angle = Math.atan2(door.y + 0.5 - player.y, door.x + 0.5 - player.x);
+    hold(150);
+  } else if (show === "slag") {
+    toWave(12);
+    stillHostiles();
+    const cell = state.floorCells.find((each) => sim.isSlagCell(each.x, each.y) && sim.isSlagCell(each.x + 1, each.y) && sim.isSlagCell(each.x + 2, each.y));
+    player.x = cell.x + 0.5;
+    player.y = cell.y + 0.5;
+    player.angle = 0;
+    const [wader] = state.enemies;
+    wader.x = cell.x + 2.5;
+    wader.y = cell.y + 0.5;
+    hold(60);
+  } else if (show === "learned") {
+    toWave(7);
+    hold(120);
+  } else {
+    throw new Error(`Unknown alert "${show}".`);
+  }
+};

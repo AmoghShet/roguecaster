@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { lerp, damp, stepSpring } = RC.core.math;
+  const { clamp, lerp, damp, stepSpring } = RC.core.math;
   const { rgb, fx, createDraw } = RC.render.draw;
   const { FEEL, createViewmodel } = RC.render.viewmodel;
   const { TUNING } = RC.data.constants;
@@ -10,6 +10,8 @@
   // weapon to their own presenters.
 
   const EYE_HEIGHT = 0.6;
+  // A frag is felt in the view out to this many cells.
+  const BLAST_FELT = 13;
   const AIM_HEIGHT = 0.56;
   const HIT_FLASH = 0.28;
   // Where the eye ends up when the frame dies: lower, nose down, fallen to one side.
@@ -88,6 +90,18 @@
       camera.jolt.v += roll;
       camera.pitch.v += pitch;
       draw.shake(shake, 0.34);
+    });
+
+    // A frag throws the view: a kick up and a roll, and a shake, all less with distance.
+    sim.on("grenadeBurst", ({ grenade }) => {
+      const { player } = sim.state;
+      const near = clamp(1 - Math.hypot(grenade.x - player.x, grenade.y - player.y) / BLAST_FELT, 0, 1);
+      if (grenade.type !== "frag" || near === 0) {
+        return;
+      }
+      draw.shake(1.4 * near, 1.8);
+      camera.pitch.v -= 2.2 * near;
+      camera.jolt.v += (Math.random() < 0.5 ? -1 : 1) * 2.4 * near;
     });
 
     // The view rolls with the hook.
