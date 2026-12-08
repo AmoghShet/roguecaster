@@ -217,7 +217,7 @@ Notation: `rand(a,b)` uniform float; `randInt(a,b)` inclusive integer; `pick(lis
 ### Wave start (`nextWave`, L3818-3865)
 - [x] `wave += 1`; update and save `deepestWave`; heal 6; expand arena if `wave > 1`; spawn wave content; rebuild flow field.
 - [x] Banner: `Wave N • New hostile sighted` if a type appears for the first time this run, else `Wave N • Elite pressure` if the wave has elites, else `Wave N • Hold the line`. Banner shows 2.1 s.
-- [x] Status: wave 1 `Ground is hot. N hostiles are live. Threat B.`; later `Wave N is live. Threat B.` + expansion clause; both followed by the elite summary (first 3 as `<EliteLabel> <Type>`) and the first-sighting summary (`<Type>. <ENEMY_WIKI summary>`). `B` is the budget to 1 decimal. **[data]** `copy.STATUS`
+- [x] Status: wave 1 `Ground is hot. N hostiles are live. Threat B.`; later `Wave N is live. Threat B.` + expansion clause; both followed by the elite summary (first 3 as `<EliteLabel> <Type>`) and the first-sighting summary (`<Type>. <ENEMY_WIKI summary>`). `B` is the budget to 1 decimal. **[data]** `copy.STATUS` — **v2 (2026-12-08, HUD pass): changed on purpose.** The first-sighting summary names the chassis only (`First sighting: Scout, Brute.`); the Archive holds the descriptions.
 
 ### Wave content (`spawnWaveContent`, L3681-3746)
 - [x] Clears enemies, projectiles, hazards, relay links and particles; keeps the last 8 pickups. — **v2 differs on purpose:** particles are not cleared at wave start (embers, debris and the sinking walls would pop); everything else matches.
@@ -334,7 +334,7 @@ All copy **[data]** `copy.OVERLAY_MODES`, verified against v1 by the test.
 - [x] Top row: `Wave` N; `Hostiles` = living enemy count; `Score`; `Best` = `max(bestScore, score)` live (L5525-5528).
 - [x] Health bar: text `ceil(health) / maxHealth`, fill = `health / maxHealth` (L5530-5532).
 - [x] Regen bar: fill = `clamp((time − lastDamageAt) / regenDelay, 0, 1)`; text `Disabled` when `regenRate <= 0`, `Regenerating` when past the delay, else remaining seconds to 1 decimal + `s` (initial markup `Stable`) (L5534-5542).
-- [x] Status line: one sentence, replaced by each new status (initial `Cast fresh ground. Hold the killbox.`).
+- [x] Status line: one sentence, replaced by each new status (initial `Cast fresh ground. Hold the killbox.`). — **v2 (2026-12-08, HUD pass): changed on purpose.** It is no longer a standing line in the health plate. Each status shows as one line under the banner's place for 2.2 s + 0.045 s per character (at most 6.5 s) of game time, then fades. There is no initial status.
 - [x] `Powerups` panel: three slot chips in lane order (`<Lane>` + `Open`, or `<Lane>` + `<Module label> // N%` outlined in the module colour); then live field tools sorted by soonest expiry (`<Label>` + remaining seconds to 1 decimal); `No field tools.` when none (L5544-5575).
 - [x] Weapon rack: shown only once the shotgun is owned; Rifle then Shotgun, each `Live` or `Stowed` (L1450-1470).
 - [x] Wave banner: centred, 2.1 s (L3867-3871, L5512-5517).
@@ -351,7 +351,7 @@ All copy **[data]** `copy.OVERLAY_MODES`, verified against v1 by the test.
 - [x] `Foundry quiet. Cast fresh ground when ready.` (L3267)
 - [x] `Ground is hot. N hostiles are live. Threat B.` (L3858)
 - [x] `Wave N is live. Threat B.` + ` Cast-space widened to WxH.` (L3862)
-- [x] ` Elite pressure from A, B, C.` and ` First sighting: <Type>. <summary>` suffixes (L3845-3855)
+- [x] ` Elite pressure from A, B, C.` and ` First sighting: <Type>. <summary>` suffixes (L3845-3855) — **v2 (2026-12-08, HUD pass): changed on purpose.** First sighting lists type labels: ` First sighting: <Type>, <Type>.`
 - [x] `Back in the site. Wave N remains live.` (L3912)
 - [x] `<Tool> applied.` / `<Tool> discharged.` / `<Tool> is live.` (L3931, L3946, L3963)
 - [x] `Shotgun rig forced live.` and banner `Boomstick override` (L155-156)

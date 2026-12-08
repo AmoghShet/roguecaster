@@ -889,7 +889,7 @@ const TEMPLATE_CALLS = {
   "STATUS.moduleReplaced": [COPY.STATUS.moduleReplaced(M[0], M[1], M[2], M[3]), M],
   "STATUS.refitSkipped": [COPY.STATUS.refitSkipped(M[0]), M],
   "STATUS.eliteSummary": [COPY.STATUS.eliteSummary([{ eliteLabel: M[0], typeLabel: M[1] }]), M],
-  "STATUS.firstContactSummary": [COPY.STATUS.firstContactSummary([{ typeLabel: M[0], summary: M[1] }]), M],
+  "STATUS.firstContactSummary": [COPY.STATUS.firstContactSummary([M[0], M[1]]), M],
   "STATUS.firstWave": [COPY.STATUS.firstWave(M[0], 12.25, [], []), [M[0], "12.3", "12.2"]],
   "STATUS.waveLive": [COPY.STATUS.waveLive(M[0], 12.25, null, [], []), [M[0], "12.3", "12.2"]],
 };
@@ -924,7 +924,8 @@ compare(
   COPY.STATUS.waveLive(4, 18.35, { width: 29, height: 29 }, [{ eliteLabel: "Armored", typeLabel: "Brute" }], []),
   "Wave 4 is live. Threat 18.4. Cast-space widened to 29x29. Elite pressure from Armored Brute.",
 );
-compare("STATUS.firstWave", COPY.STATUS.firstWave(7, 10.4, [], [{ typeLabel: "Scout", summary: "Fast breach unit." }]), "Ground is hot. 7 hostiles are live. Threat 10.4. First sighting: Scout. Fast breach unit.");
+// v1 followed each first sighting with its Archive summary; v2 names the chassis only.
+compare("STATUS.firstWave", COPY.STATUS.firstWave(7, 10.4, [], ["Scout", "Brute"]), "Ground is hot. 7 hostiles are live. Threat 10.4. First sighting: Scout, Brute.");
 compare("STATUS.eliteSummary empty", COPY.STATUS.eliteSummary([]), "");
 compare("STATUS.firstContactSummary empty", COPY.STATUS.firstContactSummary([]), "");
 compare("HUD.health", COPY.HUD.health(41.2, 90), "42 / 90");

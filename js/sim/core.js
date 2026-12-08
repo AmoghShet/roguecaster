@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { STORAGE_KEYS, BASE_PLAYER_STATS, WAVE_HEAL, TUNING } = RC.data.constants;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
-  const { ENEMY_ARCHETYPES, ENEMY_WIKI } = RC.data.enemies;
+  const { ENEMY_ARCHETYPES } = RC.data.enemies;
   const { emptyRunBuffLoadout } = RC.data.modules;
   const { BANNERS, STATUS } = RC.data.copy;
   const { clamp } = RC.core.math;
@@ -284,14 +284,11 @@
       eliteLabel: enemy.eliteLabel,
       typeLabel: ENEMY_ARCHETYPES[enemy.type].label,
     }));
-    const contactEntries = firstContactTypes.map((type) => ({
-      typeLabel: ENEMY_ARCHETYPES[type].label,
-      summary: ENEMY_WIKI[type].summary,
-    }));
+    const contactLabels = firstContactTypes.map((type) => ENEMY_ARCHETYPES[type].label);
     this.updateStatus(
       state.wave === 1
-        ? STATUS.firstWave(state.enemies.length, budget, eliteEntries, contactEntries)
-        : STATUS.waveLive(state.wave, budget, expandedStage, eliteEntries, contactEntries),
+        ? STATUS.firstWave(state.enemies.length, budget, eliteEntries, contactLabels)
+        : STATUS.waveLive(state.wave, budget, expandedStage, eliteEntries, contactLabels),
     );
     this.emit("waveStarted", { wave: state.wave });
   };

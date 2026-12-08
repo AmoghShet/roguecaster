@@ -190,7 +190,6 @@
 
   // updateStatus call sites.
   const STATUS = {
-    initial: "Cast fresh ground. Hold the killbox.",
     menuReturn: "Foundry quiet. Cast fresh ground when ready.",
     secretShortcut: "Hidden seam opened.",
     secretCache: "Hidden cache breached.",
@@ -222,7 +221,8 @@
       return `Refit skipped. Wave ${nextWave} is already moving.`;
     },
     // nextWave 3845-3864. `elites` is [{ eliteLabel, typeLabel }] (v1 lists the first 3);
-    // `firstContacts` is [{ typeLabel, summary }]; `expanded` is { width, height } or null.
+    // `firstContacts` is the type labels (v1 followed each with its Archive summary, which made the
+    // line a paragraph); `expanded` is { width, height } or null.
     eliteSummary(elites) {
       return elites.length
         ? ` Elite pressure from ${elites
@@ -233,9 +233,7 @@
     },
     firstContactSummary(firstContacts) {
       return firstContacts.length
-        ? ` First sighting: ${firstContacts
-            .map((contact) => `${contact.typeLabel}. ${contact.summary}`)
-            .join(" ")}`
+        ? ` First sighting: ${firstContacts.join(", ")}.`
         : "";
     },
     firstWave(hostileCount, budget, elites, firstContacts) {

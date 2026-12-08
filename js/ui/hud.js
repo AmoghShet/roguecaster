@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, TUNING } = RC.data.constants;
-  const { HUD, STATUS } = RC.data.copy;
+  const { HUD } = RC.data.copy;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { getRunBuffOutputScale, formatPercent } = RC.data.modules;
   const { clamp } = RC.core.math;
@@ -12,6 +12,11 @@
   const GAUGE_STEPS = 400;
   const CRITICAL_FRACTION = 0.3;
   const BANNER_WIPE_OUT = 0.16;
+  // A status line stays long enough to read, then leaves: the health plate is not a log.
+  const CALLOUT_BASE = 2.2;
+  const CALLOUT_PER_CHARACTER = 0.045;
+  const CALLOUT_LONGEST = 6.5;
+  const CALLOUT_FADE = 0.4;
   const STRIP_CELLS = [
     { id: "waveLabel", label: HUD.waveLabel, digits: 2, hot: true },
     { id: "enemyLabel", label: HUD.enemyLabel, digits: 2 },
@@ -23,6 +28,34 @@
   function readoutMarkup(value, digits) {
     const text = String(value);
     return `<i>${"0".repeat(Math.max(0, digits - text.length))}</i>${escapeHtml(text)}`;
+  }
+
+  // A line that shows for a stretch of game time, then plays its leaving animation and goes.
+  function timedNote(node, leaveTime) {
+    let timer = 0;
+    return {
+      show(duration) {
+        node.classList.remove("hidden", "leaving");
+        replay(node, "entering");
+        timer = duration;
+      },
+      tick(dt) {
+        if (timer <= 0) {
+          return;
+        }
+        const wasLeaving = timer <= leaveTime;
+        timer -= dt;
+        if (timer <= 0) {
+          node.classList.add("hidden");
+        } else if (timer <= leaveTime && !wasLeaving) {
+          node.classList.add("leaving");
+        }
+      },
+      clear() {
+        timer = 0;
+        node.classList.add("hidden");
+      },
+    };
   }
 
   function hudMarkup() {
@@ -45,8 +78,8 @@
       <div class="wave-banner hidden" id="banner">
         <div class="banner-plate"><span class="glyphs"></span><p id="bannerText"></p><span class="glyphs"></span></div>
       </div>
+      <p class="callout hidden" id="statusCopy"></p>
       <section class="hud-vitals plate" id="vitals">
-        <p class="ticker" id="statusCopy"></p>
         <div class="gauge-head">
           <span class="label">${escapeHtml(HUD.healthLabel)}</span>
           <span class="readout" id="healthValue"></span>
@@ -229,36 +262,26 @@
       updateFieldTools(state);
     }
 
-    let bannerTimer = 0;
+    const banner = timedNote(bannerNode, BANNER_WIPE_OUT);
+    const callout = timedNote(statusNode, CALLOUT_FADE);
     sim.on("banner", ({ text }) => {
       bannerText.textContent = text;
-      bannerNode.classList.remove("hidden", "leaving");
-      replay(bannerNode, "entering");
-      bannerTimer = TUNING.waves.bannerDuration;
-    });
-    sim.on("tick", ({ dt }) => {
-      if (bannerTimer <= 0) {
-        return;
-      }
-      const wasLeaving = bannerTimer <= BANNER_WIPE_OUT;
-      bannerTimer -= dt;
-      if (bannerTimer <= 0) {
-        bannerNode.classList.add("hidden");
-      } else if (bannerTimer <= BANNER_WIPE_OUT && !wasLeaving) {
-        bannerNode.classList.add("leaving");
-      }
+      banner.show(TUNING.waves.bannerDuration);
     });
     sim.on("status", ({ text }) => {
       statusNode.textContent = text;
-      replay(statusNode, "fresh");
+      callout.show(Math.min(CALLOUT_LONGEST, CALLOUT_BASE + text.length * CALLOUT_PER_CHARACTER));
+    });
+    sim.on("tick", ({ dt }) => {
+      banner.tick(dt);
+      callout.tick(dt);
     });
     sim.on("playerDamaged", () => replay(vitals, "struck"));
     sim.on("runReset", () => {
-      bannerTimer = 0;
-      bannerNode.classList.add("hidden");
+      banner.clear();
+      callout.clear();
     });
 
-    statusNode.textContent = STATUS.initial;
     update();
 
     return { update };
