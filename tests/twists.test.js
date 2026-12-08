@@ -1,0 +1,262 @@
+"use strict";
+
+// Wave twists (V3): which wave gets one, what each does, what it pays.
+// Run: node tests/twists.test.js   (no dependencies; exits non-zero on any failure)
+//
+// v1 has no twists, so there is no v1 side to compare with. The first block checks the other
+// direction: on a save that owns none, nothing here ever happens.
+
+const { CORE_AND_DATA, SIM, loadV2, createStorage, createChecker } = require("./harness.js");
+
+const RC = loadV2([...CORE_AND_DATA, ...SIM]);
+const { check, report } = createChecker();
+const { STEP } = RC.sim;
+const { TWISTS, TWIST_RULES } = RC.data.v3;
+const { BASE_PLAYER_STATS } = RC.data.constants;
+const IDS = Object.keys(TWISTS);
+
+function createSim(seed, owned = IDS) {
+  const sim = RC.sim.createSim({ seed, storage: createStorage() });
+  for (const id of owned) {
+    sim.v3.save.licences[`twist:${id}`] = true;
+  }
+  return sim;
+}
+
+function steps(sim, seconds) {
+  for (let i = 0; i < Math.round(seconds / STEP); i += 1) {
+    sim.state.player.health = sim.state.player.maxHealth;
+    sim.step();
+  }
+}
+
+// Kills whatever is left and waits for the wave to be called cleared.
+function clearWave(sim) {
+  const state = sim.state;
+  for (let guard = 0; guard < 400 && !state.awaitingBuffPick; guard += 1) {
+    for (const enemy of [...state.enemies]) {
+      sim.applyAuxDamage(enemy, 1e6);
+    }
+    state.player.health = state.player.maxHealth;
+    sim.step();
+  }
+  if (!state.awaitingBuffPick) {
+    throw new Error(`Wave ${state.wave} would not clear.`);
+  }
+}
+
+// Through the directive (if any) and the refit, into the next wave. `force` replaces the draw.
+function nextWave(sim, force = null) {
+  if (force) {
+    sim.state.twists.next = force;
+  }
+  sim.acknowledgeDirective();
+  sim.skipBuffDraft();
+}
+
+// A run standing at the start of `wave` with `force` in force.
+function runAt(wave, force, seed = 9) {
+  const sim = createSim(seed);
+  sim.beginRun();
+  while (sim.state.wave < wave - 1) {
+    clearWave(sim);
+    nextWave(sim, []);
+  }
+  clearWave(sim);
+  nextWave(sim, force);
+  return sim;
+}
+
+function park(sim, x, y, health = 500, type = "brute") {
+  const enemy = sim.createEnemy(type, x, y, sim.state.wave);
+  enemy.speed = 1e-6;
+  enemy.health = enemy.maxHealth = health;
+  sim.state.enemies.push(enemy);
+  return enemy;
+}
+
+// 1. A save that owns no twist never sees one
+{
+  const sim = createSim(3, []);
+  sim.beginRun();
+  let seen = false;
+  for (let wave = 1; wave <= 12; wave += 1) {
+    clearWave(sim);
+    seen = seen || sim.state.overlayMode !== "intermission" || sim.state.twists.next.length > 0 || sim.state.twists.paid !== 0;
+    nextWave(sim);
+    seen = seen || sim.state.twists.active.length > 0 || sim.state.groundEffects.length > 0;
+  }
+  check("no licence, no twist, in twelve waves", !seen);
+}
+
+// 2. When they come, with every twist owned
+{
+  const sim = createSim(4);
+  sim.beginRun();
+  const byWave = {};
+  let early = false;
+  let repeated = false;
+  let shownFirst = true;
+  let previous = [];
+  for (let wave = 1; wave <= 18; wave += 1) {
+    clearWave(sim);
+    const planned = [...sim.state.twists.next];
+    if (wave + 1 < TWIST_RULES.firstWave) {
+      early = early || planned.length > 0 || sim.state.overlayMode !== "intermission";
+    } else {
+      shownFirst = shownFirst && sim.state.overlayMode === "directive";
+      sim.acknowledgeDirective();
+      shownFirst = shownFirst && sim.state.overlayMode === "intermission";
+    }
+    repeated = repeated || planned.some((id) => previous.includes(id));
+    previous = planned;
+    nextWave(sim);
+    byWave[sim.state.wave] = [...sim.state.twists.active];
+  }
+  check(`none before wave ${TWIST_RULES.firstWave}`, !early);
+  check("the directive is shown before the refit", shownFirst);
+  check("one twist a wave from the first", [7, 8, 9, 10, 11, 12, 13, 14].every((wave) => byWave[wave].length === 1), JSON.stringify(byWave));
+  check(`two, different, from wave ${TWIST_RULES.stackFromWave}`, [15, 16, 17, 18].every((wave) => byWave[wave].length === 2 && byWave[wave][0] !== byWave[wave][1]), JSON.stringify(byWave));
+  check("never the same twist two waves running", !repeated);
+  check("every twist turned up", IDS.every((id) => Object.values(byWave).some((list) => list.includes(id))));
+  const again = createSim(4);
+  again.beginRun();
+  for (let wave = 1; wave <= 8; wave += 1) {
+    clearWave(again);
+    nextWave(again);
+  }
+  check("the same seed draws the same twists", JSON.stringify(again.state.twists.active) === JSON.stringify(byWave[9]));
+}
+
+// 3. Pay
+{
+  const sim = runAt(7, ["blackout"]);
+  const state = sim.state;
+  check("blackout is in force and changes no rule", state.twists.active.join() === "blackout" && state.groundEffects.length === 0);
+  const before = state.bankedPoints;
+  clearWave(sim);
+  const earned = state.bankedPoints - before - state.twists.paid;
+  check("it pays its share of the wave's marks", earned > 0 && state.twists.paid === Math.round(earned * TWISTS.blackout.pay), `${earned} earned, ${state.twists.paid} added`);
+
+  const both = runAt(7, ["blackout", "hunter"]);
+  const start = both.state.bankedPoints;
+  clearWave(both);
+  const made = both.state.bankedPoints - start - both.state.twists.paid;
+  check("two twists add their shares", both.state.twists.paid === Math.round(made * (TWISTS.blackout.pay + TWISTS.hunter.pay)), `${made} earned, ${both.state.twists.paid} added`);
+
+  const lost = runAt(7, ["blackout"]);
+  for (const enemy of [...lost.state.enemies].slice(0, 3)) {
+    lost.applyAuxDamage(enemy, 1e6);
+  }
+  const held = lost.state.bankedPoints;
+  lost.damagePlayer(1e6);
+  check("a death pays nothing extra", !lost.state.running && lost.state.bankedPoints === held);
+}
+
+// 4. Vent cycle
+{
+  const sim = runAt(7, ["ventCycle"]);
+  const state = sim.state;
+  const rules = TWISTS.ventCycle.vents;
+  const vents = state.twists.vents;
+  const spawn = { x: state.player.x, y: state.player.y };
+  check("it places its vents", vents.length >= rules.least && vents.length <= rules.most, String(vents.length));
+  check("on floor", vents.every((vent) => sim.isFloorCell(Math.floor(vent.x), Math.floor(vent.y))));
+  check("clear of where the frame stands", vents.every((vent) => Math.hypot(vent.x - spawn.x, vent.y - spawn.y) >= rules.clearOfFrame - 0.71));
+  check("apart from each other", vents.every((a) => vents.every((b) => a === b || Math.hypot(a.x - b.x, a.y - b.y) >= rules.spacing)));
+  state.enemies = [];
+  const [vent] = vents;
+  const cooked = park(sim, vent.x, vent.y);
+  const hits = [];
+  sim.on("playerDamaged", ({ amount, source }) => hits.push({ amount, source }));
+  const phases = new Set();
+  for (let i = 0; i < Math.round((rules.period * 2) / STEP); i += 1) {
+    state.player.health = state.player.maxHealth;
+    sim.step();
+    phases.add(vent.phase);
+  }
+  check("a vent goes cold, warns, burns", ["cold", "warn", "burn"].every((phase) => phases.has(phase)), [...phases].join(","));
+  check("a hostile standing on one is burnt once a burst", cooked.health === 500 - rules.hostileDamage * 2, String(cooked.health));
+  check("the frame is untouched off the vents", hits.length === 0);
+  // The parked hostile would strike the frame once it stands beside it.
+  state.enemies = [];
+  state.player.x = vent.x;
+  state.player.y = vent.y;
+  for (let i = 0; i < Math.round(rules.period / STEP); i += 1) {
+    state.player.health = state.player.maxHealth;
+    sim.step();
+  }
+  check("and burnt once a burst on one", hits.length === 1 && hits[0].amount === rules.frameDamage && hits[0].source === vent, JSON.stringify(hits.map((hit) => hit.amount)));
+  clearWave(sim);
+  check("the vents go with the wave", state.groundEffects.length === 0 && state.twists.vents.length === 0);
+}
+
+// 5. Killbox
+{
+  const sim = runAt(7, ["killbox"]);
+  const state = sim.state;
+  const { killbox } = state.twists;
+  check("a room is marked on floor, away from the frame", Boolean(killbox) && sim.isFloorCell(Math.floor(killbox.x), Math.floor(killbox.y)) && Math.hypot(killbox.x - state.player.x, killbox.y - state.player.y) >= TWISTS.killbox.clearOfFrame - 0.71);
+  check("the frame starts outside it", !sim.isInKillbox());
+  state.enemies = [];
+  const outside = park(sim, state.player.x, state.player.y, 5);
+  let before = state.bankedPoints;
+  sim.applyAuxDamage(outside, 50);
+  const single = state.bankedPoints - before;
+  state.player.x = killbox.x;
+  state.player.y = killbox.y;
+  const inside = park(sim, killbox.x, killbox.y, 5);
+  before = state.bankedPoints;
+  sim.applyAuxDamage(inside, 50);
+  check("a kill made from inside pays double", sim.isInKillbox() && single > 0 && state.bankedPoints - before === single * 2, `${single} outside, ${state.bankedPoints - before} inside`);
+  clearWave(sim);
+  check("the mark goes with the wave", state.twists.killbox === null);
+}
+
+// 6. Hunter
+{
+  const sim = runAt(7, ["hunter"]);
+  const state = sim.state;
+  const { hunter } = state.twists;
+  check("one hostile is the hunter", Boolean(hunter) && state.enemies.filter((enemy) => enemy.hunter).length === 1 && hunter.eliteLabel === TWISTS.hunter.label);
+  const heaviest = Math.max(...state.enemies.map((enemy) => RC.data.enemies.ENEMY_ARCHETYPES[enemy.type].threatCost));
+  check("it is the heaviest chassis in the wave", RC.data.enemies.ENEMY_ARCHETYPES[hunter.type].threatCost === heaviest);
+  for (const enemy of state.enemies) {
+    enemy.speed = 1e-6;
+  }
+  const count = state.enemies.length;
+  steps(sim, TWISTS.hunter.every + 0.2);
+  check("a scout joins while it lives", state.enemies.length === count + 1 && state.enemies[state.enemies.length - 1].type === "scout", `${count} -> ${state.enemies.length}`);
+  const pickups = state.pickups.length;
+  const where = { x: hunter.x, y: hunter.y };
+  sim.applyAuxDamage(hunter, 1e6);
+  check("it drops a field tool where it falls", state.pickups.length === pickups + 1 && state.pickups[state.pickups.length - 1].x === where.x && state.pickups[state.pickups.length - 1].y === where.y);
+  const after = state.enemies.filter((enemy) => enemy.health > 0).length;
+  for (const enemy of state.enemies) {
+    enemy.speed = 1e-6;
+  }
+  steps(sim, TWISTS.hunter.every * 2 + 0.5);
+  check("no more scouts once it is dead", state.enemies.length === after, `${after} -> ${state.enemies.length}`);
+}
+
+// 7. Dry cycle
+{
+  const sim = runAt(7, ["dryCycle"]);
+  const { player } = sim.state;
+  sim.step();
+  check("regen is off and kills heal", player.regenRate === 0 && player.killHeal === BASE_PLAYER_STATS.killHeal + TWISTS.dryCycle.killHeal);
+  clearWave(sim);
+  nextWave(sim, []);
+  sim.step();
+  check("both are back the wave after", player.regenRate === BASE_PLAYER_STATS.regenRate && player.killHeal === BASE_PLAYER_STATS.killHeal);
+}
+
+// 8. A new run starts clean
+{
+  const sim = runAt(7, ["ventCycle", "killbox"]);
+  sim.beginRun();
+  const { twists } = sim.state;
+  check("a new run carries no twist over", twists.active.length === 0 && twists.next.length === 0 && twists.killbox === null && sim.state.groundEffects.length === 0);
+}
+
+report("twists");

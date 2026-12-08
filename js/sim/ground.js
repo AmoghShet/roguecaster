@@ -13,6 +13,9 @@
   //   life,       seconds; Infinity for one that stays until it is removed
   //   frame,      { damage, interval, slow } or null: what it does to the player's frame
   //   hostiles,   { damage, interval, slow, slowFor } or null: what it does to hostiles
+  //   cycle,      optional { period, warn, burn, offset }: it only acts for the last `burn` seconds
+  //               of every `period`, after `warn` seconds of warning. effect.phase is then "cold",
+  //               "warn" or "burn"; without a cycle it is always "burn".
   // }
   // Damage lands on whatever stands in it, at once and then every `interval` seconds. `slow` is a
   // speed multiplier (1 for none). A slowed hostile stays slowed for `slowFor` seconds after leaving.
@@ -39,6 +42,20 @@
     return { ...side };
   }
 
+  function checkCycle(cycle) {
+    requireNumbers(cycle, "cycle", ["period", "warn", "burn", "offset"]);
+    if (cycle.period <= 0 || cycle.warn < 0 || cycle.burn <= 0 || cycle.warn + cycle.burn > cycle.period) {
+      throw new Error("Ground effect cycle needs period > 0, burn > 0 and warn + burn within the period.");
+    }
+    return { ...cycle };
+  }
+
+  function phaseOf(effect) {
+    const { period, warn, burn, offset } = effect.cycle;
+    const at = (effect.age + offset) % period;
+    return at >= period - burn ? "burn" : at >= period - burn - warn ? "warn" : "cold";
+  }
+
   proto.spawnGroundEffect = function (spec) {
     requireNumbers(spec, "spec", ["x", "y", "radius", "life"]);
     if (!spec.kind || !spec.color || spec.radius <= 0 || spec.life <= 0) {
@@ -55,6 +72,8 @@
       color: spec.color,
       life: spec.life,
       age: 0,
+      cycle: spec.cycle ? checkCycle(spec.cycle) : null,
+      phase: spec.cycle ? "cold" : "burn",
       frame: frame && { ...frame, timer: 0 },
       // dueAt: hostile id -> the game time its next hit lands.
       hostiles: hostiles && { ...hostiles, dueAt: new Map() },
@@ -122,6 +141,20 @@
     for (const effect of state.groundEffects) {
       effect.life -= dt;
       effect.age += dt;
+      if (effect.cycle) {
+        const phase = phaseOf(effect);
+        // Each burst starts fresh: whatever stands in it is hit as it lights.
+        if (phase === "burn" && effect.phase !== "burn") {
+          if (effect.frame) {
+            effect.frame.timer = 0;
+          }
+          effect.hostiles?.dueAt.clear();
+        }
+        effect.phase = phase;
+        if (phase !== "burn") {
+          continue;
+        }
+      }
       if (effect.frame) {
         touchFrame(this, effect, dt);
       }
@@ -147,7 +180,7 @@
     const { groundEffects, player } = this.state;
     let multiplier = 1;
     for (const effect of groundEffects) {
-      if (effect.frame && distance(effect.x, effect.y, player.x, player.y) <= effect.radius) {
+      if (effect.frame && effect.phase === "burn" && distance(effect.x, effect.y, player.x, player.y) <= effect.radius) {
         multiplier = Math.min(multiplier, effect.frame.slow);
       }
     }

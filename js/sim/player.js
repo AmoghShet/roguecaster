@@ -118,6 +118,7 @@
     for (const buff of state.activePowerups) {
       POWERUP_STAT_EFFECTS[buff.type]?.(stats);
     }
+    this.applyTwistStats(stats);
 
     const player = state.player;
     player.maxHealth = Math.round(Math.max(TUNING.player.minMaxHealth, stats.maxHealth));

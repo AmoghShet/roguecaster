@@ -117,6 +117,11 @@
     sim.listeners = new Map();
     sim.state = createState(storage);
     sim.v3 = RC.sim.createV3(seed, storage);
+    // V3's rule files listen to the sim's own events (a wave starting, a kill) instead of
+    // being called from inside v1's functions. Each registers how here.
+    for (const wire of RC.sim.wiring) {
+      wire(sim);
+    }
     sim.recomputePlayerStats();
     return sim;
   }
@@ -393,6 +398,7 @@
   };
 
   RC.sim.proto = proto;
+  RC.sim.wiring = [];
   RC.sim.STEP = STEP;
   RC.sim.createSim = createSim;
   RC.sim.TUNING = TUNING;

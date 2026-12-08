@@ -272,7 +272,8 @@
     state.intermissionChoices = this.generateBuffChoices();
     state.keys.clear();
     state.mouseDelta = 0;
-    this.showOverlay("intermission");
+    // V3: if the next wave carries a twist, its directive is shown first.
+    this.showOverlay(this.planDirective() ? "directive" : "intermission");
     this.exitPointerLock();
   };
 

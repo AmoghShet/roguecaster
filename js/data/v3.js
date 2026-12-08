@@ -12,6 +12,67 @@
   // with the milestone that builds it.
   const LICENCES = {};
 
+  // Wave twists: from TWIST_RULES.firstWave the Relay changes one rule per wave, drawn from the
+  // twists the player owns. `pay` is the share of the wave's marks added when it is cleared.
+  const TWIST_RULES = { firstWave: 7, stackFromWave: 15 };
+  const TWISTS = {
+    blackout: {
+      label: "Blackout",
+      change: "Site lights are cut. Fight by muzzle flash and the glow on hostiles.",
+      pay: 0.25,
+      cost: 90,
+    },
+    ventCycle: {
+      label: "Vent Cycle",
+      change: "Marked floor grates fire on a rhythm. They burn the frame and hostiles alike.",
+      pay: 0,
+      cost: 90,
+      vents: { least: 6, most: 10, radius: 0.62, period: 5, warn: 1, burn: 0.8, frameDamage: 14, hostileDamage: 30, clearOfFrame: 3, spacing: 3, color: "#ff8a3a" },
+    },
+    killbox: {
+      label: "Killbox",
+      change: "One room is marked. Kills made while you stand in it pay double.",
+      pay: 0,
+      cost: 90,
+      radius: 3,
+      clearOfFrame: 5,
+      color: "#ffd166",
+    },
+    hunter: {
+      label: "Hunter",
+      change: "One hostile carries two elite marks and hunts you. A scout joins it every few seconds until it dies.",
+      pay: 0.3,
+      cost: 90,
+      every: 6,
+      accent: "#fff1c9",
+    },
+    dryCycle: {
+      label: "Dry Cycle",
+      change: "Passive regen is off. Each kill returns a little health.",
+      pay: 0.15,
+      cost: 90,
+      killHeal: 2,
+    },
+  };
+  const TWIST_COPY = {
+    licence(label) {
+      return `${label} Directive`;
+    },
+    eyebrow: "Relay Directive",
+    two: "Two Directives",
+    acknowledge: "Acknowledge",
+    pays(share) {
+      return share > 0 ? `Pays ${Math.round(share * 100)}% more marks.` : "No added pay.";
+    },
+    paid(marks) {
+      return `Directive met. ${marks} marks added.`;
+    },
+    statLabel: "Directive",
+  };
+  for (const [id, twist] of Object.entries(TWISTS)) {
+    LICENCES[`twist:${id}`] = { label: TWIST_COPY.licence(twist.label), cost: twist.cost };
+  }
+
   // V3's sound effects, in the shape of v1's library plus `pitch`: the random spread per play, as
   // a fraction either side of the file's own pitch. The files are made by tools/synth-sfx.js.
   const SOUNDS = {
@@ -34,5 +95,7 @@
     gameover: { stats: ["Marks"] },
   };
 
-  RC.data.v3 = { V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS };
+  RC.data.v3 = {
+    V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, TWIST_RULES, TWISTS, TWIST_COPY, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
+  };
 })();
