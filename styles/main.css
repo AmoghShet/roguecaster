@@ -23,8 +23,14 @@
   --font-body: "Avenir Next Condensed", "Bahnschrift", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", sans-serif;
   --font-read: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   /* dvh, not vh: on a phone vh counts the strip the browser's own bars cover. */
-  --stage-width: min(100dvw, calc(100dvh * 16 / 9));
+  /* 16:9 at the least; a wider screen is filled out to 21:9 and sees more to the sides. */
   --stage-height: min(100dvh, calc(100dvw * 9 / 16));
+  --stage-width: min(100dvw, calc(var(--stage-height) * 21 / 9));
+  /* How far a phone's notch and home bar reach into the stage, past any bar beside it. The view
+     runs under them; what is read and pressed keeps clear. */
+  --safe-l: max(0px, env(safe-area-inset-left) - (100dvw - var(--stage-width)) / 2);
+  --safe-r: max(0px, env(safe-area-inset-right) - (100dvw - var(--stage-width)) / 2);
+  --safe-b: max(0px, env(safe-area-inset-bottom) - (100dvh - var(--stage-height)) / 2);
   /* Everything on screen is sized in em off this (js/ui/dom.js mirrors the ratio). */
   --stage-em: calc(var(--stage-height) * 0.026);
   /* What is read, the HUD and the menus, stops shrinking with the stage here: a phone's stage is
@@ -234,7 +240,7 @@ body {
 
 .hud {
   position: absolute;
-  inset: 0;
+  inset: 0 var(--safe-r) var(--safe-b) var(--safe-l);
   font-size: var(--read-em);
   pointer-events: none;
 }
@@ -649,7 +655,7 @@ body {
   --c-bl: 0.8em;
   position: absolute;
   top: 0.9em;
-  right: 0.9em;
+  right: calc(0.9em + var(--safe-r));
   padding: 0.3em;
 }
 
@@ -857,7 +863,7 @@ body {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  padding: 1em 1.2em;
+  padding: 1em calc(1.2em + var(--safe-r)) calc(1em + var(--safe-b)) calc(1.2em + var(--safe-l));
   font-size: var(--read-em);
 }
 
@@ -1083,7 +1089,7 @@ body {
 
 .overlay[data-layout="menu"] {
   place-items: center start;
-  padding-left: 4.4em;
+  padding-left: calc(4.4em + var(--safe-l));
 }
 
 .overlay[data-layout="menu"] .console {
@@ -1166,8 +1172,8 @@ body {
 .record-strip {
   --c-tr: 0.7em;
   position: absolute;
-  left: 4.4em;
-  bottom: 1.5em;
+  left: calc(4.4em + var(--safe-l));
+  bottom: calc(1.5em + var(--safe-b));
   padding: var(--bw);
 }
 
@@ -2036,6 +2042,7 @@ div.refit-socket {
 }
 
 .touch-stick i {
+  will-change: transform;
   position: absolute;
   left: 50%;
   top: 50%;
@@ -2094,6 +2101,40 @@ html[data-input="touch"] [data-for="keys"] {
   color: var(--bone-dim);
 }
 
+/* The pause hold's hint line gives way to a line for typing an override, on touch only: a
+   keyboard can type one anywhere. 16px is the least Safari will focus without zooming the page. */
+.code-line {
+  display: none;
+  width: 100%;
+  margin-top: 0.8em;
+  padding: 0.5em 0.7em;
+  border: var(--bw) solid var(--iron-3);
+  border-radius: 0;
+  font: 500 max(1em, 16px) / 1.2 var(--font-read);
+  color: var(--bone);
+  background: var(--iron-0);
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  appearance: none;
+}
+
+.code-line:focus {
+  border-color: var(--ember);
+}
+
+.code-line::placeholder {
+  color: var(--bone-faint);
+}
+
+html[data-input="touch"] .overlay[data-mode="pause"] .code-line {
+  display: block;
+}
+
+html[data-input="touch"] .overlay[data-mode="pause"] .fine-print {
+  display: none;
+}
+
 /* A finger needs more to land on than a cursor does. */
 html[data-input="touch"] .overlay button {
   min-height: calc(var(--read-em) * 2.9);
@@ -2107,7 +2148,7 @@ html[data-input="touch"] .button-column {
    the menus keep their type and give up room instead. */
 @media (max-height: 442px), (max-width: 786px) {
   .overlay[data-layout="menu"] {
-    padding-left: 2.6em;
+    padding-left: calc(2.6em + var(--safe-l));
   }
 
   .overlay[data-layout="menu"] .console {
@@ -2125,7 +2166,7 @@ html[data-input="touch"] .button-column {
 
   .record-strip {
     left: auto;
-    right: 1.5em;
+    right: calc(1.5em + var(--safe-r));
   }
 }
 

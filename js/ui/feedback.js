@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const { clamp } = RC.core.math;
-  const { DAMAGE_NUMBER_COLORS, VIEW_WIDTH, VIEW_HEIGHT } = RC.data.constants;
+  const { DAMAGE_NUMBER_COLORS, VIEW_HEIGHT } = RC.data.constants;
 
   const MAX_NUMBERS = 24;
   const MAX_INDICATORS = 8;
@@ -12,8 +12,8 @@
 
   // Screen-space combat feedback over the view: damage numbers, hit confirm, damage direction.
   function createFeedback() {
-    const { requireElement, createWriter, trackStageWidth, V1_PIXEL_EM } = RC.ui.dom;
-    const stage = trackStageWidth();
+    const { requireElement, createWriter, trackStage, V1_PIXEL_EM } = RC.ui.dom;
+    const stage = trackStage();
     const root = requireElement("feedback");
     const crosshair = requireElement("crosshair");
     crosshair.innerHTML = `<i class="tick n"></i><i class="tick e"></i><i class="tick s"></i><i class="tick w"></i><i class="pip"></i>`;
@@ -87,8 +87,7 @@
 
       // view: { project(out, x, y, z) -> [ndcX, ndcY, w], playerAngle, spread, visible }
       update(dt, view) {
-        const stageHeight = (stage.width * VIEW_HEIGHT) / VIEW_WIDTH;
-        const emPixels = stage.width / VIEW_WIDTH / V1_PIXEL_EM;
+        const emPixels = stage.height / VIEW_HEIGHT / V1_PIXEL_EM;
         for (let i = numbers.length - 1; i >= 0; i -= 1) {
           const number = numbers[i];
           number.life -= dt;
@@ -105,7 +104,7 @@
           }
           const scale = clamp(2.4 / projected[2], 0.7, 1.35);
           const x = (projected[0] * 0.5 + 0.5) * stage.width + number.drift * 8 * scale * emPixels;
-          const y = (0.5 - projected[1] * 0.5) * stageHeight - number.rise * progress * emPixels;
+          const y = (0.5 - projected[1] * 0.5) * stage.height - number.rise * progress * emPixels;
           style.opacity = clamp(1 - progress * 0.92, 0, 1).toFixed(2);
           style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
         }

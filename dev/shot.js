@@ -45,6 +45,8 @@ const RCDEV = { runs: {} };
     document.body.prepend(...page.body.childNodes);
 
     // The game's own frame loop never starts, so the run decides exactly how much time passes.
+    // A run that wants the browser's real frames (live.js) asks for them through RCDEV.requestFrame.
+    RCDEV.requestFrame = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = () => 0;
     // ?ui=off leaves the interface out, for runs that only photograph the 3D view.
     const noInterface = params.ui === "off";

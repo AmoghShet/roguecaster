@@ -94,7 +94,6 @@
       maxPickupDropChance: 0.95,
       pickupCollectRadius: 0.68,
       pickupRadius: 0.18,
-      frameDtCap: 0.033,
     },
     modules: {
       matchedLaneScale: 1,

@@ -3,15 +3,17 @@
   const RC = globalThis.RC;
   const { TUNING } = RC.data.constants;
   const { TOUCH } = RC.data.copy;
-  const { requireElement, escapeHtml, trackStageWidth } = RC.ui.dom;
+  const { requireElement, escapeHtml, trackStage } = RC.ui.dom;
 
   // A thumb landing in this share of the screen's width, from the left, starts the move stick;
   // anywhere else it turns the view.
   const MOVE_ZONE = 0.4;
   // Stick travel inside this share of its reach is rest.
   const DEAD_ZONE = 0.16;
-  // How far a drag across the whole stage turns the view, in radians.
+  // How far a drag as long as a 16:9 stage is wide turns the view, in radians. Measured against
+  // the stage's height, so a wider screen does not turn any slower under the thumb.
   const TURN_PER_STAGE = 3.6;
+  const STAGE_SHAPE = 16 / 9;
 
   // Play by touch: a move stick under the left thumb, drag to turn under the right, and the
   // controls marked [data-touch] (Fire and Knife here, Pause and the weapon rack in the HUD).
@@ -20,7 +22,7 @@
     const state = sim.state;
     const frame = requireElement("frame");
     const layer = requireElement("touch");
-    const stage = trackStageWidth();
+    const stage = trackStage();
     layer.innerHTML = `<div class="touch-stick hidden" id="touchStick"><i></i></div>
       <div class="touch-button knife" data-touch="melee">${escapeHtml(TOUCH.melee)}</div>
       <div class="touch-button fire" data-touch="fire">${escapeHtml(TOUCH.fire)}</div>`;
@@ -133,7 +135,8 @@
       }
       const turning = [look, fire].find((held) => held?.id === event.pointerId);
       if (turning) {
-        state.mouseDelta += ((event.clientX - turning.x) / stage.width) * (TURN_PER_STAGE / TUNING.player.mouseTurnRate);
+        state.mouseDelta +=
+          ((event.clientX - turning.x) / (stage.height * STAGE_SHAPE)) * (TURN_PER_STAGE / TUNING.player.mouseTurnRate);
         turning.x = event.clientX;
       }
     });

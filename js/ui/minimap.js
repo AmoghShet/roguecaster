@@ -1,11 +1,11 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { VIEW_WIDTH } = RC.data.constants;
+  const { VIEW_HEIGHT } = RC.data.constants;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { isFloorCell } = RC.core.grid;
   const { clamp } = RC.core.math;
-  const { requireElement, trackStageWidth, V1_PIXEL_EM } = RC.ui.dom;
+  const { requireElement, trackStage, V1_PIXEL_EM } = RC.ui.dom;
 
   const PADDING = 6;
   const TAU = Math.PI * 2;
@@ -22,7 +22,7 @@
     const ctx = canvas.getContext("2d");
     const gridLayer = document.createElement("canvas");
     const gridCtx = gridLayer.getContext("2d");
-    const stage = trackStageWidth();
+    const stage = trackStage();
     let layout = "";
     let gridDirty = true;
     let shown = null;
@@ -83,7 +83,7 @@
       const cellSize = clamp(170 / Math.max(state.mapWidth, state.mapHeight, 1), 4, 6);
       const boxWidth = state.mapWidth * cellSize + PADDING * 2;
       const boxHeight = state.mapHeight * cellSize + PADDING * 2;
-      const pixelScale = (stage.width / VIEW_WIDTH) * window.devicePixelRatio;
+      const pixelScale = (stage.height / VIEW_HEIGHT) * window.devicePixelRatio;
       const pixelWidth = Math.max(1, Math.round(boxWidth * pixelScale));
       const pixelHeight = Math.max(1, Math.round(boxHeight * pixelScale));
       const nextLayout = `${boxWidth}:${boxHeight}:${pixelWidth}:${pixelHeight}`;

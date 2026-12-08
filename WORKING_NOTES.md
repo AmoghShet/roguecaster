@@ -349,3 +349,29 @@ Verified: touch run all passed at page sizes 844x913, 844x390, 740x813, 667x331.
 Harness gotcha found: headless Chrome runs the page 87 px shorter than --window-size and takes the picture at the full window. Proportional layouts hid this; with the text floor the Archive model looked missing in small shots (hole measured at the short size). Not a game bug. Noted in dev/shot.sh.
 
 Not verifiable here (no iPhone, no simulator): real Safari behaviour (EXT_color_buffer_float is required by gl.js and would show the fatal box if missing), sound with the silent switch on, frame rate, feel of stick and turn speed, safe-area placement. dev/runs/ui-probe.js request capture is stale (prints undefined), left alone.
+
+## 2026-12-08 18:39 — Touch build live on Pages (b50bfae), awaiting the user's iPhone test
+
+Committed and pushed as b50bfae on the user's request. Live check: 12 changed files on https://amoghshet.github.io/roguecaster/ are byte-identical to local (sha256, cache-busted); dev/shot.html?run=touch run against the live site in headless Chrome: all 39 checks passed. The Pages builds API (pages/builds/latest) still named 3ca5a08 several minutes after the site was already serving b50bfae, so do not wait on that endpoint: compare a file instead.
+Open: user's findings from a real iPhone (starts at all, sound, frame rate, stick and turn feel, sizes).
+
+## 2026-12-08 19:04 — Phone pass 2: performance finding, wide view, home screen, code line (committed locally, not pushed)
+
+User on iPhone 15 Pro: "seems to run perfectly" but 20-30 FPS with dips; asked for a wider-than-16:9 view, installing to the home screen, cheat codes. Mid-turn they found the cause themselves: the phone was in battery saver; with it off it runs "practically like" the PC. Their Mac is permanently in Low Power Mode too (pmset: lowpowermode 1), and Safari on it looked slower than Chrome. Their ask after that: gain performance only if it costs nothing else.
+
+Measurements (this Mac, A18 Pro, Low Power Mode on):
+- dev/runs/perf.js (sync loop, one pixel read back per frame). Chrome: whole frame about 4 ms at 1412x794, script about 0.6 ms. Safari 27: script about 0.5-1 ms, GPU wait about 5.5 ms at 1882x900 and 2 ms at 1129x540, so about 3 ms per megapixel in both browsers. MSAA 4 -> 1 saves under 1 ms. Safari has spikes of 20-58 ms in the loop that Chrome does not.
+- dev/runs/live.js (new, real frames) in the Browser pane (Chrome): steady 60.0 fps, longest frame 17.7 ms, script 0.7-0.9 ms, same with HUD hidden, at 540 lines, without MSAA. The same run opened in Safari never reported (window probably not visible); not retried, to stop stealing the user's focus. So Safari's 30 fps cap under Low Power Mode is known browser behaviour plus the user's observation, not my measurement.
+- Conclusion: the game's own cost is small; the cap is the system's and a page cannot lift it. No rendering cut would raise the frame rate there, so none was made (a density cap of 2 was tried and removed: it only cost sharpness).
+
+The one free fix: v1's frame cap of 0.033 s sat just under a 30 fps frame (33.3 ms), so on a capped screen the game ran about 1% slow, dropped to one step every 50 frames or so, and ran slower still on any late frame. main.js now caps at LONGEST_FRAME = 0.1. Checked through RC.debug.tick with made-up timestamps: 300 frames at 30 fps = 10.000 game seconds, 2 steps every frame; 20 fps = 3 steps a frame, real time. TUNING.player.frameDtCap and its test anchor removed.
+
+Built:
+- Wide view: CSS stage is 16:9 up to 21:9 (--stage-width from --stage-height); renderer reads the canvas shape each frame in setCamera (resize() moved there; render() now needs setCamera first), vertical lens fixed, lens.aspect live. dom.js trackStage() gives width and height; feedback, minimap and touch turn speed scale by height. --safe-l/-r/-b keep HUD, map and menus clear of the notch and home bar. Showcase now places its model at draw time (it used the lens shape before the first frame set it: model sat mid-screen instead of in the Archive window; caught in the Browser pane).
+- Home screen: manifest.webmanifest (fullscreen, landscape), icons/icon-180/192/512.png (rendered from the favicon art on a full-bleed square), apple and theme meta tags in index.html.
+- Code line: pause hold on touch shows an input in place of the hint (overlay.js wireCodeLine). Letters go to sim.processCheatKey; "stats" toggles the frame readout (interface-owned, hooks.readout). main.js ignores key-downs whose target is an input. Readout now also shows script ms and screen density.
+- Dev: perf.js takes &height, &samples, &matrix, &report (results to the server log via /dev/report?...); live.js; ui.js &notch=59 fakes a phone's insets; touch.js run now 45 checks.
+
+Verified: node tests sim 66703, arena 22283, data-parity 238135, traffic 1632; touch run all passed at 852x393 and 852x1013; shots at 852x393 with &notch=59 of hud, start, archive; pause with code line; desktop loop clean; Archive model centred in the Browser pane.
+Not verifiable here: real safe-area insets, the iOS keyboard on the code line, Add to Home Screen itself, 30 fps feel on the phone.
+Left behind: three test tabs in the user's Safari (two perf, one live) opened with "open -a Safari"; told the user.

@@ -2,10 +2,14 @@
   "use strict";
   const RC = globalThis.RC;
   const { STEP } = RC.sim;
-  const { TUNING } = RC.data.constants;
   const { requireElement } = RC.ui.dom;
 
   const MENU_OVERLAYS = ["foundry", "wiki", "controls"];
+  // The most time one frame may stand for, in seconds. v1 stopped at 0.033 and ran slow below 30
+  // frames a second. A screen held to 30 (a phone or laptop saving battery) shows every frame for
+  // a hair longer than that, so there the game was always a little slow and dropped a step every
+  // second or two. This much room keeps it in real time down to 10 frames a second.
+  const LONGEST_FRAME = 0.1;
 
   const canvas = requireElement("game");
   const debugNode = requireElement("debug");
@@ -22,7 +26,10 @@
   const feedback = RC.ui.createFeedback();
   const scene = RC.render.createScene(renderer, sim, feedback);
   const audio = RC.audio.createAudio(sim);
-  const ui = RC.ui.createInterface(sim, { showcase: scene.showcase });
+  const ui = RC.ui.createInterface(sim, {
+    showcase: scene.showcase,
+    readout: () => debugNode.classList.toggle("hidden"),
+  });
   const touch = RC.ui.createTouch(sim);
   const state = sim.state;
   let pointerLocked = false;
@@ -42,6 +49,10 @@
   });
 
   function handleKeyDown(event) {
+    // A key typed into the pause hold's code line is text, not a control.
+    if (event.target instanceof HTMLInputElement) {
+      return;
+    }
     if (!event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) {
       sim.processCheatKey(event.key);
     }
@@ -165,12 +176,13 @@
   let last = 0;
   let accumulator = 0;
   let smoothedMs = 16.7;
+  let smoothedWork = 0;
 
   function tick(timestamp) {
+    const began = performance.now();
     const elapsed = last ? timestamp - last : 16.7;
     last = timestamp;
-    // Below 30 fps the game slows down rather than skipping ahead, as v1 did.
-    const frameDt = Math.min(elapsed / 1000, TUNING.player.frameDtCap);
+    const frameDt = Math.min(elapsed / 1000, LONGEST_FRAME);
 
     audio.update(frameDt);
     touch.update();
@@ -189,10 +201,13 @@
     const stats = scene.frame(frameDt, accumulator / STEP);
 
     smoothedMs += (elapsed - smoothedMs) * 0.05;
+    // "script" is this page's own work in a frame. A frame far longer than its script is waiting
+    // on the graphics chip or on the browser, not on the game's code.
+    smoothedWork += (performance.now() - began - smoothedWork) * 0.05;
     if (!debugNode.classList.contains("hidden")) {
       debugNode.textContent =
-        `${(1000 / smoothedMs).toFixed(0)} fps  ${smoothedMs.toFixed(1)} ms\n` +
-        `${stats.width}x${stats.height}  ${stats.drawCalls} draws\n` +
+        `${(1000 / smoothedMs).toFixed(0)} fps  ${smoothedMs.toFixed(1)} ms  script ${smoothedWork.toFixed(1)} ms\n` +
+        `${stats.width}x${stats.height}  ${stats.drawCalls} draws  screen x${window.devicePixelRatio}\n` +
         `${renderer.worldParticles.count} particles  ${state.enemies.length} enemies\n` +
         `seed ${seed}  wave ${state.wave}  map ${state.mapWidth}x${state.mapHeight}`;
     }

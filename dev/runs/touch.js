@@ -116,7 +116,20 @@ RCDEV.runs.touch = async function (api, params) {
   move(1, stickX + reach * 0.58, stickY);
   check("a part push strafes at part speed", Math.abs(state.stick.strafe - 0.5) < 0.01 && Math.abs(state.stick.move) < 1e-9, JSON.stringify(state.stick));
 
-  const stageWidth = document.getElementById("stage").clientWidth;
+  const stageNode = document.getElementById("stage");
+  // A drag turns by its share of a 16:9 stage's width, however wide the stage really is.
+  const stageWidth = (stageNode.clientHeight * 16) / 9;
+  const shape = Math.min(21 / 9, Math.max(16 / 9, width / height));
+  check(
+    "the stage fills a wide screen, up to 21:9",
+    Math.abs(stageNode.clientWidth / stageNode.clientHeight - shape) < 0.01,
+    `${stageNode.clientWidth}x${stageNode.clientHeight} on a ${width}x${height} screen`,
+  );
+  check(
+    "the lens matches the stage",
+    Math.abs(api.RC.debug.renderer.lens.aspect - stageNode.clientWidth / stageNode.clientHeight) < 0.01,
+    api.RC.debug.renderer.lens.aspect.toFixed(3),
+  );
   const lookX = width * 0.62;
   const lookY = height * 0.3;
   let angle = state.player.angle;
@@ -124,7 +137,7 @@ RCDEV.runs.touch = async function (api, params) {
   move(2, lookX + 100, lookY);
   pump(1);
   let turned = turnBetween(angle, state.player.angle);
-  check("a drag to the right turns right", Math.abs(turned - (100 / stageWidth) * 3.6) < 1e-3, `${turned.toFixed(3)} rad for 100 px of a ${stageWidth} px stage`);
+  check("a drag to the right turns right", Math.abs(turned - (100 / stageWidth) * 3.6) < 1e-3, `${turned.toFixed(3)} rad for 100 px`);
   check("the stick still holds while the other thumb turns", Math.abs(state.stick.strafe - 0.5) < 0.01);
   up(2);
   up(1);
@@ -193,6 +206,25 @@ RCDEV.runs.touch = async function (api, params) {
   move(1, stickX, stickY - reach * 2);
   check("a finger left down through the pause steers nothing", state.stick.move === 0);
   up(1);
+
+  const code = document.getElementById("overlayCode");
+  const hint = document.getElementById("overlayHint");
+  check("the pause hold shows a code line in place of its hint", getComputedStyle(code).display === "block" && getComputedStyle(hint).display === "none");
+  const type = (text) => {
+    for (const letter of text) {
+      code.value += letter;
+      code.dispatchEvent(new InputEvent("input", { data: letter, bubbles: true }));
+    }
+  };
+  const letter = new KeyboardEvent("keydown", { code: "KeyS", key: "s", bubbles: true, cancelable: true });
+  code.dispatchEvent(letter);
+  check("a letter typed there is not taken as a menu key", !letter.defaultPrevented);
+  state.activeWeaponId = "rifle";
+  type("xboomstick");
+  check("typing the override applies it", state.activeWeaponId === "shotgun" && code.value === "", `${state.activeWeaponId}, placeholder "${code.placeholder}"`);
+  const readout = document.getElementById("debug");
+  type("stats");
+  check("typing stats shows the frame readout", !readout.classList.contains("hidden"));
   const inMenu = new Event("touchstart", { bubbles: true, cancelable: true });
   document.getElementById("overlay").dispatchEvent(inMenu);
   check("menu taps are left to the browser", !inMenu.defaultPrevented);

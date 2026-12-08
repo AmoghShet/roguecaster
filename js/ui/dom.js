@@ -74,14 +74,16 @@
     };
   }
 
-  // The stage's width in CSS pixels, kept current without a layout read every frame.
+  // The stage's size in CSS pixels, kept current without a layout read every frame. Its height
+  // sets the scale of everything on it; its width only says how far the view reaches sideways.
   let stageSize = null;
-  function trackStageWidth() {
+  function trackStage() {
     if (!stageSize) {
       const stage = requireElement("stage");
-      const size = { width: stage.clientWidth };
+      const size = { width: stage.clientWidth, height: stage.clientHeight };
       new ResizeObserver(() => {
         size.width = stage.clientWidth;
+        size.height = stage.clientHeight;
       }).observe(stage);
       stageSize = size;
     }
@@ -91,5 +93,5 @@
   // One pixel of v1's 960x540 view in stage em; 0.026 is the .stage font-size ratio in main.css.
   const V1_PIXEL_EM = 1 / (RC.data.constants.VIEW_HEIGHT * 0.026);
 
-  RC.ui.dom = { requireElement, escapeHtml, replay, createWriter, trackStageWidth, V1_PIXEL_EM };
+  RC.ui.dom = { requireElement, escapeHtml, replay, createWriter, trackStage, V1_PIXEL_EM };
 })();

@@ -961,7 +961,6 @@ const TUNING_ANCHORS = {
   "player.maxPickupDropChance": "clamp(stats.pickupDropChance, 0, 0.95)",
   "player.pickupCollectRadius": "distance(pickup.x, pickup.y, state.player.x, state.player.y) < 0.68",
   "player.pickupRadius": "bob: rand(0, Math.PI * 2), radius: 0.18,",
-  "player.frameDtCap": "Math.min((timestamp - state.lastTime) / 1000, 0.033)",
   "modules.matchedLaneScale": "return slotKey === buff.lane ? 1 : 0.5;",
   "modules.crossLaneScale": "return slotKey === buff.lane ? 1 : 0.5;",
   "combat.hitWindowScale": "Math.atan2(enemy.size * 1.25 * aimAssist, enemyDistance)",

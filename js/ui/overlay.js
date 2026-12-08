@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { RUN_BUFF_LANES, RUN_BUFF_SLOT_LIMIT, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, ARMAMENT_FAMILY } =
     RC.data.constants;
-  const { OVERLAY_MODES, CONTROLS, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
+  const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
   const { getRunBuffDisplayName, getRunBuffScale, getSlotPowerLabel, formatPercent } = RC.data.modules;
   const { requireElement, escapeHtml, replay } = RC.ui.dom;
@@ -119,6 +119,8 @@
         <div class="overlay-stats hidden" id="overlayStats"></div>
         <div class="button-column" id="overlayActions"></div>
         <p class="fine-print console-line" id="overlayHint"></p>
+        <input class="code-line" id="overlayCode" type="text" autocomplete="off" autocapitalize="none" autocorrect="off"
+          spellcheck="false" enterkeyhint="done" placeholder="${escapeHtml(TOUCH.code)}" aria-label="${escapeHtml(TOUCH.code)}" />
       </aside>
     </div>
     <div class="record-strip plate hidden" id="startRecord"></div>`;
@@ -135,7 +137,41 @@
     return getRunBuffScale(lane, buff) === 1 ? "matched" : "cross";
   }
 
-  function createOverlay(sim, showcase) {
+  // A phone has no keyboard to type an override on, so its pause hold carries a line to type one
+  // into. The sim's own codes go to it a letter at a time, as key presses would; READOUT_CODE is
+  // the interface's, and shows the frame readout.
+  const READOUT_CODE = "stats";
+
+  function wireCodeLine(node, sim, onReadout) {
+    function accept() {
+      node.value = "";
+      node.placeholder = TOUCH.codeAccepted;
+      node.blur();
+    }
+    node.addEventListener("input", (event) => {
+      const taken = [...(event.data || "")].some((letter) => sim.processCheatKey(letter));
+      if (taken) {
+        accept();
+      } else if (node.value.toLowerCase().endsWith(READOUT_CODE)) {
+        onReadout();
+        accept();
+      }
+    });
+    node.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        node.blur();
+      }
+    });
+    node.addEventListener("blur", () => {
+      node.value = "";
+      // Safari leaves the page pushed up where the keyboard was.
+      window.scrollTo(0, 0);
+    });
+  }
+
+  // hooks: { showcase(request), readout() }, see createInterface.
+  function createOverlay(sim, hooks) {
+    const { showcase } = hooks;
     const root = requireElement("overlay");
     const stage = requireElement("stage");
     root.innerHTML = shellMarkup();
@@ -145,6 +181,8 @@
     const titleNode = requireElement("overlayTitle");
     const bodyNode = requireElement("overlayBody");
     const hintNode = requireElement("overlayHint");
+    const codeNode = requireElement("overlayCode");
+    wireCodeLine(codeNode, sim, hooks.readout);
     const statsNode = requireElement("overlayStats");
     const actionsNode = requireElement("overlayActions");
     const contentNode = requireElement("overlayContent");
@@ -361,6 +399,7 @@
       bodyNode.textContent = view.body;
       hintNode.textContent = view.hint;
       hintNode.classList.toggle("hidden", !view.hint);
+      codeNode.placeholder = TOUCH.code;
       renderStats(view.stats);
       renderButtons(view.buttons);
       PANEL_RENDERERS[mode]?.();

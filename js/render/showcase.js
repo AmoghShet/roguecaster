@@ -32,8 +32,7 @@
   // The Archive's turntable: one live model drawn through the weapon lens, in front of everything,
   // where the interface has cut a window for it.
   function createShowcase(renderer) {
-    const { aspect, viewmodelFov } = renderer.lens;
-    const halfHeight = DEPTH * Math.tan(viewmodelFov / 2);
+    const halfHeight = DEPTH * Math.tan(renderer.lens.viewmodelFov / 2);
     const root = mat4.create();
     const matrix = mat4.create();
     const point = new Float32Array(3);
@@ -70,9 +69,7 @@
         subject = request.kind === "enemy" ? createEnemy(request.id) : createWeapon(request.id);
         subject.id = request.id;
       }
-      subject.x = (request.anchor.x * 2 - 1) * halfHeight * aspect;
-      subject.y = (1 - request.anchor.y * 2) * halfHeight;
-      subject.span = request.height * 2 * halfHeight * FILL;
+      subject.request = request;
     }
 
     function animateEnemy(dt) {
@@ -147,6 +144,11 @@
       // Call after the camera is set for the frame.
       draw(dt) {
         subject.clock += dt;
+        // Placed here, not when asked for: the lens can change shape between the two.
+        const { anchor, height } = subject.request;
+        subject.x = (anchor.x * 2 - 1) * halfHeight * renderer.lens.aspect;
+        subject.y = (1 - anchor.y * 2) * halfHeight;
+        subject.span = height * 2 * halfHeight * FILL;
         const turn = Math.sin(subject.clock * 0.45) * SWING;
         const base = subject.y - subject.span / 2;
         let scale;

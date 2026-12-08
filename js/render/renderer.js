@@ -4,9 +4,9 @@
   const { mat4 } = RC.core.math;
   const { glx, shaders, textures, primitives, particles, lightgrid, worldmesh } = RC.render;
 
-  const ASPECT = 16 / 9;
-  const HORIZONTAL_FOV = Math.PI / 3;
-  const VERTICAL_FOV = 2 * Math.atan(Math.tan(HORIZONTAL_FOV / 2) / ASPECT);
+  // The lens is fixed top to bottom: 60 degrees across at 16:9, as v1 had. A wider stage sees
+  // further to the sides and no less above and below.
+  const VERTICAL_FOV = 2 * Math.atan(Math.tan(Math.PI / 6) / (16 / 9));
   const NEAR = 0.04;
   const FAR = 64;
   // The weapon is drawn with its own wider lens so it sits small and low instead of filling the narrow game view.
@@ -17,6 +17,7 @@
   // Every art-direction dial lives here.
   const look = {
     maxRenderHeight: 900,
+    samples: 4,
     ambient: [0.09, 0.07, 0.12],
     fogColor: [0.034, 0.02, 0.03],
     fogDensity: 0.052,
@@ -56,7 +57,7 @@
     const viewParticles = particles.createParticleSystem(gl, 256);
     const shadows = particles.createShadowBatch(gl, 256);
     const fullscreenVao = gl.createVertexArray();
-    const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+    const maxSamples = gl.getParameter(gl.MAX_SAMPLES);
 
     const proj = mat4.create();
     const viewmodelProj = mat4.create();
@@ -69,11 +70,9 @@
     const dynPos = new Float32Array(shaders.MAX_DYNAMIC_LIGHTS * 4);
     const dynColor = new Float32Array(shaders.MAX_DYNAMIC_LIGHTS * 3);
     const lights = [];
+    const lens = { aspect: 0, viewmodelFov: VIEWMODEL_FOV };
     let world = null;
     let targets = null;
-
-    mat4.perspective(proj, VERTICAL_FOV, ASPECT, NEAR, FAR);
-    mat4.perspective(viewmodelProj, VIEWMODEL_FOV, ASPECT, 0.02, 8);
 
     function setWorld(grid, decor) {
       if (world) {
@@ -87,10 +86,20 @@
     }
 
     function resize() {
+      // A canvas with no height yet (a window still opening) keeps whatever it last had.
+      if (!canvas.clientHeight) {
+        return;
+      }
       const dpr = window.devicePixelRatio || 1;
       const height = Math.max(180, Math.min(look.maxRenderHeight, Math.round(canvas.clientHeight * dpr)));
-      const width = Math.round(height * ASPECT);
-      if (targets && targets.width === width && targets.height === height) {
+      const width = Math.round((height * canvas.clientWidth) / canvas.clientHeight);
+      const samples = Math.min(look.samples, maxSamples);
+      if (width / height !== lens.aspect) {
+        lens.aspect = width / height;
+        mat4.perspective(proj, VERTICAL_FOV, lens.aspect, NEAR, FAR);
+        mat4.perspective(viewmodelProj, VIEWMODEL_FOV, lens.aspect, 0.02, 8);
+      }
+      if (targets && targets.width === width && targets.height === height && targets.samples === samples) {
         return;
       }
       if (targets) {
@@ -113,6 +122,7 @@
       targets = {
         width,
         height,
+        samples,
         msaa: glx.createMultisampleTarget(gl, width, height, samples),
         resolve: glx.createColorTarget(gl, width, height),
         bloom,
@@ -222,7 +232,9 @@
     }
 
     // camera: { x, y, z, yaw, pitch, roll } in world space (y up; yaw is the sim angle).
+    // The frame's first call: it also fits the targets and the lens to the canvas as it now stands.
     function setCamera(camera) {
+      resize();
       mat4.identity(view);
       mat4.rotateZ(view, view, camera.roll);
       mat4.rotateX(view, view, -camera.pitch);
@@ -262,10 +274,9 @@
 
     // fx: { time, flash: [r, g, b, a], chromatic }
     function render(fx) {
-      if (!world) {
-        throw new Error("Renderer has no world. Call setWorld first.");
+      if (!world || !targets) {
+        throw new Error("Renderer has no world or no camera. Call setWorld and setCamera first.");
       }
-      resize();
       let drawCalls = 0;
       const lightCount = packLights();
 
@@ -362,7 +373,7 @@
     return {
       gl,
       look,
-      lens: { aspect: ASPECT, viewmodelFov: VIEWMODEL_FOV },
+      lens,
       surface,
       worldBatch,
       viewBatch,

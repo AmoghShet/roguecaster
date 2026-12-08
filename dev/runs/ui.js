@@ -25,6 +25,15 @@ RCDEV.runs.ui = async function (api, params) {
     document.getElementById("frame").dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
   }
 
+  // &notch=59: the side insets of a phone with a notch (and 21 px for its home bar), which a desk
+  // browser reports as none.
+  if (params.notch) {
+    for (const side of ["l", "r"]) {
+      document.documentElement.style.setProperty(`--safe-${side}`, `${Number(params.notch)}px`);
+    }
+    document.documentElement.style.setProperty("--safe-b", "21px");
+  }
+
   if (params.marks) {
     state.bankedPoints = Number(params.marks);
   }

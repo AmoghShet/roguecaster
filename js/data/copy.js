@@ -116,6 +116,8 @@
     fire: "Fire",
     melee: "Knife",
     rotate: "Turn the phone on its side",
+    code: "Override code",
+    codeAccepted: "Override accepted",
   };
 
   // index.html 187-198, renderShop 2507-2533, purchaseUpgrade 3106-3109, attemptQuit 3272-3279.
