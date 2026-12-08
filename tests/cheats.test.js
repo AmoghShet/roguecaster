@@ -31,7 +31,7 @@ function type(sim, word) {
 // 1. The table
 {
   const all = [...CHEAT_CODES, ...CHEATS].map((entry) => entry.sequence);
-  check("there is a code for each new weapon and one for the frame", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,ironframe");
+  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,ironframe,unlockall,resetall");
   check("none is longer than the typed buffer", CHEATS.every((entry) => entry.sequence.length <= MAX_CHEAT_SEQUENCE_LENGTH));
   check("no code is the tail of another", all.every((a) => all.every((b) => a === b || !b.endsWith(a))));
 }
@@ -96,6 +96,59 @@ function type(sim, word) {
   check("it ends with the run", sim.state.invincible === false);
   sim.returnToMainMenu();
   check("codes do nothing outside a run", type(sim, "ironframe") === false && sim.state.invincible === false);
+}
+
+// 5. Unlocking and wiping the save
+{
+  const { LICENCES, SEALS, DISTRICTS, TWISTS, WAGERS, ARMAMENTS, V3_SAVE_KEY } = RC.data.v3;
+  const { PERMANENT_UPGRADES } = RC.data.upgrades;
+  const { STORAGE_KEYS, BASE_PLAYER_STATS } = RC.data.constants;
+  const storage = createStorage();
+  const sim = RC.sim.createSim({ seed: 4, storage });
+  const state = sim.state;
+  state.bankedPoints = 77;
+  state.bestScore = 500;
+  sim.saveMetaProgress();
+  sim.saveBestScore();
+  sim.beginRun();
+  check("a new save owns nothing", Object.keys(LICENCES).every((id) => !sim.hasLicence(id)) && sim.getSealsOpen() === 0 && state.player.maxHealth === BASE_PLAYER_STATS.maxHealth);
+
+  check("the unlock code is taken", type(sim, "unlockall") === true);
+  check("every licence is owned", Object.keys(LICENCES).every((id) => sim.hasLicence(id)));
+  check("every calibration is at its top", Object.entries(PERMANENT_UPGRADES).every(([id, upgrade]) => state.persistentUpgrades[id] === upgrade.costs.length && sim.getUpgradeCost(id) === null));
+  check("the frame has them at once", state.player.maxHealth > BASE_PLAYER_STATS.maxHealth);
+  check("every seal is broken open", sim.getSealsOpen() === SEALS.length);
+  const cards = [
+    ...DISTRICTS.filter((district) => district.wave).map((district) => `district:${district.id}`),
+    ...Object.keys(TWISTS).map((id) => `twist:${id}`),
+    ...Object.keys(WAGERS).map((id) => `wager:${id}`),
+    ...Object.keys(ARMAMENTS).map((id) => `weapon:${id}`),
+  ];
+  check("every Archive card is filled in", cards.length === 12 && cards.every((id) => sim.hasRecord(id)));
+  check("without the run claiming to have met them", state.newRecords.length === 0);
+  check("marks are left alone", state.bankedPoints === 77);
+  const reopened = RC.sim.createSim({ seed: 5, storage });
+  check("it is saved", Object.keys(LICENCES).every((id) => reopened.hasLicence(id)) && reopened.getSealsOpen() === SEALS.length && reopened.state.persistentUpgrades.vitality === PERMANENT_UPGRADES.vitality.costs.length);
+
+  sim.returnToMainMenu();
+  sim.setSeal(2);
+  sim.beginRun();
+  check("the wipe code is taken", type(sim, "resetall") === true);
+  check("no licence is owned", Object.keys(LICENCES).every((id) => !sim.hasLicence(id)));
+  check("no calibration is held", Object.keys(PERMANENT_UPGRADES).every((id) => state.persistentUpgrades[id] === 0) && state.player.maxHealth === BASE_PLAYER_STATS.maxHealth);
+  check("the seals are sealed and none is set", sim.getSealsOpen() === 0 && sim.v3.save.seal === 0);
+  check("the Archive is blank", cards.every((id) => !sim.hasRecord(id)));
+  check("marks and bests are gone", state.bankedPoints === 0 && state.bestScore === 0 && state.deepestWave === 0);
+  check("the run under way carries on", state.running && state.wave === 1 && state.seal.level === 2);
+  const fresh = RC.sim.createSim({ seed: 6, storage });
+  check(
+    "the save reads as a new one",
+    fresh.state.bankedPoints === 0 && fresh.state.bestScore === 0 && fresh.state.deepestWave === 0 && fresh.v3.save.seal === 0 &&
+      Object.keys(fresh.v3.save.licences).length === 0 && Object.keys(fresh.v3.save.records).length === 0 &&
+      Object.values(fresh.state.persistentUpgrades).every((level) => level === 0) &&
+      storage.getItem(STORAGE_KEYS.best) === "0" && JSON.parse(storage.getItem(V3_SAVE_KEY)).seal === 0,
+  );
+  check("and can be unlocked again", type(sim, "unlockall") && sim.getSealsOpen() === SEALS.length);
 }
 
 report("cheats");

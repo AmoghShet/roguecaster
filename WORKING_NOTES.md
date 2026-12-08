@@ -588,3 +588,9 @@ Not done in M4 and still owed: making wave placement cheaper on big maps (findSp
 - acquireWeapon now delegates to rigArmament, so "boomstick" typed while holding a V3 weapon replaces it (before, it left the shotgun in hand but not in the inventory).
 - HUD tag shows "Override / Unbreakable" while it is on. On touch the codes go in the pause screen's code line, as before.
 - tests/cheats.test.js: 26 checks. Twelve suites pass. dev/runs/ui.js takes &code=.
+
+## 2026-12-08 23:33 — Test codes: unlockall and resetall (owner asked)
+
+- CHEATS gains "unlockall" and "resetall" (both typed during a run, like the others). sim/v3.js: unlockEverything() maxes every v1 calibration and lane licence, owns every V3 licence, and sets every record (districts, directives, wagers, weapons, seals 1-3) straight in the save, so the run does not list them as first met; marks are untouched. resetEverything() zeroes marks, calibrations, best score and deepest wave (state and storage) and replaces the V3 save with an empty one; the run under way carries on.
+- tests/cheats.test.js: 45 checks. Twelve suites pass.
+- All codes: boomstick, lance, mortar, ironframe, unlockall, resetall.

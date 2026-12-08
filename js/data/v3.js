@@ -453,6 +453,10 @@
     mortalStatus: "The frame can break again.",
     tagKind: "Override",
     tag: "Unbreakable",
+    unlocked: "Foundry override",
+    unlockedStatus: "Every calibration, license, seal and record is open.",
+    wiped: "Save wiped",
+    wipedStatus: "Marks, calibrations, licenses, seals, records and bests are gone.",
   };
 
   // Puts an armament in the second slot and in hand, ready to fire, as v1's code does the shotgun.
@@ -488,6 +492,24 @@
         sim.emit("sfx", { soundId: "pickupCollect" });
         sim.emit("banner", { text: state.invincible ? CHEAT_COPY.unbreakable : CHEAT_COPY.mortal });
         sim.emit("status", { text: state.invincible ? CHEAT_COPY.unbreakableStatus : CHEAT_COPY.mortalStatus });
+      },
+    },
+    {
+      sequence: "unlockall",
+      apply(sim) {
+        sim.unlockEverything();
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: CHEAT_COPY.unlocked });
+        sim.emit("status", { text: CHEAT_COPY.unlockedStatus });
+      },
+    },
+    {
+      sequence: "resetall",
+      apply(sim) {
+        sim.resetEverything();
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: CHEAT_COPY.wiped });
+        sim.emit("status", { text: CHEAT_COPY.wipedStatus });
       },
     },
   ];

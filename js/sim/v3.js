@@ -2,7 +2,8 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES } = RC.data.v3;
+  const { V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, DISTRICTS, TWISTS, WAGERS, ARMAMENTS, SEALS } = RC.data.v3;
+  const { STORAGE_KEYS } = RC.data.constants;
 
   // Mixed into the run's seed so V3's stream is not the main one a few draws along.
   const STREAM_SALT = 0x9e3779b9;
@@ -84,6 +85,54 @@
       this.state.newRecords.push(id);
     }
     return true;
+  };
+
+  // Every record there is to meet.
+  function allRecords() {
+    return [
+      ...DISTRICTS.filter((district) => district.wave).map((district) => `district:${district.id}`),
+      ...Object.keys(TWISTS).map((id) => `twist:${id}`),
+      ...Object.keys(WAGERS).map((id) => `wager:${id}`),
+      ...Object.keys(ARMAMENTS).map((id) => `weapon:${id}`),
+      ...SEALS.map((_, index) => `seal:${index + 1}`),
+    ];
+  }
+
+  // The "unlockall" test code: everything the Foundry sells is owned, every seal is broken open
+  // and every Archive card is filled in. Marks are left as they are.
+  proto.unlockEverything = function () {
+    const { persistentUpgrades } = this.state;
+    for (const [id, upgrade] of Object.entries(RC.data.upgrades.PERMANENT_UPGRADES)) {
+      persistentUpgrades[id] = upgrade.costs.length;
+    }
+    for (const id of Object.keys(LICENCES)) {
+      this.v3.save.licences[id] = true;
+    }
+    for (const id of allRecords()) {
+      this.v3.save.records[id] = true;
+    }
+    this.saveMetaProgress();
+    this.saveV3();
+    this.recomputePlayerStats();
+  };
+
+  // The "resetall" test code: the save as a new player has it. Marks, calibrations, licences,
+  // seals, records, the best score and the deepest wave all go. The run under way carries on.
+  proto.resetEverything = function () {
+    const state = this.state;
+    state.bankedPoints = 0;
+    for (const id of Object.keys(RC.data.upgrades.PERMANENT_UPGRADES)) {
+      state.persistentUpgrades[id] = 0;
+    }
+    state.bestScore = 0;
+    state.deepestWave = 0;
+    this.storage.setItem(STORAGE_KEYS.best, "0");
+    this.storage.setItem(STORAGE_KEYS.deepestWave, "0");
+    this.v3.save = emptySave();
+    state.newRecords = [];
+    this.saveMetaProgress();
+    this.saveV3();
+    this.recomputePlayerStats();
   };
 
   // Called by openIntermission once a wave is cleared and v1's three offers are drawn: wagers and
