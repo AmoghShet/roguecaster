@@ -10,15 +10,23 @@
   const POINT_LENGTH = 0.06;
   const GUARD_Y = 0.05;
 
+  // Where the hook turns about, and how far out the fist rides. View space: -Z forward, +X right,
+  // +Y up; the pivot sits at the body, a little behind and below the eye.
+  const PIVOT = [-0.02, -0.13, 0.1];
+  const RADIUS = 0.52;
+
   // The frame's blade: a short forge knife in the left hand, its cutting edge kept hot, held in a
-  // reverse grip the way a hand that also steadies a gun carries one: pommel at the thumb, blade out
-  // of the bottom of the fist.
-  // View space: -Z forward, +X right, +Y up. The forearm runs back along +Z from the wrist. In the
-  // grip's own space the blade runs down -Y from the fist with its edge toward +X.
+  // reverse grip the way a hand that also steadies a gun carries one: a balled fist, pommel at the
+  // thumb end, blade out of the little-finger end.
+  // The arm is one rigid piece that turns about `swing`, as a hook punch does. In the swing's own
+  // space the fist sits straight out along -Z, +X is the way it is travelling, the forearm trails
+  // back along -X, and the blade points on outward, away from the body. In the grip's own space the
+  // blade runs down -Y from the fist with its edge toward +X, so the edge leads.
   const bladeRig = defineRig({
     joints: [
       { name: "root", pos: [0, 0, 0] },
-      { name: "wrist", parent: "root", pos: [0, 0, 0] },
+      { name: "swing", parent: "root", pos: PIVOT },
+      { name: "wrist", parent: "swing", pos: [0, 0, -RADIUS] },
       { name: "forearm", parent: "wrist", pos: [0, 0, 0] },
       { name: "grip", parent: "wrist", pos: [0, 0, 0] },
     ],
@@ -37,54 +45,40 @@
     ],
   });
 
-  // A reverse stab, not a swing: the fist punches out on the left with the blade lying across the
-  // view, point toward the middle, then hooks sideways and drives the point in. The blade never
-  // stands up out of the top of the fist and never fans. The sim lands a melee hit the instant it is
-  // asked for, so the punch out starts at once; out, in and the beat it stays buried together last
-  // MELEE_SWING_DURATION, and the rest is the arm coming back the way it went.
-  const OUT_SHARE = 0.14;
-  const IN_SHARE = 0.38;
-  const CUT_SHARE = 0.6;
-  const easeOut = (k) => 1 - (1 - k) * (1 - k);
-  const easeIn = (k) => k * k;
-  // The hook gathers speed and stops dead where it lands.
-  const drive = (k) => k ** 1.5;
-  const steady = (k) => k;
-  // wrist: where the hand is. blade: [yaw, roll]. A roll of HALF_PI lays the blade level, pointing
-  // right, with its flat to the eye; more lifts the point. Yaw swings the point away into the
-  // target. arm: forearm pitch and yaw. ease: how the move arrives at this pose.
-  const POSES = [
-    { at: 0, wrist: [-0.42, -0.36, -0.14], blade: [0.1, HALF_PI - 0.55], arm: [0.7, -0.6] },
-    { at: OUT_SHARE, wrist: [-0.36, -0.05, -0.42], blade: [0.05, HALF_PI - 0.14], arm: [0.5, -0.7], ease: easeOut },
-    { at: IN_SHARE, wrist: [-0.1, -0.06, -0.52], blade: [0.5, HALF_PI + 0.04], arm: [0.45, -1.0], ease: drive },
-    { at: CUT_SHARE, wrist: [-0.09, -0.062, -0.53], blade: [0.53, HALF_PI + 0.05], arm: [0.45, -1.02], ease: steady },
-    { at: 1, wrist: [-0.42, -0.38, -0.16], blade: [0.2, HALF_PI - 0.5], arm: [0.7, -0.6], ease: easeIn },
-  ];
+  // A hook punch. The fist comes round a flat curve from the left, across the front and off to the
+  // right; the blade is fixed in it, pointing away, so its edge is carried through whatever stands
+  // ahead. Nothing turns in the hand and the point never leads. The sim lands a melee hit the instant
+  // it is asked for, so the arm is already moving when it comes into frame.
+  const SWING_FROM = -0.95;
+  const SWING_TO = 1.2;
+  // The fist reaches a little further as it passes the front.
+  const REACH = 0.03;
+  // The forearm trails the fist, the elbow a touch nearer the body and lower than the fist.
+  const FOREARM_YAW = -1.35;
+  const FOREARM_PITCH = 0.14;
+  // How far the point is lifted above level. Dead level, a blade pointing away is all but edge-on
+  // to the eye above it.
+  const BLADE_LIFT = 0.5;
+  // The share of the whole move the fist spends in frame.
+  const CUT_SHARE = 0.7;
 
-  // t: 0..1 through the whole move.
+  // t: 0..1 through the whole move. Fast out of the gate, easing as it leaves.
   function poseBlade(instance, t) {
     resetPose(instance);
-    const next = POSES.findIndex((pose) => pose.at >= t && pose.at > 0);
-    const from = POSES[next - 1];
-    const to = POSES[next];
-    const k = to.ease((t - from.at) / (to.at - from.at));
+    const swept = 1 - (1 - t) ** 1.5;
     const p = instance.pose;
-    p.wrist.tx = lerp(from.wrist[0], to.wrist[0], k);
-    p.wrist.ty = lerp(from.wrist[1], to.wrist[1], k);
-    p.wrist.tz = lerp(from.wrist[2], to.wrist[2], k);
-    p.grip.ry = lerp(from.blade[0], to.blade[0], k);
-    p.grip.rz = lerp(from.blade[1], to.blade[1], k);
-    p.forearm.rx = lerp(from.arm[0], to.arm[0], k);
-    p.forearm.ry = lerp(from.arm[1], to.arm[1], k);
+    // rotateY turns -Z toward -X for a positive angle, so a swing to the right is negative.
+    p.swing.ry = -lerp(SWING_FROM, SWING_TO, swept);
+    p.wrist.tz = -Math.sin(Math.PI * swept) * REACH;
+    p.forearm.ry = FOREARM_YAW;
+    p.forearm.rx = FOREARM_PITCH;
+    p.grip.rx = HALF_PI + BLADE_LIFT;
   }
 
   RC.render.rigs.blade = {
     rig: bladeRig,
     pose: poseBlade,
     duration: MELEE_SWING_DURATION / CUT_SHARE,
-    outShare: OUT_SHARE,
-    inShare: IN_SHARE,
-    cutShare: CUT_SHARE,
     grip: "grip",
     point: [0.0015, -GUARD_Y - BLADE_LENGTH - POINT_LENGTH * 0.4, 0],
     belly: [0.0245, -GUARD_Y - BLADE_LENGTH * 0.55, 0],

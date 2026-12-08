@@ -71,7 +71,7 @@
     const bladeInstance = createRigInstance(blade.rig);
     const bladeGrip = blade.rig.index.get(blade.grip);
     const bladeStyle = {
-      colors: { ...SHARED_COLORS, dark: [0.07, 0.068, 0.08], steel: [0.5, 0.48, 0.5], blade: [0.2, 0.2, 0.235], hot: EMBER },
+      colors: { ...SHARED_COLORS, dark: [0.07, 0.068, 0.08], steel: [0.5, 0.48, 0.5], blade: [0.36, 0.36, 0.4], hot: EMBER },
       channels: { base: 1, edge: 1 },
       tags: {},
       flash: 0,
@@ -190,20 +190,18 @@
         swipeTimer = -1;
         return 0;
       }
-      // The streak belongs to the hook alone: it starts where the punch out ends. Oldest first, so the
-      // rig is left standing at the present moment for the draw below.
+      // Oldest first, so the rig is left standing at the present moment for the draw below.
       for (let i = TRAIL_STEPS; i >= 0; i -= 1) {
-        blade.pose(bladeInstance, i === 0 ? t : Math.max(blade.outShare, t - i * TRAIL_SPACING));
+        blade.pose(bladeInstance, Math.max(0, t - i * TRAIL_SPACING));
         updateRig(bladeInstance, renderer.cameraWorld);
         bladePoint(trailPoint, i, blade.point);
         bladePoint(trailBelly, i, blade.belly);
       }
-      const streak = smoothstep(blade.outShare, blade.inShare, t) * (1 - smoothstep(blade.inShare, blade.cutShare, t));
-      const heat = Math.sin(Math.PI * Math.min(1, t / (blade.cutShare + 0.08)));
+      const heat = Math.sin(Math.PI * t);
       bladeStyle.channels.edge = 0.3 + heat * 0.5;
       emitRig(bladeInstance, renderer.viewBatch, bladeStyle);
       for (let i = 0; i < TRAIL_STEPS; i += 1) {
-        const fade = (1 - i / TRAIL_STEPS) * streak;
+        const fade = (1 - i / TRAIL_STEPS) * heat;
         if (fade < 0.02) {
           continue;
         }

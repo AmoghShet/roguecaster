@@ -62,7 +62,7 @@ RCDEV.runs.weapon = async function (api) {
   hold(50);
 
   sim.performMelee();
-  for (const [frames, label] of [[1, "blade 0.02 s"], [1, "blade 0.03 s"], [1, "blade 0.05 s"], [1, "blade 0.07 s"], [2, "blade 0.10 s"], [2, "blade 0.13 s"], [2, "blade 0.17 s"], [2, "blade 0.20 s"], [2, "blade 0.23 s"], [3, "blade 0.28 s"]]) {
+  for (const [frames, label] of [[1, "blade 0.02 s"], [1, "blade 0.03 s"], [1, "blade 0.05 s"], [1, "blade 0.07 s"], [1, "blade 0.08 s"], [1, "blade 0.10 s"], [1, "blade 0.12 s"], [1, "blade 0.13 s"], [2, "blade 0.17 s"], [2, "blade 0.20 s"]]) {
     hold(frames);
     api.capture(label);
   }
@@ -73,7 +73,7 @@ RCDEV.runs.weapon = async function (api) {
   parked.y = player.y + Math.sin(player.angle) * 0.95;
   hold(2);
   sim.performMelee();
-  for (const [frames, label] of [[2, "lands 0.03 s"], [2, "lands 0.07 s"], [3, "lands 0.12 s"], [3, "lands 0.17 s"]]) {
+  for (const [frames, label] of [[2, "lands 0.03 s"], [2, "lands 0.07 s"], [2, "lands 0.10 s"], [2, "lands 0.13 s"]]) {
     hold(frames);
     api.capture(label);
   }

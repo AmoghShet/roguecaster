@@ -68,11 +68,11 @@
       camera.pitch.v += feel.pitch;
     });
 
-    // A short drive into the punch out, then the view rolls with the hook.
+    // The view rolls with the hook.
     sim.on("meleeSwing", () => {
       draw.shake(0.012, 0.24);
-      camera.jolt.v += 0.4;
-      camera.pitch.v -= 0.22;
+      camera.jolt.v += 0.5;
+      camera.pitch.v -= 0.1;
     });
 
     sim.on("burst", ({ x, y, color, count }) => {
