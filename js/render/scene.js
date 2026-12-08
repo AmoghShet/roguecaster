@@ -68,9 +68,11 @@
       camera.pitch.v += feel.pitch;
     });
 
+    // The view rolls with the cut instead of nodding into it.
     sim.on("meleeSwing", () => {
-      draw.shake(0.02, 0.24);
-      camera.pitch.v -= 0.55;
+      draw.shake(0.012, 0.24);
+      camera.jolt.v += 0.5;
+      camera.pitch.v -= 0.12;
     });
 
     sim.on("burst", ({ x, y, color, count }) => {

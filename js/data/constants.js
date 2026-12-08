@@ -110,7 +110,6 @@
       impactWallInset: 0.06,
       impactMinDistance: 0.1,
       meleeRevealRange: 0.95,
-      meleeWhiffReach: 0.78,
     },
     enemies: {
       healthPerWave: 0.16,

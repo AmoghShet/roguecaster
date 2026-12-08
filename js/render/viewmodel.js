@@ -8,9 +8,11 @@
   const { ARMAMENT_FAMILY } = RC.data.constants;
 
   const EMBER = [1.0, 0.42, 0.1];
-  // The sim lands a melee hit the instant it is asked for, so the drive is front-loaded and the
-  // rest of this time is the arm coming back. Shorter than the melee cooldown (0.48 s).
-  const STRIKE_TIME = 0.36;
+  // The streak the blade's edge leaves: the rig is posed at this many earlier moments of the cut,
+  // this far apart along it, and the points are joined.
+  const TRAIL_STEPS = 5;
+  const TRAIL_SPACING = 0.07;
+  const TRAIL_COLOR = [1.0, 0.5, 0.2];
 
   // Per weapon: gun springs (kick, climb, twist), camera (pitch, shake), muzzle flash and flare,
   // spent cell [width, length, width].
@@ -50,9 +52,9 @@
 
   // Common weapon animation contract, passed to a weapon rig's animate(instance, anim):
   //   time, bobPhase, bobAmount, swayX, swayY, kick, climb, twist (springs), lower 0..1 (swap),
-  //   stow 0..1 (rolled aside for the frame strike), pump 0..1 (shotgun fore-grip).
+  //   stow 0..1 (rolled aside while the left hand cuts), pump 0..1 (shotgun fore-grip).
 
-  // The player's frame as seen from inside it: the weapon in hand, the striking arm, the muzzle.
+  // The player's frame as seen from inside it: the weapon in hand, the blade, the muzzle.
   function createViewmodel(renderer, sim, draw) {
     const weapons = {};
     for (const id of ["rifle", "shotgun"]) {
@@ -65,16 +67,19 @@
         style: createWeaponStyle(id, { hand: true, grip: true }),
       };
     }
-    const striker = RC.render.rigs.striker;
-    const strikerInstance = createRigInstance(striker.rig);
-    const strikerStyle = {
-      colors: { ...SHARED_COLORS, dark: [0.13, 0.125, 0.14], steel: [0.5, 0.48, 0.5], hot: EMBER },
-      channels: { base: 1, strike: 0 },
+    const blade = RC.render.rigs.blade;
+    const bladeInstance = createRigInstance(blade.rig);
+    const bladeGrip = blade.rig.index.get(blade.grip);
+    const bladeStyle = {
+      colors: { ...SHARED_COLORS, dark: [0.07, 0.068, 0.08], steel: [0.5, 0.48, 0.5], blade: [0.2, 0.2, 0.235], hot: EMBER },
+      channels: { base: 1, edge: 1 },
       tags: {},
       flash: 0,
       rim: 0.1,
       heat: 0,
     };
+    const trailPoint = new Float32Array((TRAIL_STEPS + 1) * 3);
+    const trailBelly = new Float32Array((TRAIL_STEPS + 1) * 3);
     const cells = createDebrisField();
     const point = new Float32Array(3);
     const flare = mat4.create();
@@ -88,8 +93,7 @@
     let muzzleFlash = 0;
     let muzzleFeel = FEEL.rifle;
     let flareRoll = 0;
-    let strikeTimer = -1;
-    let strikeLanded = false;
+    let swipeTimer = -1;
     let pumpPending = false;
 
     function gunPoint(offset) {
@@ -139,8 +143,7 @@
     });
 
     sim.on("meleeSwing", () => {
-      strikeTimer = 0;
-      strikeLanded = false;
+      swipeTimer = 0;
     });
 
     sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
@@ -166,28 +169,46 @@
       }
     }
 
-    function drawStrike(dt) {
-      strikeTimer += dt;
-      const t = strikeTimer / STRIKE_TIME;
+    function bladePoint(out, index, offset) {
+      mat4.transformPoint(point, bladeInstance.world[bladeGrip], offset[0], offset[1], offset[2]);
+      out.set(point, index * 3);
+    }
+
+    function trailBeam(points, index, width, emissive) {
+      const a = index * 3;
+      draw.beam(
+        points[a], points[a + 1], points[a + 2], points[a + 3], points[a + 4], points[a + 5],
+        width, TRAIL_COLOR, emissive, renderer.viewBatch,
+      );
+    }
+
+    // Returns how far the gun is rolled aside (0..1) while the left hand is away from it.
+    function drawSwipe(dt) {
+      swipeTimer += dt;
+      const t = swipeTimer / blade.duration;
       if (t >= 1) {
-        strikeTimer = -1;
+        swipeTimer = -1;
         return 0;
       }
-      striker.animate(strikerInstance, t, strikerStyle.channels);
-      updateRig(strikerInstance, renderer.cameraWorld);
-      emitRig(strikerInstance, renderer.viewBatch, strikerStyle);
-      const face = striker.face;
-      mat4.transformPoint(point, strikerInstance.world[striker.rig.index.get(face.joint)], face.offset[0], face.offset[1], face.offset[2]);
-      const at = renderer.viewmodelToScene(point, point[0], point[1], point[2]);
-      const glow = strikerStyle.channels.strike;
-      renderer.addLight(at[0], at[1], at[2], scaled(EMBER, glow * 1.4), 2.6);
-      if (!strikeLanded && t >= striker.impactAt) {
-        strikeLanded = true;
-        const { angle } = sim.state.player;
-        draw.sparks(renderer.viewParticles, at[0], at[1], at[2], EMBER, 12, 2.6, Math.cos(angle), 0.15, Math.sin(angle));
-        draw.shake(0.03, 0.24);
+      const sweep = blade.sweepAt(t);
+      // Oldest first, so the rig is left standing at the present moment for the draw below.
+      for (let i = TRAIL_STEPS; i >= 0; i -= 1) {
+        blade.pose(bladeInstance, Math.max(0, sweep - i * TRAIL_SPACING));
+        updateRig(bladeInstance, renderer.cameraWorld);
+        bladePoint(trailPoint, i, blade.point);
+        bladePoint(trailBelly, i, blade.belly);
       }
-      return smoothstep(0, 0.2, t) * (1 - smoothstep(0.62, 1, t));
+      const heat = Math.sin(Math.PI * Math.min(1, sweep / 0.92));
+      bladeStyle.channels.edge = 0.5 + heat * 0.9;
+      emitRig(bladeInstance, renderer.viewBatch, bladeStyle);
+      for (let i = 0; i < TRAIL_STEPS; i += 1) {
+        const fade = (1 - i / TRAIL_STEPS) * heat;
+        trailBeam(trailPoint, i, 0.002 + 0.005 * fade, 1.5 * fade * fade);
+        trailBeam(trailBelly, i, 0.0015 + 0.003 * fade, 0.8 * fade * fade);
+      }
+      const at = renderer.viewmodelToScene(point, trailBelly[0], trailBelly[1], trailBelly[2]);
+      renderer.addLight(at[0], at[1], at[2], scaled(EMBER, 0.25 + heat * 0.7), 2.4);
+      return smoothstep(0, 0.15, t) * (1 - smoothstep(0.6, 1, t)) * 0.7;
     }
 
     return {
@@ -201,7 +222,7 @@
       reset() {
         heat = 0;
         muzzleFlash = 0;
-        strikeTimer = -1;
+        swipeTimer = -1;
         pumpPending = false;
         cells.clear();
         shown = weapons[sim.state.activeWeaponId];
@@ -246,10 +267,7 @@
           }
         }
 
-        const stow = strikeTimer >= 0 && dt > 0 ? drawStrike(dt) : 0;
-        if (strikeTimer >= 0 && dt === 0) {
-          emitRig(strikerInstance, renderer.viewBatch, strikerStyle);
-        }
+        const stow = swipeTimer >= 0 ? drawSwipe(dt) : 0;
 
         anim.time = time;
         anim.bobPhase = camera.bobPhase;
@@ -266,7 +284,7 @@
         updateRig(shown.instance, renderer.cameraWorld);
         shown.style.channels.heat = heat * heat * 1.4;
         shown.style.channels.charge = cooldown > 0 ? 0.15 + 0.6 * cycled : 1;
-        shown.style.tags.grip = strikeTimer < 0;
+        shown.style.tags.grip = swipeTimer < 0;
         emitRig(shown.instance, renderer.viewBatch, shown.style);
 
         if (muzzleFlash > 0) {

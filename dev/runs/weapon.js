@@ -1,6 +1,6 @@
 "use strict";
 
-// Weapon contact sheet: both guns firing, the swap, the frame strike, wall impacts.
+// Weapon contact sheet: both guns firing, the swap, the blade swipe, wall impacts.
 //   ?run=weapon&ui=off&columns=4
 RCDEV.runs.weapon = async function (api) {
   const { sim, state } = api;
@@ -8,7 +8,8 @@ RCDEV.runs.weapon = async function (api) {
   api.pump(3);
   // One hostile parked out of the way keeps the wave open, so the game does not go to refit.
   const parked = state.enemies[0];
-  parked.speed = 0;
+  // Not zero: the presenter divides by a chassis's speed to judge its gait.
+  parked.speed = 1e-6;
   parked.health = parked.maxHealth = 1e6;
   state.enemies = [parked];
   sim.acquireWeapon("shotgun");
@@ -60,10 +61,19 @@ RCDEV.runs.weapon = async function (api) {
   api.capture("shotgun, pump");
   hold(50);
 
-  for (const [frames, label] of [[3, "strike 0.05 s"], [3, "strike 0.10 s"], [2, "strike 0.13 s"], [3, "strike 0.18 s"], [5, "strike 0.27 s"], [4, "strike 0.33 s"]]) {
-    if (label === "strike 0.05 s") {
-      sim.performMelee();
-    }
+  sim.performMelee();
+  for (const [frames, label] of [[1, "swipe 0.02 s"], [1, "swipe 0.03 s"], [2, "swipe 0.07 s"], [2, "swipe 0.10 s"], [2, "swipe 0.13 s"], [2, "swipe 0.17 s"], [2, "swipe 0.20 s"], [4, "swipe 0.27 s"]]) {
+    hold(frames);
+    api.capture(label);
+  }
+
+  // The same cut landing on a hostile standing in reach.
+  hold(40);
+  parked.x = player.x + Math.cos(player.angle) * 0.95;
+  parked.y = player.y + Math.sin(player.angle) * 0.95;
+  hold(2);
+  sim.performMelee();
+  for (const [frames, label] of [[2, "cut lands 0.03 s"], [3, "cut lands 0.08 s"], [3, "cut lands 0.13 s"], [4, "cut lands 0.20 s"]]) {
     hold(frames);
     api.capture(label);
   }

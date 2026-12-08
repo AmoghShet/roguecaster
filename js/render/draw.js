@@ -29,7 +29,7 @@
 
     return {
       // A box stretched from a to b.
-      beam(ax, ay, az, bx, by, bz, width, color, emissive) {
+      beam(ax, ay, az, bx, by, bz, width, color, emissive, batch = renderer.worldBatch) {
         const dx = bx - ax;
         const dy = by - ay;
         const dz = bz - az;
@@ -47,7 +47,7 @@
           (-uz / side) * width, 0, (ux / side) * width, 0,
           ax + dx / 2, ay + dy / 2, az + dz / 2, 1,
         ]);
-        renderer.worldBatch.add(SHAPES.cube, matrix, color, emissive, 0, 0, 0);
+        batch.add(SHAPES.cube, matrix, color, emissive, 0, 0, 0);
       },
 
       floorDisc(x, z, radius, color, emissive) {

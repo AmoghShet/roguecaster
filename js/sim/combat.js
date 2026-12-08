@@ -174,19 +174,11 @@
 
     const targets = this.findFrontArcTargets(MELEE_RANGE, MELEE_ARC);
     if (!targets.length) {
+      // v1 also threw a few sparks into the air ahead on a miss; the blade's own trail shows the cut now.
       const wallRay = this.castRay(player.angle);
-      if (
-        wallRay.distance <= TUNING.combat.meleeRevealRange &&
-        this.revealSecretRoute(wallRay.hitCellX, wallRay.hitCellY)
-      ) {
-        return;
+      if (wallRay.distance <= TUNING.combat.meleeRevealRange) {
+        this.revealSecretRoute(wallRay.hitCellX, wallRay.hitCellY);
       }
-      this.createBurst(
-        player.x + Math.cos(player.angle) * TUNING.combat.meleeWhiffReach,
-        player.y + Math.sin(player.angle) * TUNING.combat.meleeWhiffReach,
-        MELEE_COLOR,
-        4,
-      );
       return;
     }
 

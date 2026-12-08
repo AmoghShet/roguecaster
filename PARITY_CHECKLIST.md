@@ -107,7 +107,7 @@ Notation: `rand(a,b)` uniform float; `randInt(a,b)` inclusive integer; `pick(lis
 - [x] Sets `meleeCooldown = 0.48`, `meleeSwingTimer = 0.2`, `screenShake = min(0.24, +0.038)`, plays `meleeSwing`.
 - [x] Target = nearest enemy (ties: smallest angle) within 1.15 cells, within ±0.4 rad of facing, with clear path (L4091-4106).
 - [x] Damage is a flat 28. It ignores the damage stat, module damage scaling and bulwark brace. `flash = 0.18`, burst of 8, damage number (`#ffd7a2` or elite accent), trace (life 0.08, width 4.4, hit), `enemyHit` if it survives, `onHit` hooks with default context, kill handling.
-- [x] No target: if the wall straight ahead is within 0.95 and is an unopened secret gate, open it; otherwise a burst of 4 at 0.78 cells ahead. **[data]** `TUNING.combat.meleeRevealRange`, `meleeWhiffReach`
+- [x] No target: if the wall straight ahead is within 0.95 and is an unopened secret gate, open it; otherwise a burst of 4 at 0.78 cells ahead. **[data]** `TUNING.combat.meleeRevealRange`, ~~`meleeWhiffReach`~~ — **v2 (2026-12-08, blade pass): changed on purpose.** A miss no longer throws a burst into the air ahead; the blade's trail is the swing.
 
 ### Weapon swap (L1472-1495)
 - [x] `switchWeapon(id)` fails when not running, paused, mid-swap, weapon not owned or already active.
@@ -388,7 +388,7 @@ Weapon
 - [x] Idle sway `sin(7t) × 8 px` (L6014).
 - [x] Recoil offset `muzzleFlash × 48 + recoilKick × (1.22 shotgun | 0.42 rifle)` px; tilt by `recoilTilt` (L6013, L6030).
 - [x] Swap: weapon drops `swapTimer / swapTime × 56 px` and rises back (L6020-6025).
-- [x] Melee swing over 0.2 s: `arc = sin(progress × π)`; weapon moves `+54 px` x, `−26 px` y, rotates `0.48 × arc`; a bright arc slash is drawn (L6015-6019, L6082-6101). — **v2 equivalent, rebuilt on request:** the frame strike (0.36 s plated arm and piston ram, weapon rolled aside). Sim timing and cooldown are v1's.
+- [x] Melee swing over 0.2 s: `arc = sin(progress × π)`; weapon moves `+54 px` x, `−26 px` y, rotates `0.48 × arc`; a bright arc slash is drawn (L6015-6019, L6082-6101). — **v2 (2026-12-08, blade pass), rebuilt on request:** a short forge blade in the left hand (`js/render/rigs/blade.js`) cuts left to right across the view; the part in frame lasts `MELEE_SWING_DURATION` (0.2 s of a 0.33 s move, front-loaded because the hit is instant), the edge glows and leaves a thin trail, the gun rolls aside, the view rolls with the cut. A hit draws a slash mark across the target and throws its sparks along the cut. (The first v2 build had a punching forearm here, which did not match the sound.)
 - [x] Muzzle flash: `muzzleFlash` 0.12 rifle / 0.18 shotgun, decays 4.5/s; warm white for rifle, pink for shotgun (L6065-6080). — **v2 equivalent, retuned:** the flash runs its full 0.12 s / 0.18 s with flare geometry and a light.
 - [x] Rifle and shotgun have distinct silhouettes; shotgun carries the armament accent `#f05aa6` (L6031-6063).
 
@@ -397,7 +397,7 @@ Shots and hits
 - [x] Hit confirm on the crosshair: 0.12 s white on hit, 0.2 s `#ffb563` on kill; decays at 1.8× (L2481-2484, L5496, L6162-6178).
 - [x] Crosshair: four ticks that spread by `muzzleFlash × 18 + recoilKick × 0.26` px (L6146-6160).
 - [x] Damage numbers: at most 24; life 0.52; rise `rand(18, 26) px`; drift `rand(±0.08)`; value `max(1, round)`; fade `1 − 0.92 × progress`; kill numbers are `#ffb563` and larger; colours: rifle `#fff0cf`, shotgun `#ff8bc7`, melee `#ffd7a2`, elite accent on elites (L2487-2505, L5976-6009).
-- [x] Bursts (`createBurst`, L4001-4014): N particles, speed `rand(0.4, 2.2)`, life `rand(0.12, 0.35)`, in the given colour. Counts: rifle wall 5, rifle hit 6, shotgun hit `6 + pellets`, shotgun miss 6, melee hit 8, melee whiff 4, aux 4, kill 12, secret 6/9, shock ampoule 10, hazard pod 8, hazard tick 4, projectile end 4, cheat 10. — **v2 equivalent, retuned:** burst sparks live 0.18-0.5 s under gravity and drag; counts and colours are v1's.
+- [x] Bursts (`createBurst`, L4001-4014): N particles, speed `rand(0.4, 2.2)`, life `rand(0.12, 0.35)`, in the given colour. Counts: rifle wall 5, rifle hit 6, shotgun hit `6 + pellets`, shotgun miss 6, melee hit 8, melee whiff 4, aux 4, kill 12, secret 6/9, shock ampoule 10, hazard pod 8, hazard tick 4, projectile end 4, cheat 10. — **v2 equivalent, retuned:** burst sparks live 0.18-0.5 s under gravity and drag; counts and colours are v1's. — **v2 (blade pass):** no melee whiff burst.
 - [x] Enemy hit flash: `flash` 0.14 rifle / 0.17 shotgun / 0.18 melee / 0.12 aux; while flashing the enemy glows harder and its visor goes white (L5847-5868).
 
 Enemies

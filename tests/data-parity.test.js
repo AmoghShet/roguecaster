@@ -963,7 +963,6 @@ const TUNING_ANCHORS = {
   "combat.impactWallInset": "Math.max(wallDistance - 0.06, 0.1)",
   "combat.impactMinDistance": "Math.max(wallDistance - 0.06, 0.1)",
   "combat.meleeRevealRange": "wallRay.distance <= 0.95 && revealSecretRoute",
-  "combat.meleeWhiffReach": "state.player.x + Math.cos(state.player.angle) * 0.78",
   "enemies.healthPerWave": "base.health * (1 + waveScale * 0.16) * variance",
   "enemies.speedPerWave": "earlyPressureBonus * (1 + waveScale * 0.02)",
   "enemies.damagePerWave": "base.damage * (1 + waveScale * 0.11)",

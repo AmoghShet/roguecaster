@@ -58,7 +58,7 @@
 
   // anim: the common weapon contract (see viewmodel.js).
   //   kick = recoil travel toward the camera, climb = muzzle rise, twist = roll; all spring-driven by the caller.
-  //   lower = dropped out of view for a swap, stow = rolled aside while the frame strikes.
+  //   lower = dropped out of view for a swap, stow = rolled aside while the left hand cuts.
   function animateRifle(instance, anim) {
     resetPose(instance);
     const p = instance.pose;
