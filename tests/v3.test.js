@@ -109,5 +109,49 @@ LICENCES.sample = { label: "Sample", cost: 30 };
   check("the run went somewhere", plain.state.enemies.length > 0 && plain.state.time > 9);
 }
 
+// 5. The introduction to the Foundry
+{
+  const { INTRO_RULES, INTRO_COPY } = RC.data.v3;
+  const price = LICENCES[INTRO_RULES.licence].cost;
+  const storage = createStorage();
+  const sim = createSim(6, storage);
+  check("the licence it is introduced with is the Wager Protocol, at a price a first descent can earn", INTRO_RULES.licence === "wagers" && price === 30);
+  check("a new save is not pointed at the Foundry", sim.isFoundryDue() === false);
+  const told = [];
+  sim.on("status", ({ text }) => told.push(text));
+  sim.beginRun();
+  const kill = () => {
+    const enemy = sim.createEnemy("scout", sim.state.player.x + 30, sim.state.player.y, 1);
+    sim.state.enemies.push(enemy);
+    sim.applyAuxDamage(enemy, 1e6);
+  };
+  sim.state.bankedPoints = price - 1;
+  check("nor one a mark short", sim.isFoundryDue() === false);
+  kill();
+  check("with the marks for it, it is", sim.state.bankedPoints >= price && sim.isFoundryDue() === true);
+  check("and is told so in the run, once", told.filter((text) => text === INTRO_COPY.earned).length === 1);
+  kill();
+  check("only once", told.filter((text) => text === INTRO_COPY.earned).length === 1);
+  check("what it has been told is kept in the save", createSim(7, storage).isTold("marks") && !createSim(7, storage).isTold("foundry"));
+  check("the first visit ends the pointing", sim.tell("foundry") === true && sim.tell("foundry") === false && sim.isFoundryDue() === false);
+
+  const buyer = createSim(8);
+  buyer.state.bankedPoints = 500;
+  check("a save with marks that has bought nothing is pointed there", buyer.isFoundryDue() === true);
+  buyer.buyLicence(INTRO_RULES.licence);
+  check("one that has bought a licence is not", buyer.isFoundryDue() === false && buyer.state.bankedPoints === 500 - price);
+  const calibrated = createSim(9);
+  calibrated.state.bankedPoints = 500;
+  calibrated.purchaseUpgrade(Object.keys(RC.data.upgrades.PERMANENT_UPGRADES)[0]);
+  check("nor one that has bought a calibration", calibrated.isFoundryDue() === false);
+  const classic = createSim(10);
+  classic.v3.classic = true;
+  classic.state.bankedPoints = 500;
+  check("classic: never", classic.isFoundryDue() === false);
+  buyer.tell("foundry");
+  buyer.resetEverything();
+  check("a reset save forgets what it was told", !buyer.isTold("foundry") && Object.keys(buyer.v3.save.told).length === 0);
+}
+
 delete LICENCES.sample;
 report("v3");

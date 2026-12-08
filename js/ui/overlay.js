@@ -6,7 +6,7 @@
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, LEARNED_GROUND, LEARNED_COPY,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, LEARNED_GROUND, LEARNED_COPY,
     GRENADES, DISTRICT_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
@@ -231,6 +231,8 @@
     let shownMode = null;
     let shopLevels = null;
     let shelf = FOUNDRY_SHELVES[0].id;
+    // The Foundry is open for the first time, and one row is being pointed out.
+    let guided = false;
     let lastPrimedOffer = null;
 
     function refitContext() {
@@ -295,6 +297,17 @@
       if (mode === "wiki" && sim.state.running) {
         return { ...definition, ...PAUSE_ARCHIVE };
       }
+      // A save with marks for its first licence is pointed at the Foundry from both menus it
+      // can be reached from, and on that first visit at the one row.
+      if (mode === "gameover" && sim.isFoundryDue()) {
+        return { ...definition, hint: INTRO_COPY.due, buttons: [{ text: INTRO_COPY.button, action: "foundry-after-run", due: true }, ...definition.buttons] };
+      }
+      if (mode === "start" && sim.isFoundryDue()) {
+        return { ...definition, hint: INTRO_COPY.due, buttons: definition.buttons.map((button) => (button.action === "open-foundry" ? { ...button, due: true } : button)) };
+      }
+      if (mode === "foundry" && guided) {
+        return { ...definition, hint: INTRO_COPY.guide(LICENCES[INTRO_RULES.licence].label) };
+      }
       if (mode === "gameover" && sim.state.newRecords.length) {
         const met = ARCHIVE_COPY.firstMet(sim.state.newRecords.map(recordLabel));
         return { ...definition, hint: definition.hint ? `${definition.hint} ${met}` : met };
@@ -339,11 +352,13 @@
         .join("");
     }
 
+    // The cursor starts on the first button, or on the one the player is being pointed at.
     function renderButtons(buttons) {
+      const home = Math.max(0, buttons.findIndex((button) => button.due));
       actionsNode.innerHTML = buttons
         .map(
           (button, index) =>
-            `<button type="button"${index === 0 ? " data-cursor-home" : ""} data-action="${escapeHtml(button.action)}">
+            `<button type="button"${index === home ? " data-cursor-home" : ""}${button.due ? ' class="due"' : ""} data-action="${escapeHtml(button.action)}">
               <i class="lamp"></i><span>${escapeHtml(button.text)}</span>
             </button>`,
         )
@@ -412,7 +427,7 @@
           name: licence.label,
           description: need ? `${licence.description} ${LICENCE_COPY.needs(LICENCES[need].label)}` : licence.description,
           level: need ? SEAL_COPY.sealed : FOUNDRY.level(owned ? 1 : 0, 1),
-          classes: `${owned ? " maxed" : ""}${need ? " sealed" : ""}`,
+          classes: `${owned ? " maxed" : ""}${need ? " sealed" : ""}${guided && id === INTRO_RULES.licence ? " guided" : ""}`,
           button: `<button type="button" class="shop-buy" data-licence-id="${escapeHtml(id)}"${home(canAfford)} ${canAfford ? "" : "disabled"}>
             <span>${escapeHtml(owned ? FOUNDRY.maxed : FOUNDRY.buy(licence.cost))}</span>${owned ? "" : '<b class="mark"></b>'}
           </button>`,
@@ -483,9 +498,13 @@
         homeGiven = homeGiven || give;
         return give ? " data-cursor-home" : "";
       };
+      // A shelf not yet opened keeps its lamp blinking until it is; not while one row is being
+      // pointed out, when nothing else should ask to be looked at.
+      sim.tell(`shelf:${shelf}`);
+      shopList.dataset.guided = guided ? "on" : "";
       const tabs = FOUNDRY_SHELVES.map(
         ({ id, label }) =>
-          `<button type="button" class="shop-tab" data-shelf="${id}" aria-pressed="${id === shelf}"><i class="lamp"></i><span>${escapeHtml(label)}</span></button>`,
+          `<button type="button" class="shop-tab${guided || sim.isTold(`shelf:${id}`) ? "" : " unseen"}" data-shelf="${id}" aria-pressed="${id === shelf}"><i class="lamp"></i><span>${escapeHtml(label)}</span></button>`,
       ).join("");
       shopList.innerHTML = `<nav class="shop-shelves">${tabs}</nav>
         <p class="shop-shelf-note">${escapeHtml(FOUNDRY_SHELVES.find(({ id }) => id === shelf).note)}</p>
@@ -615,6 +634,11 @@
       }
       if (mode !== "foundry") {
         shopLevels = null;
+        guided = false;
+      } else if (shownMode !== "foundry" && sim.isFoundryDue()) {
+        guided = true;
+        shelf = LICENCES[INTRO_RULES.licence].shelf || "licences";
+        sim.tell("foundry");
       }
       if (mode === "hidden") {
         shownMode = null;
@@ -666,6 +690,10 @@
       "start-run": () => sim.beginRun(),
       "restart-run": () => sim.beginRun(),
       "open-foundry": () => sim.showOverlay("foundry"),
+      "foundry-after-run": () => {
+        sim.returnToMainMenu();
+        sim.showOverlay("foundry");
+      },
       "open-wiki": () => sim.showOverlay("wiki"),
       "open-controls": () => sim.showOverlay("controls"),
       "back-menu": () => sim.showOverlay("start"),
@@ -725,9 +753,12 @@
       }
       const licence = event.target.closest("[data-licence-id]");
       if (licence) {
-        if (sim.buyLicence(licence.dataset.licenceId)) {
+        const id = licence.dataset.licenceId;
+        if (sim.buyLicence(id)) {
+          const shown = guided && id === INTRO_RULES.licence;
+          guided = false;
           sim.playSfx("moduleSelect");
-          shopHint(FOUNDRY_COPY.bought(LICENCES[licence.dataset.licenceId].label));
+          shopHint((shown ? INTRO_COPY.done : FOUNDRY_COPY.bought)(LICENCES[id].label));
         }
         return;
       }
@@ -735,6 +766,7 @@
       if (!button) {
         return;
       }
+      guided = false;
       sim.purchaseUpgrade(button.dataset.upgradeId);
     });
 

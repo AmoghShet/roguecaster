@@ -75,6 +75,9 @@ RCDEV.runs.ui = async function (api, params) {
     if (screen === "foundry" && params.buy) {
       api.click(`[data-upgrade-id="${params.buy}"]`);
     }
+    if (screen === "foundry" && params.licence) {
+      api.click(`[data-licence-id="${params.licence}"]`);
+    }
     if (screen === "archive") {
       if (params.cat) {
         api.click(`[data-category="${params.cat}"]`);

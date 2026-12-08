@@ -762,3 +762,26 @@ Tests: new tests/growth.test.js (48). All fifteen suites pass: sim 66703, arena 
 Checked: 40 seeds to wave 45 without failure; at the cap the map is about 107-137 by 83-119 cells with about 4,500 open cells (2,800 before). An unkillable scripted player cleared every wave to 35 on three seeds (no stuck wave). Balance on a new save unchanged (157/240 reach wave 5), as expected: growth starts at wave 8.
 Photos: dev/runs/alerts.js show=annex[&wave=N][&inside=1].
 Not measured: the world rebuild time at the cap on a phone.
+
+## 2026-12-09 03:02 — Wager Protocol cheapened; introduction to the Foundry
+
+User: make the Wager Protocol cheap enough for a first run, and the first time a player can afford it point them to the Foundry and teach buying there, as a soft introduction to everything else ("right now, there is no introduction to any of these, so a new player could just like whoosh miss all of it"). Also asked whether there should be a tutorial (answered, not built: see below).
+
+Built:
+- LICENCES.wagers.cost 180 -> 30 (my number: wave 1 pays about 16 marks, two waves about 37; first calibration levels already cost 10-18).
+- data/v3.js INTRO_RULES { licence: "wagers" } and INTRO_COPY.
+- Save gains `told` (things said once): "marks", "foundry", "shelf:<id>". sim.isTold / sim.tell. No save version bump; old saves read with told = {}.
+- sim.isFoundryDue(): not classic, nothing ever bought (no licence, no calibration level), not yet shown the Foundry, and marks >= the Wager Protocol's price.
+- In a run, the first time that becomes true: one status line ("Marks enough for a licence...").
+- Game over while due: a Foundry button first, lit, with the cursor on it, and one hint line. It returns to the menu state and opens the Foundry (action foundry-after-run).
+- Start menu while due: the Foundry button lit with the cursor on it, same hint line.
+- First visit while due: opens on the Licences shelf, the Wager Protocol row lit, the rest of the shelf stood back (not disabled), one instruction line. Buying it gives "... The other shelves hold the rest of what marks buy." Any purchase ends the guidance; so does leaving.
+- Shelves not yet opened keep their tab lamp blinking until opened (all saves, once per shelf), but not while the one row is being pointed out.
+- dev/runs/ui.js: &licence=<id> buys a licence.
+
+Tests: v3.test.js +13 (35). All fifteen suites pass. Photos checked at 1400x875 and 844x477.
+A save that has already bought something never sees the pointing; to see it, type resetall and earn 30 marks.
+
+Tutorial: recommended against a separate tutorial level; proposed one-line first-time notes at the moment each system first appears (uses the same `told` flags) plus control prompts in wave 1. Waiting on the user's answer.
+
+Still not measured: world rebuild time at the annex cap on a phone.

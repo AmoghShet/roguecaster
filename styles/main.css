@@ -1574,6 +1574,24 @@ html[data-input="touch"] .belt-keys {
   letter-spacing: 0.16em;
 }
 
+/* A menu button the player is being pointed at, and a shelf not yet opened. */
+.overlay button.due .lamp,
+.overlay .shop-tab.unseen .lamp {
+  background: var(--ember-hot);
+  box-shadow: 0 0 0 1px var(--ember-deep);
+  animation: blink 0.9s steps(2, jump-none) infinite;
+}
+
+.overlay button.due {
+  --plate-hi: var(--ember);
+  --plate-lo: var(--ember-deep);
+}
+
+/* The Foundry's first visit: one row lit, the rest of the shelf stood back. */
+#shopList[data-guided="on"] .shop-row:not(.guided) {
+  opacity: 0.38;
+}
+
 .shop-shelf-note {
   padding: 0.15em 0.2em 0.1em;
   font-size: 0.78em;

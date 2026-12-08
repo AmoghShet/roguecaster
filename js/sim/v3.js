@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, DISTRICTS, TWISTS, WAGERS, ARMAMENTS, SEALS } = RC.data.v3;
+  const { V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, DISTRICTS, TWISTS, WAGERS, ARMAMENTS, SEALS, INTRO_COPY, INTRO_RULES } = RC.data.v3;
   const { STORAGE_KEYS } = RC.data.constants;
 
   // Mixed into the run's seed so V3's stream is not the main one a few draws along.
@@ -10,7 +10,7 @@
   const GROWTH_SALT = 0x85ebca6b;
 
   function emptySave() {
-    return { version: V3_SAVE_VERSION, licences: {}, records: {}, seal: 0, startWeapon: "rifle" };
+    return { version: V3_SAVE_VERSION, licences: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle" };
   }
 
   // A save that cannot be read is treated as a new one, as v1 does with its own entries.
@@ -24,7 +24,14 @@
     if (!parsed || parsed.version !== V3_SAVE_VERSION) {
       return emptySave();
     }
-    return { version: V3_SAVE_VERSION, licences: { ...parsed.licences }, records: { ...parsed.records }, seal: parsed.seal || 0, startWeapon: parsed.startWeapon || "rifle" };
+    return {
+      version: V3_SAVE_VERSION,
+      licences: { ...parsed.licences },
+      records: { ...parsed.records },
+      told: { ...parsed.told },
+      seal: parsed.seal || 0,
+      startWeapon: parsed.startWeapon || "rifle",
+    };
   }
 
   // Everything V3 keeps beside v1's state: what the player owns and has met (saved), ids for V3's
@@ -81,6 +88,28 @@
     this.saveMetaProgress();
     this.saveV3();
     return true;
+  };
+
+  proto.isTold = function (id) {
+    return this.v3.save.told[id] === true;
+  };
+
+  // Notes that the player has been told something. Returns whether this was the first time.
+  proto.tell = function (id) {
+    if (this.isTold(id)) {
+      return false;
+    }
+    this.v3.save.told[id] = true;
+    this.saveV3();
+    return true;
+  };
+
+  // Whether to point the player at the Foundry: a save that has bought nothing, has not yet been
+  // shown the Foundry, and holds the marks for the licence it is introduced with.
+  proto.isFoundryDue = function () {
+    const state = this.state;
+    const bought = Object.keys(this.v3.save.licences).length > 0 || Object.values(state.persistentUpgrades).some((level) => level > 0);
+    return !this.v3.classic && !bought && !this.isTold("foundry") && state.bankedPoints >= LICENCES[INTRO_RULES.licence].cost;
   };
 
   proto.hasRecord = function (id) {
@@ -175,6 +204,12 @@
     sim.on("runReset", () => {
       sim.state.newRecords = [];
       sim.state.invincible = false;
+    });
+    // The first time a save that has bought nothing holds the marks for a licence, it is told so.
+    sim.on("enemyKilled", () => {
+      if (sim.isFoundryDue() && sim.tell("marks")) {
+        sim.updateStatus(INTRO_COPY.earned);
+      }
     });
   });
 

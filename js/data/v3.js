@@ -284,7 +284,24 @@
   LICENCES.wagers = {
     label: "Wager Protocol",
     description: "At some refits the Relay offers a wager: a harder next wave for a better return.",
-    cost: 180,
+    // A first descent can earn this: it is the purchase the Foundry is introduced with.
+    cost: 30,
+  };
+  // The introduction to the Foundry. A save that has never bought anything is pointed there once
+  // it holds the marks for `licence`, and on that first visit is shown that one row. What the
+  // player has been told once is kept in the save's `told`: "marks", "foundry", and "shelf:<id>"
+  // for each Foundry shelf opened.
+  const INTRO_RULES = { licence: "wagers" };
+  const INTRO_COPY = {
+    earned: "Marks enough for a licence. The Foundry stamps it between descents.",
+    due: "Your marks will buy a licence. Take them to the Foundry.",
+    button: "Foundry",
+    guide(label) {
+      return `Marks buy what lasts between descents. Stamp the ${label}.`;
+    },
+    done(label) {
+      return `${label} stamped. The other shelves hold the rest of what marks buy.`;
+    },
   };
 
   // Tempering: at the refits after these waves, one seated module can be made stronger, in what
@@ -796,6 +813,6 @@
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY,
   };
 })();
