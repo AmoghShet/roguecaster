@@ -693,3 +693,7 @@ So: during a cut the blade KEEPS ITS ANGLE and is CARRIED across by the arm. It 
 - The fan of afterimages now reads as parallel blades, which is what a slash looks like.
 - All fourteen suites pass (weapons 109). output/v3-katana-cuts.png is the frame-by-frame sheet sent to the owner.
 - Owner has NOT yet played it; cuts 3 and 4 were my assumption they agreed to in passing.
+
+## 2026-12-09 01:36 — Correction to the entry above
+
+The shell ate three words from the last entry. It should read: each cut in CUTS is { lean, roll, from, to }: the blade holds "lean" for the whole sweep and only the hand moves from "from" to "to".
