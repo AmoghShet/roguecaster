@@ -423,6 +423,7 @@
     description: "The katana no longer breaks. Spend its last cut and it is only out of edge until some comes back.",
     cost: 20000,
     shelf: "armaments",
+    needs: "katana",
   };
   const ARMAMENT_COPY = {
     katanaBrokenBanner: "Katana broken",
@@ -436,10 +437,10 @@
   };
 
   // Grenades: one belt for both kinds, so every throw is a choice between them. The belt holds
-  // `belt` and fills by kills from wave `fromWave`: one grenade per `killsPer` kills, and kills a
-  // grenade makes do not count. A throw lands `range` cells ahead, or short of the first wall.
-  // `gap` is the least time between two throws.
-  const GRENADE_RULES = { fromWave: 4, belt: 2, killsPer: 12, range: 6, wallInset: 0.35, flightBase: 0.3, speed: 9, gap: 0.5 };
+  // `belt` and fills by kills from wave `fromWave` (`primedFromWave` with the Primed Belt): one
+  // grenade per `killsPer` kills, and kills a grenade makes do not count. A throw lands `range`
+  // cells ahead, or short of the first wall. `gap` is the least time between two throws.
+  const GRENADE_RULES = { fromWave: 4, primedFromWave: 1, belt: 2, killsPer: 12, range: 6, wallInset: 0.35, flightBase: 0.3, speed: 9, gap: 0.5 };
   const GRENADES = {
     frag: {
       id: "frag",
@@ -472,7 +473,7 @@
   const GRENADE_COPY = {
     beltLabel: "Belt",
     groupTitle: "Grenades",
-    groupNote: "One belt of two, shared by both kinds and refilled by kills from wave 4.",
+    groupNote: "One belt of two, shared by both kinds and refilled by kills from wave 4, or from the first wave with the Primed Belt.",
     hint: "This grenade has not yet been thrown.",
     earned: "Belt: one grenade ready.",
   };
@@ -480,6 +481,18 @@
     label: "Grenade Belt",
     description: "A belt of two grenades, refilled by kills from wave 4. Frag breaks a pack; shock stops one.",
     cost: 320,
+  };
+  LICENCES.primedBelt = {
+    label: "Primed Belt",
+    description: "The belt fills by kills from the first wave, not the fourth.",
+    cost: 600,
+    needs: "grenades",
+  };
+  // A licence with `needs` cannot be bought until that licence is held.
+  const LICENCE_COPY = {
+    needs(label) {
+      return `Needs ${label}.`;
+    },
   };
   // Learned ground: fight two waves running in one district and the Relay learns it. From then a
   // wave cast on the frame while it stands there is `threat` heavier, until a wave is fought
@@ -642,9 +655,6 @@
   const KIT_COPY = {
     starting: "Starting",
     set: "Set",
-    needs(label) {
-      return `Needs ${label}.`;
-    },
     chosen(label) {
       return `${label} set. The next descent begins with it.`;
     },
@@ -769,6 +779,6 @@
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY,
   };
 })();

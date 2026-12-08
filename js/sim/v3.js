@@ -59,11 +59,17 @@
     return this.v3.save.licences[id] === true;
   };
 
+  // The licence this one cannot be bought without and the save does not hold, or null.
+  proto.getLicenceNeed = function (id) {
+    const { needs } = licence(id);
+    return needs && !this.hasLicence(needs) ? needs : null;
+  };
+
   // Returns whether the licence was bought.
   proto.buyLicence = function (id) {
     const { cost } = licence(id);
     const state = this.state;
-    if (this.hasLicence(id) || state.bankedPoints < cost) {
+    if (this.hasLicence(id) || this.getLicenceNeed(id) || state.bankedPoints < cost) {
       return false;
     }
     state.bankedPoints -= cost;

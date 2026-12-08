@@ -21,6 +21,11 @@
     return !this.v3.classic && (this.state.grenades.forced || this.hasLicence("grenades"));
   };
 
+  // The first wave whose kills count toward the belt.
+  proto.getGrenadeFirstWave = function () {
+    return this.hasLicence("primedBelt") ? GRENADE_RULES.primedFromWave : GRENADE_RULES.fromWave;
+  };
+
   // Throws one from the belt. Returns whether it was thrown.
   proto.throwGrenade = function (type) {
     if (!GRENADES[type]) {
@@ -133,7 +138,7 @@
     sim.on("enemyKilled", () => {
       const state = sim.state;
       const { grenades } = state;
-      const counting = sim.hasGrenadeBelt() && (grenades.forced || state.wave >= GRENADE_RULES.fromWave);
+      const counting = sim.hasGrenadeBelt() && (grenades.forced || state.wave >= sim.getGrenadeFirstWave());
       if (!counting || grenades.bursting || grenades.belt >= GRENADE_RULES.belt) {
         return;
       }

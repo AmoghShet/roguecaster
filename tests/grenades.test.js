@@ -136,6 +136,23 @@ function beltRun(seed = 5) {
   check("a full belt earns no more and counts nothing", state.grenades.belt === GRENADE_RULES.belt && state.grenades.kills === 0);
 }
 
+// 2b. The Primed Belt
+{
+  const sim = createSim(4, ["grenades", "primedBelt"]);
+  sim.beginRun();
+  const state = sim.state;
+  for (let i = 0; i < GRENADE_RULES.killsPer; i += 1) {
+    sim.applyAuxDamage(park(sim, "scout", state.player.x + 30, state.player.y, 1), 10);
+  }
+  check("with the Primed Belt the first wave's kills count", state.wave === 1 && state.grenades.belt === 1);
+  const bare = createSim(4);
+  bare.state.bankedPoints = 100000;
+  check("the Primed Belt cannot be bought without the Grenade Belt", bare.getLicenceNeed("primedBelt") === "grenades" && bare.buyLicence("primedBelt") === false && bare.state.bankedPoints === 100000);
+  check("nor the Unbreakable Edge without the Katana License", bare.getLicenceNeed("unbreakableEdge") === "katana" && bare.buyLicence("unbreakableEdge") === false);
+  bare.buyLicence("grenades");
+  check("with the Grenade Belt it can", bare.getLicenceNeed("primedBelt") === null && bare.buyLicence("primedBelt") === true && bare.hasLicence("primedBelt"));
+}
+
 // 3. Frag
 {
   const { sim, state, player, at, reach } = beltRun();

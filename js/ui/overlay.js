@@ -6,7 +6,7 @@
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LEARNED_GROUND, LEARNED_COPY,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, LEARNED_GROUND, LEARNED_COPY,
     GRENADES, DISTRICT_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
@@ -405,13 +405,14 @@
     function licenceRows(home, onShelf) {
       return Object.entries(LICENCES).filter(([, licence]) => (licence.shelf || "licences") === onShelf).map(([id, licence]) => {
         const owned = sim.hasLicence(id);
-        const canAfford = !owned && sim.state.bankedPoints >= licence.cost;
+        const need = sim.getLicenceNeed(id);
+        const canAfford = !owned && !need && sim.state.bankedPoints >= licence.cost;
         return shopRow({
           pips: `<i${owned ? ' class="on"' : ""}></i>`,
           name: licence.label,
-          description: licence.description,
-          level: FOUNDRY.level(owned ? 1 : 0, 1),
-          classes: owned ? " maxed" : "",
+          description: need ? `${licence.description} ${LICENCE_COPY.needs(LICENCES[need].label)}` : licence.description,
+          level: need ? SEAL_COPY.sealed : FOUNDRY.level(owned ? 1 : 0, 1),
+          classes: `${owned ? " maxed" : ""}${need ? " sealed" : ""}`,
           button: `<button type="button" class="shop-buy" data-licence-id="${escapeHtml(id)}"${home(canAfford)} ${canAfford ? "" : "disabled"}>
             <span>${escapeHtml(owned ? FOUNDRY.maxed : FOUNDRY.buy(licence.cost))}</span>${owned ? "" : '<b class="mark"></b>'}
           </button>`,
@@ -451,7 +452,7 @@
         return shopRow({
           pips: `<i${active ? ' class="on"' : ""}></i>`,
           name: weapon.label,
-          description: need ? `${weapon.summary} ${KIT_COPY.needs(LICENCES[need].label)}` : weapon.summary,
+          description: need ? `${weapon.summary} ${LICENCE_COPY.needs(LICENCES[need].label)}` : weapon.summary,
           level: active ? KIT_COPY.starting : need ? SEAL_COPY.sealed : "",
           accent: ` style="--accent:${weapon.color};"`,
           classes: `${active ? " maxed" : ""}${need ? " sealed" : ""}`,
