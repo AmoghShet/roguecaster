@@ -149,22 +149,20 @@
     const spread = sim.getWeaponSpread("lance");
     const aimAngle = player.angle + sim.v3.rng.range(-spread, spread);
     const ray = sim.castRay(aimAngle);
-    const hits = sim.findRayEnemyHits(aimAngle, ray.distance, "lance");
-    let reach = ray.distance;
+    const onLine = sim.findRayEnemyHits(aimAngle, ray.distance, "lance");
+    const hits = onLine.slice(0, weapon.maxTargets);
+    // With more on the line than it can take, the lance is spent in the last one it breaks.
+    const spent = onLine.length > hits.length ? hits[hits.length - 1] : null;
+    let reach = spent ? spent.distance : ray.distance;
     let landed = false;
-    let killed = false;
-    let stopped = null;
-    for (const { enemy, distance } of hits) {
+    for (const { enemy } of hits) {
       // A Reverb echo from an earlier hostile on the line can already have killed this one.
       if (enemy.health <= 0) {
         continue;
       }
       landed = true;
       const shotContext = { weaponId: "lance", pelletsHit: 1, isBlast: false, sourceX: player.x, sourceY: player.y };
-      let damage = sim.getShotDamage(enemy, "lance", player.damage * weapon.damageScale, shotContext);
-      if (!shotContext.bracedHit) {
-        damage = Math.max(damage, enemy.isElite ? enemy.maxHealth * weapon.eliteShare : enemy.health);
-      }
+      const damage = Math.max(sim.getShotDamage(enemy, "lance", player.damage * weapon.damageScale, shotContext), enemy.health);
       enemy.health -= damage;
       enemy.flash = 0.18;
       sim.createBurst(enemy.x, enemy.y, shotContext.bracedHit ? BRACE_COLOR : enemy.isElite ? enemy.eliteAccent : enemy.color, 8);
@@ -175,30 +173,18 @@
       });
       sim.emit("enemyHit", { enemy, damage, weaponId: "lance", braced: Boolean(shotContext.bracedHit) });
       sim.applyRunBuffHitEffects(enemy, damage, shotContext);
-      if (enemy.health <= 0) {
-        killed = true;
-        sim.removeEnemy(enemy);
-      }
-      // A Bulwark braced toward the frame stops the lance there.
-      if (shotContext.bracedHit) {
-        reach = distance;
-        stopped = enemy;
-        break;
-      }
+      sim.removeEnemy(enemy);
     }
-    if (landed && !killed) {
-      sim.playSfx("enemyHit", {}, hits[0].enemy);
-    }
-    const opened = !stopped && sim.revealSecretRoute(ray.hitCellX, ray.hitCellY);
-    if (!stopped) {
+    const opened = !spent && sim.revealSecretRoute(ray.hitCellX, ray.hitCellY);
+    if (!spent) {
       reach = Math.max(reach - TUNING.combat.impactWallInset, TUNING.combat.impactMinDistance);
     }
     sim.addShotTrace(player.x + Math.cos(aimAngle) * reach, player.y + Math.sin(aimAngle) * reach, {
       color: opened ? SECRET_COLOR : weapon.color,
-      impactColor: stopped ? BRACE_COLOR : opened ? SECRET_COLOR : weapon.color,
+      impactColor: opened ? SECRET_COLOR : weapon.color,
       hit: landed,
-      kill: killed,
-      wall: !stopped,
+      kill: landed,
+      wall: !spent,
       width: 30,
       life: 0.42,
       weaponId: "lance",

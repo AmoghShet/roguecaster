@@ -34,8 +34,11 @@
       rng: RC.core.createRng((seed ^ STREAM_SALT) >>> 0),
       save: readSave(storage),
       nextId: 1,
-      // The v1 comparison tests turn this off: v1's arena is the Foundry alone.
-      districts: true,
+      // The v1 comparison tests turn this on: V2 as it was. No districts, no warning before a wave
+      // arrives, no daze when a Relay dies.
+      classic: false,
+      // Seconds the Relay takes to cast a wave in. Tests of other things set it to 0.
+      castIn: RC.data.v3.ARRIVAL_RULES.castIn,
     };
   }
 

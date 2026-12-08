@@ -17,7 +17,8 @@ const ADDED = DISTRICTS.filter((district) => district.wave);
 
 function createSim(seed, districts = true) {
   const sim = RC.sim.createSim({ seed, storage: createStorage() });
-  sim.v3.districts = districts;
+  sim.v3.classic = !districts;
+  sim.v3.castIn = 0;
   return sim;
 }
 
@@ -170,7 +171,7 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
   check("it is announced once, as a first meeting", opened.length === 1 && opened[0].district.id === hall.id && opened[0].first && sim.hasRecord(`district:${hall.id}`));
   check("the frame is still on floor", sim.isFloorCell(Math.floor(state.player.x), Math.floor(state.player.y)) && Math.hypot(state.player.x - foot.x, state.player.y - foot.y) < state.mapWidth);
   check("hostiles and pickups are on floor", [...state.enemies, ...state.pickups].every((thing) => sim.isFloorCell(Math.floor(thing.x), Math.floor(thing.y))));
-  check("the wave arrives in the hall", state.enemies.every((enemy) => sim.zoneAt(enemy.x, enemy.y) === 1), state.enemies.map((enemy) => sim.zoneAt(enemy.x, enemy.y)).join(""));
+  check("the wave arrives within reach of the frame, not only in the hall", state.enemies.every((enemy) => Math.hypot(enemy.x - state.player.x, enemy.y - state.player.y) <= RC.data.v3.ARRIVAL_RULES.reach + 1));
   toWave(sim, hall.wave + 3);
   check("it stays open, and is announced once", state.zones.some((zone) => zone === 1) && opened.length === 1);
   const hallFloor = () => state.floorCells.filter((cell) => sim.zoneAt(cell.x + 0.5, cell.y + 0.5) === 1).length;
@@ -231,9 +232,9 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
       }
     }
     slagShare += slagCells / deepFloor;
-    // The whole of the rectangle's first two rows (the side it is entered from) is dry.
+    // The whole of the rectangle's first three rows (the side it is entered from) is dry.
     for (let x = box.x0; x <= box.x1; x += 1) {
-      for (const y of [box.y0 + 1, box.y0 + 2]) {
+      for (const y of [box.y0 + 1, box.y0 + 2, box.y0 + 3]) {
         shoreDry = shoreDry && (stage.zones[at(x, y)] !== deepZone || cells[at(x, y)] === 0 || stage.slag[at(x, y)] === 0);
       }
     }
@@ -270,14 +271,15 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
   check("slag is floor", slagIsFloor);
   check("the side it is entered from is a dry shore", shoreDry);
   check("every dry cell can be reached without touching slag", dryJoined);
-  check("between a third and three quarters of the Deep is slag", slagShare / SEEDS > 0.33 && slagShare / SEEDS < 0.75, `${Math.round((slagShare / SEEDS) * 100)}% on average`);
+  check("between a fifth and a half of the Deep is slag", slagShare / SEEDS > 0.2 && slagShare / SEEDS < 0.5, `${Math.round((slagShare / SEEDS) * 100)}% on average`);
   check("the Vault's centre is open", centreOpen);
   check("the Vault's ring runs all the way round", ringWhole);
   check("the Vault is mostly stone", vaultFloor / SEEDS > 250 && vaultFloor / SEEDS < 430, `${Math.round(vaultFloor / SEEDS)} floor cells of ${vault.width * vault.height}`);
 
   // Slag and the frame
   const sim = createSim(11);
-  toWave(sim, deep.wave);
+  // Its first slice is the dry shore; the slag is open from the third.
+  toWave(sim, deep.wave + 2);
   const state = sim.state;
   const { player } = state;
   for (const enemy of state.enemies) {
@@ -320,25 +322,38 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
   state.enemies.push(wader);
   const health = wader.health;
   stand(dryCell, 2);
-  check("hostiles are immune to slag", wader.health === health && !(wader.slowUntil > state.time));
+  check("slag does not burn hostiles", wader.health === health);
+  check("but it slows them while they wade", wader.slowUntil > state.time && wader.slowFactor === SLAG_FLOOR.hostileSlow);
+  wader.x = dryCell.x + 0.5;
+  wader.y = dryCell.y + 0.5;
+  stand(dryCell, 0.5);
+  check("and lets go as they step out", !(wader.slowUntil > state.time));
 }
 
 // Where waves arrive
 {
-  const zonesOf = (sim) => [...new Set(sim.state.enemies.map((enemy) => sim.zoneAt(enemy.x, enemy.y)))].sort().join();
+  const { ARRIVAL_RULES } = RC.data.v3;
+  const farthest = (sim) => Math.max(...sim.state.enemies.map((enemy) => Math.hypot(enemy.x - sim.state.player.x, enemy.y - sim.state.player.y)));
   const sim = createSim(5);
   toWave(sim, 4);
-  check("before any district opens, the wave arrives across the Foundry", zonesOf(sim) === "0" && sim.getFrontCells() === sim.state.floorCells);
+  check("while the map is the Foundry alone, a wave may arrive anywhere on it", sim.getArrivalCells() === sim.state.floorCells);
   for (const district of ADDED) {
     toWave(sim, district.wave);
-    const zone = DISTRICTS.indexOf(district);
-    check(`wave ${district.wave} arrives in ${district.label}`, zonesOf(sim) === String(zone), zonesOf(sim));
+    check(`wave ${district.wave} arrives within reach of the frame`, farthest(sim) <= ARRIVAL_RULES.reach + 1, farthest(sim).toFixed(1));
     toWave(sim, district.wave + 2);
-    check(`and so do the waves after it`, zonesOf(sim) === String(zone), zonesOf(sim));
-    check(`${district.label}'s front is its own floor`, sim.getFrontCells().length > 100 && sim.getFrontCells().every((cell) => sim.zoneAt(cell.x + 0.5, cell.y + 0.5) === zone));
+    check(`and so do the waves after it`, farthest(sim) <= ARRIVAL_RULES.reach + 1, farthest(sim).toFixed(1));
   }
   const state = sim.state;
   check("the whole map is open at the end", state.mapWidth === 85 && state.mapHeight === 56, `${state.mapWidth}x${state.mapHeight}`);
+
+  // Wherever the frame stands, the wave comes to it: here, back in the Foundry with every district open.
+  const home = state.floorCells.find((cell) => sim.zoneAt(cell.x + 0.5, cell.y + 0.5) === 0 && Math.hypot(cell.x - state.mapWidth / 2, cell.y - state.mapHeight / 2) < 8);
+  state.player.x = home.x + 0.5;
+  state.player.y = home.y + 0.5;
+  sim.spawnWaveContent();
+  const zones = new Set(state.enemies.map((enemy) => sim.zoneAt(enemy.x, enemy.y)));
+  check("a frame in the Foundry is met in the Foundry", farthest(sim) <= ARRIVAL_RULES.reach + 1 && zones.has(0), [...zones].join());
+  check("arrivals keep v1's distance from the frame", Math.min(...state.enemies.map((enemy) => Math.hypot(enemy.x - state.player.x, enemy.y - state.player.y))) > 3);
 
   // Placing a wave on the full map stays cheap.
   const started = process.hrtime.bigint();
@@ -350,27 +365,28 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
   check("placing a wave on the full map takes under 40 ms", ms < 40, `${ms.toFixed(1)} ms for ${state.enemies.length} hostiles`);
 }
 
-// Twists mark ground in the newest district, on dry floor
+// Twists mark ground near the frame, on dry floor
 {
+  const { ARRIVAL_RULES } = RC.data.v3;
   const sim = RC.sim.createSim({ seed: 3, storage: createStorage() });
+  sim.v3.castIn = 0;
   for (const id of ["twist:ventCycle", "twist:killbox"]) {
     sim.v3.save.licences[id] = true;
   }
-  const deepZone = DISTRICTS.findIndex((district) => district.id === "slagDeep");
   toWave(sim, 10);
   let seen = 0;
-  let inFront = true;
+  let near = true;
   let dry = true;
   for (let wave = 10; wave <= 14; wave += 1) {
-    const { twists, groundEffects } = sim.state;
-    const marks = [...groundEffects.filter((effect) => effect.kind === "vent"), ...(twists.killbox ? twists.killbox.cells.map((cell) => ({ x: cell.x + 0.5, y: cell.y + 0.5 })) : [])];
+    const { twists, groundEffects, player } = sim.state;
+    const vents = groundEffects.filter((effect) => effect.kind === "vent");
+    const marks = [...vents, ...(twists.killbox ? [twists.killbox] : [])];
     seen += marks.length;
-    inFront = inFront && marks.every((mark) => sim.zoneAt(mark.x, mark.y) === deepZone);
-    dry = dry && groundEffects.filter((effect) => effect.kind === "vent").every((effect) => !sim.isSlagAt(effect.x, effect.y));
-    dry = dry && (!twists.killbox || !sim.isSlagAt(twists.killbox.x, twists.killbox.y));
+    near = near && marks.every((mark) => Math.hypot(mark.x - player.x, mark.y - player.y) <= ARRIVAL_RULES.reach + 1);
+    dry = dry && marks.every((mark) => !sim.isSlagAt(mark.x, mark.y));
     toWave(sim, wave + 1);
   }
-  check("vents and the killbox are laid in the newest district", seen > 0 && inFront, `${seen} marks`);
+  check("vents and the killbox are laid within reach of the frame", seen > 0 && near, `${seen} marks`);
   check("and start from dry floor", dry);
 }
 

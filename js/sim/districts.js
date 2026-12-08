@@ -2,7 +2,10 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { DISTRICTS, SLAG_FLOOR } = RC.data.v3;
+  const { DISTRICTS, SLAG_FLOOR, ARRIVAL_RULES } = RC.data.v3;
+  // How long a hostile stays slowed after its last step in slag: a little over a tick, so the
+  // slow is continuous while it wades and gone as it steps out.
+  const SLAG_WAKE = 0.1;
 
   const CARDINALS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   // Doors into a district are at least this many cells apart.
@@ -51,7 +54,7 @@
     return { cells, slag: null };
   }
 
-  const SHORE = 2;
+  const SHORE = 3;
   // A lake of slag: a dry shore along the side it is entered from, dry platforms in rows and
   // columns, and causeways one cell wide between them. Every platform has a dry way to the shore
   // through its own column; the causeways across are there or not.
@@ -77,6 +80,16 @@
     const dry = (u, v) => {
       slag[cellAt(u, v)] = 0;
     };
+    // Causeways are two cells wide: `along` says which way the causeway runs.
+    const pave = (u, v, along) => {
+      dry(u, v);
+      if (along === "v" && u + 1 < long) {
+        dry(u + 1, v);
+      }
+      if (along === "u" && v + 1 < deep) {
+        dry(u, v + 1);
+      }
+    };
     for (let u = 0; u < long; u += 1) {
       for (let v = -SHORE; v < 0; v += 1) {
         dry(u, v);
@@ -90,8 +103,8 @@
     const platforms = [];
     for (let row = 0; row < rows; row += 1) {
       for (let column = 0; column < columns; column += 1) {
-        const w = rng.int(4, Math.max(4, spanU - 3));
-        const h = rng.int(3, Math.max(3, spanV - 3));
+        const w = rng.int(5, Math.max(5, spanU - 2));
+        const h = rng.int(4, Math.max(4, spanV - 2));
         const u0 = column * spanU + rng.int(1, Math.max(1, spanU - w - 1));
         const v0 = row * spanV + rng.int(1, Math.max(1, spanV - h - 1));
         const platform = { row, column, u0, v0, w, h, midU: u0 + Math.floor(w / 2), midV: v0 + Math.floor(h / 2) };
@@ -108,21 +121,21 @@
       // Toward the shore: to the platform nearer it in the same column, or to the shore itself.
       const nearer = find(platform.row - 1, platform.column);
       for (let v = platform.v0 - 1; v >= (nearer ? nearer.midV : 0); v -= 1) {
-        dry(platform.midU, v);
+        pave(platform.midU, v, "v");
       }
       if (nearer) {
         for (let u = Math.min(platform.midU, nearer.midU); u <= Math.max(platform.midU, nearer.midU); u += 1) {
-          dry(u, nearer.midV);
+          pave(u, nearer.midV, "u");
         }
       }
       // Across, to the next column, for most.
       const beside = find(platform.row, platform.column + 1);
       if (beside && rng.next() < 0.6) {
         for (let u = platform.u0 + platform.w; u <= beside.midU; u += 1) {
-          dry(u, platform.midV);
+          pave(u, platform.midV, "u");
         }
         for (let v = Math.min(platform.midV, beside.midV); v <= Math.max(platform.midV, beside.midV); v += 1) {
-          dry(beside.midU, v);
+          pave(beside.midU, v, "v");
         }
       }
     }
@@ -388,7 +401,7 @@
 
   // Called by setupRunArena once v1 has built the Foundry's stages.
   proto.appendDistrictStages = function () {
-    if (!this.v3.districts) {
+    if (this.v3.classic) {
       return;
     }
     const stages = this.state.arenaStages;
@@ -416,22 +429,26 @@
     return this.isSlagCell(Math.floor(x), Math.floor(y));
   };
 
-  // Where a wave arrives, and where a twist marks its ground: the floor of the newest district
-  // open (all the floor until one is), so the fight is pulled to new ground and cannot be sat
-  // out in an old district.
-  proto.getFrontCells = function () {
-    return this.state.frontCells;
+  // Where a wave arrives, and where a twist marks its ground: floor within reach of the frame,
+  // in whatever district that is. While the map is the Foundry alone it is small enough that
+  // v1's own rule (anywhere on it) stands.
+  proto.getArrivalCells = function () {
+    const state = this.state;
+    if (!state.arenaStages[state.arenaStageIndex].district) {
+      return state.floorCells;
+    }
+    const { player } = state;
+    return state.floorCells.filter((cell) => Math.hypot(cell.x + 0.5 - player.x, cell.y + 0.5 - player.y) <= ARRIVAL_RULES.reach);
   };
 
-  // The front's floor that is not slag.
-  proto.getFrontDryCells = function () {
-    return this.state.frontCells.filter((cell) => !this.isSlagCell(cell.x, cell.y));
+  // The same, less slag.
+  proto.getArrivalDryCells = function () {
+    return this.getArrivalCells().filter((cell) => !this.isSlagCell(cell.x, cell.y));
   };
 
   RC.sim.wiring.push((sim) => {
     sim.state.zones = new Uint8Array(0);
     sim.state.slag = new Uint8Array(0);
-    sim.state.frontCells = [];
     // Seconds until slag next burns the frame, or null while it stands on none.
     sim.state.slagTimer = null;
     sim.on("runReset", () => {
@@ -444,17 +461,21 @@
         state.zones = stage.zones || new Uint8Array(stage.width * stage.height);
         state.slag = stage.slag || new Uint8Array(stage.width * stage.height);
       }
-      const front = stage.district ? DISTRICTS.findIndex((entry) => entry.id === stage.district) : 0;
-      state.frontCells = front
-        ? state.floorCells.filter((cell) => state.zones[cell.y * state.mapWidth + cell.x] === front)
-        : state.floorCells;
       if (reason === "stage" && stage.opening) {
-        sim.emit("districtOpened", { district: DISTRICTS[front], first: sim.record(`district:${stage.district}`) });
+        const district = DISTRICTS.find((entry) => entry.id === stage.district);
+        sim.emit("districtOpened", { district, first: sim.record(`district:${stage.district}`) });
       }
     });
     sim.on("tick", ({ dt }) => {
       const state = sim.state;
       const { player } = state;
+      // Hostiles wade slag slowly; it does not burn them.
+      for (const enemy of state.enemies) {
+        if (sim.isSlagAt(enemy.x, enemy.y)) {
+          enemy.slowFactor = enemy.slowUntil > state.time ? Math.min(enemy.slowFactor, SLAG_FLOOR.hostileSlow) : SLAG_FLOOR.hostileSlow;
+          enemy.slowUntil = Math.max(enemy.slowUntil, state.time + SLAG_WAKE);
+        }
+      }
       if (!sim.isSlagAt(player.x, player.y)) {
         state.slagTimer = null;
         return;

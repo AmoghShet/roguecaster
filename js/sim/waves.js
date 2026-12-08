@@ -67,8 +67,8 @@
     const state = this.state;
     const player = state.player;
     const preferredSpacing = Math.max(T.spawnSpacingMin, radius * T.spawnSpacingRadiusScale);
-    // V3: arrivals come through the newest district (all the floor until one is open).
-    const candidates = this.getFrontCells()
+    // V3: once the map has grown past the Foundry, arrivals land near the frame.
+    const candidates = this.getArrivalCells()
       .map((cell) => {
         const centerX = cell.x + 0.5;
         const centerY = cell.y + 0.5;
@@ -180,7 +180,8 @@
 
   proto.updateWaveState = function (dt) {
     const state = this.state;
-    if (state.enemies.length === 0 && state.running && !state.awaitingBuffPick) {
+    // V3: a wave still being cast in is not a wave cleared.
+    if (state.enemies.length === 0 && !state.arriving.hostiles.length && state.running && !state.awaitingBuffPick) {
       state.waveDelay += dt;
       if (state.waveDelay > T.clearDelay) {
         state.waveDelay = 0;

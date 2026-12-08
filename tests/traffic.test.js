@@ -65,6 +65,7 @@ function arrivalDistance(enemy) {
 
 function runGroup(types, seed) {
   const sim = RC.sim.createSim({ seed, storage: createStorage() });
+  sim.v3.classic = true;
   sim.beginRun();
   const state = sim.state;
   state.enemies = [];

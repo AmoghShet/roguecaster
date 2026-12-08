@@ -17,6 +17,8 @@ const IDS = Object.keys(TWISTS);
 
 function createSim(seed, owned = IDS) {
   const sim = RC.sim.createSim({ seed, storage: createStorage() });
+  // Hostiles at once: the wait while a wave is cast in is tests/arrivals.test.js's business.
+  sim.v3.castIn = 0;
   for (const id of owned) {
     sim.v3.save.licences[`twist:${id}`] = true;
   }

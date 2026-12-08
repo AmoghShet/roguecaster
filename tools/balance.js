@@ -55,7 +55,7 @@ function playRun(seed, options) {
     sim.v3.save.licences[id] = true;
   }
   sim.v3.save.seal = options.seal;
-  sim.v3.districts = Boolean(options.districts);
+  sim.v3.classic = !options.districts;
   const pilot = createPilot(sim, RC, { wagers: Boolean(options.wagers), temper: Boolean(options.temper) });
   const waves = [];
   let current = null;

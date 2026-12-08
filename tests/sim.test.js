@@ -36,7 +36,10 @@ const EPSILON = 0;
 // Helpers
 
 function createSim(seed, storage = createStorage()) {
-  return RC.sim.createSim({ seed, storage });
+  const sim = RC.sim.createSim({ seed, storage });
+  // V2 as it was: this suite compares with v1.
+  sim.v3.classic = true;
+  return sim;
 }
 
 function useConstantRandom(sim, value) {

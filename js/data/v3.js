@@ -122,13 +122,14 @@
       },
     },
   ];
-  // Slag floor (Slag Deep): it can be walked, and it costs the frame to. Hostiles are immune.
-  // The frame is burned `grace` seconds after stepping in, then every `interval`.
+  // Slag floor (Slag Deep): it can be walked. It slows whatever wades it, frame and hostile, and
+  // burns the frame: `grace` seconds after stepping in, then every `interval`.
   const SLAG_FLOOR = {
-    damage: 5,
+    damage: 4,
     interval: 0.5,
-    grace: 0.2,
-    slow: 0.65,
+    grace: 0.3,
+    slow: 0.8,
+    hostileSlow: 0.75,
     // Its glow as a baked light, how far that reaches, how far apart the lights sit, and its
     // colour on the map.
     light: [1.15, 0.8, 0.09],
@@ -136,6 +137,13 @@
     lightSpacing: 3.2,
     plot: "#a8861c",
   };
+  // Where a wave arrives, once the map has grown past the Foundry: on floor within `reach` cells
+  // of the frame, in whatever district that is. The Relay takes `castIn` seconds to cast a wave
+  // in, and where each hostile will stand is marked on the floor while it does.
+  const ARRIVAL_RULES = { reach: 14, castIn: 3 };
+  // A Relay's death: what it was feeding is dazed. `slow` is their speed for `seconds`, and a
+  // strike they were winding up is lost.
+  const RELAY_BREAK = { seconds: 2.5, slow: 0.3 };
   const DISTRICT_COPY = {
     opened(label) {
       return `${label} opened`;
@@ -274,18 +282,16 @@
       // Seconds from the press to the shot, and the frame's speed while it winds up.
       windUp: 0.7,
       windUpSpeed: 0.55,
-      // What it does to each hostile on the line. A hostile that is neither elite nor braced is
-      // destroyed outright. An elite takes `eliteShare` of its full health or `damageScale` rifle
-      // shots' worth, whichever is more. A Bulwark braced toward the frame takes its braced share
-      // of `damageScale` rifle shots, and stops the lance.
+      // It destroys the first `maxTargets` hostiles on the line, whatever they are, and stops
+      // there. `damageScale` rifle shots is the least it does, which only matters to modules.
       damageScale: 2.6,
-      eliteShare: 0.5,
+      maxTargets: 5,
       fromWave: 4,
-      summary: "Breach lance. One shot runs the whole lane and breaks every hostile standing in it.",
-      drawback: "Slow to wind up, and the frame drags while it does. Elites take two shots.",
+      summary: "Breach lance. One shot destroys the first five hostiles on the line, whatever they are.",
+      drawback: "Slow to wind up, and the frame drags while it does. A miss is a long wait.",
       description: "A charged line armament. It rewards ground chosen well and punishes ground chosen badly.",
       role: "Line breaker.",
-      note: "One shot destroys anything on the line that is not elite, heavy chassis included. Elites take two. A braced Bulwark stops it.",
+      note: "Elites, heavy chassis and braced Bulwarks all break to it. Five on a line is the most one shot takes, so line them up.",
     },
   };
   ARMAMENTS.mortar = {
@@ -307,7 +313,7 @@
     shellSpeed: 8,
     impactDamage: 6,
     // Only this many patches burn at once; a new one puts the oldest out.
-    maxPatches: 2,
+    maxPatches: 3,
     patch: {
       radius: 1.15,
       life: 4,
@@ -416,14 +422,14 @@
       },
       slagDeep: {
         lead: "A lake of slag under black glass. Dry platforms, and causeways one frame wide between them.",
-        note: "Slag slows the frame and burns it. Hostiles wade it untouched. Hold a platform or pay to cross.",
+        note: "Slag slows whatever wades it and burns the frame. Hold a platform and hostiles come to you slowly; leave it and you pay to cross.",
       },
       synodVault: {
         lead: "Bone-white stone under gold light. A ring, four spokes, and one chamber at the heart.",
         note: "Nowhere has its back to a wall. Pressure comes round the ring and down the spokes together.",
       },
     },
-    front: "Once a district opens, the Relay sends each wave in through the newest one.",
+    front: "Once the map has grown past the Foundry, the Relay casts each wave in around the frame, wherever it stands.",
     seals: {
       title: "Seals",
       lead: "A seal is set in the Foundry before a descent. Under it the Relay sends more in every wave and every kill pays more.",
@@ -521,6 +527,7 @@
       // Every hostile standing dies, paying as any kill does, and the wave ends as it would.
       sequence: "purge",
       apply(sim) {
+        sim.landArrivals();
         for (const enemy of [...sim.state.enemies]) {
           sim.applyAuxDamage(enemy, enemy.health + 1);
         }
@@ -565,6 +572,6 @@
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
-    SLAG_FLOOR, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE,
+    SLAG_FLOOR, ARRIVAL_RULES, RELAY_BREAK, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE,
   };
 })();

@@ -17,6 +17,8 @@ const MORTAR = ARMAMENTS.mortar;
 
 function createSim(seed, owned = []) {
   const sim = RC.sim.createSim({ seed, storage: createStorage() });
+  // Hostiles at once: the wait while a wave is cast in is tests/arrivals.test.js's business.
+  sim.v3.castIn = 0;
   for (const id of owned) {
     sim.v3.save.licences[id] = true;
   }
@@ -211,23 +213,33 @@ function lanceRun(seed = 5) {
   const { sim, state, player, at } = lanceRun();
   const bulwark = park(sim, "bulwark", ...at(2.2));
   const behind = park(sim, "brute", ...at(3.6));
-  const traces = [];
   const hits = [];
-  sim.on("shotTrace", (event) => traces.push(event));
   sim.on("enemyHit", (event) => hits.push(event));
   sim.fireActiveWeapon();
   steps(sim, LANCE.windUp - STEP * 2);
   // The hostile's own turn has run by now; the brace is set here so the test decides it.
   bulwark.shielded = true;
   bulwark.facingAngle = Math.atan2(player.y - bulwark.y, player.x - bulwark.x);
-  const before = bulwark.health;
   state.armament.windUp = 0;
   bulwark.attackState = "ready";
   sim.emit("tick", { dt: STEP });
-  check("a braced Bulwark is hit for less", hits.length === 1 && hits[0].braced && before - bulwark.health < player.damage * LANCE.damageScale, String(before - bulwark.health));
-  check("and stops the lance", behind.health === behind.maxHealth);
-  const beamLength = Math.hypot(traces[0].x - player.x, traces[0].y - player.y);
-  check("the beam ends at it", Math.abs(beamLength - 2.2) < 0.05 && traces[0].options.wall === false, beamLength.toFixed(2));
+  check("a braced Bulwark breaks to it all the same", hits.length === 2 && hits[0].braced && bulwark.health <= 0);
+  check("and does not stop it", behind.health <= 0);
+}
+
+// 5b. Five a shot
+{
+  const { sim, state, player, at, lane } = lanceRun();
+  const gap = Math.min(0.7, (lane - 2.2) / 6);
+  const line = [0, 1, 2, 3, 4, 5].map((n) => park(sim, "scout", ...at(1.2 + n * gap)));
+  const traces = [];
+  sim.on("shotTrace", (event) => traces.push(event));
+  sim.fireActiveWeapon();
+  steps(sim, LANCE.windUp + STEP);
+  check("one shot breaks the first five on the line", LANCE.maxTargets === 5 && line.slice(0, 5).every((enemy) => enemy.health <= 0));
+  check("and leaves the sixth", line[5].health === line[5].maxHealth && state.enemies.includes(line[5]));
+  const beam = Math.hypot(traces[0].x - player.x, traces[0].y - player.y);
+  check("the beam is spent in the fifth", Math.abs(beam - (1.2 + 4 * gap)) < 0.05 && traces[0].options.wall === false, beam.toFixed(2));
 }
 
 // 6. A wind-up is a commitment
@@ -265,7 +277,7 @@ function lanceRun(seed = 5) {
   check("the shot goes on to the next hostile", strong.health < strong.maxHealth);
 }
 
-// 7b. What survives a lance
+// 7b. Nothing survives a lance
 {
   const { sim, state, player, at } = lanceRun();
   const deepBrute = sim.createEnemy("brute", ...at(1.8), 12);
@@ -278,11 +290,7 @@ function lanceRun(seed = 5) {
   sim.fireActiveWeapon();
   steps(sim, LANCE.windUp + STEP);
   check("a wave-12 Brute at full health dies to one shot", bruteHealth > player.damage * LANCE.damageScale * 2 && deepBrute.health <= 0, String(bruteHealth));
-  check("an elite takes half its health", state.enemies.includes(elite) && Math.abs(elite.maxHealth - elite.health - elite.maxHealth * LANCE.eliteShare) < 1e-6, `${elite.health} of ${elite.maxHealth}`);
-  steps(sim, sim.getWeaponCycleTime("lance"));
-  sim.fireActiveWeapon();
-  steps(sim, LANCE.windUp + STEP);
-  check("and dies to the second", elite.health <= 0);
+  check("and so does an elite with forty times a rifle shot's health", elite.health <= 0);
 }
 
 // 8. The main random stream

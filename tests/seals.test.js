@@ -12,7 +12,9 @@ const { check, report } = createChecker();
 const { SEALS, SEAL_RULES, V3_SAVE_KEY } = RC.data.v3;
 
 function createSim(seed, storage = createStorage()) {
-  return RC.sim.createSim({ seed, storage });
+  const sim = RC.sim.createSim({ seed, storage });
+  sim.v3.castIn = 0;
+  return sim;
 }
 
 function clearWave(sim) {

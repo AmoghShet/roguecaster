@@ -293,7 +293,7 @@
     player.meleeCooldown = Math.max(0, player.meleeCooldown - dt);
     state.weaponSwapTimer = Math.max(0, state.weaponSwapTimer - dt);
 
-    const move = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0) + state.stick.move;
+    const move = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) + state.stick.move;
     const strafe = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0) + state.stick.strafe;
     // A stick pushed part way walks. Keys, and a stick at full tilt, run: for them this is exactly 1.
     const throttle = Math.min(1, Math.hypot(move, strafe));

@@ -14,7 +14,9 @@ const { V3_SAVE_KEY, LICENCES } = RC.data.v3;
 const { STORAGE_KEYS } = RC.data.constants;
 
 function createSim(seed, storage = createStorage()) {
-  return RC.sim.createSim({ seed, storage });
+  const sim = RC.sim.createSim({ seed, storage });
+  sim.v3.castIn = 0;
+  return sim;
 }
 
 function throws(action) {

@@ -15,6 +15,8 @@ const { CHEAT_CODES, MAX_CHEAT_SEQUENCE_LENGTH } = RC.data.cheats;
 
 function startRun(seed = 4) {
   const sim = RC.sim.createSim({ seed, storage: createStorage() });
+  // Hostiles at once: the wait while a wave is cast in is tests/arrivals.test.js's business.
+  sim.v3.castIn = 0;
   sim.beginRun();
   return sim;
 }

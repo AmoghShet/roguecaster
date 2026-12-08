@@ -24,6 +24,8 @@ const BOTH = {
 // A run with the wave cleared away, so nothing but the test's own pieces acts.
 function emptyRun(seed = 5) {
   const sim = RC.sim.createSim({ seed, storage: createStorage() });
+  // Hostiles at once: the wait while a wave is cast in is tests/arrivals.test.js's business.
+  sim.v3.castIn = 0;
   sim.beginRun();
   sim.state.enemies = [];
   sim.state.player.health = sim.state.player.maxHealth;
