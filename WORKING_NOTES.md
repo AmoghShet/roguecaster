@@ -663,3 +663,10 @@ Built:
 - Katana: ARMAMENTS.katana { edge 4, regen 10, range 1.4, fireRate 0.5, fromWave 8, starter false, model false }, LICENCES.katana 300. state.armament.katana { edge, timer }. cutKatana: nearest target in the knife's arc dies outright, one edge spent; a cut at nothing spends none; edge 0 -> breakKatana (slot emptied, other weapon to hand, event katanaBroken). Edge returns only while it is not the weapon in hand. Not allowed as a starting weapon (getStartWeaponNeed throws). HUD chip shows "Edge n/4". Code "katana".
 - Katana LOOK IS A STAND-IN: rigs/katana.js is an empty rig (nothing in the right hand) and a cut plays the knife's swing (meleeSwing event). A sketch of the proposed pose and cut was shown to the owner (right hand low at lower right, blade up and left; cut from upper right down to lower left). Do NOT build the animation until they say yes (see memory: confirm poses with a sketch).
 - tests: weapons 104 (katana block), grenades 46 (ground shapes the refit), cheats 49. Fourteen suites pass.
+
+## 2026-12-09 01:17 — Katana look: owner's answer to the first sketch (nothing built)
+
+- They like the at-rest pose (right hand low at lower right, blade up and to the left) and the view from above.
+- The cut "looks weak". They want several different cut animations so that "one, two, three" is satisfying and a player who gets carried away hits the fourth "and then bam".
+- Proposed back, as a second sketch awaiting their yes: four cuts chosen by the edge left (so the animation is also the gauge): 1 rising diagonal from rest, 2 flat backhand left to right, 3 overhead straight down, 4 a full-width slash right to left on which the blade shatters. Plus a trail, a short hit-stop on the kill, and the view rolling with each cut.
+- Still do NOT build the katana animation until they approve.
