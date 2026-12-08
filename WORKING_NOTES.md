@@ -502,3 +502,14 @@ Screens: overlay mode "directive" (compact layout, built from state.twists.next;
 Look: shaders have uSiteLight (baked light and world glow scale; live lights untouched), scene damps renderer.look.siteLight to 0.05 in a blackout; furnace flicker lights scale with it. props.js draws vents by phase and the killbox as dim floor tiles; minimap shows both. Floor tiles are lit prims: emissive adds colour x a x 5.5 before tone mapping, so marks need small numbers (killbox tile colour x0.16, glow 0.06 / 0.2).
 dev/runs/twists.js photographs all of it; dev/runs/ui.js has screen=directive and &twists=.
 Left for M8: Archive cards for the twists; shelves in the Foundry; final licence prices.
+
+## 2026-12-08 21:44 — V3 M3 (wagers and tempering) built
+
+- js/sim/refit.js; data in js/data/v3.js (WAGER_RULES firstWave 4, chance 0.35; WAGERS overpressure threat +30%, doubleOrNothing healthFloor 0.5; TEMPER_RULES waves [5, 10, 15], perRun 3, maxLevel 2; licences "wagers" 140 and "tempering" 220; REFIT_COPY).
+- state.refit = { offer, accepted, live, fell, result, offeredAt, marksAtStart, temperOpen, tempersUsed }.
+- v1 hooks changed/added: openIntermission shows this.v3WaveCleared() (in sim/v3.js: settleRefit() then planDirective()); finishIntermission begins with this.commitRefit(); recomputePlayerStats calls applyV3Stats (twists + wagers).
+- Wagers: at most one on the table, never at two refits running; toggleWager() takes it or puts it back and the player still picks a module; it goes live in commitRefit. Overpressure multiplies threatBudgetMultiplier by 1.3 for the wave and makes the refit after it all Overclocked. Double Or Nothing doubles the run's marks if health never fell under half, halves them otherwise, and dying counts as losing.
+- Tempering: data/modules.js getRunBuffOutputScale now multiplies by TEMPER_STEP (1.33) per entry.temper level, and getRunBuffDisplayName adds "// Mk II" / "// Mk III". temperModule(lane) is the refit's choice. All 18 modules checked: every stat stays finite and keeps moving the way the module already moved it, so no special rules were needed (the plan expected six).
+- Refit screen: a wager row under the sockets (data-wager), temperable sockets as buttons (data-temper-lane) showing the output they would reach, the lede says tempering is on offer, one line of news for what the last wave paid or cost. HUD tag also names a live wager.
+- tests/refit.test.js: 45 checks. Suites now: sim, arena, data-parity, traffic, v3, ground, twists, refit, all passing.
+Known rough edge: on the smallest phone size a socket's label and a long module name crowd each other (already true for primed sockets).

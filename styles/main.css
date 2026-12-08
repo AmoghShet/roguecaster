@@ -1513,6 +1513,58 @@ body {
   gap: 0.6em;
 }
 
+/* A wager sits under the sockets as one row: it rides on the next wave, it is not a fourth module. */
+.overlay button.wager-card {
+  --c-br: 0.6em;
+  --lane-accent: var(--ember-hot);
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.1em;
+  width: 100%;
+  padding: 0.7em 1em;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.wager-name {
+  font: 700 1.3em/1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wager-terms {
+  display: grid;
+  gap: 0.15em;
+  font: 500 1.05em/1.25 var(--font-body);
+}
+
+.wager-terms .offer-up,
+.wager-terms .offer-down {
+  margin-top: 0;
+}
+
+.wager-state {
+  font: 700 0.9em/1 var(--font-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bone-dim);
+}
+
+.wager-card[aria-pressed="true"] .wager-state {
+  color: var(--ember-hot);
+}
+
+/* A seated module that may be tempered at this refit. It stays seated, so its name is not struck. */
+.overlay button.refit-socket.temperable .socket-power {
+  color: var(--ember-hot);
+}
+
+.overlay button.refit-socket.temperable .socket-name {
+  text-decoration: none;
+  color: var(--bone);
+}
+
 .overlay button.offer-card {
   --c-tl: 0.9em;
   --c-br: 0.9em;

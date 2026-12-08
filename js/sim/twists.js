@@ -210,7 +210,6 @@
     }
   };
 
-  // Called from recomputePlayerStats, after modules and field tools.
   proto.applyTwistStats = function (stats) {
     if (isActive(this, "dryCycle")) {
       stats.regenRate = 0;

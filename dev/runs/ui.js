@@ -124,6 +124,16 @@ RCDEV.runs.ui = async function (api, params) {
       state.twists.paid = 12;
       sim.showOverlay("intermission");
     }
+    // &wager=overpressure|doubleOrNothing puts a wager on the table; &temper=1 opens tempering.
+    if (params.wager) {
+      state.refit.offer = params.wager;
+      state.refit.accepted = params.wager_taken === "1";
+      sim.showOverlay("intermission");
+    }
+    if (params.temper) {
+      state.refit.temperOpen = true;
+      sim.showOverlay("intermission");
+    }
     if (params.armament && !state.intermissionChoices.some((offer) => offer.kind === "armament")) {
       state.intermissionChoices[2] = sim.createArmamentOffer("shotgun");
       sim.showOverlay("intermission");

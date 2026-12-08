@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, TUNING } = RC.data.constants;
   const { HUD } = RC.data.copy;
-  const { TWISTS, TWIST_COPY } = RC.data.v3;
+  const { TWISTS, TWIST_COPY, WAGERS, REFIT_COPY } = RC.data.v3;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { getRunBuffOutputScale, formatPercent } = RC.data.modules;
   const { clamp } = RC.core.math;
@@ -78,7 +78,7 @@
     return `<div class="hud-top">
         <div class="hud-strip plate">${strip}<div class="strip-cell strip-pause" data-touch="pause"><i></i><i></i></div></div>
         <div class="twist-tag plate hidden" id="twistTag">
-          <p class="label">${escapeHtml(TWIST_COPY.statLabel)}</p>
+          <p class="label" id="twistKind"></p>
           <p class="twist-name" id="twistName"></p>
         </div>
       </div>
@@ -130,6 +130,7 @@
     const bannerNode = requireElement("banner");
     const twistTag = requireElement("twistTag");
     const twistName = requireElement("twistName");
+    const twistKind = requireElement("twistKind");
     const bannerText = requireElement("bannerText");
     const sockets = RUN_BUFF_LANES.map((lane) => {
       const row = root.querySelector(`[data-socket="${lane}"]`);
@@ -264,8 +265,14 @@
       setReadout(enemyNode, state.enemies.length, STRIP_CELLS[1].digits);
       setReadout(scoreNode, state.score, STRIP_CELLS[2].digits);
       setReadout(bestNode, Math.max(state.bestScore, state.score), STRIP_CELLS[3].digits);
-      write.flag(twistTag, "hidden", state.twists.active.length === 0);
-      write.text(twistName, state.twists.active.map((id) => TWISTS[id].label).join(" + "));
+      // One tag for what rides on the wave: its twists, and a wager if one was taken.
+      const riding = state.twists.active.map((id) => TWISTS[id].label);
+      if (state.refit.live) {
+        riding.push(WAGERS[state.refit.live].label);
+      }
+      write.flag(twistTag, "hidden", riding.length === 0);
+      write.text(twistKind, state.twists.active.length ? TWIST_COPY.statLabel : REFIT_COPY.wagerTag);
+      write.text(twistName, riding.join(" + "));
       updateGauge(player);
       updateRegen(state, player);
       updateWeaponRack(state);

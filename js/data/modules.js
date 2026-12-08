@@ -283,8 +283,11 @@
     return slotKey === buff.lane ? 1 : 0.5;
   }
 
+  // V3: a tempered module is this much stronger per level, in what it gives and what it takes.
+  const TEMPER_STEP = 1.33;
+
   function getRunBuffOutputScale(slotKey, buff, entry = null) {
-    return getRunBuffScale(slotKey, buff) * (entry?.powerScale ?? 1);
+    return getRunBuffScale(slotKey, buff) * (entry?.powerScale ?? 1) * TEMPER_STEP ** (entry?.temper ?? 0);
   }
 
   // v1 1364-1377, with the saved upgrade levels passed in instead of read from state.
@@ -333,7 +336,9 @@
     if (!buff) {
       return "";
     }
-    return `${buff.label} // ${entry.variantLabel}`;
+    // "Mk II" after one tempering, "Mk III" after two.
+    const mark = entry.temper ? ` // Mk ${"I".repeat(entry.temper + 1)}` : "";
+    return `${buff.label} // ${entry.variantLabel}${mark}`;
   }
 
   function getSlotPowerLabel(slotKey, buff, entry = null) {
@@ -349,6 +354,7 @@
 
   RC.data.modules = {
     MODULE_VARIANTS,
+    TEMPER_STEP,
     RUN_BUFF_DEFS,
     getRunBuffScale,
     getRunBuffOutputScale,

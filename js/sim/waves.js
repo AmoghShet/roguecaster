@@ -249,6 +249,7 @@
 
   proto.finishIntermission = function (statusText) {
     const state = this.state;
+    this.commitRefit();
     state.awaitingBuffPick = false;
     state.intermissionChoices = [];
     state.pendingBuffChoice = null;
@@ -272,8 +273,8 @@
     state.intermissionChoices = this.generateBuffChoices();
     state.keys.clear();
     state.mouseDelta = 0;
-    // V3: if the next wave carries a twist, its directive is shown first.
-    this.showOverlay(this.planDirective() ? "directive" : "intermission");
+    // V3: wagers and twists settle here; if the next wave carries a twist, its directive is shown first.
+    this.showOverlay(this.v3WaveCleared());
     this.exitPointerLock();
   };
 

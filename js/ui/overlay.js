@@ -4,9 +4,10 @@
   const { RUN_BUFF_LANES, RUN_BUFF_SLOT_LIMIT, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, ARMAMENT_FAMILY } =
     RC.data.constants;
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
-  const { SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, TWISTS, TWIST_COPY } = RC.data.v3;
+  const { SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY } = RC.data.v3;
+  const { TEMPER_STEP } = RC.data.modules;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
-  const { getRunBuffDisplayName, getRunBuffScale, getSlotPowerLabel, formatPercent } = RC.data.modules;
+  const { getRunBuffDisplayName, getRunBuffScale, getRunBuffOutputScale, getSlotPowerLabel, formatPercent } = RC.data.modules;
   const { requireElement, escapeHtml, replay } = RC.ui.dom;
 
   // menu: title and breakers over the idle cast-site. compact: one stacked console.
@@ -132,6 +133,7 @@
         <section class="refit hidden" id="intermissionSection">
           <div class="offer-grid" id="buffOffers"></div>
           <div class="socket-rail" id="slottedBuffs"></div>
+          <div class="wager-row hidden" id="wagerRow"></div>
         </section>
       </div>
       <aside class="console-rail plate">
@@ -214,6 +216,7 @@
     const shopList = requireElement("shopList");
     const slottedBuffsNode = requireElement("slottedBuffs");
     const buffOffersNode = requireElement("buffOffers");
+    const wagerRow = requireElement("wagerRow");
     const sections = Object.fromEntries(
       Object.entries(SECTION_BY_MODE).map(([mode, id]) => [mode, requireElement(id)]),
     );
@@ -233,6 +236,21 @@
       };
     }
 
+    // What the wave just cleared paid or cost through V3's rules, for the refit's one line of news.
+    function refitNews() {
+      const { twists, refit } = sim.state;
+      const lines = [];
+      if (refit.result?.id === "overpressure") {
+        lines.push(REFIT_COPY.overclocked);
+      } else if (refit.result) {
+        lines.push(refit.result.won ? REFIT_COPY.wagerWon(refit.result.marks) : REFIT_COPY.wagerLost(refit.result.marks));
+      }
+      if (twists.paid > 0) {
+        lines.push(TWIST_COPY.paid(twists.paid));
+      }
+      return lines.join(" ");
+    }
+
     function describeMode(mode) {
       if (mode === "directive") {
         return describeDirective(sim.state.twists.next);
@@ -248,11 +266,11 @@
       return {
         eyebrow: "",
         title: definition.title(Boolean(pendingOffer)),
-        body: definition.body(
+        body: `${definition.body(
           pendingOffer && pendingBuff ? getRunBuffDisplayName(pendingOffer) : null,
           hasArmamentOffer,
-        ),
-        hint: !pendingOffer && sim.state.twists.paid > 0 ? TWIST_COPY.paid(sim.state.twists.paid) : "",
+        )}${!pendingOffer && sim.state.refit.temperOpen ? ` ${REFIT_COPY.temperBody}` : ""}`,
+        hint: pendingOffer ? "" : refitNews(),
         stats: definition.stats,
         buttons: definition.buttons,
       };
@@ -362,6 +380,14 @@
       const classes = `refit-socket plate inset${seated ? " seated" : ""}`;
       const style = `style="--lane-accent:${laneColor};${fill}"`;
 
+      const temperable = !primedBuff && sim.state.refit.temperOpen && seated && (seated.temper || 0) < TEMPER_RULES.maxLevel;
+      if (temperable) {
+        const output = formatPercent(getRunBuffOutputScale(lane, seatedBuff, seated) * TEMPER_STEP * 100);
+        const mark = `Mk ${"I".repeat((seated.temper || 0) + 2)}`;
+        return `<button type="button" class="${classes} temperable" ${style} data-temper-lane="${lane}">
+          ${head}<span class="socket-power">${escapeHtml(REFIT_COPY.temperTo(mark, output))}</span>
+        </button>`;
+      }
       if (!primedBuff) {
         const power = seated
           ? `<span class="socket-power" data-fit="${fitState(lane, seatedBuff)}">${escapeHtml(getSlotPowerLabel(lane, seatedBuff, seated))}</span>`
@@ -408,6 +434,16 @@
       sections.intermission.dataset.state = pendingBuff ? "primed" : "idle";
       buffOffersNode.innerHTML = state.intermissionChoices.map(offerMarkup).join("");
       slottedBuffsNode.innerHTML = RUN_BUFF_LANES.map((lane) => socketMarkup(lane, pendingOffer, pendingBuff)).join("");
+      const { offer, accepted } = state.refit;
+      wagerRow.classList.toggle("hidden", !offer);
+      wagerRow.innerHTML = offer
+        ? `<button type="button" class="wager-card plate inset" data-wager="${escapeHtml(offer)}" aria-pressed="${accepted}">
+            <span class="offer-tag">${escapeHtml(REFIT_COPY.wagerTag)}</span>
+            <span class="wager-name">${escapeHtml(WAGERS[offer].label)}</span>
+            <span class="wager-terms"><span class="offer-down">${escapeHtml(WAGERS[offer].stake)}</span><span class="offer-up">${escapeHtml(WAGERS[offer].prize)}</span></span>
+            <span class="wager-state">${escapeHtml(accepted ? REFIT_COPY.wagerTaken : REFIT_COPY.wagerTake)}</span>
+          </button>`
+        : "";
       lastPrimedOffer = state.pendingBuffChoice;
     }
 
@@ -524,11 +560,22 @@
     });
 
     slottedBuffsNode.addEventListener("click", (event) => {
+      const temper = event.target.closest("[data-temper-lane]");
+      if (temper) {
+        sim.temperModule(temper.dataset.temperLane);
+        return;
+      }
       const slot = event.target.closest("[data-slot-key]");
       if (!slot) {
         return;
       }
       sim.chooseBuffSlot(slot.dataset.slotKey);
+    });
+
+    wagerRow.addEventListener("click", (event) => {
+      if (event.target.closest("[data-wager]")) {
+        sim.toggleWager();
+      }
     });
 
     sim.on("overlay", ({ mode }) => {

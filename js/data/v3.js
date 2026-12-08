@@ -73,6 +73,57 @@
     LICENCES[`twist:${id}`] = { label: TWIST_COPY.licence(twist.label), description: twist.change, cost: twist.cost };
   }
 
+  // Wagers: an optional offer at some refits. Taking one makes the next wave harder for a return.
+  const WAGER_RULES = { firstWave: 4, chance: 0.35 };
+  const WAGERS = {
+    overpressure: {
+      label: "Overpressure",
+      stake: "The next wave carries 30% more threat.",
+      prize: "The refit after it offers only overclocked modules.",
+      threat: 0.3,
+    },
+    doubleOrNothing: {
+      label: "Double Or Nothing",
+      stake: "Hold above half health through the next wave.",
+      prize: "Marks earned this descent double. Fall below, and they halve.",
+      healthFloor: 0.5,
+    },
+  };
+  LICENCES.wagers = {
+    label: "Wager Protocol",
+    description: "At some refits the Relay offers a wager: a harder next wave for a better return.",
+    cost: 140,
+  };
+
+  // Tempering: at the refits after these waves, one seated module can be made stronger, in what
+  // it gives and what it takes, in place of taking a new one.
+  const TEMPER_RULES = { waves: [5, 10, 15], perRun: 3, maxLevel: 2 };
+  LICENCES.tempering = {
+    label: "Tempering Rig",
+    description: "After waves 5, 10 and 15 a seated module can be tempered: more of what it gives, more of what it takes.",
+    cost: 220,
+  };
+
+  const REFIT_COPY = {
+    wagerTag: "Wager",
+    wagerTake: "Take it",
+    wagerTaken: "Taken",
+    wagerWon(marks) {
+      return `Wager held. ${marks} marks added.`;
+    },
+    wagerLost(marks) {
+      return `Wager lost. ${marks} marks stripped.`;
+    },
+    overclocked: "Overpressure held. The Relay surfaced overclocked modules.",
+    temperBody: "Or temper a seated module: more of what it gives, more of what it takes.",
+    temperTo(mark, output) {
+      return `Temper to ${mark} // ${output} output`;
+    },
+    tempered(name) {
+      return `${name} tempered. It gives more and takes more.`;
+    },
+  };
+
   const FOUNDRY_COPY = {
     licences: "Relay Licenses",
     licencesNote: "What the Relay may put in front of the frame on later descents.",
@@ -104,6 +155,7 @@
   };
 
   RC.data.v3 = {
-    V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, TWIST_RULES, TWISTS, TWIST_COPY, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
+    V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
+    WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
   };
 })();

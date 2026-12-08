@@ -77,5 +77,18 @@
     return true;
   };
 
+  // Called by openIntermission once a wave is cleared and v1's three offers are drawn: wagers and
+  // twists settle and plan for the next wave. Returns the screen to show.
+  proto.v3WaveCleared = function () {
+    this.settleRefit();
+    return this.planDirective() ? "directive" : "intermission";
+  };
+
+  // Called from recomputePlayerStats, after modules and field tools.
+  proto.applyV3Stats = function (stats) {
+    this.applyTwistStats(stats);
+    this.applyWagerStats(stats);
+  };
+
   RC.sim.createV3 = createV3;
 })();
