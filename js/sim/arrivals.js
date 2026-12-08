@@ -28,6 +28,18 @@
     this.emit("arrivalsLanded", { hostiles });
   };
 
+  // Dazes a hostile: it crawls at `slow` for `seconds`, and a strike it was winding up is lost.
+  proto.dazeEnemy = function (hostile, { seconds, slow }) {
+    const state = this.state;
+    hostile.slowFactor = hostile.slowUntil > state.time ? Math.min(hostile.slowFactor, slow) : slow;
+    hostile.slowUntil = Math.max(hostile.slowUntil, state.time + seconds);
+    if (hostile.attackState === "windup" || hostile.attackState === "burst_pause") {
+      hostile.attackState = "recover";
+      hostile.attackTimer = seconds;
+    }
+    hostile.flash = 0.3;
+  };
+
   RC.sim.wiring.push((sim) => {
     sim.state.arriving = createArrivingState();
     sim.on("runReset", () => {
@@ -64,13 +76,7 @@
       const state = sim.state;
       const dazed = state.relayLinks.filter((link) => link.from === enemy && link.to.health > 0).map((link) => link.to);
       for (const hostile of dazed) {
-        hostile.slowFactor = hostile.slowUntil > state.time ? Math.min(hostile.slowFactor, RELAY_BREAK.slow) : RELAY_BREAK.slow;
-        hostile.slowUntil = Math.max(hostile.slowUntil, state.time + RELAY_BREAK.seconds);
-        if (hostile.attackState === "windup" || hostile.attackState === "burst_pause") {
-          hostile.attackState = "recover";
-          hostile.attackTimer = RELAY_BREAK.seconds;
-        }
-        hostile.flash = 0.3;
+        sim.dazeEnemy(hostile, RELAY_BREAK);
       }
       if (dazed.length) {
         sim.emit("relayBroken", { relay: enemy, dazed });

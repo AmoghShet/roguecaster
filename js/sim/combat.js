@@ -69,7 +69,8 @@
     this.saveMetaProgress();
     this.createBurst(enemy.x, enemy.y, enemy.color, 12);
     this.emit("enemyKilled", { enemy });
-    if (this.random() < state.player.pickupDropChance) {
+    // V3: once the map has grown past the Foundry, a kill in the Foundry drops nothing.
+    if (this.random() < state.player.pickupDropChance && this.dropsFieldTool(enemy)) {
       this.spawnPickup(enemy.x, enemy.y, this.randomPickupType());
     }
   };

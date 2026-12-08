@@ -8,7 +8,7 @@
   const { WEAPON_DEFS, WEAPON_WIKI } = RC.data.weapons;
   const { POWERUP_DEFS, FIELD_TOOL_WIKI } = RC.data.powerups;
   const { RUN_BUFF_DEFS } = RC.data.modules;
-  const { DISTRICTS, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY } = RC.data.v3;
+  const { DISTRICTS, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY } = RC.data.v3;
   const { requireElement, escapeHtml } = RC.ui.dom;
 
   const META_SEPARATOR = / • | \/\/ /;
@@ -171,6 +171,22 @@
               model: { kind: "weapon", id: weapon.id },
               record: ARMAMENTS[weapon.id] ? `weapon:${weapon.id}` : null,
               hint: ARCHIVE_COPY.hints.weapon,
+            })),
+          },
+          {
+            title: GRENADE_COPY.groupTitle,
+            note: GRENADE_COPY.groupNote,
+            entries: Object.values(GRENADES).map((grenade) => ({
+              id: `grenade:${grenade.id}`,
+              title: grenade.label,
+              meta: GRENADE_COPY.groupTitle,
+              lines: [
+                ["lead", grenade.role],
+                ["note", grenade.note],
+              ],
+              accent: grenade.color,
+              record: `grenade:${grenade.id}`,
+              hint: GRENADE_COPY.hint,
             })),
           },
           ...moduleGroups,

@@ -351,6 +351,62 @@
     description: "Lets the Relay surface the Slag Mortar: a lobbed shell that leaves burning ground.",
     cost: 250,
   };
+  // Grenades: one belt for both kinds, so every throw is a choice between them. The belt holds
+  // `belt` and fills by kills from wave `fromWave`: one grenade per `killsPer` kills, and kills a
+  // grenade makes do not count. A throw lands `range` cells ahead, or short of the first wall.
+  // `gap` is the least time between two throws.
+  const GRENADE_RULES = { fromWave: 4, belt: 2, killsPer: 12, range: 6, wallInset: 0.35, flightBase: 0.3, speed: 9, gap: 0.5 };
+  const GRENADES = {
+    frag: {
+      id: "frag",
+      label: "Frag",
+      color: "#ff9a3c",
+      radius: 1.9,
+      // Rifle shots' worth at the centre, falling to `edgeShare` of that at the rim. What it does
+      // to the frame is `frameDamage` at the centre, falling off the same way.
+      damageScale: 4,
+      edgeShare: 0.35,
+      frameDamage: 28,
+      role: "Breaks a pack.",
+      note: "About four rifle shots at its centre, less toward the rim, and the frame is not spared. Walls stop the blast.",
+    },
+    shock: {
+      id: "shock",
+      label: "Shock",
+      color: "#9fd4ff",
+      radius: 2.6,
+      // What it catches crawls at `slow` for `seconds`, and loses a strike it was winding up.
+      seconds: 2.5,
+      slow: 0.3,
+      role: "Stops a pack.",
+      note: "No damage. Everything in the blast is dazed for a few seconds and loses the strike it was winding up. The way out of a surround.",
+    },
+  };
+  const GRENADE_COPY = {
+    beltLabel: "Belt",
+    groupTitle: "Grenades",
+    groupNote: "One belt of two, shared by both kinds and refilled by kills from wave 4.",
+    hint: "This grenade has not yet been thrown.",
+    earned: "Belt: one grenade ready.",
+  };
+  LICENCES.grenades = {
+    label: "Grenade Belt",
+    description: "A belt of two grenades, refilled by kills from wave 4. Frag breaks a pack; shock stops one.",
+    cost: 320,
+  };
+  // Learned ground: fight wave after wave in one district and the Relay learns it. Each wave in a
+  // row whose kills fall mostly in the same district raises its level; a wave cast on the frame
+  // while it stands there is `threat` heavier per level. Fighting elsewhere for a wave clears it.
+  // Walking through learned ground costs nothing.
+  const LEARNED_GROUND = { threat: 0.1, maxLevel: 3 };
+  const LEARNED_COPY = {
+    tag(percent) {
+      return `Learned Ground +${percent}%`;
+    },
+    news(label, percent) {
+      return `The Relay has learned ${label}. A wave cast on the frame there is ${percent}% heavier; fight elsewhere to clear it.`;
+    },
+  };
   LICENCES.openRack = {
     label: "Open Rack",
     description: "Lets a descent begin with a weapon other than the rifle. Set it on the Kit shelf.",
@@ -473,6 +529,9 @@
     lanceShot: { src: "assets/audio/v3/lance_shot.wav", volume: 0.62, poolSize: 2, pitch: 0.03 },
     mortarShot: { src: "assets/audio/v3/mortar_shot.wav", volume: 0.6, poolSize: 2, pitch: 0.04 },
     mortarLand: { src: "assets/audio/v3/mortar_land.wav", volume: 0.55, poolSize: 3, pitch: 0.06 },
+    grenadeThrow: { src: "assets/audio/v3/grenade_throw.wav", volume: 0.4, poolSize: 2, pitch: 0.06 },
+    fragBurst: { src: "assets/audio/v3/frag_burst.wav", volume: 0.7, poolSize: 2, pitch: 0.05 },
+    shockBurst: { src: "assets/audio/v3/shock_burst.wav", volume: 0.6, poolSize: 2, pitch: 0.05 },
   };
 
   // The frame's death as it is heard, in seconds from the killing hit. The picture's side of the
@@ -512,6 +571,8 @@
     tag: "Unbreakable",
     unlocked: "Foundry override",
     unlockedStatus: "Every calibration, license, seal and record is open.",
+    belt: "Belt override",
+    beltStatus: "The belt is full and fills by kills for this descent.",
     purged: "Wave purged",
     purgedStatus: "Every hostile in the wave is down.",
     wiped: "Save wiped",
@@ -551,6 +612,17 @@
         sim.emit("sfx", { soundId: "pickupCollect" });
         sim.emit("banner", { text: state.invincible ? CHEAT_COPY.unbreakable : CHEAT_COPY.mortal });
         sim.emit("status", { text: state.invincible ? CHEAT_COPY.unbreakableStatus : CHEAT_COPY.mortalStatus });
+      },
+    },
+    {
+      // A full belt now, and the belt works for the rest of the run whatever the save or wave.
+      sequence: "grenades",
+      apply(sim) {
+        sim.state.grenades.forced = true;
+        sim.state.grenades.belt = GRENADE_RULES.belt;
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: CHEAT_COPY.belt });
+        sim.emit("status", { text: CHEAT_COPY.beltStatus });
       },
     },
     {
@@ -603,5 +675,6 @@
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY,
   };
 })();

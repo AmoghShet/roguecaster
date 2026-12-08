@@ -72,7 +72,9 @@ function seatAll(sim) {
     sim.temperModule("aggression");
     touched = touched || refit.accepted || !sim.state.awaitingBuffPick;
     sim.skipBuffDraft();
-    touched = touched || sim.state.refit.live !== null || sim.state.player.threatBudgetMultiplier !== 1;
+    // Learned ground (tests/grenades.test.js) is the one thing that may weigh on the wave.
+    const learned = 1 + RC.data.v3.LEARNED_GROUND.threat * sim.state.learned.live;
+    touched = touched || sim.state.refit.live !== null || Math.abs(sim.state.player.threatBudgetMultiplier - learned) > 1e-9;
   }
   check("no licence: twelve plain refits", !touched);
 }

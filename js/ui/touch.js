@@ -3,6 +3,7 @@
   const RC = globalThis.RC;
   const { TUNING } = RC.data.constants;
   const { TOUCH } = RC.data.copy;
+  const { GRENADES } = RC.data.v3;
   const { requireElement, escapeHtml, trackStage } = RC.ui.dom;
 
   // A thumb landing in this share of the screen's width, from the left, starts the move stick;
@@ -25,11 +26,14 @@
     const stage = trackStage();
     layer.innerHTML = `<div class="touch-stick hidden" id="touchStick"><i></i></div>
       <div class="touch-button knife" data-touch="melee">${escapeHtml(TOUCH.melee)}</div>
+      <div class="touch-button grenade frag hidden" data-touch="frag">${escapeHtml(GRENADES.frag.label)}</div>
+      <div class="touch-button grenade shock hidden" data-touch="shock">${escapeHtml(GRENADES.shock.label)}</div>
       <div class="touch-button fire" data-touch="fire">${escapeHtml(TOUCH.fire)}</div>`;
     requireElement("rotateNotice").textContent = TOUCH.rotate;
     const stickNode = requireElement("touchStick");
     const knob = stickNode.firstElementChild;
     const fireNode = layer.querySelector('[data-touch="fire"]');
+    const grenadeNodes = [...layer.querySelectorAll(".grenade")];
 
     let active = false;
     // Each is the pointer doing that job, or null: { id, x } and, for the stick, its centre and reach.
@@ -98,6 +102,14 @@
       melee() {
         sim.applyMouseTurn();
         sim.performMelee();
+      },
+      frag() {
+        sim.applyMouseTurn();
+        sim.throwGrenade("frag");
+      },
+      shock() {
+        sim.applyMouseTurn();
+        sim.throwGrenade("shock");
       },
       fire(event) {
         fire = { id: event.pointerId, x: event.clientX };
@@ -188,6 +200,12 @@
       update() {
         if (fire && playing()) {
           shoot();
+        }
+        // The grenade buttons are there only with a belt, and stand dim while it is empty.
+        const belted = active && sim.hasGrenadeBelt();
+        for (const node of grenadeNodes) {
+          node.classList.toggle("hidden", !belted);
+          node.classList.toggle("empty", state.grenades.belt === 0);
         }
       },
     };

@@ -200,9 +200,63 @@ function mortarLand() {
   });
 }
 
+// A grenade leaving the hand: a short rush of air, falling.
+function grenadeThrow() {
+  const noise = createNoise(61);
+  let held = 0;
+  return render(0.22, (t) => {
+    held += (noise() - held) * (0.5 - 1.6 * t);
+    return held * Math.sin(Math.PI * Math.min(1, t / 0.22)) ** 0.6;
+  });
+}
+
+// A frag: a hard crack, a deep push that drops away, and grit raining after it.
+function fragBurst() {
+  const noise = createNoise(67);
+  let low = 0;
+  let held = 0;
+  let last = 0;
+  return render(0.9, (t) => {
+    low += (2 * Math.PI * (36 + 120 * Math.exp(-t / 0.045))) / RATE;
+    const push = Math.tanh(Math.sin(low) * 3) * Math.exp(-t / 0.2);
+    const raw = noise();
+    const bright = raw - last;
+    last += (raw - last) * 0.3;
+    held += (raw - held) * 0.18;
+    const crack = bright * Math.exp(-t / 0.012);
+    const body = held * Math.exp(-t / 0.12);
+    const grit = bright * 0.25 * Math.exp(-t / 0.35) * (t > 0.08 ? 1 : 0);
+    return crack * 0.9 + push * 1.0 + body * 1.3 + grit;
+  });
+}
+
+// A shock: a snap, then a tone that warbles down as the charge bleeds off, with a hum under it.
+function shockBurst() {
+  const noise = createNoise(71);
+  let phase = 0;
+  let hum = 0;
+  let last = 0;
+  return render(0.7, (t) => {
+    const raw = noise();
+    const bright = raw - last;
+    last += (raw - last) * 0.4;
+    const pitch = (260 + 1900 * Math.exp(-t / 0.09)) * (1 + 0.12 * Math.sin(2 * Math.PI * 31 * t));
+    phase += (2 * Math.PI * pitch) / RATE;
+    hum += (2 * Math.PI * 92) / RATE;
+    const snap = bright * Math.exp(-t / 0.01);
+    const tone = (Math.sin(phase) > 0 ? 1 : -1) * Math.exp(-t / 0.16) * 0.5;
+    const under = Math.sin(hum) * Math.exp(-t / 0.3) * 0.5;
+    const crackle = bright * 0.3 * (noise() > 0.86 ? 1 : 0) * Math.exp(-t / 0.3);
+    return snap * 0.8 + tone + under + crackle;
+  });
+}
+
 writeWav("frame_death.wav", frameDeath());
 writeWav("frame_derez.wav", frameDerez(), 0.7);
 writeWav("lance_charge.wav", lanceCharge(), 0.6);
 writeWav("lance_shot.wav", lanceShot());
 writeWav("mortar_shot.wav", mortarShot());
 writeWav("mortar_land.wav", mortarLand(), 0.8);
+writeWav("grenade_throw.wav", grenadeThrow(), 0.5);
+writeWav("frag_burst.wav", fragBurst());
+writeWav("shock_burst.wav", shockBurst(), 0.8);

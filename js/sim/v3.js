@@ -98,6 +98,7 @@
       ...Object.keys(WAGERS).map((id) => `wager:${id}`),
       ...Object.keys(ARMAMENTS).map((id) => `weapon:${id}`),
       ...SEALS.map((_, index) => `seal:${index + 1}`),
+      ...Object.keys(RC.data.v3.GRENADES).map((id) => `grenade:${id}`),
     ];
   }
 
@@ -142,6 +143,7 @@
   // twists settle and plan for the next wave. Returns the screen to show.
   proto.v3WaveCleared = function () {
     this.settleRefit();
+    this.settleLearnedGround();
     this.offerArmament();
     return this.planDirective() ? "directive" : "intermission";
   };
@@ -151,6 +153,7 @@
     this.applyTwistStats(stats);
     this.applyWagerStats(stats);
     this.applySealStats(stats);
+    this.applyLearnedStats(stats);
   };
 
   // state.newRecords: what the run under way has met for the first time, in order.

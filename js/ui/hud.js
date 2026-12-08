@@ -3,7 +3,9 @@
   const RC = globalThis.RC;
   const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, TUNING } = RC.data.constants;
   const { HUD } = RC.data.copy;
-  const { TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY, CHEAT_COPY } = RC.data.v3;
+  const {
+    TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY, CHEAT_COPY, GRENADE_RULES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, DISTRICTS,
+  } = RC.data.v3;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { getRunBuffOutputScale, formatPercent } = RC.data.modules;
   const { clamp } = RC.core.math;
@@ -108,6 +110,12 @@
         <div class="tool-list" id="powerups"></div>
         <p class="empty-copy" id="noFieldTools">${escapeHtml(HUD.noFieldTools)}</p>
         <div class="weapon-rack" id="weaponReadout" data-touch="swap"></div>
+        <div class="belt-row hidden" id="beltRow">
+          <span class="label">${escapeHtml(GRENADE_COPY.beltLabel)}</span>
+          <div class="belt-pips" id="beltPips">${"<i></i>".repeat(GRENADE_RULES.belt)}</div>
+          <div class="regen-track"><div class="regen-fill" id="beltFill"></div></div>
+          <span class="belt-keys">F / G</span>
+        </div>
         <div class="socket-list" id="sockets">${sockets}</div>
       </section>`;
   }
@@ -127,6 +135,9 @@
     const regenFill = requireElement("regenFill");
     const statusNode = requireElement("statusCopy");
     const weaponReadout = requireElement("weaponReadout");
+    const beltRow = requireElement("beltRow");
+    const beltPips = [...requireElement("beltPips").children];
+    const beltFill = requireElement("beltFill");
     const toolsNode = requireElement("powerups");
     const noToolsNode = requireElement("noFieldTools");
     const bannerNode = requireElement("banner");
@@ -278,12 +289,24 @@
       if (state.invincible) {
         riding.push(CHEAT_COPY.tag);
       }
+      if (state.learned.live) {
+        riding.push(LEARNED_COPY.tag(Math.round(LEARNED_GROUND.threat * state.learned.live * 100)));
+      }
       write.flag(twistTag, "hidden", riding.length === 0);
-      write.text(twistKind, state.twists.active.length ? TWIST_COPY.statLabel : state.refit.live ? REFIT_COPY.wagerTag : CHEAT_COPY.tagKind);
+      write.text(
+        twistKind,
+        state.twists.active.length ? TWIST_COPY.statLabel : state.refit.live ? REFIT_COPY.wagerTag : state.invincible ? CHEAT_COPY.tagKind : DISTRICTS[state.learned.zone ?? 0].label,
+      );
       write.text(twistName, riding.join(" + "));
       updateGauge(player);
       updateRegen(state, player);
       updateWeaponRack(state);
+      // The belt: what is ready, and how far the kills have come toward the next.
+      const { grenades } = state;
+      write.flag(beltRow, "hidden", !sim.hasGrenadeBelt());
+      beltPips.forEach((pip, index) => write.flag(pip, "on", index < grenades.belt));
+      const toNext = grenades.belt >= GRENADE_RULES.belt ? 1 : grenades.kills / GRENADE_RULES.killsPer;
+      write.style(beltFill, "width", `${Math.round(toNext * 100)}%`);
       updateSockets(state);
       updateFieldTools(state);
     }

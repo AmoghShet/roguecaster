@@ -7,6 +7,7 @@
   const { POWERUP_DEFS } = RC.data.powerups;
   const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
   const MORTAR = RC.data.v3.ARMAMENTS.mortar;
+  const { GRENADES } = RC.data.v3;
   // A shell leaves from this far ahead of the frame and this high, and lands at SHELL_LAND.
   const SHELL_START = 0.45;
   const SHELL_LEAVE = 0.5;
@@ -14,6 +15,7 @@
   // How high its arc rises over the straight line, per cell of flight, and at most.
   const SHELL_ARC = 0.1;
   const SHELL_ARC_MOST = 0.42;
+  const BURST_TIME = 0.5;
 
   const FRAME = [0.1, 0.095, 0.115];
   const STEEL = [0.36, 0.35, 0.38];
@@ -30,6 +32,7 @@
     const lobs = new Map();
     const pickupAge = new WeakMap();
     const pulses = [];
+    const bursts = [];
     const matrix = mat4.create();
     const base = mat4.create();
     const from = new Float32Array(3);
@@ -63,6 +66,24 @@
         draw.sparks(renderer.worldParticles, hostile.x, 0.5, hostile.y, tint, 10, 2.6, 0, 1, 0);
         draw.flash(hostile.x, 0.5, hostile.y, scaled(tint, 3), 2.4, 0.25);
       }
+    });
+
+    sim.on("grenadeBurst", ({ grenade }) => {
+      const { color, radius } = GRENADES[grenade.type];
+      const tint = rgb(color);
+      const near = Math.hypot(grenade.x - sim.state.player.x, grenade.y - sim.state.player.y) < 9;
+      if (grenade.type === "frag") {
+        draw.sparks(renderer.worldParticles, grenade.x, 0.25, grenade.y, tint, 28, 4.5, 0, 0.6, 0);
+        draw.flash(grenade.x, 0.5, grenade.y, scaled(tint, 6), radius * 3.2, 0.3);
+        if (near) {
+          draw.shake(0.06, 0.32);
+        }
+      } else {
+        draw.sparks(renderer.worldParticles, grenade.x, 0.4, grenade.y, tint, 16, 3, 0, 0.2, 0);
+        draw.flash(grenade.x, 0.6, grenade.y, scaled(tint, 4), radius * 2.6, 0.4);
+      }
+      // The ring on the floor is the blast's reach.
+      bursts.push({ x: grenade.x, z: grenade.y, tint, radius, age: 0 });
     });
 
     sim.on("shellLanded", ({ shell }) => {
@@ -102,6 +123,31 @@
           0.045, 0.045, 0.045, tint, 3.2, 0,
         );
         renderer.addLight(to[0], to[1], to[2], scaled(tint, 0.5), 1.2);
+      }
+    }
+
+    // A grenade on its arc, and the ring each burst leaves for a moment.
+    function drawGrenades(dt, time) {
+      for (const grenade of sim.state.grenades.flying) {
+        const reach = Math.hypot(grenade.x - grenade.fromX, grenade.y - grenade.fromY);
+        if (reach <= SHELL_START) {
+          continue;
+        }
+        const tint = rgb(GRENADES[grenade.type].color);
+        const k = clamp(grenade.age / grenade.flight, 0, 1);
+        const along = lerp(SHELL_START / reach, 1, k);
+        const y = lerp(SHELL_LEAVE - 0.12, SHELL_LAND, k) + Math.min(SHELL_ARC_MOST, reach * SHELL_ARC) * 4 * k * (1 - k);
+        draw.shape(SHAPES.hex, lerp(grenade.fromX, grenade.x, along), y, lerp(grenade.fromY, grenade.y, along), time * 11 + grenade.id, 0.06, 0.08, 0.06, tint, 0.9, 0);
+      }
+      for (let i = bursts.length - 1; i >= 0; i -= 1) {
+        const burst = bursts[i];
+        burst.age += dt;
+        if (burst.age >= BURST_TIME) {
+          bursts.splice(i, 1);
+          continue;
+        }
+        const k = burst.age / BURST_TIME;
+        draw.floorRing(burst.x, burst.z, burst.radius * (0.3 + 0.7 * Math.sqrt(k)), burst.tint, 1.6 * (1 - k) ** 2, k, 16, 0.05);
       }
     }
 
@@ -401,6 +447,7 @@
         drawProjectiles(dt, alpha, time);
         drawShells(dt, time);
         drawArrivals(time);
+        drawGrenades(dt, time);
         drawHazards(dt, time);
         drawPickups(dt, time);
       },

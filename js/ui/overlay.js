@@ -6,7 +6,8 @@
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LEARNED_GROUND, LEARNED_COPY,
+    GRENADES,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
   const { TEMPER_STEP } = RC.data.modules;
@@ -254,6 +255,10 @@
       if (twists.paid > 0) {
         lines.push(TWIST_COPY.paid(twists.paid));
       }
+      const { learned } = sim.state;
+      if (learned.level > 0) {
+        lines.push(LEARNED_COPY.news(DISTRICTS[learned.zone].label, Math.round(LEARNED_GROUND.threat * learned.level * 100)));
+      }
       return lines.join(" ");
     }
 
@@ -265,6 +270,7 @@
         twist: () => TWISTS[key].label,
         wager: () => WAGERS[key].label,
         weapon: () => ARMAMENTS[key].label,
+        grenade: () => GRENADES[key].label,
         seal: () => SEAL_COPY.broken(SEALS[Number(key) - 1].label),
       };
       if (!labels[kind]) {
