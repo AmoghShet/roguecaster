@@ -227,3 +227,12 @@ Order agreed: 5 (jams) -> 1+3 (keyboard menus + refit) -> 2 (HUD) -> 4 (knife), 
 - Final state: sim 66703, arena 22283, data-parity 238132, traffic 1632, all pass. `run=loop&waves=3` clean. Real-tab checks (trusted keys and mouse): menus, Archive, Foundry, pause, refit by keyboard and by mouse, melee key, no fatal.
 - Not verified by me: how the swipe feels in motion at full frame rate (stills only), Safari, hover/cursor behaviour with a physical mouse moving continuously.
 - Commits of this pass: `2af8e2e` enemies, `a21241c` menus + refit, `dc8e384` class fix, `a1a0842` HUD, `17fa2f2` blade. Tag `v2.0` still points at the promotion commit `223b8aa`.
+
+## 2026-12-08 13:31 — Blade reworked after user feedback: stab out, then rip sideways
+
+User (verbatim gist): "the mellee animation is too high up and off... the hand looks like it's doing a circular wave instead of an actual knife stab... going clockwise, upward, and then turning. A knife jab works going outward and then sideways. everything else seems awesome."
+- Cause: my first blade move translated the hand left to right while rotating `grip.rz` from +0.95 to -1.2 rad, so the point fanned over the top (a wave), at and above mid-height.
+- Now `blade.js` is four keyed poses (`POSES`: wrist xyz, blade pitch/yaw/roll, forearm pitch/yaw, ease) driven by `pose(instance, t)` with t = 0..1 of the move (`sweepAt` is gone; exports `cutShare`): out of frame low -> stab straight out (first 20% = 0.07 s, ease-out) to wrist (-0.04, -0.15, -0.47) with the blade pitched -1.0 rad (pointing away, ~33 degrees above flat, so its length shows and the point lands on the crosshair) -> rip right to x 0.3 by 60% (0.2 s) with the point trailing (yaw 0.45) -> drop away lower right. No roll fan.
+- Lesson: a blade pitched at -pi/2 (flat, pointing away) is almost invisible from the eye (seen at ~15 degrees); it needs the upward angle.
+- viewmodel: trail spacing is 0.05 of the move; gun stow amplitude back to 1. impacts: the hit mark runs from the entry point to the right (`RIP_LENGTH` 0.46). scene: `pitch.v -= 0.22`, `jolt.v += 0.4`.
+- Dev: `run=weapon&ui=off&columns=5` at 2000x1500; rows 3-4 are the move, row 5 the landing.

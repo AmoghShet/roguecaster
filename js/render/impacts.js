@@ -12,7 +12,7 @@
   const SLASH = [1.0, 0.72, 0.4];
   // The mark of a blade hit is drawn this far in front of the target's centre, clear of its body.
   const SLASH_STANDOFF = 0.38;
-  const SLASH_HALF_WIDTH = 0.34;
+  const RIP_LENGTH = 0.46;
   const MAX_DECALS = 48;
   const DECAL_LIFE = 9;
   const FACES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -66,15 +66,15 @@
       draw.flash(x, height, y, scaled(impact, 3.2), 2.6, 0.14);
 
       if (options.weaponId === "melee") {
-        // The cut crosses the target from the player's left to their right, as the blade does.
+        // The mark starts where the point went in and tears to the player's right, as the blade does.
         const rightX = -Math.sin(player.angle);
         const rightZ = Math.cos(player.angle);
         const nearX = x + Math.cos(back) * SLASH_STANDOFF;
         const nearZ = y + Math.sin(back) * SLASH_STANDOFF;
         draw.sparks(renderer.worldParticles, nearX, height, nearZ, EMBER, 14, 3, rightX, -0.1, rightZ);
         tracers.push({
-          ax: nearX - rightX * SLASH_HALF_WIDTH, ay: height + 0.13, az: nearZ - rightZ * SLASH_HALF_WIDTH,
-          bx: nearX + rightX * SLASH_HALF_WIDTH, by: height - 0.11, bz: nearZ + rightZ * SLASH_HALF_WIDTH,
+          ax: nearX - rightX * 0.04, ay: height - 0.05, az: nearZ - rightZ * 0.04,
+          bx: nearX + rightX * RIP_LENGTH, by: height - 0.08, bz: nearZ + rightZ * RIP_LENGTH,
           age: 0, life: 0.11, width: 0.005, color: SLASH,
         });
         return;

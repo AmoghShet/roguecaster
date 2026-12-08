@@ -1,6 +1,6 @@
 "use strict";
 
-// Weapon contact sheet: both guns firing, the swap, the blade swipe, wall impacts.
+// Weapon contact sheet: both guns firing, the swap, the blade, wall impacts.
 //   ?run=weapon&ui=off&columns=4
 RCDEV.runs.weapon = async function (api) {
   const { sim, state } = api;
@@ -62,18 +62,18 @@ RCDEV.runs.weapon = async function (api) {
   hold(50);
 
   sim.performMelee();
-  for (const [frames, label] of [[1, "swipe 0.02 s"], [1, "swipe 0.03 s"], [2, "swipe 0.07 s"], [2, "swipe 0.10 s"], [2, "swipe 0.13 s"], [2, "swipe 0.17 s"], [2, "swipe 0.20 s"], [4, "swipe 0.27 s"]]) {
+  for (const [frames, label] of [[1, "blade 0.02 s"], [1, "blade 0.03 s"], [1, "blade 0.05 s"], [1, "blade 0.07 s"], [2, "blade 0.10 s"], [2, "blade 0.13 s"], [2, "blade 0.17 s"], [2, "blade 0.20 s"], [2, "blade 0.23 s"], [3, "blade 0.28 s"]]) {
     hold(frames);
     api.capture(label);
   }
 
-  // The same cut landing on a hostile standing in reach.
+  // The same move landing on a hostile standing in reach.
   hold(40);
   parked.x = player.x + Math.cos(player.angle) * 0.95;
   parked.y = player.y + Math.sin(player.angle) * 0.95;
   hold(2);
   sim.performMelee();
-  for (const [frames, label] of [[2, "cut lands 0.03 s"], [3, "cut lands 0.08 s"], [3, "cut lands 0.13 s"], [4, "cut lands 0.20 s"]]) {
+  for (const [frames, label] of [[2, "lands 0.03 s"], [2, "lands 0.07 s"], [3, "lands 0.12 s"], [3, "lands 0.17 s"]]) {
     hold(frames);
     api.capture(label);
   }

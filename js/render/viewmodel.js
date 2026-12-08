@@ -8,10 +8,10 @@
   const { ARMAMENT_FAMILY } = RC.data.constants;
 
   const EMBER = [1.0, 0.42, 0.1];
-  // The streak the blade's edge leaves: the rig is posed at this many earlier moments of the cut,
-  // this far apart along it, and the points are joined.
+  // The streak the blade's edge leaves: the rig is posed at this many earlier moments of the move,
+  // this far apart (as a share of it), and the points are joined.
   const TRAIL_STEPS = 5;
-  const TRAIL_SPACING = 0.07;
+  const TRAIL_SPACING = 0.05;
   const TRAIL_COLOR = [1.0, 0.5, 0.2];
 
   // Per weapon: gun springs (kick, climb, twist), camera (pitch, shake), muzzle flash and flare,
@@ -190,15 +190,14 @@
         swipeTimer = -1;
         return 0;
       }
-      const sweep = blade.sweepAt(t);
       // Oldest first, so the rig is left standing at the present moment for the draw below.
       for (let i = TRAIL_STEPS; i >= 0; i -= 1) {
-        blade.pose(bladeInstance, Math.max(0, sweep - i * TRAIL_SPACING));
+        blade.pose(bladeInstance, Math.max(0, t - i * TRAIL_SPACING));
         updateRig(bladeInstance, renderer.cameraWorld);
         bladePoint(trailPoint, i, blade.point);
         bladePoint(trailBelly, i, blade.belly);
       }
-      const heat = Math.sin(Math.PI * Math.min(1, sweep / 0.92));
+      const heat = Math.sin(Math.PI * Math.min(1, t / (blade.cutShare + 0.08)));
       bladeStyle.channels.edge = 0.5 + heat * 0.9;
       emitRig(bladeInstance, renderer.viewBatch, bladeStyle);
       for (let i = 0; i < TRAIL_STEPS; i += 1) {
@@ -208,7 +207,7 @@
       }
       const at = renderer.viewmodelToScene(point, trailBelly[0], trailBelly[1], trailBelly[2]);
       renderer.addLight(at[0], at[1], at[2], scaled(EMBER, 0.25 + heat * 0.7), 2.4);
-      return smoothstep(0, 0.15, t) * (1 - smoothstep(0.6, 1, t)) * 0.7;
+      return smoothstep(0, 0.15, t) * (1 - smoothstep(0.6, 1, t));
     }
 
     return {

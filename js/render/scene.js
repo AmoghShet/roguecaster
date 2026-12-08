@@ -68,11 +68,11 @@
       camera.pitch.v += feel.pitch;
     });
 
-    // The view rolls with the cut instead of nodding into it.
+    // A short drive into the stab, then the view rolls with the rip.
     sim.on("meleeSwing", () => {
       draw.shake(0.012, 0.24);
-      camera.jolt.v += 0.5;
-      camera.pitch.v -= 0.12;
+      camera.jolt.v += 0.4;
+      camera.pitch.v -= 0.22;
     });
 
     sim.on("burst", ({ x, y, color, count }) => {
