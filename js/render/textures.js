@@ -19,6 +19,7 @@
     ceilLamp: 11,
     rigMetal: 12,
     wallSecret: 13,
+    floorSlag: 14,
   };
   const LAYER_COUNT = Object.keys(LAYERS).length;
 
@@ -365,6 +366,30 @@
     }
   }
 
+  // Slag: a dark crust broken into plates, with the melt showing through the cracks between
+  // them and in a few open pools. The cracks follow the edges of a coarse noise's bands.
+  function paintFloorSlag(layer) {
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const bands = fbm(x, y, 91) * 6;
+        const edge = Math.abs(bands - Math.round(bands));
+        const pool = noise(x, y, 16, 93);
+        if (edge < 0.07 || pool > 0.78) {
+          const heat = edge < 0.07 ? 0.5 + (0.07 - edge) * 5 : 0.42 + (pool - 0.78) * 1.6;
+          glow(layer, x, y, [HOT[0], HOT[1] * (0.62 + heat * 0.3), HOT[2]], Math.min(0.9, heat) * 0.6);
+        } else {
+          // Crust: darker toward the middle of a plate, glowing dull where it nears a crack.
+          const near = clamp(1 - (edge - 0.07) / 0.16, 0, 1);
+          put(layer, x, y, STEEL_DARK, 0.5 + fbm(x, y, 95) * 0.5, 0.2, 0.6 + edge * 2);
+          const i = at(x, y);
+          layer.color[i * 3] += HOT[0] * near * 0.22;
+          layer.color[i * 3 + 1] += HOT[1] * near * 0.1;
+          layer.emissive[i] = near * 0.12;
+        }
+      }
+    }
+  }
+
   function paintCeilPanel(layer) {
     const base = CEILING;
     for (let y = 0; y < S; y += 1) {
@@ -475,6 +500,7 @@
       ceilLamp: paintCeilLamp,
       rigMetal: paintRigMetal,
       wallSecret: (layer) => paintWallSecret(layer, rng),
+      floorSlag: paintFloorSlag,
     };
     const encoded = new Array(LAYER_COUNT);
     for (const [name, index] of Object.entries(LAYERS)) {

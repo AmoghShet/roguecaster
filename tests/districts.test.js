@@ -124,7 +124,7 @@ check("a district's cells carry its zone and its wave", zonesRight);
 check("every floor cell can be walked to", allReached);
 check("the outer edge is wall", bordered);
 check("at least two doors are cut", doorsCut);
-check("Quench Hall is mostly open floor", openFloor / SEEDS > 300, `${Math.round(openFloor / SEEDS)} floor cells on average`);
+check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(openFloor / SEEDS)} floor cells on average`);
 
 // A run: the hall is not there before its wave, and is there from it.
 {
@@ -143,7 +143,7 @@ check("Quench Hall is mostly open floor", openFloor / SEEDS > 300, `${Math.round
   check("it is announced once, as a first meeting", opened.length === 1 && opened[0].district.id === hall.id && opened[0].first && sim.hasRecord(`district:${hall.id}`));
   check("the frame is still on floor", sim.isFloorCell(Math.floor(state.player.x), Math.floor(state.player.y)) && Math.hypot(state.player.x - foot.x, state.player.y - foot.y) < state.mapWidth);
   check("hostiles and pickups are on floor", [...state.enemies, ...state.pickups].every((thing) => sim.isFloorCell(Math.floor(thing.x), Math.floor(thing.y))));
-  check("some of the wave arrives in the hall", state.enemies.some((enemy) => sim.zoneAt(enemy.x, enemy.y) === 1), state.enemies.map((enemy) => sim.zoneAt(enemy.x, enemy.y)).join(""));
+  check("the wave arrives in the hall", state.enemies.every((enemy) => sim.zoneAt(enemy.x, enemy.y) === 1), state.enemies.map((enemy) => sim.zoneAt(enemy.x, enemy.y)).join(""));
   toWave(sim, hall.wave + 3);
   check("it stays open", state.zones.some((zone) => zone === 1) && opened.length === 1);
 
@@ -154,6 +154,190 @@ check("Quench Hall is mostly open floor", openFloor / SEEDS > 300, `${Math.round
   const off = createSim(7, false);
   toWave(off, hall.wave + 1);
   check("switched off, the map stays the Foundry", off.state.arenaStages.length === 3 && off.state.mapWidth === before.width && off.state.zones.every((zone) => zone === 0));
+}
+
+// The shapes of the later districts, over many seeds.
+{
+  const { SLAG_FLOOR } = RC.data.v3;
+  const deep = DISTRICTS.find((district) => district.id === "slagDeep");
+  const vault = DISTRICTS.find((district) => district.id === "synodVault");
+  const deepZone = DISTRICTS.indexOf(deep);
+  const vaultZone = DISTRICTS.indexOf(vault);
+  let slagOnlyInDeep = true;
+  let slagIsFloor = true;
+  let dryJoined = true;
+  let shoreDry = true;
+  let slagShare = 0;
+  let centreOpen = true;
+  let ringWhole = true;
+  let vaultFloor = 0;
+  for (let seed = 1; seed <= SEEDS; seed += 1) {
+    const sim = createSim(seed);
+    sim.beginRun();
+    const stages = sim.state.arenaStages;
+    const stage = stages[stages.length - 1];
+    const { width, height, cells } = stage.map;
+    const at = (x, y) => y * width + x;
+    // Slag Deep
+    let slagCells = 0;
+    let deepFloor = 0;
+    let box = { x0: width, y0: height, x1: 0, y1: 0 };
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = at(x, y);
+        if (stage.slag[i]) {
+          slagCells += 1;
+          slagOnlyInDeep = slagOnlyInDeep && stage.zones[i] === deepZone;
+          slagIsFloor = slagIsFloor && cells[i] === 1;
+        }
+        if (stage.zones[i] === deepZone && cells[i] === 1) {
+          deepFloor += 1;
+          box = { x0: Math.min(box.x0, x), y0: Math.min(box.y0, y), x1: Math.max(box.x1, x), y1: Math.max(box.y1, y) };
+        }
+      }
+    }
+    slagShare += slagCells / deepFloor;
+    // The whole of the rectangle's first two rows (the side it is entered from) is dry.
+    for (let x = box.x0; x <= box.x1; x += 1) {
+      for (const y of [box.y0 + 1, box.y0 + 2]) {
+        shoreDry = shoreDry && (stage.zones[at(x, y)] !== deepZone || cells[at(x, y)] === 0 || stage.slag[at(x, y)] === 0);
+      }
+    }
+    // Every dry cell of the Deep can be walked to from the old map without touching slag.
+    const dry = { map: { width, height, cells: cells.map((cell, i) => (cell === 1 && !stage.slag[i] ? 1 : 0)) } };
+    const seen = reachable(dry, stage.spawn);
+    dryJoined = dryJoined && cells.every((cell, i) => cell === 0 || stage.slag[i] === 1 || seen[i] === 1);
+
+    // Synod Vault
+    let v = { x0: width, y0: height, x1: 0, y1: 0 };
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if (stage.zones[at(x, y)] === vaultZone) {
+          v = { x0: Math.min(v.x0, x), y0: Math.min(v.y0, y), x1: Math.max(v.x1, x), y1: Math.max(v.y1, y) };
+          vaultFloor += cells[at(x, y)];
+        }
+      }
+    }
+    // The zone's box is the rectangle plus the door cells cut into the old map's edge.
+    const left = v.x1 - vault.width;
+    const top = v.y0;
+    const cx = left + Math.floor(vault.width / 2);
+    const cy = top + Math.floor(vault.height / 2);
+    centreOpen = centreOpen && cells[at(cx, cy)] === 1;
+    // The outermost and innermost lanes of the ring are never blocked.
+    for (let x = left + 1; x < left + vault.width - 1; x += 1) {
+      ringWhole = ringWhole && cells[at(x, top + 1)] === 1 && cells[at(x, top + vault.height - 2)] === 1;
+    }
+    for (let y = top + 1; y < top + vault.height - 1; y += 1) {
+      ringWhole = ringWhole && cells[at(left + 1, y)] === 1 && cells[at(left + vault.width - 2, y)] === 1;
+    }
+  }
+  check("slag lies only in Slag Deep", slagOnlyInDeep);
+  check("slag is floor", slagIsFloor);
+  check("the side it is entered from is a dry shore", shoreDry);
+  check("every dry cell can be reached without touching slag", dryJoined);
+  check("between a third and three quarters of the Deep is slag", slagShare / SEEDS > 0.33 && slagShare / SEEDS < 0.75, `${Math.round((slagShare / SEEDS) * 100)}% on average`);
+  check("the Vault's centre is open", centreOpen);
+  check("the Vault's ring runs all the way round", ringWhole);
+  check("the Vault is mostly stone", vaultFloor / SEEDS > 250 && vaultFloor / SEEDS < 430, `${Math.round(vaultFloor / SEEDS)} floor cells of ${vault.width * vault.height}`);
+
+  // Slag and the frame
+  const sim = createSim(11);
+  toWave(sim, deep.wave);
+  const state = sim.state;
+  const { player } = state;
+  for (const enemy of state.enemies) {
+    enemy.speed = 1e-6;
+    enemy.attackRange = 0;
+  }
+  state.projectiles = [];
+  const slagCell = state.floorCells.find((cell) => sim.isSlagCell(cell.x, cell.y) && sim.isSlagCell(cell.x + 1, cell.y));
+  const dryCell = state.floorCells.find((cell) => sim.zoneAt(cell.x + 0.5, cell.y + 0.5) === deepZone && !sim.isSlagCell(cell.x, cell.y));
+  const hits = [];
+  sim.on("playerDamaged", ({ amount, source }) => hits.push({ amount, kind: source?.kind, time: state.time }));
+  const stand = (cell, seconds) => {
+    for (let i = 0; i < Math.round(seconds / RC.sim.STEP); i += 1) {
+      player.x = cell.x + 0.5;
+      player.y = cell.y + 0.5;
+      player.health = player.maxHealth;
+      state.enemies = state.enemies.filter((enemy) => enemy.health > 0);
+      state.projectiles = [];
+      sim.step();
+    }
+  };
+  stand(dryCell, 1);
+  check("dry ground in the Deep costs nothing", hits.length === 0 && sim.getPlayerHazardSlowMultiplier() === 1);
+  player.x = slagCell.x + 0.5;
+  player.y = slagCell.y + 0.5;
+  check("slag slows the frame", sim.getPlayerHazardSlowMultiplier() === SLAG_FLOOR.slow);
+  stand(slagCell, SLAG_FLOOR.grace - 0.05);
+  check("a brush with it is free", hits.length === 0);
+  stand(slagCell, 0.1 + SLAG_FLOOR.interval * 3);
+  const slagHits = hits.filter((hit) => hit.kind === "slagFloor");
+  check("standing in it burns", slagHits.length === 4 && slagHits.every((hit) => hit.amount === SLAG_FLOOR.damage), `${slagHits.length} hits`);
+  check("once per interval", slagHits.length === 4 && Math.abs(slagHits[3].time - slagHits[0].time - SLAG_FLOOR.interval * 3) < 0.05, JSON.stringify(hits.slice(0, 6)));
+  const count = slagHits.length;
+  stand(dryCell, 1);
+  check("stepping out stops it", hits.filter((hit) => hit.kind === "slagFloor").length === count);
+
+  // Slag and hostiles
+  const wader = sim.createEnemy("scout", slagCell.x + 0.5, slagCell.y + 0.5, 1);
+  wader.speed = 1e-6;
+  state.enemies.push(wader);
+  const health = wader.health;
+  stand(dryCell, 2);
+  check("hostiles are immune to slag", wader.health === health && !(wader.slowUntil > state.time));
+}
+
+// Where waves arrive
+{
+  const zonesOf = (sim) => [...new Set(sim.state.enemies.map((enemy) => sim.zoneAt(enemy.x, enemy.y)))].sort().join();
+  const sim = createSim(5);
+  toWave(sim, 4);
+  check("before any district opens, the wave arrives across the Foundry", zonesOf(sim) === "0" && sim.getFrontCells() === sim.state.floorCells);
+  for (const district of ADDED) {
+    toWave(sim, district.wave);
+    const zone = DISTRICTS.indexOf(district);
+    check(`wave ${district.wave} arrives in ${district.label}`, zonesOf(sim) === String(zone), zonesOf(sim));
+    toWave(sim, district.wave + 2);
+    check(`and so do the waves after it`, zonesOf(sim) === String(zone), zonesOf(sim));
+    check(`${district.label}'s front is its own floor`, sim.getFrontCells().length > 100 && sim.getFrontCells().every((cell) => sim.zoneAt(cell.x + 0.5, cell.y + 0.5) === zone));
+  }
+  const state = sim.state;
+  check("the whole map is open at the end", state.mapWidth === 85 && state.mapHeight === 56, `${state.mapWidth}x${state.mapHeight}`);
+
+  // Placing a wave on the full map stays cheap.
+  const started = process.hrtime.bigint();
+  const rounds = 5;
+  for (let i = 0; i < rounds; i += 1) {
+    sim.spawnWaveContent();
+  }
+  const ms = Number(process.hrtime.bigint() - started) / 1e6 / rounds;
+  check("placing a wave on the full map takes under 40 ms", ms < 40, `${ms.toFixed(1)} ms for ${state.enemies.length} hostiles`);
+}
+
+// Twists mark ground in the newest district, on dry floor
+{
+  const sim = RC.sim.createSim({ seed: 3, storage: createStorage() });
+  for (const id of ["twist:ventCycle", "twist:killbox"]) {
+    sim.v3.save.licences[id] = true;
+  }
+  const deepZone = DISTRICTS.findIndex((district) => district.id === "slagDeep");
+  toWave(sim, 10);
+  let seen = 0;
+  let inFront = true;
+  let dry = true;
+  for (let wave = 10; wave <= 14; wave += 1) {
+    const { twists, groundEffects } = sim.state;
+    const marks = [...groundEffects.filter((effect) => effect.kind === "vent"), ...(twists.killbox ? twists.killbox.cells.map((cell) => ({ x: cell.x + 0.5, y: cell.y + 0.5 })) : [])];
+    seen += marks.length;
+    inFront = inFront && marks.every((mark) => sim.zoneAt(mark.x, mark.y) === deepZone);
+    dry = dry && groundEffects.filter((effect) => effect.kind === "vent").every((effect) => !sim.isSlagAt(effect.x, effect.y));
+    dry = dry && (!twists.killbox || !sim.isSlagAt(twists.killbox.x, twists.killbox.y));
+    toWave(sim, wave + 1);
+  }
+  check("vents and the killbox are laid in the newest district", seen > 0 && inFront, `${seen} marks`);
+  check("and start from dry floor", dry);
 }
 
 report("districts");

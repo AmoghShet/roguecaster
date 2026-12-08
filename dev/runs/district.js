@@ -56,17 +56,19 @@ RCDEV.runs.district = async function (api, params) {
   // Until the walls that stood in the way have sunk, they would fill the picture.
   hold(150);
   const stage = state.arenaStages[state.arenaStageIndex];
-  const door = stage.doors[stage.doors.length - 1];
-  const inside = stage.doors.find((cell) => state.zones[cell.y * state.mapWidth + cell.x] === zone && sim.zoneAt(cell.x + 1.5, cell.y + 0.5) === zone) || door;
-  // From the Foundry side of a door, looking through.
-  player.x = stage.doors[0].x - 1.5;
-  player.y = stage.doors[0].y + 0.5;
-  lookAlong(player.x + 4, player.y);
+  // From the old side of a door, looking through. A door is two cells: the old map's wall, then
+  // the district's.
+  const [oldSide, newSide] = stage.doors;
+  const through = { x: newSide.x - oldSide.x, y: newSide.y - oldSide.y };
+  player.x = oldSide.x + 0.5 - through.x * 1.5;
+  player.y = oldSide.y + 0.5 - through.y * 1.5;
+  lookAlong(player.x + through.x * 4, player.y + through.y * 4);
   hold(20);
   api.capture(`wave ${state.wave}: ${state.mapWidth}x${state.mapHeight}, through a door`);
   // Inside, looking along the hall.
   const floor = state.floorCells.filter((cell) => state.zones[cell.y * state.mapWidth + cell.x] === zone);
-  const middle = floor[Math.floor(floor.length / 2)];
+  const dry = floor.filter((cell) => !sim.isSlagCell(cell.x, cell.y));
+  const middle = dry[Math.floor(dry.length / 2)];
   player.x = middle.x + 0.5;
   player.y = middle.y + 0.5;
   faceOpen();
@@ -82,9 +84,9 @@ RCDEV.runs.district = async function (api, params) {
     hold(20);
     api.capture(`a ${near.type} in the hall`);
   }
-  player.x = inside.x + 0.5;
-  player.y = inside.y + 0.5;
-  lookAlong(player.x - 4, player.y);
+  player.x = newSide.x + 0.5 + through.x * 2;
+  player.y = newSide.y + 0.5 + through.y * 2;
+  lookAlong(player.x - through.x * 4, player.y - through.y * 4);
   hold(40);
   api.capture("back toward the Foundry");
 };

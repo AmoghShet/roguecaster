@@ -544,3 +544,15 @@ Not done in M4 and still owed: making wave placement cheaper on big maps (findSp
 - tests/weapons.test.js: 61 checks (one patch cannot kill a full Brute; held on one target it does under a quarter of the rifle's damage rate; two patches at most; burns the frame; lands short of walls; offers never before wave 6 and never two armaments). Ten suites pass.
 - dev/runs/mortar.js photographs it.
 - Still owed (M9): the plan's "written line for each module against each new weapon" and the check for a module whose drawback is free on a weapon.
+
+## 2026-12-08 22:25 — V3 M7 (Slag Deep, Synod Vault, the front) built
+
+- Data: DISTRICTS gains slagDeep (wave 10, south, 27x19, 3 doors) and synodVault (wave 15, west, 25x25, 3 doors), each with a look; SLAG_FLOOR { damage 5, interval 0.5, grace 0.2, slow 0.65, light, lightRadius, lightSpacing, plot }. Full map at wave 15 is 85x56.
+- districts.js: generators now take (rng, district) and return { cells, slag }. slagDeep: all floor, slag everywhere but a 2-cell dry shore on the joining side, a grid of dry platforms, 1-cell causeways (every platform has a dry way to the shore through its column; links across are 60%), pillars on platform corners no causeway uses. synodVault: ring 3 wide, chamber (octagon, half-size 4), four spokes 2-3 wide, nooks off ring corners, pillars in the chamber, buttresses in the ring's middle lane. Stages carry slag (copied forward like zones).
+- Slag: state.slag, isSlagCell/isSlagAt; the frame is slowed (folded into getGroundSlowMultiplier) and burned on the tick (state.slagTimer; source { kind: "slagFloor" }); hostiles untouched.
+- The front: state.frontCells = the newest open district's floor (all floor before wave 5). findSpawnPoint (v1 code, one-line hook) draws candidates from getFrontCells(), so waves and hunter reinforcements arrive in the newest district; vents and the killbox are laid on getFrontDryCells(). This also made wave placement cheap on the big map (test: under 40 ms on the full map).
+- The main stream is no longer in step with v1 from wave 5 on (spawns pick from other cells); before wave 5 it is identical (sim/arena suites still pass, sim now 66705 checks).
+- Look: textures.js layer 14 floorSlag (crust with glowing cracks; LAYER_COUNT 15 per district); worldmesh.planDecor takes slag: slag cells use that layer and get their own baked lights; world.js spits sparks off slag near the frame; minimap tints slag.
+- tests/districts.test.js: 48 checks (shapes over 40 seeds, slag rules, arrival zones, twist placement, placement time). refit test no longer depends on which lanes a late refit draws.
+- dev/runs/district.js works from any side: &id=slagDeep, &id=synodVault.
+- Owed: Archive cards for the districts (M8); phone timing of the world rebuild at 85x56 (needs a publish).

@@ -204,7 +204,9 @@ function seatAll(sim) {
   sim.temperModule("survival");
   check("another can take the third", state.runBuffs.survival.temper === 1 && state.refit.tempersUsed === 3);
   clearWave(sim);
-  const offer = state.intermissionChoices.find((choice) => choice.kind === "module" && sim.getRunBuff(choice.id).lane === "aggression");
+  // Which lanes a refit shows is the draw's business; this one is given an aggression module.
+  const offer = sim.createRunBuffOffer("aggression");
+  state.intermissionChoices[0] = offer;
   sim.chooseOfferedBuff(offer.offerId, "button");
   sim.chooseBuffSlot("aggression");
   check("replacing a module loses its temper", !state.runBuffs.aggression.temper);

@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { isFloorCell } = RC.core.grid;
   const { LAYERS, LAYER_COUNT } = RC.render.textures;
-  const { DISTRICTS } = RC.data.v3;
+  const { DISTRICTS, SLAG_FLOOR } = RC.data.v3;
 
   const WALL_HEIGHT = 1.5;
   const TRIM_BASE = 1.0;
@@ -30,8 +30,8 @@
   // grows keeps the decor it already had. `secretGates` are wall cells drawn as unopened gates.
   // `zones` gives each cell's district (an index into DISTRICTS), or is null for all Foundry: a
   // floor cell and the wall faces around it are drawn from its district's layers and lit in its
-  // district's colours.
-  function planDecor(grid, seed, origin = { x: 0, y: 0 }, secretGates = [], zones = null) {
+  // district's colours. `slag` marks the floor cells that are slag, or is null for none.
+  function planDecor(grid, seed, origin = { x: 0, y: 0 }, secretGates = [], zones = null, slag = null) {
     const { width, height } = grid;
     const zoneOf = (cx, cy) => (zones ? zones[cy * width + cx] : 0);
     const gates = new Set(secretGates.map((cell) => cell.y * width + cell.x));
@@ -42,6 +42,7 @@
     const lights = [];
     const ventCandidates = [];
     const lampCandidates = [];
+    const slagCandidates = [];
     const cell = (cx, cy, salt) => cellHash(cx + origin.x, cy + origin.y, seed + salt);
     const side = (cx, cy, dir, salt) => cellHash((cx + origin.x) * 4 + dir, cy + origin.y, seed + salt);
 
@@ -53,6 +54,10 @@
         const set = zoneOf(cx, cy) * LAYER_COUNT;
         floors[cy * width + cx] = set + (cell(cx, cy, 3) < 0.3 ? LAYERS.floorPanelB : LAYERS.floorPanel);
         ceilings[cy * width + cx] = set + LAYERS.ceilPanel;
+        if (slag && slag[cy * width + cx]) {
+          floors[cy * width + cx] = set + LAYERS.floorSlag;
+          slagCandidates.push({ cx, cy, rank: cell(cx, cy, 8) });
+        }
         let openNeighbours = 0;
         for (let oy = -1; oy <= 1; oy += 1) {
           for (let ox = -1; ox <= 1; ox += 1) {
@@ -103,11 +108,23 @@
         const { look } = DISTRICTS[zoneOf(cx, cy)];
         lights.push({ x, y, kind: "furnace", dirX: -dx, dirY: -dy, ...FURNACE_LIGHT, color: look.furnace, ember: look.ember });
         wallFaces[(cy * width + cx) * 4 + dir] = set + LAYERS.wallVent;
-        if (cell(cx, cy, 7) < 0.4) {
+        if (cell(cx, cy, 7) < 0.4 && !(slag && slag[cy * width + cx])) {
           floors[cy * width + cx] = set + LAYERS.floorGrate;
         }
       }
     }
+
+    // Slag lights the room from below. Its lights are spaced among themselves only: they sit
+    // under the lamps and beside the vents, not instead of them.
+    const slagLights = [];
+    for (const { cx, cy } of slagCandidates.sort(byRank)) {
+      const x = cx + 0.5;
+      const y = cy + 0.5;
+      if (slagLights.every((light) => Math.hypot(light.x - x, light.y - y) >= SLAG_FLOOR.lightSpacing)) {
+        slagLights.push({ x, y, kind: "slag", radius: SLAG_FLOOR.lightRadius, height: 0.2, color: SLAG_FLOOR.light });
+      }
+    }
+    lights.push(...slagLights);
 
     return { wallFaces, wallTrims, floors, ceilings, lights };
   }

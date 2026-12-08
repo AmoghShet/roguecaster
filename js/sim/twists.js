@@ -33,7 +33,8 @@
   // Cells of a one-wide passage first (hostiles must cross them), then any other floor, all in
   // an order drawn from V3's stream.
   function ventCells(sim, rules) {
-    const { player, floorCells } = sim.state;
+    const { player } = sim.state;
+    const floorCells = sim.getFrontDryCells();
     const far = floorCells.filter((cell) => distance(cell.x + 0.5, cell.y + 0.5, player.x, player.y) >= rules.clearOfFrame);
     const passage = (cell) => {
       const [n, s, e, w] = [floorAt(sim, cell.x, cell.y - 1), floorAt(sim, cell.x, cell.y + 1), floorAt(sim, cell.x + 1, cell.y), floorAt(sim, cell.x - 1, cell.y)];
@@ -80,7 +81,8 @@
   // The most open ground away from the frame: the cell with the most floor around it.
   function startKillbox(sim) {
     const rules = TWISTS.killbox;
-    const { player, floorCells } = sim.state;
+    const { player } = sim.state;
+    const floorCells = sim.getFrontDryCells();
     const scored = floorCells
       .filter((cell) => distance(cell.x + 0.5, cell.y + 0.5, player.x, player.y) >= rules.clearOfFrame)
       .map((cell) => {

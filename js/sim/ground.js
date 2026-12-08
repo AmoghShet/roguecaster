@@ -188,10 +188,10 @@
     });
   });
 
-  // The frame's speed multiplier from the ground effects it stands in.
+  // The frame's speed multiplier from the ground it stands on: effects, and slag floor.
   proto.getGroundSlowMultiplier = function () {
     const { groundEffects, player } = this.state;
-    let multiplier = 1;
+    let multiplier = this.isSlagAt(player.x, player.y) ? RC.data.v3.SLAG_FLOOR.slow : 1;
     for (const effect of groundEffects) {
       if (effect.frame && effect.phase === "burn" && distance(effect.x, effect.y, player.x, player.y) <= effect.radius) {
         multiplier = Math.min(multiplier, effect.frame.slow);

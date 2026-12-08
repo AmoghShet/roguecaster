@@ -60,7 +60,65 @@
         plot: "#2f474c",
       },
     },
+    {
+      id: "slagDeep",
+      label: "Slag Deep",
+      wave: 10,
+      side: "south",
+      width: 27,
+      height: 19,
+      doors: 3,
+      look: {
+        palette: {
+          paint: [0.11, 0.11, 0.13], paintDark: [0.065, 0.065, 0.08], steel: [0.18, 0.18, 0.2], steelDark: [0.075, 0.075, 0.09],
+          seam: [0.02, 0.02, 0.026], hot: [1.0, 0.8, 0.12], glyph: [1.0, 0.84, 0.2], cold: [1.0, 0.93, 0.6],
+          floor: [0.12, 0.12, 0.135], floorDark: [0.09, 0.09, 0.105], ceiling: [0.06, 0.06, 0.07],
+        },
+        lamp: [0.62, 0.52, 0.2],
+        furnace: [3.0, 2.3, 0.3],
+        ember: [1.0, 0.85, 0.2],
+        ambient: [0.07, 0.064, 0.03],
+        fog: [0.03, 0.026, 0.008],
+        plot: "#34321f",
+      },
+    },
+    {
+      id: "synodVault",
+      label: "Synod Vault",
+      wave: 15,
+      side: "west",
+      width: 25,
+      height: 25,
+      doors: 3,
+      look: {
+        palette: {
+          paint: [0.78, 0.74, 0.64], paintDark: [0.6, 0.56, 0.47], steel: [0.5, 0.47, 0.4], steelDark: [0.26, 0.24, 0.2],
+          seam: [0.12, 0.1, 0.08], hot: [1.0, 0.72, 0.2], glyph: [1.0, 0.78, 0.3], cold: [1.0, 0.9, 0.66],
+          floor: [0.42, 0.4, 0.35], floorDark: [0.36, 0.34, 0.3], ceiling: [0.3, 0.28, 0.24],
+        },
+        lamp: [0.9, 0.7, 0.36],
+        furnace: [3.2, 2.0, 0.5],
+        ember: [1.0, 0.8, 0.3],
+        ambient: [0.13, 0.11, 0.07],
+        fog: [0.05, 0.04, 0.02],
+        plot: "#5a5343",
+      },
+    },
   ];
+  // Slag floor (Slag Deep): it can be walked, and it costs the frame to. Hostiles are immune.
+  // The frame is burned `grace` seconds after stepping in, then every `interval`.
+  const SLAG_FLOOR = {
+    damage: 5,
+    interval: 0.5,
+    grace: 0.2,
+    slow: 0.65,
+    // Its glow as a baked light, how far that reaches, how far apart the lights sit, and its
+    // colour on the map.
+    light: [1.15, 0.8, 0.09],
+    lightRadius: 4.4,
+    lightSpacing: 3.2,
+    plot: "#a8861c",
+  };
   const DISTRICT_COPY = {
     opened(label) {
       return `${label} opened`;
@@ -293,5 +351,6 @@
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
+    SLAG_FLOOR,
   };
 })();

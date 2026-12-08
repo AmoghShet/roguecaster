@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { VIEW_HEIGHT } = RC.data.constants;
   const { POWERUP_DEFS } = RC.data.powerups;
-  const { DISTRICTS } = RC.data.v3;
+  const { DISTRICTS, SLAG_FLOOR } = RC.data.v3;
   const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
   // The most cells the plot shows across or down: the largest Foundry, which v1's plot was made
   // for. A bigger map (V3's districts) is shown as a window of this size that follows the frame.
@@ -57,7 +57,8 @@
         for (let x = 0; x < state.mapWidth; x += 1) {
           const left = Math.round(x * cellSize * scaleX);
           const right = Math.round(((x + 1) * cellSize - 1) * scaleX);
-          gridCtx.fillStyle = isFloorCell(state.map, x, y) ? DISTRICTS[state.zones[y * state.mapWidth + x]].look.plot : WALL;
+          const cell = y * state.mapWidth + x;
+          gridCtx.fillStyle = !isFloorCell(state.map, x, y) ? WALL : state.slag[cell] ? SLAG_FLOOR.plot : DISTRICTS[state.zones[cell]].look.plot;
           gridCtx.fillRect(left, top, Math.max(1, right - left), Math.max(1, bottom - top));
         }
       }

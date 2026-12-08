@@ -67,7 +67,8 @@
     const state = this.state;
     const player = state.player;
     const preferredSpacing = Math.max(T.spawnSpacingMin, radius * T.spawnSpacingRadiusScale);
-    const candidates = state.floorCells
+    // V3: arrivals come through the newest district (all the floor until one is open).
+    const candidates = this.getFrontCells()
       .map((cell) => {
         const centerX = cell.x + 0.5;
         const centerY = cell.y + 0.5;

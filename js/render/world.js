@@ -21,6 +21,10 @@
   // A wall that is about to go glows dull, then runs hot as it sinks: the plate is recast, not moved.
   const HEAT_WAITING = 0.015;
   const HEAT_SINKING = 0.05;
+  // Sparks off slag: tries a second (three a frame at most), within this many cells of the frame.
+  const SLAG_SPITS = 40;
+  const SLAG_SPIT_REACH = 7;
+  const SLAG_SPARK = rgb(RC.data.v3.SLAG_FLOOR.plot);
   // Shown behind the start menu until a run has cast an arena.
   const BACKDROP_ROWS = [
     "################",
@@ -55,7 +59,7 @@
       let decor;
       if (hasArena) {
         const gates = state.secretRoutes.filter((route) => !route.opened).map((route) => route.gate);
-        decor = planDecor(state.map, seed, { x: state.arenaOriginX, y: state.arenaOriginY }, gates, state.zones);
+        decor = planDecor(state.map, seed, { x: state.arenaOriginX, y: state.arenaOriginY }, gates, state.zones, state.slag);
         renderer.setWorld(state.map, decor);
         previous = { width: state.map.width, height: state.map.height, cells: state.map.cells.slice() };
       } else {
@@ -190,6 +194,24 @@
       }
     }
 
+    // Slag spits: sparks rise off the slag near the frame.
+    function drawSlag(dt, viewX, viewY) {
+      for (let tries = 0; tries < 3; tries += 1) {
+        if (Math.random() >= dt * SLAG_SPITS) {
+          continue;
+        }
+        const x = viewX + fx(-SLAG_SPIT_REACH, SLAG_SPIT_REACH);
+        const y = viewY + fx(-SLAG_SPIT_REACH, SLAG_SPIT_REACH);
+        if (!sim.isSlagAt(x, y)) {
+          continue;
+        }
+        renderer.worldParticles.spawn({
+          x, y: 0.03, z: y, vx: fx(-0.12, 0.12), vy: fx(0.3, 0.9), vz: fx(-0.12, 0.12),
+          life: fx(0.7, 1.6), size: fx(0.006, 0.014), color: SLAG_SPARK, intensity: fx(2, 5), gravity: 0.35, drag: 0.6, stretch: 0.02,
+        });
+      }
+    }
+
     return {
       BACKDROP_VIEW,
 
@@ -206,6 +228,7 @@
           const { player } = sim.state;
           drawSinking(dt, player.x, player.y);
           drawFurnaces(dt, time, player.x, player.y);
+          drawSlag(dt, player.x, player.y);
         } else {
           drawFurnaces(frameDt, time, BACKDROP_VIEW.x, BACKDROP_VIEW.y);
         }

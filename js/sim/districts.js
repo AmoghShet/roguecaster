@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { DISTRICTS } = RC.data.v3;
+  const { DISTRICTS, SLAG_FLOOR } = RC.data.v3;
 
   const CARDINALS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   // Doors into a district are at least this many cells apart.
@@ -14,9 +14,12 @@
   // A stage's `zones` gives each cell's district (its index in DISTRICTS); v1's stages have none,
   // which means all Foundry.
 
+  // A generator returns { cells, slag } for a width x height rectangle with a wall border:
+  // cells is 1 for floor, slag is 1 for floor that is slag (or null when it has none).
+
   // An open hall: floor from wall to wall, a pillar every four cells with a few missing and a few
-  // grown into short walls. Returns the cells of a width x height rectangle with a wall border.
-  function quenchHall(rng, width, height) {
+  // grown into short walls.
+  function quenchHall(rng, { width, height }) {
     const cells = new Uint8Array(width * height);
     for (let y = 1; y < height - 1; y += 1) {
       for (let x = 1; x < width - 1; x += 1) {
@@ -43,10 +46,168 @@
         }
       }
     }
-    return cells;
+    return { cells, slag: null };
   }
 
-  const GENERATORS = { quenchHall };
+  const SHORE = 2;
+  // A lake of slag: a dry shore along the side it is entered from, dry platforms in rows and
+  // columns, and causeways one cell wide between them. Every platform has a dry way to the shore
+  // through its own column; the causeways across are there or not.
+  function slagDeep(rng, { width, height, side }) {
+    const cells = new Uint8Array(width * height);
+    const slag = new Uint8Array(width * height);
+    for (let y = 1; y < height - 1; y += 1) {
+      for (let x = 1; x < width - 1; x += 1) {
+        cells[y * width + x] = 1;
+        slag[y * width + x] = 1;
+      }
+    }
+    // The lake, in its own frame: u runs along the shore, v away from it.
+    const across = side === "north" || side === "south";
+    const long = (across ? width : height) - 2;
+    const deep = (across ? height : width) - 2 - SHORE;
+    const cellAt = (u, v) => {
+      const out = SHORE + v;
+      const x = across ? 1 + u : side === "east" ? 1 + out : width - 2 - out;
+      const y = across ? (side === "south" ? 1 + out : height - 2 - out) : 1 + u;
+      return y * width + x;
+    };
+    const dry = (u, v) => {
+      slag[cellAt(u, v)] = 0;
+    };
+    for (let u = 0; u < long; u += 1) {
+      for (let v = -SHORE; v < 0; v += 1) {
+        dry(u, v);
+      }
+    }
+
+    const columns = Math.max(2, Math.round(long / 8));
+    const rows = Math.max(1, Math.round(deep / 7));
+    const spanU = Math.floor(long / columns);
+    const spanV = Math.floor(deep / rows);
+    const platforms = [];
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        const w = rng.int(4, Math.max(4, spanU - 3));
+        const h = rng.int(3, Math.max(3, spanV - 3));
+        const u0 = column * spanU + rng.int(1, Math.max(1, spanU - w - 1));
+        const v0 = row * spanV + rng.int(1, Math.max(1, spanV - h - 1));
+        const platform = { row, column, u0, v0, w, h, midU: u0 + Math.floor(w / 2), midV: v0 + Math.floor(h / 2) };
+        platforms.push(platform);
+        for (let v = v0; v < v0 + h; v += 1) {
+          for (let u = u0; u < u0 + w; u += 1) {
+            dry(u, v);
+          }
+        }
+      }
+    }
+    const find = (row, column) => platforms.find((platform) => platform.row === row && platform.column === column);
+    for (const platform of platforms) {
+      // Toward the shore: to the platform nearer it in the same column, or to the shore itself.
+      const nearer = find(platform.row - 1, platform.column);
+      for (let v = platform.v0 - 1; v >= (nearer ? nearer.midV : 0); v -= 1) {
+        dry(platform.midU, v);
+      }
+      if (nearer) {
+        for (let u = Math.min(platform.midU, nearer.midU); u <= Math.max(platform.midU, nearer.midU); u += 1) {
+          dry(u, nearer.midV);
+        }
+      }
+      // Across, to the next column, for most.
+      const beside = find(platform.row, platform.column + 1);
+      if (beside && rng.next() < 0.6) {
+        for (let u = platform.u0 + platform.w; u <= beside.midU; u += 1) {
+          dry(u, platform.midV);
+        }
+        for (let v = Math.min(platform.midV, beside.midV); v <= Math.max(platform.midV, beside.midV); v += 1) {
+          dry(beside.midU, v);
+        }
+      }
+    }
+    // Cover: most platforms get a pillar on one corner, a corner no causeway comes in at.
+    const isSlag = (u, v) => u >= 0 && v >= 0 && u < long && v < deep && slag[cellAt(u, v)] === 1;
+    for (const { u0, v0, w, h } of platforms) {
+      if (rng.next() >= 0.6) {
+        continue;
+      }
+      const corners = rng.shuffle([[0, 0], [1, 0], [0, 1], [1, 1]]);
+      const free = corners.find(([right, far]) => {
+        const u = u0 + right * (w - 1);
+        const v = v0 + far * (h - 1);
+        return isSlag(u + (right ? 1 : -1), v) && isSlag(u, v + (far ? 1 : -1));
+      });
+      if (free) {
+        cells[cellAt(u0 + free[0] * (w - 1), v0 + free[1] * (h - 1))] = 0;
+      }
+    }
+    return { cells, slag };
+  }
+
+  const RING = 3;
+  const CHAMBER = 4;
+  // A ring round the outside, a chamber in the middle, four spokes between them, and solid stone
+  // in the quarters with a nook cut into some corners.
+  function synodVault(rng, { width, height }) {
+    const cells = new Uint8Array(width * height);
+    const cx = Math.floor(width / 2);
+    const cy = Math.floor(height / 2);
+    const open = (x, y) => {
+      cells[y * width + x] = 1;
+    };
+    const wall = (x, y) => {
+      cells[y * width + x] = 0;
+    };
+    for (let y = 1; y < height - 1; y += 1) {
+      for (let x = 1; x < width - 1; x += 1) {
+        const edge = Math.min(x, y, width - 1 - x, height - 1 - y);
+        const dx = Math.abs(x - cx);
+        const dy = Math.abs(y - cy);
+        if (edge <= RING || (dx <= CHAMBER && dy <= CHAMBER && dx + dy <= CHAMBER + 2)) {
+          open(x, y);
+        }
+      }
+    }
+    // Spokes: two or three cells wide, each a little off the middle line or on it.
+    for (const [sx, sy] of CARDINALS) {
+      const wide = rng.int(2, 3);
+      const offset = wide === 3 ? -1 : rng.int(-1, 0);
+      const reach = (sx ? cx : cy) - RING;
+      for (let step = CHAMBER; step < reach; step += 1) {
+        for (let lane = 0; lane < wide; lane += 1) {
+          open(cx + sx * step + (sx ? 0 : offset + lane), cy + sy * step + (sy ? 0 : offset + lane));
+        }
+      }
+    }
+    // Nooks in the quarters, off the ring's corners.
+    for (const qx of [-1, 1]) {
+      for (const qy of [-1, 1]) {
+        if (rng.next() < 0.7) {
+          const w = rng.int(2, 3);
+          const h = rng.int(2, 3);
+          for (let j = 0; j < h; j += 1) {
+            for (let i = 0; i < w; i += 1) {
+              open(qx < 0 ? RING + 1 + i : width - RING - 2 - i, qy < 0 ? RING + 1 + j : height - RING - 2 - j);
+            }
+          }
+        }
+        // Pillars in the chamber, one toward each quarter.
+        if (rng.next() < 0.75) {
+          wall(cx + qx * 2, cy + qy * 2);
+        }
+      }
+    }
+    // Buttresses down the middle of the ring, clear of its corners and of the spokes' mouths.
+    for (let along = RING + 3; along < Math.max(width, height) - RING - 3; along += 4) {
+      for (const [x, y, middle] of [[along, 2, cx], [along, height - 3, cx], [2, along, cy], [width - 3, along, cy]]) {
+        if (x < width - 1 && y < height - 1 && Math.abs(along - middle) > 3 && rng.next() < 0.55) {
+          wall(x, y);
+        }
+      }
+    }
+    return { cells, slag: null };
+  }
+
+  const GENERATORS = { quenchHall, slagDeep, synodVault };
 
   // Where the old map and the new rectangle sit in the grid that holds both.
   function layout(previous, district) {
@@ -120,19 +281,22 @@
     const { width, height } = place;
     const cells = new Uint8Array(width * height);
     const zones = new Uint8Array(width * height);
+    const slag = new Uint8Array(width * height);
     for (let y = 0; y < previous.height; y += 1) {
       for (let x = 0; x < previous.width; x += 1) {
         const to = (y + place.old.y) * width + x + place.old.x;
         cells[to] = previous.map.cells[y * previous.width + x];
         zones[to] = previous.zones ? previous.zones[y * previous.width + x] : 0;
+        slag[to] = previous.slag ? previous.slag[y * previous.width + x] : 0;
       }
     }
-    const hall = GENERATORS[district.id](rng, district.width, district.height);
+    const fresh = GENERATORS[district.id](rng, district);
     for (let y = 0; y < district.height; y += 1) {
       for (let x = 0; x < district.width; x += 1) {
         const to = (y + place.fresh.y) * width + x + place.fresh.x;
-        cells[to] = hall[y * district.width + x];
+        cells[to] = fresh.cells[y * district.width + x];
         zones[to] = zone;
+        slag[to] = fresh.slag ? fresh.slag[y * district.width + x] : 0;
       }
     }
 
@@ -162,6 +326,7 @@
     return {
       map: { width, height, cells },
       zones,
+      slag,
       width,
       height,
       originX: previous.originX - place.old.x,
@@ -201,18 +366,62 @@
     return cellX >= 0 && cellY >= 0 && cellX < mapWidth && cellY < mapHeight ? zones[cellY * mapWidth + cellX] : 0;
   };
 
+  proto.isSlagCell = function (cellX, cellY) {
+    const { slag, mapWidth, mapHeight } = this.state;
+    return cellX >= 0 && cellY >= 0 && cellX < mapWidth && cellY < mapHeight && slag[cellY * mapWidth + cellX] === 1;
+  };
+
+  proto.isSlagAt = function (x, y) {
+    return this.isSlagCell(Math.floor(x), Math.floor(y));
+  };
+
+  // Where a wave arrives, and where a twist marks its ground: the floor of the newest district
+  // open (all the floor until one is), so the fight is pulled to new ground and cannot be sat
+  // out in an old district.
+  proto.getFrontCells = function () {
+    return this.state.frontCells;
+  };
+
+  // The front's floor that is not slag.
+  proto.getFrontDryCells = function () {
+    return this.state.frontCells.filter((cell) => !this.isSlagCell(cell.x, cell.y));
+  };
+
   RC.sim.wiring.push((sim) => {
     sim.state.zones = new Uint8Array(0);
+    sim.state.slag = new Uint8Array(0);
+    sim.state.frontCells = [];
+    // Seconds until slag next burns the frame, or null while it stands on none.
+    sim.state.slagTimer = null;
+    sim.on("runReset", () => {
+      sim.state.slagTimer = null;
+    });
     sim.on("arenaChanged", ({ reason }) => {
-      if (reason !== "stage") {
-        return;
-      }
       const state = sim.state;
       const stage = state.arenaStages[state.arenaStageIndex];
-      state.zones = stage.zones || new Uint8Array(stage.width * stage.height);
-      if (stage.district) {
-        const district = DISTRICTS.find((entry) => entry.id === stage.district);
-        sim.emit("districtOpened", { district, first: sim.record(`district:${district.id}`) });
+      if (reason === "stage") {
+        state.zones = stage.zones || new Uint8Array(stage.width * stage.height);
+        state.slag = stage.slag || new Uint8Array(stage.width * stage.height);
+      }
+      const front = stage.district ? DISTRICTS.findIndex((entry) => entry.id === stage.district) : 0;
+      state.frontCells = front
+        ? state.floorCells.filter((cell) => state.zones[cell.y * state.mapWidth + cell.x] === front)
+        : state.floorCells;
+      if (reason === "stage" && stage.district) {
+        sim.emit("districtOpened", { district: DISTRICTS[front], first: sim.record(`district:${stage.district}`) });
+      }
+    });
+    sim.on("tick", ({ dt }) => {
+      const state = sim.state;
+      const { player } = state;
+      if (!sim.isSlagAt(player.x, player.y)) {
+        state.slagTimer = null;
+        return;
+      }
+      state.slagTimer = state.slagTimer === null ? SLAG_FLOOR.grace : state.slagTimer - dt;
+      if (state.slagTimer <= 0) {
+        state.slagTimer += SLAG_FLOOR.interval;
+        sim.damagePlayer(SLAG_FLOOR.damage, { kind: "slagFloor", x: player.x, y: player.y });
       }
     });
   });
