@@ -12,8 +12,13 @@
   const EYE_HEIGHT = 0.6;
   const AIM_HEIGHT = 0.56;
   const HIT_FLASH = 0.28;
+  // Where the eye ends up when the frame dies: lower, nose down, fallen to one side.
+  const SLUMP_DROP = 0.34;
+  const SLUMP_PITCH = 0.2;
+  const SLUMP_ROLL = 0.38;
 
-  function createScene(renderer, sim, feedback) {
+  // death: the death sequence's clock (js/ui/death.js): { active, fall, derez, black }.
+  function createScene(renderer, sim, feedback, death) {
     const draw = createDraw(renderer);
     const world = RC.render.createWorld(renderer, sim, draw);
     const actors = RC.render.actors.createActors(renderer, sim, draw);
@@ -54,7 +59,12 @@
       feedback.reset();
       hitFlash = 0;
     });
-    sim.on("runEnded", () => feedback.reset());
+    sim.on("runEnded", () => {
+      feedback.reset();
+      viewmodel.shatter();
+      draw.shake(0.06, 0.55);
+      hitFlash = HIT_FLASH * 2.5;
+    });
     sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
       if (reason === "stage") {
         snapPlayer();
@@ -131,11 +141,11 @@
       const shakeY = (Math.random() - 0.5) * shake * 0.05;
       renderer.setCamera({
         x: x + shakeX,
-        y: EYE_HEIGHT - Math.abs(Math.sin(camera.bobPhase)) * 0.02 * camera.bobAmount + shakeY,
+        y: EYE_HEIGHT - Math.abs(Math.sin(camera.bobPhase)) * 0.02 * camera.bobAmount + shakeY - death.fall * SLUMP_DROP,
         z: y + shakeX,
         yaw,
-        pitch: camera.pitch.x,
-        roll: camera.roll + camera.jolt.x + Math.sin(camera.bobPhase) * 0.004 * camera.bobAmount,
+        pitch: camera.pitch.x - death.fall * SLUMP_PITCH,
+        roll: camera.roll + camera.jolt.x + Math.sin(camera.bobPhase) * 0.004 * camera.bobAmount + death.fall * SLUMP_ROLL,
       });
     }
 
@@ -150,6 +160,9 @@
       const live = state.running && !state.paused;
       // Effects run on sim time, so they freeze with the sim (pause, refit) as v1's did.
       const dt = live ? frameDt : 0;
+      // While the frame dies the world stands still, but what falls from its hands, the shake
+      // and the flash of the killing hit still move.
+      const ownDt = death.active ? frameDt : dt;
       time += frameDt;
       const hasArena = world.hasArena;
 
@@ -157,12 +170,12 @@
       const menu = !state.running && state.overlayMode !== "gameover";
       if (hasArena) {
         const blend = live ? alpha : 1;
-        draw.update(dt);
+        draw.update(ownDt);
         if (menu) {
           menuCamera(state.player.x, state.player.y, state.player.angle);
         } else {
-          updateCamera(dt, blend, live);
-          viewmodel.draw(dt, time, camera);
+          updateCamera(ownDt, blend, live);
+          viewmodel.draw(ownDt, time, camera);
         }
         actors.draw(dt, blend, time);
         props.draw(dt, blend, time);
@@ -177,7 +190,7 @@
       renderer.worldParticles.update(hasArena ? dt : frameDt);
       renderer.viewParticles.update(dt);
 
-      hitFlash = Math.max(0, hitFlash - dt * 1.8);
+      hitFlash = Math.max(0, hitFlash - ownDt * 1.8);
       feedback.update(dt, {
         project: renderer.projectToScreen,
         playerAngle: state.player.angle,
@@ -189,6 +202,8 @@
         time,
         flash: [1, 0.38, 0.38, (hitFlash / HIT_FLASH) * 0.16],
         chromatic: draw.shakeAmount * 0.25,
+        derez: death.derez,
+        black: death.black,
       });
     }
 

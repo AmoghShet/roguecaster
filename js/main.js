@@ -24,11 +24,13 @@
   const sim = RC.sim.createSim({ seed, storage: localStorage });
   const renderer = RC.render.createRenderer(canvas);
   const feedback = RC.ui.createFeedback();
-  const scene = RC.render.createScene(renderer, sim, feedback);
+  const death = RC.ui.createDeath(sim);
+  const scene = RC.render.createScene(renderer, sim, feedback, death);
   const audio = RC.audio.createAudio(sim);
   const ui = RC.ui.createInterface(sim, {
     showcase: scene.showcase,
     readout: () => debugNode.classList.toggle("hidden"),
+    afterDeath: death.whenDone,
   });
   const touch = RC.ui.createTouch(sim);
   const state = sim.state;
@@ -198,6 +200,7 @@
     }
 
     ui.update();
+    death.update(frameDt);
     const stats = scene.frame(frameDt, accumulator / STEP);
 
     smoothedMs += (elapsed - smoothedMs) * 0.05;

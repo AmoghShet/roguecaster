@@ -2,6 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const { AUDIO_LIBRARY, ALT_MUSIC_TRACK_IDS, MUSIC_FADES, SFX_PITCH_VARIANCE, SFX_SPATIAL } = RC.data.audio;
+  const { SOUNDS, DEATH_SOUND } = RC.data.v3;
   const { clamp, lerp } = RC.core.math;
 
   const STEAL_FADE = 0.012;
@@ -18,11 +19,17 @@
   // Sound effects: decoded once from sfx-data.js and played through WebAudio, placed around the
   // player when the sim gives them a source. Music: one streaming element, exactly as v1.
   function createAudio(sim) {
-    const sfxData = RC.audio.sfxData;
-    const soundIds = Object.keys(AUDIO_LIBRARY.sfx);
+    // v1's sounds and V3's are kept in separate tables and separate generated files.
+    const library = { ...AUDIO_LIBRARY.sfx, ...SOUNDS };
+    const sfxData = { ...RC.audio.sfxData, ...RC.audio.sfxDataV3 };
+    const pitchSpread = { ...SFX_PITCH_VARIANCE };
+    for (const [soundId, definition] of Object.entries(SOUNDS)) {
+      pitchSpread[soundId] = definition.pitch;
+    }
+    const soundIds = Object.keys(library);
     for (const soundId of soundIds) {
-      if (!sfxData[soundId] || !(soundId in SFX_PITCH_VARIANCE)) {
-        throw new Error(`Sound "${soundId}" is missing from sfx-data.js or SFX_PITCH_VARIANCE. Run node v2/tools/build-sfx.js.`);
+      if (!sfxData[soundId] || typeof pitchSpread[soundId] !== "number") {
+        throw new Error(`Sound "${soundId}" has no embedded data or no pitch spread. Run node tools/build-sfx.js.`);
       }
     }
 
@@ -31,12 +38,19 @@
     const lastPlayedAt = new Map();
     const music = new Audio();
     music.preload = "auto";
+    // Slowed music should sink in pitch as a tape does, not keep its key. Older Safari and
+    // Firefox spell the switch their own way.
+    music.preservesPitch = false;
+    music.webkitPreservesPitch = false;
+    music.mozPreservesPitch = false;
     let context = null;
     let master = null;
     let unlocked = false;
     let currentMusicId = null;
     let musicPaused = false;
     let fade = null;
+    // The frame's death: { elapsed, from } while the music winds down.
+    let windDown = null;
     let musicLevel = 0;
     // Set on iOS only, where an element's own volume cannot be changed: the music is levelled
     // through WebAudio there. Elsewhere it is not, because a page opened from file:// may not
@@ -96,7 +110,7 @@
     }
 
     function playSfx(soundId, options = {}, source = null) {
-      const definition = AUDIO_LIBRARY.sfx[soundId];
+      const definition = library[soundId];
       if (!definition) {
         throw new Error(`Unknown sound "${soundId}".`);
       }
@@ -120,7 +134,7 @@
       const node = context.createBufferSource();
       node.buffer = buffer;
       node.playbackRate.value =
-        (options.playbackRate || 1) * (1 + (Math.random() * 2 - 1) * SFX_PITCH_VARIANCE[soundId]);
+        (options.playbackRate || 1) * (1 + (Math.random() * 2 - 1) * pitchSpread[soundId]);
       const gain = context.createGain();
       const panner = context.createStereoPanner();
       const volume = clamp(definition.volume * (options.volumeScale ?? 1), 0, 1);
@@ -148,7 +162,7 @@
           active.splice(index, 1);
         }
       };
-      node.start();
+      node.start(context.currentTime + (options.delay || 0));
     }
 
     function fadeMusicTo(targetVolume, duration, onComplete = null) {
@@ -203,7 +217,23 @@
       playMusicTrack(pool[Math.floor(Math.random() * pool.length)]);
     });
 
+    function endWindDown() {
+      windDown = null;
+      music.playbackRate = 1;
+    }
+
+    // In place of the fade the sim has just asked for: the track slows and sinks, then stops.
+    function windMusicDown() {
+      if (!unlocked || !currentMusicId || music.paused) {
+        return;
+      }
+      fade = null;
+      windDown = { elapsed: 0, from: AUDIO_LIBRARY.music[currentMusicId].volume };
+      setMusicLevel(windDown.from);
+    }
+
     function startOrResume() {
+      endWindDown();
       if (!currentMusicId) {
         playMusicTrack("main");
       } else if (musicPaused) {
@@ -212,6 +242,11 @@
     }
 
     sim.on("sfx", ({ soundId, options, source }) => playSfx(soundId, options, source));
+    sim.on("runEnded", () => {
+      playSfx("frameDeath");
+      playSfx("frameDerez", { delay: DEATH_SOUND.derezDelay });
+      windMusicDown();
+    });
     sim.on("music", ({ action }) => {
       if (action === "pause") {
         pauseMusic();
@@ -254,6 +289,17 @@
         playMusicTrack("main");
       },
       update(dt) {
+        if (windDown) {
+          windDown.elapsed += dt;
+          const k = clamp(windDown.elapsed / DEATH_SOUND.windDown, 0, 1);
+          music.playbackRate = lerp(1, DEATH_SOUND.windDownRate, k);
+          setMusicLevel(windDown.from * (1 - k * k));
+          if (k >= 1) {
+            music.pause();
+            endWindDown();
+          }
+          return;
+        }
         if (!fade) {
           return;
         }

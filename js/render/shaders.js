@@ -359,6 +359,8 @@ uniform float uChromatic;
 uniform float uVignette;
 uniform float uGrain;
 uniform vec4 uFlash;
+uniform float uDerez;
+uniform float uBlack;
 out vec4 outColor;
 
 vec3 aces(vec3 x) {
@@ -375,12 +377,21 @@ void main() {
   vec2 centered = vUv - 0.5;
   float r2 = dot(centered, centered);
   vec2 shift = centered * r2 * uChromatic;
+  // The frame's death: the picture is rebuilt from fewer and fewer blocks, and rows of it drop out.
+  vec2 uv = vUv;
+  float dropout = 0.0;
+  if (uDerez > 0.0) {
+    float rows = mix(150.0, 16.0, uDerez);
+    vec2 blocks = vec2(rows * uResolution.x / uResolution.y, rows);
+    uv = (floor(vUv * blocks) + 0.5) / blocks;
+    dropout = step(hash(vec2(floor(vUv.y * rows * 0.5), floor(uTime * 24.0))), uDerez * 0.3);
+  }
   vec3 scene = vec3(
-    texture(uScene, vUv + shift).r,
-    texture(uScene, vUv).g,
-    texture(uScene, vUv - shift).b
+    texture(uScene, uv + shift).r,
+    texture(uScene, uv).g,
+    texture(uScene, uv - shift).b
   );
-  vec3 color = scene + texture(uBloom, vUv).rgb * uBloomStrength;
+  vec3 color = scene + texture(uBloom, uv).rgb * uBloomStrength;
   color *= uExposure;
   color *= 1.0 - uVignette * smoothstep(0.08, 0.62, r2);
   color = aces(color);
@@ -388,6 +399,10 @@ void main() {
   float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
   color = mix(color * vec3(0.94, 0.96, 1.1), color, smoothstep(0.0, 0.35, luma));
   color = pow(color, vec3(1.0 / 2.2));
+  // Dying drains the colour to ember.
+  float glow = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  color = mix(color, glow * vec3(1.25, 0.52, 0.16), uDerez * 0.85);
+  color *= (1.0 - dropout * 0.75) * (1.0 - uBlack);
   color = mix(color, uFlash.rgb, uFlash.a * (0.35 + r2 * 2.2));
   color += (hash(vUv * uResolution + fract(uTime) * 517.0) - 0.5) * uGrain;
   outColor = vec4(color, 1.0);

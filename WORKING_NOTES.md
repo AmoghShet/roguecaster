@@ -470,3 +470,20 @@ Built:
 Results are written into V3_PLAN.md section 8.1. Headlines: scripted player's runs end at wave 5 (4-6), wall at waves 7-9, pressure at wave 10 is 772 damage against 90 health, kill rate flat, 119 marks per run against a 114-mark Foundry; on this Mac a 71-cell map costs 165 ms to rebuild and 107 ms to place wave 15, frames unchanged; opening a big area at once overflows the sinking-walls batch ("Primitive batch capacity exceeded") and must be capped in M4.
 
 Not done: the phone measurement (needs a publish to next/ on main, which needs the user's OK). How next/ would be published: a git worktree of main, a copy of the branch's index.html, js, styles, dev, icons, manifest and favicon into next/, music paths in next/js/data/audio.js pointed at ../assets/audio/, commit, push.
+
+## 2026-12-08 21:25 — V3 M1 (death sequence) built; user said "keep building; get me v3"
+
+User passed over the question about publishing to next/ and said "keep building; get me v3". Reading: build the milestones in order without stopping at gates; do not push (not asked). Their eye and ear are still owed on: the death storyboard and sounds, district looks, weapon animations.
+
+M1 as built:
+- js/ui/death.js: createDeath(sim) -> { active, fall, derez, black, update(dt), whenDone(cb) }. 1.6 s from runEnded; skippable by Enter/Space/pointerdown after 0.5 s; sets stage[data-dead] until the overlay leaves "gameover" or a run resets. After the sequence fall and derez stay at 1 and black rests at 0.62, so the game-over screen sits over a dark, blocky last picture.
+- main.js creates death before the scene and passes it to createScene and (as hooks.afterDeath) to the interface; death.update(frameDt) each frame.
+- scene.js: on runEnded shatters the viewmodel, shakes, flashes; camera slumps by death.fall; while dying the viewmodel, shake and flash run on real time (ownDt); render gets derez and black.
+- viewmodel.js: shatter() turns the shown gun's rig into a debris field drawn in the view batch; nothing is drawn in the hands until reset().
+- shaders.js COMPOSITE_FS: uDerez (picture rebuilt from 150 down to 16 rows of blocks, random rows dropping out, colour drained to ember) and uBlack.
+- overlay.js: the game-over screen is rendered through hooks.afterDeath; SCREEN_ADDITIONS in data/v3.js adds a "Marks" stat (earned this run) to it.
+- CSS: stage[data-dead] flickers the HUD plates and the map out.
+- Sound: tools/synth-sfx.js writes assets/audio/v3/frame_death.wav and frame_derez.wav (made from arithmetic, not judged by ear); RC.data.v3.SOUNDS; tools/build-sfx.js now also writes js/audio/sfx-data-v3.js (v1's generated file is byte-identical); audio.js merges both libraries, takes options.delay, and on runEnded plays the two sounds and winds the music down (playbackRate 1 -> 0.32 over 0.9 s with preservesPitch off, then pause).
+- dev/runs/death.js photographs the sequence and watches the sounds and music speed; ui.js and loop.js now pump through the sequence; dev/shot.js ui=off stubs createDeath.
+Verified: death run shows hit, blocks falling, slump, stepped loss of detail, black, then the game-over screen; 14 sounds decode; frameDeath starts at 0 and frameDerez after 0.12 s; music speed 0.96 -> 0.40 then stopped and reset; all six node suites pass; bot loop passes.
+Not verifiable here: how any of it sounds; playbackRate wind-down on iOS through the MediaElementSource path.

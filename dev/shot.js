@@ -61,6 +61,7 @@ const RCDEV = { runs: {} };
           createFeedback: () => ({ reset: nothing, hitConfirm: nothing, damageNumber: nothing, damageIndicator: nothing, update: nothing }),
           createInterface: () => ({ update: nothing, handleKey: () => false }),
           createTouch: () => ({ active: false, update: nothing }),
+          createDeath: () => ({ active: false, fall: 0, derez: 0, black: 0, update: nothing, whenDone: (callback) => callback() }),
         };
       }
       await loadScript(src);

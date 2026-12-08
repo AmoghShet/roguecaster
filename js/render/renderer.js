@@ -272,7 +272,7 @@
       );
     }
 
-    // fx: { time, flash: [r, g, b, a], chromatic }
+    // fx: { time, flash: [r, g, b, a], chromatic, derez: 0..1, black: 0..1 }
     function render(fx) {
       if (!world || !targets) {
         throw new Error("Renderer has no world or no camera. Call setWorld and setCamera first.");
@@ -360,6 +360,8 @@
       gl.uniform1f(composite.uniforms.uVignette, look.vignette);
       gl.uniform1f(composite.uniforms.uGrain, look.grain);
       gl.uniform4fv(composite.uniforms.uFlash, fx.flash);
+      gl.uniform1f(composite.uniforms.uDerez, fx.derez);
+      gl.uniform1f(composite.uniforms.uBlack, fx.black);
       drawFullscreen();
       gl.bindVertexArray(null);
       drawCalls += 1;

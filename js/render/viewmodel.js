@@ -82,6 +82,10 @@
     const trailPoint = new Float32Array((TRAIL_STEPS + 1) * 3);
     const trailBelly = new Float32Array((TRAIL_STEPS + 1) * 3);
     const cells = createDebrisField();
+    // What the gun becomes when the frame dies: its own blocks, loose.
+    const wreck = createDebrisField();
+    const wreckRng = RC.core.rngFromSource(Math.random);
+    let wrecked = false;
     const point = new Float32Array(3);
     const flare = mat4.create();
     const gun = { kick: { x: 0, v: 0 }, climb: { x: 0, v: 0 }, twist: { x: 0, v: 0 }, swayX: 0 };
@@ -228,13 +232,36 @@
         swipeTimer = -1;
         pumpPending = false;
         cells.clear();
+        wreck.clear();
+        wrecked = false;
         shown = weapons[sim.state.activeWeaponId];
         swapFrom = shown;
         lastActiveId = shown.id;
       },
 
+      // The frame fails: what it holds comes apart and falls. Nothing is held again until reset().
+      shatter() {
+        if (wrecked) {
+          return;
+        }
+        wrecked = true;
+        const { x, y, angle } = sim.state.player;
+        wreck.shatter(shown.instance, shown.style, wreckRng, {
+          x,
+          z: y,
+          pushX: Math.cos(angle) * 0.4,
+          pushZ: Math.sin(angle) * 0.4,
+          force: 0.4,
+        });
+      },
+
       // camera: { bobPhase, bobAmount, yawRate }
       draw(dt, time, camera) {
+        if (wrecked) {
+          wreck.update(dt);
+          wreck.emit(renderer.viewBatch);
+          return;
+        }
         const state = sim.state;
         const weapon = sim.getCurrentWeapon();
         stepSpring(gun.kick, 0, 260, 22, dt);

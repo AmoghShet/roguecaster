@@ -1983,6 +1983,43 @@ div.refit-socket {
   }
 }
 
+/* ---------------------------------------------------------------- Death */
+
+/* The frame's instruments fail one after another while it dies, and stay dark behind the
+   game-over screen. The clock is js/ui/death.js. */
+.stage[data-dead] :is(.hud > *, .relay-plot) {
+  animation: instrument-out 0.42s steps(5) both;
+}
+
+.stage[data-dead] .hud > :nth-child(2n) {
+  animation-delay: 0.16s;
+}
+
+.stage[data-dead] .hud > :nth-child(3n) {
+  animation-delay: 0.3s;
+}
+
+.stage[data-dead] .relay-plot {
+  animation-delay: 0.46s;
+}
+
+@keyframes instrument-out {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  20%,
+  60% {
+    opacity: 0.15;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* ---------------------------------------------------------------- Touch */
 
 /* Covers the whole screen, the bars beside the stage included, so its controls sit a thumb's reach

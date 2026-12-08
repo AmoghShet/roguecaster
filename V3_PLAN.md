@@ -1,7 +1,7 @@
 # Roguecaster V3 — Plan
 
 Written 2026-12-08. Status: **approved by the owner on 2026-12-08, with the decisions in section 11 as listed. Nothing is built yet.**
-**M0 is built (2026-12-08) and waits for the owner's review of the baseline; its results are in section 8.1.**
+**Progress: M0 and M1 are built on the `v3` branch (2026-12-08). M0's results are in section 8.1. The owner said "keep building; get me v3", so the milestones are being built in order without stopping at the gates; the death sounds, the storyboard and each look still need the owner's eye and ear when they play it.**
 Revised 2026-12-08: districts open at their wave in every run, with no unlock (owner's decision). Added the death sequence (6.8) and a section on menus, HUD and the Archive (6.9).
 Every number below is a starting value to be tuned by measurement (section 7), not a promise.
 

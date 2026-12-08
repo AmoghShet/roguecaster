@@ -127,7 +127,8 @@ RCDEV.runs.ui = async function (api, params) {
     state.score = 4744;
     state.kills = 68;
     sim.damagePlayer(9999, null);
-    api.pump(20);
+    // The screen arrives once the death sequence (1.6 s) has played.
+    api.pump(120);
   } else {
     throw new Error(`Unknown screen "${screen}".`);
   }

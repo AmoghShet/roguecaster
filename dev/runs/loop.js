@@ -71,7 +71,10 @@ RCDEV.runs.loop = async function (api, params) {
     api.pump(1);
   }
   api.pump(30);
-  api.capture(`overlay "${state.overlayMode}", running ${state.running}`);
+  api.capture(`dying: overlay "${state.overlayMode}", running ${state.running}`);
+  // The game-over screen arrives once the death sequence has played.
+  api.pump(90);
+  api.capture("after the death sequence");
   api.click('button[data-action="main-menu"]');
   api.pump(20);
   api.capture(`overlay "${state.overlayMode}"`);

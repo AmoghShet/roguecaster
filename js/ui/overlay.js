@@ -4,6 +4,7 @@
   const { RUN_BUFF_LANES, RUN_BUFF_SLOT_LIMIT, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, ARMAMENT_FAMILY } =
     RC.data.constants;
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
+  const { SCREEN_ADDITIONS } = RC.data.v3;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
   const { getRunBuffDisplayName, getRunBuffScale, getSlotPowerLabel, formatPercent } = RC.data.modules;
   const { requireElement, escapeHtml, replay } = RC.ui.dom;
@@ -26,11 +27,13 @@
     intermission: "intermissionSection",
   };
 
+  // run: what the overlay itself keeps about the run in progress ({ marksAtStart }).
   const STAT_VALUES = {
     Wave: (state) => state.wave,
     Score: (state) => state.score,
     Health: (state) => Math.ceil(state.player.health),
     Kills: (state) => state.kills,
+    Marks: (state, run) => state.bankedPoints - run.marksAtStart,
   };
 
   // A binding reads as key caps joined by its small words: capitalised words and digits are
@@ -169,7 +172,7 @@
     });
   }
 
-  // hooks: { showcase(request), readout() }, see createInterface.
+  // hooks: { showcase(request), readout(), afterDeath(callback) }, see createInterface.
   function createOverlay(sim, hooks) {
     const { showcase } = hooks;
     const root = requireElement("overlay");
@@ -182,6 +185,10 @@
     const bodyNode = requireElement("overlayBody");
     const hintNode = requireElement("overlayHint");
     const codeNode = requireElement("overlayCode");
+    const run = { marksAtStart: sim.state.bankedPoints };
+    sim.on("runReset", () => {
+      run.marksAtStart = sim.state.bankedPoints;
+    });
     wireCodeLine(codeNode, sim, hooks.readout);
     const statsNode = requireElement("overlayStats");
     const actionsNode = requireElement("overlayActions");
@@ -240,7 +247,7 @@
           if (!read) {
             throw new Error(`No overlay stat reader for "${label}".`);
           }
-          return statMarkup(label, read(sim.state));
+          return statMarkup(label, read(sim.state, run));
         })
         .join("");
     }
@@ -400,7 +407,7 @@
       hintNode.textContent = view.hint;
       hintNode.classList.toggle("hidden", !view.hint);
       codeNode.placeholder = TOUCH.code;
-      renderStats(view.stats);
+      renderStats([...view.stats, ...(SCREEN_ADDITIONS[mode]?.stats || [])]);
       renderButtons(view.buttons);
       PANEL_RENDERERS[mode]?.();
       if (mode !== shownMode) {
@@ -467,7 +474,18 @@
       sim.chooseBuffSlot(slot.dataset.slotKey);
     });
 
-    sim.on("overlay", ({ mode }) => render(mode));
+    sim.on("overlay", ({ mode }) => {
+      if (mode === "gameover") {
+        // Shown once the frame has finished dying. By then the player may have moved on.
+        hooks.afterDeath(() => {
+          if (sim.state.overlayMode === "gameover") {
+            render("gameover");
+          }
+        });
+        return;
+      }
+      render(mode);
+    });
     sim.on("overlayRefresh", ({ hint }) => {
       render(sim.state.overlayMode);
       hintNode.textContent = hint;
