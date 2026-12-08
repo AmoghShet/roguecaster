@@ -1936,6 +1936,20 @@ div.refit-socket {
   mask: var(--tile-glyph) calc(var(--inscription) * -4em) center / auto 100% repeat-x;
 }
 
+/* A district's file shows its picture in the window. */
+.codex-picture {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.codex-detail[data-model="image"] .codex-picture {
+  display: block;
+}
+
 /* Nothing is painted inside the window: the model on the canvas behind is the picture. */
 .codex-window {
   position: relative;

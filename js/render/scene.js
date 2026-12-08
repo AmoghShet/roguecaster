@@ -178,7 +178,9 @@
           menuCamera(state.player.x, state.player.y, state.player.angle);
         } else {
           updateCamera(ownDt, blend, live);
-          viewmodel.draw(ownDt, time, camera);
+          if (api.weaponShown) {
+            viewmodel.draw(ownDt, time, camera);
+          }
         }
         actors.draw(dt, blend, time);
         props.draw(dt, blend, time);
@@ -219,7 +221,9 @@
       });
     }
 
-    return { beforeStep, frame, showcase: showcase.set };
+    // weaponShown: the Archive's district pictures are taken with the weapon out of the view.
+    const api = { beforeStep, frame, showcase: showcase.set, weaponShown: true };
+    return api;
   }
 
   RC.render.createScene = createScene;

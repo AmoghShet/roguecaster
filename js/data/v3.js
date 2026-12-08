@@ -140,7 +140,7 @@
   // Where a wave arrives, once the map has grown past the Foundry: on floor within `reach` cells
   // of the frame, in whatever district that is. The Relay takes `castIn` seconds to cast a wave
   // in, and where each hostile will stand is marked on the floor while it does.
-  const ARRIVAL_RULES = { reach: 14, castIn: 3 };
+  const ARRIVAL_RULES = { reach: 22, castIn: 3 };
   // A Relay's death: what it was feeding is dazed. `slow` is their speed for `seconds`, and a
   // strike they were winding up is lost.
   const RELAY_BREAK = { seconds: 2.5, slow: 0.3 };
@@ -440,7 +440,7 @@
         note: "Long lines and little cover. Hostiles close from every side at once.",
       },
       slagDeep: {
-        lead: "A lake of slag under black glass. Dry platforms, and causeways one frame wide between them.",
+        lead: "A lake of slag under black glass. Dry platforms, and narrow causeways between them.",
         note: "Slag slows whatever wades it and burns the frame. Hold a platform and hostiles come to you slowly; leave it and you pay to cross.",
       },
       synodVault: {

@@ -18,7 +18,8 @@
   // sit under a window cut through the overlay, where the main canvas shows the live model.
   // Each entry is { id, title, meta, lines: [[kind, text]], accent, model }. V3's entries may also
   // carry { record, hint }: until the player has met `record`, the entry shows as an outline
-  // with `hint` in place of its file.
+  // with `hint` in place of its file. An entry with an `image` shows that picture in the window
+  // where a model would stand (the districts' are taken by tools/archive-pictures.sh).
 
   // V3's cards for World & Terms: the districts, the Relay's directives, wagers and seals.
   function worldGroups() {
@@ -36,6 +37,7 @@
           ],
           // The district's own light, which reads on the Archive's dark plates; its map colour does not.
           accent: `rgb(${district.look.ember.map((channel) => Math.round(channel * 255)).join(" ")})`,
+          image: `assets/archive/${district.id}.jpg`,
           record: district.wave ? `district:${district.id}` : null,
           hint: ARCHIVE_COPY.hints.district(district.wave),
         })),
@@ -226,7 +228,7 @@
         <div class="codex-entries" id="codexEntries"></div>
       </div>
       <div class="codex-detail" id="codexDetail">
-        <div class="codex-window" id="codexWindow"><i></i><i></i><i></i><i></i></div>
+        <div class="codex-window" id="codexWindow"><img class="codex-picture" id="codexPicture" alt=""><i></i><i></i><i></i><i></i></div>
         <article class="codex-file plate riveted" id="codexFile"></article>
       </div>`;
 
@@ -235,6 +237,7 @@
     const entriesNode = requireElement("codexEntries");
     const detailNode = requireElement("codexDetail");
     const windowNode = requireElement("codexWindow");
+    const pictureNode = requireElement("codexPicture");
     const fileNode = requireElement("codexFile");
 
     const selectedEntry = Object.fromEntries(
@@ -253,7 +256,7 @@
       if (!entry.record || isKnown(entry.record)) {
         return entry;
       }
-      return { ...entry, title: ARCHIVE_COPY.unknownTitle, meta: "", lines: [["note", entry.hint]], accent: null, model: null, unknown: true };
+      return { ...entry, title: ARCHIVE_COPY.unknownTitle, meta: "", lines: [["note", entry.hint]], accent: null, model: null, image: null, unknown: true };
     }
 
     function currentEntry() {
@@ -302,7 +305,12 @@
 
     function renderFile() {
       const entry = currentEntry();
-      detailNode.dataset.model = entry.model ? entry.model.kind : "none";
+      detailNode.dataset.model = entry.model ? entry.model.kind : entry.image ? "image" : "none";
+      if (entry.image) {
+        pictureNode.src = entry.image;
+      } else {
+        pictureNode.removeAttribute("src");
+      }
       // Files without a model carry an inscription instead; each entry reads a different stretch of it.
       detailNode.style.setProperty("--inscription", entry.inscription);
       if (entry.accent) {

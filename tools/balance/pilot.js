@@ -66,6 +66,10 @@ function createPilot(sim, RC, habits = {}) {
   sim.on("waveStarted", () => {
     lastHurtAt = now;
   });
+  // The wait while a wave is cast in is not a stand-off.
+  sim.on("arrivalsLanded", () => {
+    lastHurtAt = now;
+  });
 
   function turnToward(bearing) {
     const player = state.player;

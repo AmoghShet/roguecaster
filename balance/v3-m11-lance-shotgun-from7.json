@@ -1,0 +1,214 @@
+{
+  "options": {
+    "seeds": 80,
+    "first-seed": 1,
+    "max-wave": 16,
+    "label": "v3-m11-lance-shotgun-from7",
+    "mortal-from": 7,
+    "own": "none",
+    "seal": 0,
+    "second": "lance",
+    "start": "shotgun",
+    "wagers": 0,
+    "temper": 0,
+    "districts": 1
+  },
+  "summary": {
+    "runs": 80,
+    "reachedCap": 0,
+    "lastWave": {
+      "median": 7,
+      "quartiles": [
+        7,
+        8
+      ],
+      "least": 7,
+      "most": 10
+    },
+    "marksPerRun": {
+      "median": 198,
+      "quartiles": [
+        180.5,
+        232.5
+      ]
+    },
+    "reached": {
+      "5": 80,
+      "10": 2,
+      "15": 0,
+      "20": 0
+    },
+    "byWave": [
+      {
+        "wave": 1,
+        "threat": 10.4,
+        "entered": 80,
+        "endedHere": 0,
+        "hostiles": 7,
+        "secondsToClear": 21.81666666666671,
+        "damageTaken": 9.8,
+        "damageTakenQuartiles": [
+          0,
+          40
+        ],
+        "healthLeft": 1,
+        "killsPerSecond": 0.2994661921708177,
+        "marks": 17,
+        "marksSoFar": 17
+      },
+      {
+        "wave": 2,
+        "threat": 13.3,
+        "entered": 80,
+        "endedHere": 0,
+        "hostiles": 8,
+        "secondsToClear": 26.41666666666517,
+        "damageTaken": 35.52,
+        "damageTakenQuartiles": [
+          0,
+          53.835
+        ],
+        "healthLeft": 1,
+        "killsPerSecond": 0.30333124911574605,
+        "marks": 21,
+        "marksSoFar": 37
+      },
+      {
+        "wave": 3,
+        "threat": 16.2,
+        "entered": 80,
+        "endedHere": 0,
+        "hostiles": 10,
+        "secondsToClear": 31.24999999999823,
+        "damageTaken": 40.382,
+        "damageTakenQuartiles": [
+          10.065,
+          72.285
+        ],
+        "healthLeft": 1,
+        "killsPerSecond": 0.30536143818953687,
+        "marks": 26,
+        "marksSoFar": 63
+      },
+      {
+        "wave": 4,
+        "threat": 18.35,
+        "entered": 80,
+        "endedHere": 0,
+        "hostiles": 11,
+        "secondsToClear": 40.45000000000033,
+        "damageTaken": 61.18,
+        "damageTakenQuartiles": [
+          20.615000000000002,
+          113.715
+        ],
+        "healthLeft": 1,
+        "killsPerSecond": 0.27675194402561415,
+        "marks": 30,
+        "marksSoFar": 94
+      },
+      {
+        "wave": 5,
+        "threat": 21.25,
+        "entered": 80,
+        "endedHere": 0,
+        "hostiles": 12,
+        "secondsToClear": 40.533333333359664,
+        "damageTaken": 73.44,
+        "damageTakenQuartiles": [
+          38.879999999999995,
+          134.496
+        ],
+        "healthLeft": 1,
+        "killsPerSecond": 0.3016826798770087,
+        "marks": 35,
+        "marksSoFar": 128
+      },
+      {
+        "wave": 6,
+        "threat": 24.15,
+        "entered": 80,
+        "endedHere": 0,
+        "hostiles": 14,
+        "secondsToClear": 40.26666666669871,
+        "damageTaken": 117.275,
+        "damageTakenQuartiles": [
+          48.5,
+          194.60750000000002
+        ],
+        "healthLeft": 1,
+        "killsPerSecond": 0.32896318904894284,
+        "marks": 40,
+        "marksSoFar": 168
+      },
+      {
+        "wave": 7,
+        "threat": 27.05,
+        "entered": 80,
+        "endedHere": 46,
+        "hostiles": 15,
+        "secondsToClear": 40.51666666669891,
+        "damageTaken": 98.77000000000001,
+        "damageTakenQuartiles": [
+          59.760000000000005,
+          121.617
+        ],
+        "healthLeft": 0.8727961019490206,
+        "killsPerSecond": 0.303275635755603,
+        "marks": 30.5,
+        "marksSoFar": 198
+      },
+      {
+        "wave": 8,
+        "threat": 29.95,
+        "entered": 34,
+        "endedHere": 22,
+        "hostiles": 16.5,
+        "secondsToClear": 44.47499999998726,
+        "damageTaken": 97.42000000000002,
+        "damageTakenQuartiles": [
+          77.4375,
+          116.82000000000001
+        ],
+        "healthLeft": 0.8425519323671486,
+        "killsPerSecond": 0.28523186590405275,
+        "marks": 21,
+        "marksSoFar": 236
+      },
+      {
+        "wave": 9,
+        "threat": 32.849999999999994,
+        "entered": 12,
+        "endedHere": 10,
+        "hostiles": 18,
+        "secondsToClear": 47.858333333289806,
+        "damageTaken": 96.11999999999998,
+        "damageTakenQuartiles": [
+          76.25999999999999,
+          116.252
+        ],
+        "healthLeft": 0.7914328063241141,
+        "killsPerSecond": 0.33706956500615715,
+        "marks": 23,
+        "marksSoFar": 287
+      },
+      {
+        "wave": 10,
+        "threat": 35.75,
+        "entered": 2,
+        "endedHere": 2,
+        "hostiles": 20.5,
+        "secondsToClear": null,
+        "damageTaken": 96.571,
+        "damageTakenQuartiles": [
+          93.06049999999999,
+          100.0815
+        ],
+        "healthLeft": null,
+        "killsPerSecond": 0.3061891880983042,
+        "marks": 12,
+        "marksSoFar": 330.5
+      }
+    ]
+  }
+}

@@ -43,6 +43,10 @@ RCDEV.runs.ui = async function (api, params) {
   if (params.marks) {
     state.bankedPoints = Number(params.marks);
   }
+  // &own=openRack,lance: licences the save holds.
+  for (const id of (params.own || "").split(",").filter(Boolean)) {
+    sim.v3.save.licences[id] = true;
+  }
   for (let level = 1; level <= Number(params.seals || 0); level += 1) {
     sim.v3.save.records[`seal:${level}`] = true;
   }
@@ -191,8 +195,10 @@ RCDEV.runs.ui = async function (api, params) {
       state.intermissionChoices[at < 0 ? 2 : at] = sim.createArmamentOffer(params.armament);
       sim.showOverlay("intermission");
     }
+    // &prime=armament primes the armament card instead of a module (with &second= held, that
+    // asks which weapon to give up).
     if (screen === "socket") {
-      api.click('[data-offer-id][data-kind="module"]');
+      api.click(`[data-offer-id][data-kind="${params.prime || "module"}"]`);
     }
     api.pump(20);
   } else if (screen === "directive") {

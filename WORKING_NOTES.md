@@ -610,3 +610,23 @@ Asked for and built:
 Numbers after (balance/v3-m10-*.md): lance from wave 1 unchanged (5, 41 of 80 reach wave 5); from wave 7 with a full build it ends at 8 (7-9) with 10 runs reaching wave 10, against 2 with the rifle alone. Mortar unchanged. With staged districts a new save ends at wave 5 (5-6), a wave earlier than V2's 6 (5-7): arrivals land in a small strip by the doors, so waves 5-7 press 10-25% harder than V2's and waves 11-13 no longer press less.
 Twelve suites pass (sim 66719, districts 52, weapons 67, cheats 49).
 Open: owner proposes any two weapons (rifle not fixed) and maybe a costly starting-weapon licence. My advice given: yes to any two with a choice of which to give up at the refit; not the starting weapon yet. Do not build until they rule.
+
+## 2026-12-09 00:37 — Owner's play feedback, round 2 (built and committed; grenades, katana, melding districts are proposals only)
+
+Owner's headline: the game is "way too difficult ... near Dark Souls" without the depth to earn it; later districts "just feel like punishment", so they camp the Foundry. They also said a player "is supposed to feel stronger over time" (a shift from "no power fantasy": weigh both).
+Built:
+- Back arrow: ArrowDown walks back (player.js).
+- sim.v3.classic replaces sim.v3.districts: V2 as it was (no districts, no cast-in, no Relay daze, always the rifle). The comparison suites (sim, traffic, arena) set it. sim.v3.castIn (seconds) is set to 0 by V3 suites that are not about arrivals.
+- Arrivals (js/sim/arrivals.js, loaded last): once the map has grown past the Foundry a wave lands within ARRIVAL_RULES.reach (22 cells) of the frame, any district (getArrivalCells; getFrontCells is gone). Reach 14 was tried first and pressed about twice as hard as V2; 22 matches V2's pressure. Vents and the killbox use getArrivalDryCells.
+- Cast-in: at waveStarted the wave is held in state.arriving { hostiles, links, timer } for castIn 3 s, then landArrivals(). updateWaveState (v1, one hook) does not count a wave being cast in as cleared. Floor rings, map outlines and the HUD count show it. Events arrivalsCast, arrivalsLanded. The purge code lands it first.
+- Relay daze: a Relay's death slows what it fed to RELAY_BREAK.slow 0.3 for 2.5 s and cancels a wind-up; event relayBroken, status line.
+- Slag Deep: shore 3, platforms 5-6 x 4-5, causeways two wide (20-50% slag, was 33-75%); SLAG_FLOOR damage 4, grace 0.3, slow 0.8; hostiles are slowed in slag too (hostileSlow 0.75, MY call, flagged) and still not burned. Its first stage is all dry shore.
+- Lance: destroys the first maxTargets 5 on the line, elites and braced Bulwarks included; with more on the line the beam ends in the fifth. eliteShare is gone.
+- Mortar maxPatches 3.
+- Any two weapons: rigArmament(id, giveUp = weapon in hand). With both slots full an armament offer is primed like a module and chooseWeaponToReplace(id) finishes it; refit shows the two held weapons as sockets (data-weapon-slot). Key 1 is slot 1. Codes replace the weapon in hand.
+- Starting weapon: licence openRack (1500 marks), save.startWeapon, getStartWeaponNeed/setStartWeapon, Foundry shelf "Kit" (five shelves now). The run begins with that weapon alone.
+- Archive: each district's file shows a picture (assets/archive/<id>.jpg, made by tools/archive-pictures.sh from dev/runs/portrait.js; scene.weaponShown lets a photo run hide the weapon).
+- Balance pilot: stall timer no longer counts the cast-in; rifle-less kits; --start option.
+Numbers (balance/v3-m11-*.md): over 240 seeds a new save ends at wave 5 (4-6) with 157 reaching wave 5; V2 on the same seeds 5 (4-7) with 170. Pressure by wave is within noise of V2's. From wave 7 every kit ends at 7 (7-8): rifle, rifle+lance, shotgun+lance.
+Thirteen suites pass (arrivals 23, districts 53, weapons 87, cheats 49, sim 66703 ...). Loop run through the real page to wave 9 with everything owned: no errors.
+Proposed to the owner, NOT built: grenades (frag on F, shock on G, V the only melee); katana as a limited-cuts refit pick that drops both weapons and halves health; districts melding after wave 19; a marks bonus for kills made in newer districts.

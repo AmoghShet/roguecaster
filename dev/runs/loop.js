@@ -35,7 +35,8 @@ RCDEV.runs.loop = async function (api, params) {
       api.click("[data-offer-id]");
       api.pump(4);
       if (state.overlayMode === "intermission") {
-        const slots = [...document.querySelectorAll("[data-slot-key]")];
+        // A module asks for a socket; an armament taken with both slots full asks which to give up.
+        const slots = [...document.querySelectorAll("[data-slot-key], [data-weapon-slot]")];
         slots[refits % slots.length].click();
       }
       api.pump(4);
