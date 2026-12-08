@@ -46,34 +46,27 @@
   const REST = { p: [0.17, -0.2, -0.36], d: unit([-0.45, 0.85, -0.3]), roll: 0 };
 
   // The four cuts, by number. Which one plays is the edge left: a full edge is always cut 1, and
-  // the last of it is always cut 4. Each goes rest -> from (the wind-up) -> to (the sweep) -> rest.
-  // `time` is the whole move in seconds; windUp and sweep are shares of it.
-  //   1  rising, from where the blade rests at the lower right up to the upper left
-  //   2  flat, left to right, back across from where cut 1 left it
-  //   3  overhead, straight down the middle
-  //   4  the breaker: cocked over the right shoulder, then right to left across the whole view
+  // the last of it is always cut 4.
+  //
+  // A cut is a slash, not a swing: the blade keeps one angle from start to end and the arm carries
+  // it across the view, the point trailing so that the edge arrives first. Nothing turns during
+  // the sweep. `lean` is that angle; `from` and `to` are where the hand starts and ends. Before
+  // the sweep the wrist turns the blade over to its lean as the hand goes to the start (windUp),
+  // and after it the hand comes back to rest. `time` is the whole move in seconds; windUp and
+  // sweep are shares of it.
+  //   1  carried right to left and a little down, the blade pointing to the upper right
+  //   2  carried back left to right and a little down, the blade pointing to the upper left
+  //   3  carried from the upper right down to the lower left, steeper
+  //   4  the breaker: carried from the lower left up to the upper right, the widest
+  const LEAN_RIGHT = unit([0.65, 0.65, -0.3]);
+  const LEAN_LEFT = unit([-0.65, 0.65, -0.3]);
+  // The edge is on the blade's left; turned over, it faces right, the way cuts 2 and 4 travel.
   const CUTS = [
     null,
-    {
-      time: 0.3, windUp: 0.07, sweep: 0.5,
-      from: { p: [0.17, -0.2, -0.28], d: unit([0.35, -0.15, -0.92]), roll: 0 },
-      to: { p: [-0.03, 0.04, -0.36], d: unit([-0.78, 0.52, -0.35]), roll: 0 },
-    },
-    {
-      time: 0.32, windUp: 0.16, sweep: 0.5,
-      from: { p: [-0.07, -0.03, -0.34], d: unit([-0.9, 0.12, -0.42]), roll: Math.PI },
-      to: { p: [0.13, -0.06, -0.34], d: unit([0.88, 0.1, -0.46]), roll: Math.PI },
-    },
-    {
-      time: 0.36, windUp: 0.2, sweep: 0.46,
-      from: { p: [0.03, 0.11, -0.3], d: unit([-0.04, 0.9, 0.43]), roll: 0 },
-      to: { p: [0.02, -0.15, -0.4], d: unit([-0.05, -0.18, -0.98]), roll: 0 },
-    },
-    {
-      time: 0.44, windUp: 0.23, sweep: 0.5,
-      from: { p: [0.21, 0.0, -0.26], d: unit([0.72, 0.38, 0.58]), roll: 0 },
-      to: { p: [-0.15, -0.1, -0.37], d: unit([-0.93, -0.06, -0.37]), roll: 0 },
-    },
+    { time: 0.3, windUp: 0.2, sweep: 0.46, lean: LEAN_RIGHT, roll: 0, from: [0.17, -0.1, -0.38], to: [-0.31, -0.21, -0.38] },
+    { time: 0.32, windUp: 0.22, sweep: 0.46, lean: LEAN_LEFT, roll: Math.PI, from: [-0.2, -0.1, -0.38], to: [0.29, -0.21, -0.38] },
+    { time: 0.36, windUp: 0.22, sweep: 0.46, lean: unit([0.5, 0.8, -0.3]), roll: 0, from: [0.17, 0.0, -0.38], to: [-0.2, -0.27, -0.38] },
+    { time: 0.44, windUp: 0.26, sweep: 0.48, lean: unit([-0.7, 0.6, -0.35]), roll: Math.PI, from: [-0.25, -0.27, -0.36], to: [0.25, 0.02, -0.38] },
   ];
 
   function mix(a, b, k) {
@@ -87,15 +80,17 @@
   // t: 0..1 through the whole move.
   function cutPose(number, t) {
     const cut = CUTS[number];
+    const start = { p: cut.from, d: cut.lean, roll: cut.roll };
+    const end = { p: cut.to, d: cut.lean, roll: cut.roll };
     if (t < cut.windUp) {
-      return mix(REST, cut.from, smoothstep(0, 1, t / cut.windUp));
+      return mix(REST, start, smoothstep(0, 1, t / cut.windUp));
     }
     const swept = (t - cut.windUp) / cut.sweep;
     if (swept < 1) {
-      // Fast out of the gate, easing as it arrives.
-      return mix(cut.from, cut.to, 1 - (1 - swept) ** 2.4);
+      // Fast out of the gate, easing as it arrives. Only the hand moves.
+      return mix(start, end, 1 - (1 - swept) ** 2.4);
     }
-    return mix(cut.to, REST, smoothstep(0, 1, clamp((t - cut.windUp - cut.sweep) / (1 - cut.windUp - cut.sweep), 0, 1)));
+    return mix(end, REST, smoothstep(0, 1, clamp((t - cut.windUp - cut.sweep) / (1 - cut.windUp - cut.sweep), 0, 1)));
   }
 
   // Turns a joint so its +Y lies along d. updateRig turns about Z, then X.

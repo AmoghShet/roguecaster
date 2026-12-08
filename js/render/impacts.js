@@ -27,8 +27,9 @@
   // The mark of a blade hit is drawn this far in front of the target's centre, clear of its body.
   const SLASH_STANDOFF = 0.38;
   const CUT_HALF_WIDTH = 0.34;
-  // Cut 1 rises right to left, 2 runs flat left to right, 3 comes straight down, 4 runs wide right to left.
-  const KATANA_MARKS = [null, [1, -0.9, -1, 0.9], [-1.1, 0.1, 1.1, -0.1], [0.05, 1.3, -0.05, -1.3], [1.7, 0.25, -1.7, -0.25]];
+  // Each mark runs the way its cut is carried: 1 right to left and a little down, 2 back left to
+  // right and a little down, 3 from upper right to lower left, 4 wide from lower left to upper right.
+  const KATANA_MARKS = [null, [1, 0.3, -1, -0.3], [-1, 0.3, 1, -0.3], [0.8, 1, -0.8, -1], [-1.6, -0.9, 1.6, 0.9]];
   const MAX_DECALS = 48;
   const DECAL_LIFE = 9;
   const FACES = [[1, 0], [-1, 0], [0, 1], [0, -1]];

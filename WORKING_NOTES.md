@@ -685,3 +685,11 @@ WRONG, to redo after approval: the CUTS table (the four motion paths). Owner, ha
 
 Owner, angry: the "what you see" panel was "a windscreen wiper". Their rule, in their words: if the katana starts "pointing towards the upper right, when it goes towards the left of the screen, the katana should still be pointing towards the upper right because that's how slashes work."
 So: during a cut the blade KEEPS ITS ANGLE and is CARRIED across by the arm. It does not rotate like a clock hand, about the wrist or about the body. Sketched back (fourth sketch, awaiting yes): cut 1 three parallel blades pointing upper right, moving right to left; cut 2 mirrored, pointing upper left, moving left to right. Do not build until they say yes.
+
+## 2026-12-09 01:36 — Katana cuts rebuilt as carried slashes (owner said yes to the fourth sketch, plus "a little downward")
+
+- rigs/katana.js CUTS: each cut is { lean, roll, from, to }: the blade holds  for the whole sweep and only the hand moves from  to . 1: lean upper right, carried right to left and a little down. 2: lean upper left (rolled over so the edge faces right), carried left to right and a little down. 3: lean upper right, from upper right down to lower left, steeper. 4 (breaker): lean upper left, from lower left up to upper right, widest, blade shatters at the end. Before each sweep the wrist turns the blade to its lean while the hand goes to the start.
+- scene.js KATANA_VIEW and impacts.js KATANA_MARKS follow the new directions.
+- The fan of afterimages now reads as parallel blades, which is what a slash looks like.
+- All fourteen suites pass (weapons 109). output/v3-katana-cuts.png is the frame-by-frame sheet sent to the owner.
+- Owner has NOT yet played it; cuts 3 and 4 were my assumption they agreed to in passing.

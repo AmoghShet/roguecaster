@@ -82,7 +82,7 @@
     });
 
     // The view goes with each katana cut: [roll, pitch, shake]. The fourth is the one that breaks it.
-    const KATANA_VIEW = [null, [-0.55, -0.25, 0.014], [0.7, 0, 0.018], [0, 0.75, 0.03], [-1.25, 0.2, 0.06]];
+    const KATANA_VIEW = [null, [-0.55, 0.15, 0.014], [0.6, 0.15, 0.018], [-0.5, 0.6, 0.03], [1.2, -0.5, 0.06]];
     sim.on("katanaCut", ({ number }) => {
       const [roll, pitch, shake] = KATANA_VIEW[number];
       camera.jolt.v += roll;
