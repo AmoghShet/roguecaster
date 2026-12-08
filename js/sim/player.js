@@ -69,7 +69,8 @@
 
   proto.switchWeapon = function (weaponId) {
     const state = this.state;
-    if (!state.running || state.paused || state.weaponSwapTimer > 0) {
+    // V3: a wind-up, once started, cannot be put away.
+    if (!state.running || state.paused || state.weaponSwapTimer > 0 || state.armament.windUp !== null) {
       return false;
     }
     if (!this.hasWeapon(weaponId) || state.activeWeaponId === weaponId) {

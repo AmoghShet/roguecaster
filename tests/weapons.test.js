@@ -13,6 +13,7 @@ const { check, report } = createChecker();
 const { STEP } = RC.sim;
 const { ARMAMENTS } = RC.data.v3;
 const LANCE = ARMAMENTS.lance;
+const MORTAR = ARMAMENTS.mortar;
 
 function createSim(seed, owned = []) {
   const sim = RC.sim.createSim({ seed, storage: createStorage() });
@@ -230,7 +231,7 @@ function lanceRun(seed = 5) {
   check("the beam ends at it", Math.abs(beamLength - 2.2) < 0.05 && traces[0].options.wall === false, beamLength.toFixed(2));
 }
 
-// 6. Letting the charge go
+// 6. A wind-up is a commitment
 {
   const { sim, state } = lanceRun();
   park(sim, "brute", sim.state.player.x + 30, sim.state.player.y);
@@ -238,11 +239,12 @@ function lanceRun(seed = 5) {
   sim.on("shotFired", (event) => shots.push(event));
   sim.fireActiveWeapon();
   steps(sim, 0.3);
-  check("the rifle can be drawn during a wind-up", sim.switchWeapon("rifle"));
-  steps(sim, 1);
-  check("which lets the charge go", shots.length === 0 && state.armament.windUp === null);
-  check("and the frame's speed back", sim.getPlayerHazardSlowMultiplier() === 1);
+  check("the rifle cannot be drawn during a wind-up", sim.switchWeapon("rifle") === false && sim.cycleWeapons(1) === false);
+  steps(sim, 0.5);
+  check("so the shot goes", shots.length === 1 && state.activeWeaponId === "lance");
+  check("and then it can be put away", sim.switchWeapon("rifle") === true);
 
+  steps(sim, 2);
   sim.switchWeapon("lance");
   steps(sim, 2);
   sim.fireActiveWeapon();
@@ -283,6 +285,145 @@ function lanceRun(seed = 5) {
   check("its cycle is longer than its wind-up", sim.getWeaponCycleTime("lance") > LANCE.windUp);
   check("it is offered only past the first waves", LANCE.fromWave >= 4);
   check("getWeapon knows it", sim.getWeapon("lance") === LANCE);
+}
+
+// A run with the mortar in hand, the wave cleared away, and the frame looking down its longest lane.
+function mortarRun(seed = 5) {
+  const run = lanceRun(seed);
+  run.sim.rigArmament("mortar");
+  run.state.activeWeaponId = "mortar";
+  return run;
+}
+
+// 10. The mortar's shell
+{
+  const { sim, state, player, at, lane } = mortarRun();
+  const reach = Math.min(MORTAR.range, lane - MORTAR.wallInset);
+  const [landX, landY] = at(reach);
+  const inPatch = park(sim, "brute", landX, landY);
+  const onTheWay = park(sim, "brute", ...at(reach * 0.45));
+  const events = [];
+  for (const name of ["shotFired", "shellFired", "shellLanded", "groundEffectSpawned"]) {
+    sim.on(name, (event) => events.push({ name, time: state.time, ...event }));
+  }
+  sim.fireActiveWeapon();
+  const [shell] = state.armament.shells;
+  check("the press sends one shell", events.filter((event) => event.name === "shellFired").length === 1 && state.armament.shells.length === 1);
+  check("aimed a set distance ahead", Math.abs(Math.hypot(shell.x - player.x, shell.y - player.y) - reach) < 1e-9, String(reach));
+  check("the shell is slow", shell.flight > 0.5 && Math.abs(shell.flight - (MORTAR.flightBase + reach / MORTAR.shellSpeed)) < 1e-9, String(shell.flight));
+  steps(sim, shell.flight - 0.05);
+  check("nothing is touched while it flies", inPatch.health === inPatch.maxHealth && onTheWay.health === onTheWay.maxHealth && state.groundEffects.length === 0);
+  steps(sim, 0.1);
+  const landed = events.find((event) => event.name === "shellLanded");
+  check("it lands where it was aimed", landed && state.armament.shells.length === 0 && state.groundEffects.length === 1);
+  const [patch] = state.groundEffects;
+  check("and leaves a patch there", patch.kind === "slag" && patch.x === shell.x && patch.y === shell.y && patch.radius === MORTAR.patch.radius);
+  check("it flies over what stands in the way", onTheWay.health === onTheWay.maxHealth);
+  const afterImpact = inPatch.maxHealth - inPatch.health;
+  check("the impact itself is small", afterImpact >= MORTAR.impactDamage && afterImpact <= MORTAR.impactDamage + player.damage * MORTAR.patch.burnScale, String(afterImpact));
+  check("the hostile in it is slowed", inPatch.slowFactor === MORTAR.patch.slow && inPatch.slowUntil > state.time);
+
+  sim.fireActiveWeapon();
+  check("it cannot fire again inside its cycle", state.armament.shells.length === 0);
+  steps(sim, MORTAR.patch.life + 0.2);
+  const burned = inPatch.maxHealth - inPatch.health - MORTAR.impactDamage;
+  const perSecond = burned / MORTAR.patch.life;
+  check("the patch burns out", state.groundEffects.length === 0 && state.armament.patches.length === 0);
+  check(
+    "having burned about a quarter of a rifle shot a second",
+    perSecond > player.damage * 0.2 && perSecond < player.damage * 0.3,
+    `${perSecond.toFixed(2)} a second against a rifle shot of ${player.damage}`,
+  );
+}
+
+// 11. The mortar's hard rule
+{
+  const { sim, state, at, lane } = mortarRun();
+  const reach = Math.min(MORTAR.range, lane - MORTAR.wallInset);
+  const brute = sim.createEnemy("brute", ...at(reach), 1);
+  brute.speed = 1e-6;
+  state.enemies.push(brute);
+  const full = brute.health;
+  sim.fireActiveWeapon();
+  steps(sim, 1.2 + MORTAR.patch.life);
+  check("one patch cannot kill a full-health Brute", brute.health > full * 0.5, `${full} -> ${brute.health}`);
+  // Held on one hostile that never moves, it still does a fraction of the rifle's work.
+  const dummy = park(sim, "brute", ...at(reach));
+  const from = state.time;
+  for (let shot = 0; shot < 5; shot += 1) {
+    sim.fireActiveWeapon();
+    steps(sim, sim.getWeaponCycleTime("mortar") + STEP);
+  }
+  const mortarRate = (dummy.maxHealth - dummy.health) / (state.time - from);
+  const rifleRate = state.player.damage / sim.getWeaponCycleTime("rifle");
+  check("kept burning, it does under a quarter of the rifle's damage", mortarRate < rifleRate * 0.25, `${mortarRate.toFixed(1)} against ${rifleRate.toFixed(1)} a second`);
+}
+
+// 12. Patches
+{
+  const { sim, state, player, at, lane } = mortarRun();
+  park(sim, "brute", player.x + 30, player.y);
+  const reach = Math.min(MORTAR.range, lane - MORTAR.wallInset);
+  const count = [];
+  for (let shot = 0; shot < 3; shot += 1) {
+    state.player.fireCooldown = 0;
+    sim.fireActiveWeapon();
+    steps(sim, 0.3);
+    count.push(state.groundEffects.length);
+  }
+  steps(sim, 1);
+  check("at most two patches burn at once", state.groundEffects.length === MORTAR.maxPatches && state.armament.patches.length === MORTAR.maxPatches, `${state.groundEffects.length}`);
+  check("the oldest is the one put out", state.groundEffects.every((effect) => effect.age < 1.2));
+
+  // The frame walks into its own patch.
+  const hits = [];
+  sim.on("playerDamaged", ({ amount, source }) => hits.push({ amount, source }));
+  [player.x, player.y] = at(reach);
+  check("the frame is slowed in its own slag", sim.getPlayerHazardSlowMultiplier() === MORTAR.patch.frameSlow);
+  sim.step();
+  check("and burned by it", hits.length > 0 && hits.every((hit) => hit.amount === MORTAR.patch.frameDamage && hit.source.kind === "slag"), JSON.stringify(hits.map((hit) => hit.amount)));
+}
+
+// 13. Against a wall
+{
+  const { sim, state, player } = mortarRun();
+  park(sim, "brute", player.x + 30, player.y);
+  let nearest = { distance: Infinity, angle: 0 };
+  for (let i = 0; i < 64; i += 1) {
+    const angle = (i / 64) * Math.PI * 2;
+    const { distance } = sim.castRay(angle);
+    if (distance < nearest.distance) {
+      nearest = { distance, angle };
+    }
+  }
+  player.angle = nearest.angle;
+  sim.fireActiveWeapon();
+  const [shell] = state.armament.shells;
+  const reach = Math.hypot(shell.x - player.x, shell.y - player.y);
+  check("the shell lands short of the wall", reach <= Math.max(0, nearest.distance - MORTAR.wallInset) + 1e-9 && reach >= 0, `${reach.toFixed(2)} of ${nearest.distance.toFixed(2)}`);
+  steps(sim, shell.flight + STEP);
+  check("which up close means in the frame's own lap", reach > MORTAR.patch.radius || sim.getPlayerHazardSlowMultiplier() === MORTAR.patch.frameSlow);
+}
+
+// 14. Mortar offers
+{
+  let earliest = Infinity;
+  let both = 0;
+  for (let seed = 1; seed <= 30; seed += 1) {
+    const sim = createSim(seed, ["lance", "mortar"]);
+    sim.beginRun();
+    for (let wave = 1; wave <= 12; wave += 1) {
+      clearWave(sim);
+      const armaments = sim.state.intermissionChoices.filter((offer) => offer.kind === "armament");
+      both += armaments.length > 1 ? 1 : 0;
+      if (armaments.some((offer) => offer.id === "mortar")) {
+        earliest = Math.min(earliest, sim.state.wave + 1);
+      }
+      sim.skipBuffDraft();
+    }
+  }
+  check("the mortar turns up, and never before its wave", earliest >= MORTAR.fromWave && earliest < Infinity, String(earliest));
+  check("a refit never shows two armaments", both === 0);
 }
 
 report("weapons");

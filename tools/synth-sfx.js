@@ -160,7 +160,49 @@ function lanceShot() {
   });
 }
 
+// The mortar firing: a hollow thump out of a wide tube, with the tube's own note under it.
+function mortarShot() {
+  const noise = createNoise(41);
+  let phase = 0;
+  let held = 0;
+  return render(0.5, (t) => {
+    phase += (2 * Math.PI * (58 + 110 * Math.exp(-t / 0.05))) / RATE;
+    const thump = Math.tanh(Math.sin(phase) * 2.2) * Math.exp(-t / 0.13);
+    held += (noise() - held) * 0.12;
+    const puff = held * Math.exp(-t / 0.05);
+    const tube = (Math.sin(2 * Math.PI * 233 * t) + 0.5 * Math.sin(2 * Math.PI * 351 * t)) * Math.exp(-t / 0.09);
+    return thump * 0.95 + puff * 1.4 + tube * 0.16;
+  });
+}
+
+// The shell landing: a dull, wet thud, then slag hissing and spitting as it spreads.
+function mortarLand() {
+  const noise = createNoise(53);
+  let phase = 0;
+  let low = 0;
+  let last = 0;
+  let spit = 0;
+  return render(0.9, (t) => {
+    phase += (2 * Math.PI * (50 + 60 * Math.exp(-t / 0.04))) / RATE;
+    const thud = Math.sin(phase) * Math.exp(-t / 0.09);
+    const raw = noise();
+    low += (raw - low) * 0.2;
+    const splat = low * Math.exp(-t / 0.06);
+    // The hiss is the bright part of the noise; the spits are short gates on it, thinning out.
+    const bright = raw - last;
+    last += (raw - last) * 0.35;
+    if (noise() > 0.9992 - 0.0006 * Math.exp(-t / 0.3)) {
+      spit = 1;
+    }
+    spit *= 0.9985;
+    const hiss = bright * (0.25 * Math.exp(-t / 0.35) + 0.5 * spit * Math.exp(-t / 0.5));
+    return thud * 0.9 + splat * 1.2 + hiss * 0.5 * Math.min(1, t / 0.03);
+  });
+}
+
 writeWav("frame_death.wav", frameDeath());
 writeWav("frame_derez.wav", frameDerez(), 0.7);
 writeWav("lance_charge.wav", lanceCharge(), 0.6);
 writeWav("lance_shot.wav", lanceShot());
+writeWav("mortar_shot.wav", mortarShot());
+writeWav("mortar_land.wav", mortarLand(), 0.8);

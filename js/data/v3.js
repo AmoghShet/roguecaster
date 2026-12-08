@@ -209,6 +209,47 @@
       note: "Best down halls and through doors, where hostiles come in a file. A braced Bulwark stops it.",
     },
   };
+  ARMAMENTS.mortar = {
+    id: "mortar",
+    label: "Slag Mortar",
+    family: "armament",
+    color: "#ffb02e",
+    fireRate: 2.4,
+    spread: 0,
+    swapTime: 0.22,
+    // The shell lands this far ahead, or short of the first wall. Its flight takes `flightBase`
+    // seconds plus the distance at `shellSpeed` cells a second.
+    range: 5.5,
+    wallInset: 0.35,
+    flightBase: 0.25,
+    shellSpeed: 8,
+    impactDamage: 6,
+    // Only this many patches burn at once; a new one puts the oldest out.
+    maxPatches: 2,
+    patch: {
+      radius: 1.15,
+      life: 4,
+      interval: 0.5,
+      // Hostiles: a share of one rifle shot each second, and their speed while in it.
+      burnScale: 0.25,
+      slow: 0.7,
+      slowFor: 0.4,
+      // The frame: what each interval costs it, and its speed while in it.
+      frameDamage: 3,
+      frameSlow: 0.8,
+    },
+    fromWave: 6,
+    summary: "Slag mortar. Lobs a shell that leaves a burning, slowing patch for a few seconds.",
+    drawback: "The patch burns the frame too. The shell is slow and hits for almost nothing.",
+    description: "A control armament. It shapes where hostiles can stand; the rifle does the killing.",
+    role: "Ground denial.",
+    note: "Seal a passage, slow a pack being led around, burn behind a shield. Useless against what is already on top of the frame.",
+  };
+  LICENCES.mortar = {
+    label: "Slag Mortar License",
+    description: "Lets the Relay surface the Slag Mortar: a lobbed shell that leaves burning ground.",
+    cost: 260,
+  };
   LICENCES.lance = {
     label: "Lance License",
     description: "Lets the Relay surface the Lance: a wound-up shot that runs a whole lane.",
@@ -230,6 +271,8 @@
     frameDerez: { src: "assets/audio/v3/frame_derez.wav", volume: 0.5, poolSize: 1, pitch: 0 },
     lanceCharge: { src: "assets/audio/v3/lance_charge.wav", volume: 0.42, poolSize: 2, pitch: 0.02 },
     lanceShot: { src: "assets/audio/v3/lance_shot.wav", volume: 0.62, poolSize: 2, pitch: 0.03 },
+    mortarShot: { src: "assets/audio/v3/mortar_shot.wav", volume: 0.6, poolSize: 2, pitch: 0.04 },
+    mortarLand: { src: "assets/audio/v3/mortar_land.wav", volume: 0.55, poolSize: 3, pitch: 0.06 },
   };
 
   // The frame's death as it is heard, in seconds from the killing hit. The picture's side of the

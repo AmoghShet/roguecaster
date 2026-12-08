@@ -175,6 +175,19 @@
     }
   };
 
+  // The arena grew: everything already in it moved by this much.
+  RC.sim.wiring.push((sim) => {
+    sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
+      if (reason !== "stage") {
+        return;
+      }
+      for (const effect of sim.state.groundEffects) {
+        effect.x += offsetX;
+        effect.y += offsetY;
+      }
+    });
+  });
+
   // The frame's speed multiplier from the ground effects it stands in.
   proto.getGroundSlowMultiplier = function () {
     const { groundEffects, player } = this.state;

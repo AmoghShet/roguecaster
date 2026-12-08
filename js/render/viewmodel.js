@@ -30,6 +30,10 @@
       kick: 4.4, climb: 3.1, twist: 1.3, pitch: 1.9, shake: 0.05, shakeCap: 0.3, flash: 0.16,
       light: [2.0, 4.4, 5.6], heat: 1, flare: [0.034, 0.2], puff: 0.1, cell: null,
     },
+    mortar: {
+      kick: 3.4, climb: 5.8, twist: 1.6, pitch: 1.5, shake: 0.045, shakeCap: 0.28, flash: 0.13,
+      light: [3.6, 1.9, 0.45], heat: 0.8, flare: [0.05, 0.07], puff: 0.1, cell: null,
+    },
   };
   // How fast the lance's rails close and its glow dies once the charge has gone.
   const WIND_RELEASE = 9;
@@ -48,6 +52,10 @@
       dark: [0.095, 0.105, 0.125], steel: [0.44, 0.48, 0.52], paint: [0.2, 0.3, 0.36], vent: [0.1, 0.3, 0.46],
       glow: rgb(RC.data.v3.ARMAMENTS.lance.color),
     },
+    mortar: {
+      dark: [0.115, 0.105, 0.1], steel: [0.42, 0.4, 0.38], paint: [0.42, 0.29, 0.1], vent: [1.0, 0.46, 0.08],
+      glow: rgb(RC.data.v3.ARMAMENTS.mortar.color),
+    },
   };
 
   // tags: hand = the firing arm, grip = the support arm. The Archive shows a weapon with neither.
@@ -65,7 +73,7 @@
   // Common weapon animation contract, passed to a weapon rig's animate(instance, anim):
   //   time, bobPhase, bobAmount, swayX, swayY, kick, climb, twist (springs), lower 0..1 (swap),
   //   stow 0..1 (rolled aside while the left hand cuts), pump 0..1 (shotgun fore-grip),
-  //   wind 0..1 (lance wound up).
+  //   wind 0..1 (lance wound up), cycled 0..1 (how far through its cycle since the shot).
 
   // The player's frame as seen from inside it: the weapon in hand, the blade, the muzzle.
   function createViewmodel(renderer, sim, draw) {
@@ -101,7 +109,7 @@
     const point = new Float32Array(3);
     const flare = mat4.create();
     const gun = { kick: { x: 0, v: 0 }, climb: { x: 0, v: 0 }, twist: { x: 0, v: 0 }, swayX: 0 };
-    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0 };
+    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1 };
 
     let wind = 0;
     let shown = weapons.rifle;
@@ -328,6 +336,7 @@
         anim.stow = stow;
         anim.pump = pump;
         anim.wind = wind;
+        anim.cycled = cycled;
         shown.model.animate(shown.instance, anim);
         updateRig(shown.instance, renderer.cameraWorld);
         shown.style.channels.heat = heat * heat * 1.4;

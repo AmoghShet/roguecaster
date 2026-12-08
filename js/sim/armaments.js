@@ -5,13 +5,18 @@
   const { DAMAGE_NUMBER_COLORS, TUNING } = RC.data.constants;
   const { ARMAMENT_RULES, ARMAMENTS } = RC.data.v3;
 
+  const { distance } = RC.core.math;
+
   const BRACE_COLOR = "#9ee0ff";
   const SECRET_COLOR = "#ffd166";
 
   // Armaments V3 adds beside v1's shotgun. state.armament:
-  //   windUp   seconds left before a wound-up shot goes, or null
+  //   windUp    seconds left before a wound-up shot goes, or null
+  //   shells    mortar shells in flight: { id, fromX, fromY, x, y, age, flight, burn }
+  //             (x, y is where it lands; burn is the hostile damage per second its patch will do)
+  //   patches   the mortar's live ground effects, oldest first
   function createArmamentState() {
-    return { windUp: null };
+    return { windUp: null, shells: [], patches: [] };
   }
 
   // Puts an armament in the frame's second slot, in place of whatever was there.
@@ -27,6 +32,7 @@
     }
     const [, held] = state.weaponInventory;
     state.weaponInventory[1] = weaponId;
+    state.armament.windUp = null;
     if (state.activeWeaponId === held) {
       state.activeWeaponId = weaponId;
     }
@@ -60,7 +66,59 @@
     sim.emit("armamentWindUp", { weaponId: "lance", seconds: weapon.windUp });
   }
 
-  const FIRE = { lance: windUpLance };
+  function fireMortar(sim) {
+    const state = sim.state;
+    const { player } = state;
+    const weapon = ARMAMENTS.mortar;
+    sim.playSfx("mortarShot");
+    player.fireCooldown = sim.getWeaponCycleTime("mortar");
+    player.lastShotAt = state.time;
+    sim.emit("shotFired", { weaponId: "mortar" });
+    // It lands short of a wall, which against a wall means at the frame's own feet.
+    const reach = Math.max(0, Math.min(weapon.range, sim.castRay(player.angle).distance - weapon.wallInset));
+    const shell = {
+      id: sim.v3.nextId++,
+      fromX: player.x,
+      fromY: player.y,
+      x: player.x + Math.cos(player.angle) * reach,
+      y: player.y + Math.sin(player.angle) * reach,
+      age: 0,
+      flight: weapon.flightBase + reach / weapon.shellSpeed,
+      burn: player.damage * weapon.patch.burnScale,
+    };
+    state.armament.shells.push(shell);
+    sim.emit("shellFired", { shell });
+  }
+
+  function landShell(sim, shell) {
+    const { armament } = sim.state;
+    const weapon = ARMAMENTS.mortar;
+    const { patch } = weapon;
+    sim.playSfx("mortarLand", {}, shell);
+    sim.emit("shellLanded", { shell });
+    for (const enemy of [...sim.state.enemies]) {
+      if (distance(shell.x, shell.y, enemy.x, enemy.y) <= patch.radius) {
+        sim.applyAuxDamage(enemy, weapon.impactDamage, weapon.color);
+      }
+    }
+    armament.patches.push(
+      sim.spawnGroundEffect({
+        kind: "slag",
+        x: shell.x,
+        y: shell.y,
+        radius: patch.radius,
+        color: weapon.color,
+        life: patch.life,
+        frame: { damage: patch.frameDamage, interval: patch.interval, slow: patch.frameSlow },
+        hostiles: { damage: shell.burn * patch.interval, interval: patch.interval, slow: patch.slow, slowFor: patch.slowFor },
+      }),
+    );
+    while (armament.patches.length > weapon.maxPatches) {
+      sim.removeGroundEffect(armament.patches[0]);
+    }
+  }
+
+  const FIRE = { lance: windUpLance, mortar: fireMortar };
 
   // Returns whether the active weapon is one of V3's, which this then fires.
   proto.fireArmament = function () {
@@ -146,15 +204,31 @@
     sim.on("runReset", () => {
       sim.state.armament = createArmamentState();
     });
-    sim.on("tick", ({ dt }) => {
-      const state = sim.state;
-      const { armament } = state;
-      if (armament.windUp === null) {
+    sim.on("groundEffectEnded", ({ effect }) => {
+      const { armament } = sim.state;
+      armament.patches = armament.patches.filter((patch) => patch !== effect);
+    });
+    sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
+      if (reason !== "stage") {
         return;
       }
-      // Putting the lance away lets the charge go.
-      if (state.activeWeaponId !== "lance") {
-        armament.windUp = null;
+      for (const shell of sim.state.armament.shells) {
+        shell.fromX += offsetX;
+        shell.fromY += offsetY;
+        shell.x += offsetX;
+        shell.y += offsetY;
+      }
+    });
+    sim.on("tick", ({ dt }) => {
+      const { armament } = sim.state;
+      for (const shell of armament.shells) {
+        shell.age += dt;
+      }
+      for (const shell of armament.shells.filter((each) => each.age >= each.flight)) {
+        armament.shells = armament.shells.filter((each) => each !== shell);
+        landShell(sim, shell);
+      }
+      if (armament.windUp === null) {
         return;
       }
       armament.windUp -= dt;

@@ -533,3 +533,14 @@ Not done in M4 and still owed: making wave placement cheaper on big maps (findSp
 - tests/weapons.test.js: 39 checks. Ten suites pass. dev/runs/lance.js photographs it; dev/runs/ui.js takes &second=lance&active=1 and &armament=lance.
 - NOT done per plan: the plan says a weapon's pose and motion are confirmed with a sketch before the animation is built. The owner said "keep building; get me v3", so the lance's animation was built without that step; tell them it is theirs to redo.
 - The Archive shows the lance whether or not its licence is owned; outlines for unowned things are M8.
+
+## 2026-12-08 22:16 — V3 M6 (slag mortar) built
+
+- Data: ARMAMENTS.mortar (fireRate 2.4, range 5.5, wallInset 0.35, flightBase 0.25, shellSpeed 8, impactDamage 6, maxPatches 2, patch { radius 1.15, life 4, interval 0.5, burnScale 0.25, slow 0.7, slowFor 0.4, frameDamage 3, frameSlow 0.8 }, fromWave 6), LICENCES.mortar 260, SOUNDS mortarShot/mortarLand.
+- Sim (armaments.js): state.armament gains shells (in flight) and patches (live effects, oldest first). fireMortar: shell aimed min(range, wall - inset) ahead, flight = base + reach / speed, burn = player.damage x burnScale captured at the shot. On the tick the shell lands: impactDamage to hostiles in the radius, then a ground effect kind "slag" (burns and slows hostiles AND the frame); a third patch puts the oldest out. Shells fly over hostiles. Events shellFired, shellLanded.
+- Lance rule corrected to the plan: a wind-up cannot be put away. switchWeapon (v1 code, one-line hook) refuses while state.armament.windUp is set; rigArmament clears it.
+- ground.js now shifts live effects when the arena grows (arenaChanged "stage"); shells shift too.
+- View: rigs/mortar.js (tube recoils and runs out, drum turns; anim.cycled added to the contract), FEEL.mortar, WEAPON_COLORS.mortar, props.js draws shells on an arc and the landing, showcase WEAPON_FIT.mortar.
+- tests/weapons.test.js: 61 checks (one patch cannot kill a full Brute; held on one target it does under a quarter of the rifle's damage rate; two patches at most; burns the frame; lands short of walls; offers never before wave 6 and never two armaments). Ten suites pass.
+- dev/runs/mortar.js photographs it.
+- Still owed (M9): the plan's "written line for each module against each new weapon" and the check for a module whose drawback is free on a weapon.

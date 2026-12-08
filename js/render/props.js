@@ -6,6 +6,14 @@
   const { rgb, scaled, fx } = RC.render.draw;
   const { POWERUP_DEFS } = RC.data.powerups;
   const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
+  const MORTAR = RC.data.v3.ARMAMENTS.mortar;
+  // A shell leaves from this far ahead of the frame and this high, and lands at SHELL_LAND.
+  const SHELL_START = 0.45;
+  const SHELL_LEAVE = 0.5;
+  const SHELL_LAND = 0.05;
+  // How high its arc rises over the straight line, per cell of flight, and at most.
+  const SHELL_ARC = 0.1;
+  const SHELL_ARC_MOST = 0.42;
 
   const FRAME = [0.1, 0.095, 0.115];
   const STEEL = [0.36, 0.35, 0.38];
@@ -41,6 +49,13 @@
       draw.sparks(renderer.worldParticles, from[0], from[1], from[2], rgb(hazard.color), 6, 1.8, 0, 1, 0);
     });
 
+    sim.on("shellLanded", ({ shell }) => {
+      const tint = rgb(MORTAR.color);
+      draw.sparks(renderer.worldParticles, shell.x, 0.08, shell.y, tint, 16, 3, 0, 1, 0);
+      draw.flash(shell.x, 0.3, shell.y, scaled(tint, 3.4), 3.4, 0.22);
+      pulses.push({ x: shell.x, z: shell.y, tint, age: 0 });
+    });
+
     sim.on("pickupCollected", ({ pickup }) => {
       const tint = toolPaint(pickup.type);
       // Taken at the player's feet: nothing may rise into the eye, so the cradle discharges along the floor.
@@ -71,6 +86,36 @@
           0.045, 0.045, 0.045, tint, 3.2, 0,
         );
         renderer.addLight(to[0], to[1], to[2], scaled(tint, 0.5), 1.2);
+      }
+    }
+
+    // A mortar shell: a hot slug tumbling along its arc, shedding slag.
+    function drawShells(dt, time) {
+      const tint = rgb(MORTAR.color);
+      for (const shell of sim.state.armament.shells) {
+        const reach = Math.hypot(shell.x - shell.fromX, shell.y - shell.fromY);
+        if (reach <= SHELL_START) {
+          continue;
+        }
+        const k = clamp(shell.age / shell.flight, 0, 1);
+        const along = lerp(SHELL_START / reach, 1, k);
+        const x = lerp(shell.fromX, shell.x, along);
+        const z = lerp(shell.fromY, shell.y, along);
+        const y = lerp(SHELL_LEAVE, SHELL_LAND, k) + Math.min(SHELL_ARC_MOST, reach * SHELL_ARC) * 4 * k * (1 - k);
+        mat4.identity(base);
+        mat4.translate(base, base, x, y, z);
+        mat4.rotateY(base, base, time * 9 + shell.id);
+        mat4.rotateX(base, base, time * 13);
+        mat4.scale(matrix, base, 0.08, 0.11, 0.08);
+        renderer.worldBatch.add(SHAPES.hex, matrix, tint, 1.1, 0, 0, 0);
+        // It is dim leaving the tube, right by the eye, and brightens as it goes.
+        renderer.addLight(x, y, z, scaled(tint, 0.25 + 0.75 * k), 2.2);
+        if (dt > 0 && k > 0.12 && Math.random() < dt * 40) {
+          renderer.worldParticles.spawn({
+            x, y, z, vx: fx(-0.3, 0.3), vy: fx(-0.4, 0.1), vz: fx(-0.3, 0.3),
+            life: fx(0.25, 0.5), size: fx(0.008, 0.016), color: tint, intensity: fx(1.5, 3), drag: 1.5,
+          });
+        }
       }
     }
 
@@ -323,6 +368,7 @@
       draw(dt, alpha, time) {
         drawLinks(time);
         drawProjectiles(dt, alpha, time);
+        drawShells(dt, time);
         drawHazards(dt, time);
         drawPickups(dt, time);
       },

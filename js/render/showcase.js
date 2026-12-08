@@ -27,6 +27,7 @@
     rifle: { center: [0.115, -0.13, -0.415], length: 0.62 },
     shotgun: { center: [0.118, -0.134, -0.41], length: 0.62 },
     lance: { center: [0.116, -0.12, -0.44], length: 0.74 },
+    mortar: { center: [0.12, -0.13, -0.36], length: 0.6 },
   };
   const WEAPON_CYCLE = 2.6;
   const LANCE_WIND = RC.data.v3.ARMAMENTS.lance.windUp;
@@ -57,7 +58,7 @@
       }
       const style = createWeaponStyle(id, {});
       const anim = {
-        time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0,
+        time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1,
       };
       return { kind: "weapon", id, model, fit, style, anim, instance: createRigInstance(model.rig), clock: 0, glow: style.colors.glow };
     }
@@ -114,6 +115,7 @@
       // The lance winds up over the end of the cycle, so the shot at its start lets the charge go.
       anim.wind = id === "lance" ? Math.max(clamp((t - (WEAPON_CYCLE - LANCE_WIND)) / LANCE_WIND, 0, 1), Math.exp(-t * 9)) : 0;
       style.channels.wind = 0.05 + anim.wind * anim.wind * 1.6;
+      anim.cycled = clamp(t / 1.2, 0, 1);
       style.channels.heat = Math.exp(-t * 2.2) * 1.2;
       style.channels.charge = clamp(t / 0.8, 0.15, 1);
       model.animate(subject.instance, anim);
