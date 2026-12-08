@@ -895,3 +895,12 @@ User: "Also, maybe I toggle the music on and off, and then push".
 Tests: v3 63. All sixteen suites pass; dev/audit.sh reports 0 issues at all four sizes with the new button on both screens.
 
 Pushed: branch v3 to origin (the user said "then push"; my earlier question, branch only or publish to the live site, was not answered, so only the branch went). main and the live site are untouched and still V2.
+
+## 2026-12-09 04:29 — V3 published
+
+User: "now push to github and to github pages".
+
+Done: main fast-forwarded from e3359fd to ef21546 (v3's tip, 43 commits), annotated tag v3.0, both pushed. GitHub Pages (source: main, /) built ef21546 in about 75 s. Checked on the live site: nine files (index.html, main.css, overlay.js, sim/v3.js, audio.js, data/v3.js, annexes.js, hud.js, main.js) are byte-identical to the commit; a district picture and v1/index.html return 200.
+
+State now: the live site is V3. V2 is no longer playable there; it is kept as tag v2.0. v1 is still at /v1/. Work continues on branch v3; publishing again means fast-forwarding main to it and pushing.
+Still unverified: play on a real phone, the synthesised sounds, and the refit pause with the map at its annex cap.
