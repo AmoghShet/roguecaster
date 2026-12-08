@@ -30,8 +30,10 @@ const LOAD_ORDER = [
   "data/audio.js",
   "data/cheats.js",
   "data/copy.js",
+  "data/v3.js",
   "sim/core.js",
   "sim/arena.js",
+  "sim/v3.js",
 ];
 
 for (const file of LOAD_ORDER) {

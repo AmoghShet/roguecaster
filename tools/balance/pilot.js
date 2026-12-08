@@ -1,0 +1,306 @@
+"use strict";
+
+// The scripted player the balance harness runs. It is not a person: it aims well, moves plainly
+// and never tires. It is for comparing one set of rules with another, not for judging feel.
+//
+// What it does: faces the nearest hostile it can see and fires when on target, backs away from
+// whatever is close towards ground that is far from hostiles by foot, sidesteps shots, steps out
+// of hazard pods, uses the shotgun up close when it has one, knifes what touches it, and walks
+// towards hostiles it cannot see. At a refit it fills empty lanes first, takes any armament, and
+// afterwards only swaps for a stronger roll.
+
+const TURN_RATE = 7;
+const AIM_SLACK = 0.07;
+const MELEE_RANGE = 1.05;
+const SHOTGUN_RANGE = 2.4;
+const THREAT_RANGE = 5.5;
+const ADVANCE_RANGE = 6.5;
+const PROBE = 0.5;
+const HUNT_REPLAN = 15;
+const SAFETY_REPLAN = 8;
+// How much being one more step (by foot) from the nearest closing hostile is worth, up to SAFE_STEPS.
+const SAFETY_WEIGHT = 0.05;
+const SAFE_STEPS = 10;
+const SHOT_LOOKAHEAD = 0.7;
+const SHOT_MARGIN = 0.18;
+// What stepping out of sight of its target costs. Without it the pilot dithers in doorways:
+// one step in to see, one step back out to be safe, for ever.
+const LOSE_SIGHT = 0.6;
+// How long it keeps facing where a target was last seen before going to look for it.
+const MEMORY_TICKS = 40;
+// A stand-off (a hostile half behind a corner, shots landing on the wall) ends here: after this
+// long without hurting anything it stops shooting and walks at the nearest hostile for a while.
+const STALL_TICKS = 240;
+const CLOSE_IN_TICKS = 150;
+const RANGED = new Set(["ranged_strafer", "hazard_thrower"]);
+// [forward, right] in the pilot's own frame.
+const MOVES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const CARDINALS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+function createPilot(sim, RC) {
+  const state = sim.state;
+  const { PLAYER_RADIUS } = RC.data.constants;
+  if (!(PLAYER_RADIUS > 0)) {
+    throw new Error("The pilot needs PLAYER_RADIUS from the game's constants.");
+  }
+  const { STEP } = RC.sim;
+  let hunt = null;
+  let safety = null;
+  let lastSeen = null;
+  let lastHurtAt = 0;
+  let closeInUntil = 0;
+  let now = 0;
+  sim.on("enemyHit", () => {
+    lastHurtAt = now;
+  });
+  sim.on("waveStarted", () => {
+    lastHurtAt = now;
+  });
+
+  function turnToward(bearing) {
+    const player = state.player;
+    const off = Math.atan2(Math.sin(bearing - player.angle), Math.cos(bearing - player.angle));
+    const most = TURN_RATE * STEP;
+    player.angle += Math.max(-most, Math.min(most, off));
+    return Math.abs(off) <= most ? 0 : Math.abs(off) - most;
+  }
+
+  // Path steps from every floor cell to one cell, to walk towards a hostile that is out of sight.
+  function stepsFrom(cells) {
+    const { mapWidth, mapHeight } = state;
+    const field = new Float32Array(mapWidth * mapHeight).fill(Infinity);
+    const queue = [];
+    for (const [cellX, cellY] of cells) {
+      if (field[cellY * mapWidth + cellX] === Infinity) {
+        field[cellY * mapWidth + cellX] = 0;
+        queue.push(cellX, cellY);
+      }
+    }
+    for (let at = 0; at < queue.length; at += 2) {
+      const x = queue[at];
+      const y = queue[at + 1];
+      for (const [dx, dy] of CARDINALS) {
+        const index = (y + dy) * mapWidth + x + dx;
+        if (sim.isFloorCell(x + dx, y + dy) && field[index] === Infinity) {
+          field[index] = field[y * mapWidth + x] + 1;
+          queue.push(x + dx, y + dy);
+        }
+      }
+    }
+    return field;
+  }
+
+  function huntBearing(tick) {
+    const player = state.player;
+    if (!hunt || tick - hunt.at >= HUNT_REPLAN || !state.enemies.includes(hunt.prey)) {
+      let prey = state.enemies[0];
+      for (const enemy of state.enemies) {
+        if (sim.getFlowValueAt(enemy.x, enemy.y) < sim.getFlowValueAt(prey.x, prey.y)) {
+          prey = enemy;
+        }
+      }
+      hunt = { at: tick, prey, field: stepsFrom([[Math.floor(prey.x), Math.floor(prey.y)]]) };
+    }
+    const cellX = Math.floor(player.x);
+    const cellY = Math.floor(player.y);
+    let next = [cellX, cellY];
+    let steps = hunt.field[cellY * state.mapWidth + cellX];
+    for (const [dx, dy] of CARDINALS) {
+      const there = sim.isFloorCell(cellX + dx, cellY + dy) ? hunt.field[(cellY + dy) * state.mapWidth + cellX + dx] : Infinity;
+      if (there < steps) {
+        steps = there;
+        next = [cellX + dx, cellY + dy];
+      }
+    }
+    return Math.atan2(next[1] + 0.5 - player.y, next[0] + 0.5 - player.x);
+  }
+
+  // Steps by foot from the nearest hostile that closes to strike, for every floor cell.
+  function safetyField(tick) {
+    if (!safety || tick - safety.at >= SAFETY_REPLAN || safety.width !== state.mapWidth) {
+      const closing = state.enemies.filter((enemy) => !RANGED.has(enemy.behavior));
+      safety = {
+        at: tick,
+        width: state.mapWidth,
+        field: stepsFrom(closing.map((enemy) => [Math.floor(enemy.x), Math.floor(enemy.y)])),
+      };
+    }
+    return safety.field;
+  }
+
+  // How bad it would be to stand at a point: near hostiles, in a shot's path, in a pod, with
+  // nowhere to back off to, or too far to keep shooting.
+  function danger(x, y, threats, target, field) {
+    let score = 0;
+    for (const enemy of threats) {
+      const range = Math.max(0.35, Math.hypot(enemy.x - x, enemy.y - y));
+      score += (RANGED.has(enemy.behavior) ? 0.35 : 1) / (range * range);
+    }
+    if (threats.length) {
+      const steps = field[Math.floor(y) * state.mapWidth + Math.floor(x)];
+      score -= SAFETY_WEIGHT * Math.min(Number.isFinite(steps) ? steps : SAFE_STEPS, SAFE_STEPS);
+    }
+    for (const shot of state.projectiles) {
+      const speedSquared = shot.vx * shot.vx + shot.vy * shot.vy;
+      const along = speedSquared ? ((x - shot.x) * shot.vx + (y - shot.y) * shot.vy) / speedSquared : 0;
+      const when = Math.max(0, Math.min(SHOT_LOOKAHEAD, along));
+      if (Math.hypot(shot.x + shot.vx * when - x, shot.y + shot.vy * when - y) < shot.radius + PLAYER_RADIUS + SHOT_MARGIN) {
+        score += 3;
+      }
+    }
+    for (const hazard of state.hazards) {
+      if (Math.hypot(hazard.x - x, hazard.y - y) < hazard.radius + PLAYER_RADIUS) {
+        score += 4;
+      }
+    }
+    if (target) {
+      const range = Math.hypot(target.x - x, target.y - y);
+      if (range > ADVANCE_RANGE) {
+        score += (range - ADVANCE_RANGE) * 0.02;
+      }
+      if (!sim.hasClearPath(x, y, target.x, target.y)) {
+        score += LOSE_SIGHT;
+      }
+    }
+    return score;
+  }
+
+  function chooseMove(threats, target, tickNumber) {
+    const player = state.player;
+    const field = safetyField(tickNumber);
+    const forwardX = Math.cos(player.angle);
+    const forwardY = Math.sin(player.angle);
+    let best = MOVES[0];
+    let bestScore = Infinity;
+    for (const move of MOVES) {
+      const length = Math.hypot(move[0], move[1]) || 1;
+      const dx = (forwardX * move[0] - forwardY * move[1]) / length;
+      const dy = (forwardY * move[0] + forwardX * move[1]) / length;
+      const x = player.x + dx * PROBE;
+      const y = player.y + dy * PROBE;
+      if (move !== MOVES[0] && !sim.canOccupyPoint(x, y, PLAYER_RADIUS)) {
+        continue;
+      }
+      const score = danger(x, y, threats, target, field);
+      if (score < bestScore - 1e-9) {
+        bestScore = score;
+        best = move;
+      }
+    }
+    return best;
+  }
+
+  function press(move) {
+    if (move[0] > 0) {
+      state.keys.add("KeyW");
+    } else if (move[0] < 0) {
+      state.keys.add("KeyS");
+    }
+    if (move[1] > 0) {
+      state.keys.add("KeyD");
+    } else if (move[1] < 0) {
+      state.keys.add("KeyA");
+    }
+  }
+
+  function closeIn(tickNumber) {
+    turnToward(huntBearing(tickNumber));
+    state.keys.add("KeyW");
+  }
+
+  function tick(tickNumber) {
+    const player = state.player;
+    now = tickNumber;
+    state.keys.clear();
+    if (!state.enemies.length) {
+      return;
+    }
+    if (tickNumber - lastHurtAt > STALL_TICKS) {
+      lastHurtAt = tickNumber;
+      closeInUntil = tickNumber + CLOSE_IN_TICKS;
+    }
+    if (tickNumber < closeInUntil) {
+      closeIn(tickNumber);
+      const touching = state.enemies.some((enemy) => Math.hypot(enemy.x - player.x, enemy.y - player.y) < MELEE_RANGE);
+      if (touching) {
+        sim.performMelee();
+      }
+      return;
+    }
+    let target = null;
+    let nearest = Infinity;
+    const threats = [];
+    for (const enemy of state.enemies) {
+      const range = Math.hypot(enemy.x - player.x, enemy.y - player.y);
+      const seen = sim.hasClearPath(player.x, player.y, enemy.x, enemy.y);
+      if (seen && range < THREAT_RANGE) {
+        threats.push(enemy);
+      }
+      if (seen && range < nearest) {
+        nearest = range;
+        target = enemy;
+      }
+    }
+    if (!target) {
+      if (lastSeen && tickNumber - lastSeen.at < MEMORY_TICKS && state.enemies.includes(lastSeen.enemy)) {
+        turnToward(Math.atan2(lastSeen.y - player.y, lastSeen.x - player.x));
+        return;
+      }
+      closeIn(tickNumber);
+      return;
+    }
+    lastSeen = { at: tickNumber, enemy: target, x: target.x, y: target.y };
+    const off = turnToward(Math.atan2(target.y - player.y, target.x - player.x));
+    press(chooseMove(threats, target, tickNumber));
+    if (nearest < MELEE_RANGE) {
+      sim.performMelee();
+    }
+    if (off <= AIM_SLACK + Math.atan2(target.size, nearest)) {
+      if (sim.hasWeapon("shotgun")) {
+        const want = nearest < SHOTGUN_RANGE ? "shotgun" : "rifle";
+        if (state.activeWeaponId !== want) {
+          sim.switchWeapon(want);
+        }
+      }
+      sim.fireActiveWeapon();
+    }
+  }
+
+  function seat(offer, lane) {
+    sim.chooseOfferedBuff(offer.offerId, "button");
+    sim.chooseBuffSlot(lane);
+  }
+
+  function refit() {
+    const offers = state.intermissionChoices;
+    const armament = offers.find((offer) => offer.kind === "armament");
+    if (armament) {
+      sim.chooseOfferedBuff(armament.offerId, "button");
+      return;
+    }
+    const modules = offers.map((offer) => ({ offer, lane: sim.getRunBuff(offer.id).lane }));
+    const open = modules.find(({ lane }) => !state.runBuffs[lane]);
+    if (open) {
+      seat(open.offer, open.lane);
+      return;
+    }
+    let best = null;
+    let gain = 0;
+    for (const entry of modules) {
+      const better = entry.offer.powerScale - state.runBuffs[entry.lane].powerScale;
+      if (better > gain) {
+        gain = better;
+        best = entry;
+      }
+    }
+    if (best) {
+      seat(best.offer, best.lane);
+    } else {
+      sim.skipBuffDraft();
+    }
+  }
+
+  return { tick, refit };
+}
+
+module.exports = { createPilot };

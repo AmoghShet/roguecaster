@@ -1,0 +1,81 @@
+(function () {
+  "use strict";
+  const RC = globalThis.RC;
+  const proto = RC.sim.proto;
+  const { V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES } = RC.data.v3;
+
+  // Mixed into the run's seed so V3's stream is not the main one a few draws along.
+  const STREAM_SALT = 0x9e3779b9;
+
+  function emptySave() {
+    return { version: V3_SAVE_VERSION, licences: {}, records: {} };
+  }
+
+  // A save that cannot be read is treated as a new one, as v1 does with its own entries.
+  function readSave(storage) {
+    let parsed;
+    try {
+      parsed = JSON.parse(storage.getItem(V3_SAVE_KEY) || "null");
+    } catch {
+      return emptySave();
+    }
+    if (!parsed || parsed.version !== V3_SAVE_VERSION) {
+      return emptySave();
+    }
+    return { version: V3_SAVE_VERSION, licences: { ...parsed.licences }, records: { ...parsed.records } };
+  }
+
+  // Everything V3 keeps beside v1's state: what the player owns and has met (saved), and a second
+  // random stream. V3 draws only from this stream, so the main one stays in step with v1 and a
+  // seeded run's base events do not move when V3 content is added.
+  function createV3(seed, storage) {
+    return { rng: RC.core.createRng((seed ^ STREAM_SALT) >>> 0), save: readSave(storage) };
+  }
+
+  function licence(id) {
+    const definition = LICENCES[id];
+    if (!definition) {
+      throw new Error(`Unknown licence "${id}".`);
+    }
+    return definition;
+  }
+
+  proto.saveV3 = function () {
+    this.storage.setItem(V3_SAVE_KEY, JSON.stringify(this.v3.save));
+  };
+
+  proto.hasLicence = function (id) {
+    licence(id);
+    return this.v3.save.licences[id] === true;
+  };
+
+  // Returns whether the licence was bought.
+  proto.buyLicence = function (id) {
+    const { cost } = licence(id);
+    const state = this.state;
+    if (this.hasLicence(id) || state.bankedPoints < cost) {
+      return false;
+    }
+    state.bankedPoints -= cost;
+    this.v3.save.licences[id] = true;
+    this.saveMetaProgress();
+    this.saveV3();
+    return true;
+  };
+
+  proto.hasRecord = function (id) {
+    return this.v3.save.records[id] === true;
+  };
+
+  // Notes that the player has met something. Returns whether this was the first time.
+  proto.record = function (id) {
+    if (this.hasRecord(id)) {
+      return false;
+    }
+    this.v3.save.records[id] = true;
+    this.saveV3();
+    return true;
+  };
+
+  RC.sim.createV3 = createV3;
+})();

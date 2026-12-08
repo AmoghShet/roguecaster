@@ -115,6 +115,7 @@
     sim.storage = storage;
     sim.listeners = new Map();
     sim.state = createState(storage);
+    sim.v3 = RC.sim.createV3(seed, storage);
     sim.recomputePlayerStats();
     return sim;
   }
