@@ -165,6 +165,7 @@
     twists.next = [];
     twists.marksAt = sim.state.bankedPoints;
     for (const id of twists.active) {
+      sim.record(`twist:${id}`);
       STARTERS[id]?.(sim);
     }
   }

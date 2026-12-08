@@ -556,3 +556,16 @@ Not done in M4 and still owed: making wave placement cheaper on big maps (findSp
 - tests/districts.test.js: 48 checks (shapes over 40 seeds, slag rules, arrival zones, twist placement, placement time). refit test no longer depends on which lanes a late refit draws.
 - dev/runs/district.js works from any side: &id=slagDeep, &id=synodVault.
 - Owed: Archive cards for the districts (M8); phone timing of the world rebuild at 85x56 (needs a publish).
+
+## 2026-12-08 22:31 — V3 M8 (seals, records, Foundry shelves, Archive cards) built
+
+- Data: SEAL_RULES { openWave 8 }, SEALS (I +15% threat / +20% marks, II +30/+45, III +50/+80), SEAL_COPY, FOUNDRY_SHELVES (calibrations, directives, licences, seals), ARCHIVE_COPY (district/twist/wager/seal/tempering cards, hints, firstMet). FOUNDRY_COPY keeps only bought().
+- Save: roguecaster-v3 gains seal (0-3); older saves read as 0, no version bump.
+- Sim: js/sim/seals.js. state.seal = { level, owed }; a run is sealed at save.seal when it begins. getSealsOpen() counts records seal:1.. in order; setSeal(level) only between runs and only up to what is open. Reaching wave 8 under seal n records seal:n+1. applySealStats multiplies threatBudgetMultiplier; kills pay enemy.points x marks extra, in whole marks as it adds up.
+- Records: record() also pushes to state.newRecords while a run is going (reset on runReset). New records: twist:<id> when a directive runs, wager:<id> when one goes live, weapon:<id> when a V3 armament is rigged (district:<id> already there).
+- Foundry: four shelves, one in view (tabs data-shelf; nav KEY_FIELDS has seal and shelf). Seal rows show terms, and how to break a sealed one. Every shelf fits without scrolling at desk and phone sizes.
+- Archive: World & Terms gains Districts, Relay Directives, Wagers, Seals; Frame Systems gains Refit Rites (tempering). An entry with a record shows as "Unrecorded" with a hint until met (createArchive takes isKnown). Lance and mortar are outlines until first rigged.
+- Menus: start strip shows the seal set; pause shows the run's seal; game over lists what the run first recorded.
+- tests/seals.test.js: 39 checks. Eleven suites pass.
+- dev/runs/ui.js: &shelf=, &seals=, &seal=, &met=all, &records=.
+- Owed for M9: licence prices from fresh measurements; the module-by-weapon review; a last read-through of every screen at phone size; README.

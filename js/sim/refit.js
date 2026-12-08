@@ -101,6 +101,9 @@
   proto.commitRefit = function () {
     const refit = this.state.refit;
     refit.live = refit.accepted ? refit.offer : null;
+    if (refit.live) {
+      this.record(`wager:${refit.live}`);
+    }
     refit.offer = null;
     refit.accepted = false;
     refit.temperOpen = false;

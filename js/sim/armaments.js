@@ -26,6 +26,9 @@
     if (this.hasWeapon(weaponId)) {
       return false;
     }
+    if (ARMAMENTS[weaponId]) {
+      this.record(`weapon:${weaponId}`);
+    }
     if (state.weaponInventory.length < 2) {
       state.weaponInventory.push(weaponId);
       return true;

@@ -8,7 +8,7 @@
   const STREAM_SALT = 0x9e3779b9;
 
   function emptySave() {
-    return { version: V3_SAVE_VERSION, licences: {}, records: {} };
+    return { version: V3_SAVE_VERSION, licences: {}, records: {}, seal: 0 };
   }
 
   // A save that cannot be read is treated as a new one, as v1 does with its own entries.
@@ -22,7 +22,7 @@
     if (!parsed || parsed.version !== V3_SAVE_VERSION) {
       return emptySave();
     }
-    return { version: V3_SAVE_VERSION, licences: { ...parsed.licences }, records: { ...parsed.records } };
+    return { version: V3_SAVE_VERSION, licences: { ...parsed.licences }, records: { ...parsed.records }, seal: parsed.seal || 0 };
   }
 
   // Everything V3 keeps beside v1's state: what the player owns and has met (saved), ids for V3's
@@ -80,6 +80,9 @@
     }
     this.v3.save.records[id] = true;
     this.saveV3();
+    if (this.state.running) {
+      this.state.newRecords.push(id);
+    }
     return true;
   };
 
@@ -95,7 +98,16 @@
   proto.applyV3Stats = function (stats) {
     this.applyTwistStats(stats);
     this.applyWagerStats(stats);
+    this.applySealStats(stats);
   };
+
+  // state.newRecords: what the run under way has met for the first time, in order.
+  RC.sim.wiring.push((sim) => {
+    sim.state.newRecords = [];
+    sim.on("runReset", () => {
+      sim.state.newRecords = [];
+    });
+  });
 
   RC.sim.createV3 = createV3;
 })();

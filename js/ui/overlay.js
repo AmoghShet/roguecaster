@@ -4,7 +4,10 @@
   const { RUN_BUFF_LANES, RUN_BUFF_SLOT_LIMIT, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, ARMAMENT_FAMILY } =
     RC.data.constants;
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
-  const { SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY } = RC.data.v3;
+  const {
+    SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS,
+  } = RC.data.v3;
   const { TEMPER_STEP } = RC.data.modules;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
   const { getRunBuffDisplayName, getRunBuffScale, getRunBuffOutputScale, getSlotPowerLabel, formatPercent } = RC.data.modules;
@@ -37,6 +40,7 @@
     Kills: (state) => state.kills,
     Marks: (state, run) => state.bankedPoints - run.marksAtStart,
     [TWIST_COPY.statLabel]: (state) => state.twists.active.map((id) => TWISTS[id].label).join(" + "),
+    [SEAL_COPY.statLabel]: (state) => SEALS[state.seal.level - 1].label,
   };
 
   // The screen before the refit that says what the next wave's twists change and pay.
@@ -221,9 +225,10 @@
       Object.entries(SECTION_BY_MODE).map(([mode, id]) => [mode, requireElement(id)]),
     );
     const nav = RC.ui.createNav(root, sim);
-    const archive = RC.ui.createArchive(root, showcase, () => nav.sync("wiki"));
+    const archive = RC.ui.createArchive(root, showcase, () => nav.sync("wiki"), (record) => sim.hasRecord(record));
     let shownMode = null;
     let shopLevels = null;
+    let shelf = FOUNDRY_SHELVES[0].id;
     let lastPrimedOffer = null;
 
     function refitContext() {
@@ -251,6 +256,22 @@
       return lines.join(" ");
     }
 
+    // What a record is called where the game lists what a run first met.
+    function recordLabel(id) {
+      const [kind, key] = id.split(":");
+      const labels = {
+        district: () => DISTRICTS.find((district) => district.id === key).label,
+        twist: () => TWISTS[key].label,
+        wager: () => WAGERS[key].label,
+        weapon: () => ARMAMENTS[key].label,
+        seal: () => SEAL_COPY.broken(SEALS[Number(key) - 1].label),
+      };
+      if (!labels[kind]) {
+        throw new Error(`No name for record "${id}".`);
+      }
+      return labels[kind]();
+    }
+
     function describeMode(mode) {
       if (mode === "directive") {
         return describeDirective(sim.state.twists.next);
@@ -258,6 +279,10 @@
       const definition = OVERLAY_MODES[mode];
       if (!definition) {
         throw new Error(`Unknown overlay mode "${mode}".`);
+      }
+      if (mode === "gameover" && sim.state.newRecords.length) {
+        const met = ARCHIVE_COPY.firstMet(sim.state.newRecords.map(recordLabel));
+        return { ...definition, hint: definition.hint ? `${definition.hint} ${met}` : met };
       }
       if (mode !== "intermission") {
         return definition;
@@ -307,63 +332,115 @@
         `<div class="overlay-stat">
           <p class="label">${escapeHtml(FOUNDRY.pointsLabel)}</p>
           <p class="readout"><b class="mark"></b>${escapeHtml(sim.state.bankedPoints)}</p>
-        </div>`;
+        </div>` +
+        (sim.v3.save.seal ? statMarkup(SEAL_COPY.statLabel, SEALS[sim.v3.save.seal - 1].label) : "");
     }
 
-    function renderShop() {
+    // The Foundry shows one shelf at a time. `home` hands the cursor to the first row that can be
+    // acted on.
+    function shopRow({ pips, name, description, level, button, accent = "", classes = "" }) {
+      return `<article class="shop-row plate inset spined${classes}"${accent}>
+        <div class="pips">${pips}</div>
+        <div class="shop-copy">
+          <p class="shop-name">${escapeHtml(name)}</p>
+          <p class="shop-desc">${escapeHtml(description)}</p>
+        </div>
+        <p class="shop-level">${escapeHtml(level)}</p>
+        ${button}
+      </article>`;
+    }
+
+    function calibrationRows(home) {
       const state = sim.state;
       const levels = {};
-      shopPoints.textContent = state.bankedPoints;
-      let homeGiven = false;
-      shopList.innerHTML = Object.entries(PERMANENT_UPGRADES)
-        .map(([id, upgrade]) => {
-          const level = state.persistentUpgrades[id] || 0;
-          const cost = sim.getUpgradeCost(id);
-          const isMaxed = cost === null;
-          const canAfford = cost !== null && state.bankedPoints >= cost;
-          const home = canAfford && !homeGiven ? " data-cursor-home" : "";
-          homeGiven = homeGiven || canAfford;
-          const stamped = shopLevels && level > shopLevels[id];
-          levels[id] = level;
-          const pips = upgrade.costs.map((_, index) => `<i${index < level ? ' class="on"' : ""}></i>`).join("");
-          const accent = upgrade.lane ? ` style="--accent:${RUN_BUFF_LANE_COLORS[upgrade.lane]};"` : "";
-          return `<article class="shop-row plate inset spined${isMaxed ? " maxed" : ""}${stamped ? " stamped" : ""}"${accent}>
-            <div class="pips">${pips}</div>
-            <div class="shop-copy">
-              <p class="shop-name">${escapeHtml(upgrade.label)}</p>
-              <p class="shop-desc">${escapeHtml(upgrade.description)}</p>
-            </div>
-            <p class="shop-level">${escapeHtml(FOUNDRY.level(level, upgrade.costs.length))}</p>
-            <button type="button" class="shop-buy" data-upgrade-id="${escapeHtml(id)}"${home} ${!canAfford || isMaxed ? "disabled" : ""}>
-              <span>${escapeHtml(isMaxed ? FOUNDRY.maxed : FOUNDRY.buy(cost))}</span>${isMaxed ? "" : '<b class="mark"></b>'}
-            </button>
-          </article>`;
-        })
-        .join("");
+      const rows = Object.entries(PERMANENT_UPGRADES).map(([id, upgrade]) => {
+        const level = state.persistentUpgrades[id] || 0;
+        const cost = sim.getUpgradeCost(id);
+        const isMaxed = cost === null;
+        const canAfford = cost !== null && state.bankedPoints >= cost;
+        const stamped = shopLevels && level > shopLevels[id];
+        levels[id] = level;
+        return shopRow({
+          pips: upgrade.costs.map((_, index) => `<i${index < level ? ' class="on"' : ""}></i>`).join(""),
+          name: upgrade.label,
+          description: upgrade.description,
+          level: FOUNDRY.level(level, upgrade.costs.length),
+          accent: upgrade.lane ? ` style="--accent:${RUN_BUFF_LANE_COLORS[upgrade.lane]};"` : "",
+          classes: `${isMaxed ? " maxed" : ""}${stamped ? " stamped" : ""}`,
+          button: `<button type="button" class="shop-buy" data-upgrade-id="${escapeHtml(id)}"${home(canAfford)} ${!canAfford || isMaxed ? "disabled" : ""}>
+            <span>${escapeHtml(isMaxed ? FOUNDRY.maxed : FOUNDRY.buy(cost))}</span>${isMaxed ? "" : '<b class="mark"></b>'}
+          </button>`,
+        });
+      });
       shopLevels = levels;
-      // V3's licences: one row each, on a shelf of their own under v1's upgrades.
-      shopList.innerHTML += `<div class="shop-shelf">
-          <p class="label">${escapeHtml(FOUNDRY_COPY.licences)}</p>
-          <p class="shop-desc">${escapeHtml(FOUNDRY_COPY.licencesNote)}</p>
-        </div>${Object.entries(LICENCES)
-          .map(([id, licence]) => {
-            const owned = sim.hasLicence(id);
-            const canAfford = !owned && state.bankedPoints >= licence.cost;
-            const home = canAfford && !homeGiven ? " data-cursor-home" : "";
-            homeGiven = homeGiven || canAfford;
-            return `<article class="shop-row plate inset spined${owned ? " maxed" : ""}">
-              <div class="pips"><i${owned ? ' class="on"' : ""}></i></div>
-              <div class="shop-copy">
-                <p class="shop-name">${escapeHtml(licence.label)}</p>
-                <p class="shop-desc">${escapeHtml(licence.description)}</p>
-              </div>
-              <p class="shop-level">${escapeHtml(FOUNDRY.level(owned ? 1 : 0, 1))}</p>
-              <button type="button" class="shop-buy" data-licence-id="${escapeHtml(id)}"${home} ${canAfford ? "" : "disabled"}>
-                <span>${escapeHtml(owned ? FOUNDRY.maxed : FOUNDRY.buy(licence.cost))}</span>${owned ? "" : '<b class="mark"></b>'}
-              </button>
-            </article>`;
-          })
-          .join("")}`;
+      return rows;
+    }
+
+    // Directive licences have a shelf of their own; `directives` picks which kind to list.
+    function licenceRows(home, directives) {
+      return Object.entries(LICENCES).filter(([id]) => id.startsWith("twist:") === directives).map(([id, licence]) => {
+        const owned = sim.hasLicence(id);
+        const canAfford = !owned && sim.state.bankedPoints >= licence.cost;
+        return shopRow({
+          pips: `<i${owned ? ' class="on"' : ""}></i>`,
+          name: licence.label,
+          description: licence.description,
+          level: FOUNDRY.level(owned ? 1 : 0, 1),
+          classes: owned ? " maxed" : "",
+          button: `<button type="button" class="shop-buy" data-licence-id="${escapeHtml(id)}"${home(canAfford)} ${canAfford ? "" : "disabled"}>
+            <span>${escapeHtml(owned ? FOUNDRY.maxed : FOUNDRY.buy(licence.cost))}</span>${owned ? "" : '<b class="mark"></b>'}
+          </button>`,
+        });
+      });
+    }
+
+    // "Unsealed", then each seal: its terms, and how to break it while it is still sealed.
+    function sealRows(home) {
+      const open = sim.getSealsOpen();
+      const set = sim.v3.save.seal;
+      return [null, ...SEALS].map((seal, level) => {
+        const broken = level <= open;
+        const active = level === set;
+        const terms = seal ? SEAL_COPY.terms(seal) : SEAL_COPY.noneTerms;
+        const lock = broken ? "" : ` ${SEAL_COPY.locked(SEAL_RULES.openWave, level > 1 ? SEALS[level - 2].label : "")}`;
+        return shopRow({
+          pips: `<i${active ? ' class="on"' : ""}></i>`,
+          name: seal ? seal.label : SEAL_COPY.none,
+          description: terms + lock,
+          level: active ? SEAL_COPY.active : broken ? "" : SEAL_COPY.sealed,
+          classes: `${active ? " maxed" : ""}${broken ? "" : " sealed"}`,
+          button: `<button type="button" class="shop-buy" data-seal="${level}"${home(broken && !active)} ${broken && !active ? "" : "disabled"}>
+            <span>${escapeHtml(active ? SEAL_COPY.active : SEAL_COPY.set)}</span>
+          </button>`,
+        });
+      });
+    }
+
+    const SHELF_ROWS = {
+      calibrations: calibrationRows,
+      directives: (home) => licenceRows(home, true),
+      licences: (home) => licenceRows(home, false),
+      seals: sealRows,
+    };
+
+    function renderShop() {
+      shopPoints.textContent = sim.state.bankedPoints;
+      if (shelf !== "calibrations") {
+        shopLevels = null;
+      }
+      let homeGiven = false;
+      const home = (usable) => {
+        const give = usable && !homeGiven;
+        homeGiven = homeGiven || give;
+        return give ? " data-cursor-home" : "";
+      };
+      const tabs = FOUNDRY_SHELVES.map(
+        ({ id, label }) =>
+          `<button type="button" class="shop-tab" data-shelf="${id}" aria-pressed="${id === shelf}"><i class="lamp"></i><span>${escapeHtml(label)}</span></button>`,
+      ).join("");
+      shopList.innerHTML = `<nav class="shop-shelves">${tabs}</nav>
+        <p class="shop-shelf-note">${escapeHtml(FOUNDRY_SHELVES.find(({ id }) => id === shelf).note)}</p>
+        ${SHELF_ROWS[shelf](home).join("")}`;
     }
 
     // A socket is a control only while a module is primed; until then the rail just reports the frame.
@@ -491,6 +568,7 @@
         ...view.stats,
         ...(SCREEN_ADDITIONS[mode]?.stats || []),
         ...(mode === "pause" && sim.state.twists.active.length ? [TWIST_COPY.statLabel] : []),
+        ...(mode === "pause" && sim.state.seal.level ? [SEAL_COPY.statLabel] : []),
       ]);
       renderButtons(view.buttons);
       PANEL_RENDERERS[mode]?.();
@@ -536,14 +614,36 @@
       action();
     });
 
+    function shopHint(text) {
+      render("foundry");
+      hintNode.textContent = text;
+      hintNode.classList.remove("hidden");
+    }
+
     shopList.addEventListener("click", (event) => {
+      const tab = event.target.closest("[data-shelf]");
+      if (tab) {
+        if (tab.dataset.shelf !== shelf) {
+          shelf = tab.dataset.shelf;
+          sim.playSfx("moduleSelect", { volumeScale: 0.55 });
+          render("foundry");
+        }
+        return;
+      }
+      const seal = event.target.closest("[data-seal]");
+      if (seal) {
+        const level = Number(seal.dataset.seal);
+        if (sim.setSeal(level)) {
+          sim.playSfx("moduleSelect");
+          shopHint(level ? SEAL_COPY.chosen(SEALS[level - 1].label) : SEAL_COPY.cleared);
+        }
+        return;
+      }
       const licence = event.target.closest("[data-licence-id]");
       if (licence) {
         if (sim.buyLicence(licence.dataset.licenceId)) {
           sim.playSfx("moduleSelect");
-          render("foundry");
-          hintNode.textContent = FOUNDRY_COPY.bought(LICENCES[licence.dataset.licenceId].label);
-          hintNode.classList.remove("hidden");
+          shopHint(FOUNDRY_COPY.bought(LICENCES[licence.dataset.licenceId].label));
         }
         return;
       }

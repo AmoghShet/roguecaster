@@ -1424,9 +1424,30 @@ body {
   gap: 0.4em;
 }
 
-.shop-shelf {
-  margin-top: 0.9em;
-  padding: 0 0.2em;
+/* The Foundry's shelves: one row of tabs, and the note for the shelf in view. */
+.shop-shelves {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.4em;
+}
+
+.overlay .shop-tab {
+  --c-br: 0.4em;
+  padding: 0.66em 0.8em 0.56em;
+  font-size: 0.7em;
+  letter-spacing: 0.16em;
+}
+
+.shop-shelf-note {
+  padding: 0.15em 0.2em 0.1em;
+  font-size: 0.78em;
+  color: var(--bone-dim);
+}
+
+.shop-row.sealed .shop-name,
+.shop-row.sealed .pips {
+  opacity: 0.55;
 }
 
 .shop-row {
@@ -1840,6 +1861,11 @@ div.refit-socket {
   padding: 0.62em 0.7em 0.52em;
   font-size: 0.68em;
   letter-spacing: 0.14em;
+}
+
+.overlay .codex-entry.unknown {
+  color: var(--bone-faint);
+  border-style: dashed;
 }
 
 .codex-entry .lamp {

@@ -8,6 +8,7 @@
   const { WEAPON_DEFS, WEAPON_WIKI } = RC.data.weapons;
   const { POWERUP_DEFS, FIELD_TOOL_WIKI } = RC.data.powerups;
   const { RUN_BUFF_DEFS } = RC.data.modules;
+  const { DISTRICTS, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY } = RC.data.v3;
   const { requireElement, escapeHtml } = RC.ui.dom;
 
   const META_SEPARATOR = / • | \/\/ /;
@@ -15,7 +16,77 @@
 
   // The Archive as a codex: category rail, entry list, and a file pane. Enemy and armament files
   // sit under a window cut through the overlay, where the main canvas shows the live model.
-  // Each entry is { id, title, meta, lines: [[kind, text]], accent, model }.
+  // Each entry is { id, title, meta, lines: [[kind, text]], accent, model }. V3's entries may also
+  // carry { record, hint }: until the player has met `record`, the entry shows as an outline
+  // with `hint` in place of its file.
+
+  // V3's cards for World & Terms: the districts, the Relay's directives, wagers and seals.
+  function worldGroups() {
+    return [
+      {
+        title: ARCHIVE_COPY.districtsTitle,
+        note: ARCHIVE_COPY.front,
+        entries: DISTRICTS.map((district) => ({
+          id: `district:${district.id}`,
+          title: district.label,
+          meta: ARCHIVE_COPY.opensAt(district.wave),
+          lines: [
+            ["lead", ARCHIVE_COPY.districts[district.id].lead],
+            ["note", ARCHIVE_COPY.districts[district.id].note],
+          ],
+          // The district's own light, which reads on the Archive's dark plates; its map colour does not.
+          accent: `rgb(${district.look.ember.map((channel) => Math.round(channel * 255)).join(" ")})`,
+          record: district.wave ? `district:${district.id}` : null,
+          hint: ARCHIVE_COPY.hints.district(district.wave),
+        })),
+      },
+      {
+        title: ARCHIVE_COPY.directivesTitle,
+        note: ARCHIVE_COPY.directivesNote,
+        entries: Object.entries(TWISTS).map(([id, twist]) => ({
+          id: `twist:${id}`,
+          title: twist.label,
+          meta: ARCHIVE_COPY.directiveMeta,
+          lines: [
+            ["lead", twist.change],
+            ["note", TWIST_COPY.pays(twist.pay)],
+          ],
+          record: `twist:${id}`,
+          hint: ARCHIVE_COPY.hints.twist,
+        })),
+      },
+      {
+        title: ARCHIVE_COPY.wagersTitle,
+        note: ARCHIVE_COPY.wagersNote,
+        entries: Object.entries(WAGERS).map(([id, wager]) => ({
+          id: `wager:${id}`,
+          title: wager.label,
+          meta: ARCHIVE_COPY.wagerMeta,
+          lines: [
+            ["down", wager.stake],
+            ["up", wager.prize],
+          ],
+          record: `wager:${id}`,
+          hint: ARCHIVE_COPY.hints.wager,
+        })),
+      },
+      {
+        title: SEAL_COPY.statLabel,
+        entries: [
+          {
+            id: "seals",
+            title: ARCHIVE_COPY.seals.title,
+            meta: "",
+            lines: [
+              ["lead", ARCHIVE_COPY.seals.lead],
+              ["note", ARCHIVE_COPY.seals.note],
+            ],
+          },
+        ],
+      },
+    ];
+  }
+
   function buildCategories() {
     const moduleGroups = RUN_BUFF_LANES.map((lane) => {
       const laneLabel = RUN_BUFF_LANE_LABELS[lane];
@@ -56,6 +127,7 @@
               lines: [["lead", card.body]],
             })),
           },
+          ...worldGroups(),
         ],
       },
       {
@@ -95,9 +167,25 @@
               ],
               accent: weapon.color,
               model: { kind: "weapon", id: weapon.id },
+              record: ARMAMENTS[weapon.id] ? `weapon:${weapon.id}` : null,
+              hint: ARCHIVE_COPY.hints.weapon,
             })),
           },
           ...moduleGroups,
+          {
+            title: ARCHIVE_COPY.ritesTitle,
+            entries: [
+              {
+                id: "tempering",
+                title: ARCHIVE_COPY.tempering.title,
+                meta: "",
+                lines: [
+                  ["lead", ARCHIVE_COPY.tempering.lead],
+                  ["note", ARCHIVE_COPY.tempering.note],
+                ],
+              },
+            ],
+          },
           {
             title: ARCHIVE_LABELS.fieldToolsTitle,
             entries: Object.entries(POWERUP_DEFS).map(([id, tool]) => ({
@@ -121,7 +209,8 @@
   }
 
   // onRedraw: called after the Archive rebuilds its own lists, so the overlay can put its cursor back.
-  function createArchive(overlayRoot, showcase, onRedraw) {
+  // isKnown(record): whether the player has met what a V3 entry is about.
+  function createArchive(overlayRoot, showcase, onRedraw, isKnown) {
     const categories = buildCategories();
     categories
       .flatMap((category) => category.groups)
@@ -159,6 +248,14 @@
       return categories.find((category) => category.id === categoryId);
     }
 
+    // The entry as it may be shown: itself, or an outline if it has not been met.
+    function shown(entry) {
+      if (!entry.record || isKnown(entry.record)) {
+        return entry;
+      }
+      return { ...entry, title: ARCHIVE_COPY.unknownTitle, meta: "", lines: [["note", entry.hint]], accent: null, model: null, unknown: true };
+    }
+
     function currentEntry() {
       const entry = currentCategory()
         .groups.flatMap((group) => group.entries)
@@ -166,7 +263,7 @@
       if (!entry) {
         throw new Error(`Archive entry "${selectedEntry[categoryId]}" is not in "${categoryId}".`);
       }
-      return entry;
+      return shown(entry);
     }
 
     function renderRail() {
@@ -190,9 +287,10 @@
                ${group.note ? `<p class="codex-group-note">${escapeHtml(group.note)}</p>` : ""}`
             : "";
           const entries = group.entries
+            .map(shown)
             .map(
               (entry) =>
-                `<button type="button" class="codex-entry" data-entry="${escapeHtml(entry.id)}" aria-pressed="${entry.id === selectedEntry[categoryId]}"${entry.id === selectedEntry[categoryId] ? " data-cursor-home" : ""}${accentStyle(entry)}>
+                `<button type="button" class="codex-entry${entry.unknown ? " unknown" : ""}" data-entry="${escapeHtml(entry.id)}" aria-pressed="${entry.id === selectedEntry[categoryId]}"${entry.id === selectedEntry[categoryId] ? " data-cursor-home" : ""}${accentStyle(entry)}>
                   <i class="lamp"></i><span>${escapeHtml(entry.title)}</span>
                 </button>`,
             )

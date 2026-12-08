@@ -7,6 +7,8 @@
 //   refit, socket: &seat=1 starts with modules already seated; &armament=shotgun|lance puts it on
 //                  offer; &second=shotgun holds one already
 //   foundry:  &marks=<banked points>  &buy=<upgrade id> (purchase once, shows the refresh hint)
+//             &shelf=directives|licences|seals
+//   any:      &seals=<how many are broken open>  &seal=<level set>  &met=all (every record met)
 //   archive:  &cat=world|enemies|systems  &entry=<entry id, e.g. enemy:brute, module:glassChamber>
 RCDEV.runs.ui = async function (api, params) {
   const { sim, state, RC } = api;
@@ -40,13 +42,31 @@ RCDEV.runs.ui = async function (api, params) {
   if (params.marks) {
     state.bankedPoints = Number(params.marks);
   }
+  for (let level = 1; level <= Number(params.seals || 0); level += 1) {
+    sim.v3.save.records[`seal:${level}`] = true;
+  }
+  if (params.seal) {
+    sim.v3.save.seal = Number(params.seal);
+  }
+  if (params.met === "all") {
+    const { DISTRICTS, TWISTS, WAGERS, ARMAMENTS } = RC.data.v3;
+    for (const [kind, ids] of [["district", DISTRICTS.map((d) => d.id)], ["twist", Object.keys(TWISTS)], ["wager", Object.keys(WAGERS)], ["weapon", Object.keys(ARMAMENTS)]]) {
+      for (const id of ids) {
+        sim.v3.save.records[`${kind}:${id}`] = true;
+      }
+    }
+  }
 
   if (screen === "start") {
+    sim.showOverlay("start");
     api.pump(30);
     return;
   }
   if (menu[screen]) {
     api.click(`button[data-action="${menu[screen]}"]`);
+    if (screen === "foundry" && params.shelf) {
+      api.click(`[data-shelf="${params.shelf}"]`);
+    }
     if (screen === "foundry" && params.buy) {
       api.click(`[data-upgrade-id="${params.buy}"]`);
     }
@@ -172,6 +192,9 @@ RCDEV.runs.ui = async function (api, params) {
   } else if (screen === "gameover") {
     state.score = 4744;
     state.kills = 68;
+    if (params.records) {
+      state.newRecords = params.records.split(",");
+    }
     sim.damagePlayer(9999, null);
     // The screen arrives once the death sequence (1.6 s) has played.
     api.pump(120);

@@ -314,11 +314,103 @@
     cost: 260,
   };
 
+  // Seals: a harder descent, chosen in the Foundry before it begins. A seal raises the threat every
+  // wave is built from and what every kill pays. The first opens when any run reaches
+  // SEAL_RULES.openWave; each one after opens when a run under the one before reaches it.
+  const SEAL_RULES = { openWave: 8 };
+  const SEALS = [
+    { label: "Seal I", threat: 0.15, marks: 0.2 },
+    { label: "Seal II", threat: 0.3, marks: 0.45 },
+    { label: "Seal III", threat: 0.5, marks: 0.8 },
+  ];
+  const SEAL_COPY = {
+    none: "Unsealed",
+    noneTerms: "The descent as the Relay first cast it.",
+    terms(seal) {
+      return `+${Math.round(seal.threat * 100)}% threat in every wave. +${Math.round(seal.marks * 100)}% marks from every kill.`;
+    },
+    locked(wave, under) {
+      return under ? `Reach wave ${wave} under ${under} to break it.` : `Reach wave ${wave} to break it.`;
+    },
+    set: "Set",
+    active: "Active",
+    sealed: "Sealed",
+    chosen(label) {
+      return `${label} set. The next descent runs under it.`;
+    },
+    cleared: "Seal lifted. The next descent runs as first cast.",
+    broken(label) {
+      return `${label} broken`;
+    },
+    statLabel: "Seal",
+  };
+
+  // The Foundry's shelves, in order. One is in view at a time.
+  const FOUNDRY_SHELVES = [
+    { id: "calibrations", label: "Calibrations", note: "What the frame is before a descent begins." },
+    { id: "directives", label: "Directives", note: "Rules the Relay may change for a wave, from wave 7. A harder wave that pays more." },
+    { id: "licences", label: "Licenses", note: "What the Relay may put in front of the frame on later descents." },
+    { id: "seals", label: "Seals", note: "A harder descent, chosen before it begins. The Relay sends more and pays more." },
+  ];
   const FOUNDRY_COPY = {
-    licences: "Relay Licenses",
-    licencesNote: "What the Relay may put in front of the frame on later descents.",
     bought(label) {
       return `${label} stamped. The Relay may issue it on later descents.`;
+    },
+  };
+
+  // The Archive's V3 cards. An entry with a record shows as an outline until the player has met it.
+  const ARCHIVE_COPY = {
+    unknownTitle: "Unrecorded",
+    districtsTitle: "Districts",
+    directivesTitle: "Relay Directives",
+    directivesNote: "From wave 7 the Relay changes one rule each wave; from wave 15, two.",
+    wagersTitle: "Wagers",
+    wagersNote: "Offered beside a refit now and then. Taking one never costs the module pick.",
+    ritesTitle: "Refit Rites",
+    opensAt(wave) {
+      return wave ? `Opens at wave ${wave}` : "Where every descent begins";
+    },
+    directiveMeta: "Directive",
+    wagerMeta: "Wager",
+    hints: {
+      district(wave) {
+        return `Not yet reached. It opens at wave ${wave}.`;
+      },
+      twist: "The Relay has not yet issued this directive.",
+      wager: "This wager has not yet been taken.",
+      weapon: "This armament has not yet been rigged.",
+    },
+    districts: {
+      foundry: {
+        lead: "Narrow halls, small rooms, short sight. Every descent is cast here first.",
+        note: "Corners and arm's length. Nothing has far to come.",
+      },
+      quenchHall: {
+        lead: "The cooling floor: one open hall under teal light, studded with pillars.",
+        note: "Long lines and little cover. Hostiles close from every side at once.",
+      },
+      slagDeep: {
+        lead: "A lake of slag under black glass. Dry platforms, and causeways one frame wide between them.",
+        note: "Slag slows the frame and burns it. Hostiles wade it untouched. Hold a platform or pay to cross.",
+      },
+      synodVault: {
+        lead: "Bone-white stone under gold light. A ring, four spokes, and one chamber at the heart.",
+        note: "Nowhere has its back to a wall. Pressure comes round the ring and down the spokes together.",
+      },
+    },
+    front: "Once a district opens, the Relay sends each wave in through the newest one.",
+    seals: {
+      title: "Seals",
+      lead: "A seal is set in the Foundry before a descent. Under it the Relay sends more in every wave and every kill pays more.",
+      note: "The first breaks when a descent reaches wave 8. Each one after breaks when a descent under the one before reaches it.",
+    },
+    tempering: {
+      title: "Tempering",
+      lead: "At the refits after waves 5, 10 and 15 a seated module can be tempered in place of taking a new one.",
+      note: "A tempered module gives more and takes more. Twice at most for one module; three temperings in a descent. Replacing the module loses its temper.",
+    },
+    firstMet(labels) {
+      return `First recorded: ${labels.join(", ")}.`;
     },
   };
 
@@ -351,6 +443,6 @@
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
-    SLAG_FLOOR,
+    SLAG_FLOOR, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY,
   };
 })();
