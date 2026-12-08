@@ -236,3 +236,13 @@ User (verbatim gist): "the mellee animation is too high up and off... the hand l
 - Lesson: a blade pitched at -pi/2 (flat, pointing away) is almost invisible from the eye (seen at ~15 degrees); it needs the upward angle.
 - viewmodel: trail spacing is 0.05 of the move; gun stow amplitude back to 1. impacts: the hit mark runs from the entry point to the right (`RIP_LENGTH` 0.46). scene: `pitch.v -= 0.22`, `jolt.v += 0.4`.
 - Dev: `run=weapon&ui=off&columns=5` at 2000x1500; rows 3-4 are the move, row 5 the landing.
+
+## 2026-12-08 13:41 — Blade reworked again: reverse grip, reverse stab
+
+User (verbatim gist): the stab-then-rip version "looks like you're doing a sweep... you're holding the knife upright, i.e. the hilt to the bottom of the wrist, and the blade is coming out near where the thumb would be... I want the knife to be held in the opposite way, so it's more of a reverse stab because that's how you would be holding it if you had a gun. Right now, this is reading like a sword sweep."
+- Rig: the knife is flipped in the grip's own space. Pommel at +Y (thumb side), guard, blade and point run down -Y out of the bottom of the fist (the point spike takes `rot: [Math.PI, 0, 0]`); `point` and `belly` offsets are negative Y.
+- Pose: `blade: [yaw, roll]` only. `grip.rz = HALF_PI` lays the blade level, pointing right, flat to the eye (edge up); `grip.ry` swings the point away into the target. Five poses: hidden low left -> punched out on the left at 14% (wrist (-0.36, -0.05, -0.42)) -> hooked in at 38% (wrist (-0.1, -0.06, -0.52), yaw 0.5; ease `k ** 1.5`, so it gathers speed and stops dead) -> buried until 60% -> withdrawn the way it came. Exports `outShare`, `inShare`, `cutShare`.
+- viewmodel: the streak is drawn for the hook only (`smoothstep(out, in) * (1 - smoothstep(in, cut))`, samples clamped to `>= outShare`, segments under 0.02 fade skipped: a zero-emissive beam still shows as a lit line). Edge channel 0.3-0.8. impacts: stab mark runs in from the player's left (`STAB_LENGTH` 0.32) to just past the target centre.
+- Three rejected readings so far, in order: punch (frame strike), swing with the blade out of the top of the fist, forward-grip stab then rip. What the user wants: reverse grip, out then sideways, low in the frame.
+- State on disk after the app's rewind: `1e98863` (stab then rip) was already committed; the rewind had dropped the last notes entry from the working tree, restored from HEAD. The local server had died and was restarted (`python3 -m http.server 8766 --bind 127.0.0.1`). Scratchpad moved to /private/tmp/claude-501/s/481638287566/scratchpad.
+- Tests: sim 66703, data-parity 238132 pass. `run=weapon` and `run=loop&waves=1` clean.

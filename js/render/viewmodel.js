@@ -190,18 +190,23 @@
         swipeTimer = -1;
         return 0;
       }
-      // Oldest first, so the rig is left standing at the present moment for the draw below.
+      // The streak belongs to the hook alone: it starts where the punch out ends. Oldest first, so the
+      // rig is left standing at the present moment for the draw below.
       for (let i = TRAIL_STEPS; i >= 0; i -= 1) {
-        blade.pose(bladeInstance, Math.max(0, t - i * TRAIL_SPACING));
+        blade.pose(bladeInstance, i === 0 ? t : Math.max(blade.outShare, t - i * TRAIL_SPACING));
         updateRig(bladeInstance, renderer.cameraWorld);
         bladePoint(trailPoint, i, blade.point);
         bladePoint(trailBelly, i, blade.belly);
       }
+      const streak = smoothstep(blade.outShare, blade.inShare, t) * (1 - smoothstep(blade.inShare, blade.cutShare, t));
       const heat = Math.sin(Math.PI * Math.min(1, t / (blade.cutShare + 0.08)));
-      bladeStyle.channels.edge = 0.5 + heat * 0.9;
+      bladeStyle.channels.edge = 0.3 + heat * 0.5;
       emitRig(bladeInstance, renderer.viewBatch, bladeStyle);
       for (let i = 0; i < TRAIL_STEPS; i += 1) {
-        const fade = (1 - i / TRAIL_STEPS) * heat;
+        const fade = (1 - i / TRAIL_STEPS) * streak;
+        if (fade < 0.02) {
+          continue;
+        }
         trailBeam(trailPoint, i, 0.002 + 0.005 * fade, 1.5 * fade * fade);
         trailBeam(trailBelly, i, 0.0015 + 0.003 * fade, 0.8 * fade * fade);
       }

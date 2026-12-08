@@ -68,7 +68,7 @@
       camera.pitch.v += feel.pitch;
     });
 
-    // A short drive into the stab, then the view rolls with the rip.
+    // A short drive into the punch out, then the view rolls with the hook.
     sim.on("meleeSwing", () => {
       draw.shake(0.012, 0.24);
       camera.jolt.v += 0.4;
