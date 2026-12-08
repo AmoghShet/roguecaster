@@ -921,3 +921,13 @@ Ten hand-written files; all read, nine edited (this log is append-only and was a
 - DOCS/04_WRITING_STYLE_GUIDE.md: the retired "This ground will hold" line replaced with lines the game shows; new section Teaching Text with the owner's ruling, the rules, the rejected and shipped versions of the socket lesson, the words it does not lean on, and where it lives.
 Checked by script: every game line the docs quote is in the game word for word; no broken links; no local paths; tables are well-formed. Facts (prices, waves, counts) were read from js/data/v3.js, not from memory.
 Left alone: balance/*.md (47 generated, dated measurements). There is no README at the project root; none was asked for.
+
+## 2026-12-09 04:43 — A README at the project root
+
+User: "make sure the readme is also updated. make sure the readme is more technical focused as well, as this is my github (look at the tron github repo for reference)".
+
+There was no README at the root (only DOCS/README.md), so the GitHub page showed none. Wrote README.md, modelled on the owner's TR0N_CYCL3S README (Overview, Game Mechanics, Controls, how the game works internally, Dependencies, Running, Notes) and its sibling 0LLAMA_TR0N_TU1 (Features, Requirements, Development notes): overview with the live links and the four district pictures; mechanics; a controls table; How It Works (constraints, simulation, the sim step and the frame, map generation including the annex search and recasting, waves and enemy AI, rendering, audio, interface, the save's shape); project structure; dependencies; running; tests with counts; development tools with commands; versions; documentation; notes.
+
+Left out on purpose: the list of test codes, which the licence "42" exists to reveal; the README says where they are defined.
+Checked by script: every relative link and every path it names exists; the test counts it quotes are what the suites print today (594 across V3's twelve). Facts read from the code: the sim's update order (core.js), the frame loop (main.js), the threat formula (data/waves.js), 15 texture layers, 5 bloom levels, the save keys and version.
+DOCS/README.md now points at it.

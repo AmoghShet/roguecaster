@@ -13,7 +13,7 @@ This folder holds the narrative and tone foundation for `Roguecaster`. It was wr
 - [04_WRITING_STYLE_GUIDE.md](04_WRITING_STYLE_GUIDE.md)
   Voice, copy rules, menu language, banners, and example text patterns. Its last section, Teaching Text, is the one place the voice gives way to plain words.
 
-The plans and the running log are in the project root: `REBUILD_PLAN.md` (V2), `V3_PLAN.md` (V3; its section 13 is the game as shipped), `PLAYTEST_PLAN.md`, `PARITY_CHECKLIST.md`, and `WORKING_NOTES.md`.
+The technical overview is the project's own [README](../README.md). The plans and the running log are in the project root: `REBUILD_PLAN.md` (V2), `V3_PLAN.md` (V3; its section 13 is the game as shipped), `PLAYTEST_PLAN.md`, `PARITY_CHECKLIST.md`, and `WORKING_NOTES.md`.
 
 ## Tone Summary
 
