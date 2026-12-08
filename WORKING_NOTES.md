@@ -697,3 +697,14 @@ So: during a cut the blade KEEPS ITS ANGLE and is CARRIED across by the arm. It 
 ## 2026-12-09 01:36 — Correction to the entry above
 
 The shell ate three words from the last entry. It should read: each cut in CUTS is { lean, roll, from, to }: the blade holds "lean" for the whole sweep and only the hand moves from "from" to "to".
+
+## 2026-12-09 01:54 — Playtest round 3: plan written (PLAYTEST_PLAN.md), nothing built
+
+Owner played to wave 19 and asked for a plan markdown consolidating their notes. PLAYTEST_PLAN.md (project root) is that plan: answers to their questions, items A1-A10 (fixes/tuning), B1-B4 (feel passes: Hunter alert, katana sweep off-screen + model shows the cut, Relay stun, grenades), C (ground that never stops growing: annexes, mixed ground from wave 20, a cap then recasting), D1 (Unbreakable Edge licence), seven decisions for them, and an order of work.
+Checked before writing:
+- "Shotgun replaced my katana": not reproducible with a katana held (the offer primes and asks). It matches a katana that had already broken (slot empty). Plan: make the break unmistakable and stop pre-selecting a slot.
+- Directives: every wave from 7 has one, two from 15, by design; owner finds that too often.
+- Districts grow only in their own five waves; nothing changes after wave 19; melding was never built.
+- Slag slows the frame 20% and hostiles 25% (it does apply to hostile movement); too small and invisible.
+- The Vault "doors" are the masonry wall variant with an arched niche.
+Owner's words worth keeping: "I think we have the bones for a great game here ... what we have right now is very much a beta. Let's iron things out with more and more playtests."
