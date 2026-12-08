@@ -438,6 +438,60 @@
     windDownRate: 0.32,
   };
 
+  // Test codes, typed during a run like v1's "boomstick" (data/cheats.js, which the tests pin).
+  // Same shape as v1's. The typed buffer is as long as v1's longest code, so none here is longer.
+  const CHEAT_COPY = {
+    override(label) {
+      return `${label} override`;
+    },
+    forced(label) {
+      return `${label} rig forced live.`;
+    },
+    unbreakable: "Frame unbreakable",
+    unbreakableStatus: "Nothing can break the frame. Type the code again to lift it.",
+    mortal: "Frame mortal",
+    mortalStatus: "The frame can break again.",
+    tagKind: "Override",
+    tag: "Unbreakable",
+  };
+
+  // Puts an armament in the second slot and in hand, ready to fire, as v1's code does the shotgun.
+  function forceArmament(sim, weaponId) {
+    const { state } = sim;
+    const weapon = ARMAMENTS[weaponId];
+    sim.rigArmament(weaponId);
+    sim.emit("sfx", { soundId: "pickupCollect" });
+    state.activeWeaponId = weaponId;
+    state.weaponSwapTimer = 0;
+    state.player.fireCooldown = 0;
+    state.armament.windUp = null;
+    state.armament.mortarReadyAt = 0;
+    sim.emit("banner", { text: CHEAT_COPY.override(weapon.label) });
+    sim.emit("status", { text: CHEAT_COPY.forced(weapon.label) });
+    sim.emit("burst", {
+      x: state.player.x + Math.cos(state.player.angle) * 0.7,
+      y: state.player.y + Math.sin(state.player.angle) * 0.7,
+      color: weapon.color,
+      count: 10,
+    });
+  }
+
+  const CHEATS = [
+    { sequence: "lance", apply: (sim) => forceArmament(sim, "lance") },
+    { sequence: "mortar", apply: (sim) => forceArmament(sim, "mortar") },
+    {
+      // Typed again, it is lifted. It ends with the run.
+      sequence: "ironframe",
+      apply(sim) {
+        const { state } = sim;
+        state.invincible = !state.invincible;
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: state.invincible ? CHEAT_COPY.unbreakable : CHEAT_COPY.mortal });
+        sim.emit("status", { text: state.invincible ? CHEAT_COPY.unbreakableStatus : CHEAT_COPY.mortalStatus });
+      },
+    },
+  ];
+
   // What V3 adds to v1's menu screens, by screen. v1's own lists are compared with the old game
   // by the tests, so additions are kept here and joined on when a screen is drawn.
   const SCREEN_ADDITIONS = {
@@ -447,6 +501,6 @@
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
-    SLAG_FLOOR, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY,
+    SLAG_FLOOR, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY,
   };
 })();

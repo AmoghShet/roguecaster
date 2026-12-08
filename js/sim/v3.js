@@ -102,10 +102,13 @@
   };
 
   // state.newRecords: what the run under way has met for the first time, in order.
+  // state.invincible: the "ironframe" test code is on; damagePlayer does nothing while it is.
   RC.sim.wiring.push((sim) => {
     sim.state.newRecords = [];
+    sim.state.invincible = false;
     sim.on("runReset", () => {
       sim.state.newRecords = [];
+      sim.state.invincible = false;
     });
   });
 

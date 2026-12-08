@@ -579,3 +579,12 @@ Not done in M4 and still owed: making wave placement cheaper on big maps (findSp
 - dev/runs/loop.js takes &own=all and acknowledges directives; it played to wave 11 through the real page with everything owned without an error (the bot then died in the slag).
 - Eleven suites pass: sim 66705, arena 22283, data-parity 238135, traffic 1632, v3 22, ground 25, twists 34, refit 45, districts 48, weapons 64, seals 39.
 - NOT published. main is untouched (live site is V2). Publishing = merge v3 into main and push, plus tag v3.0; needs the owner's yes. The owner passed over a next/ preview earlier; do not re-ask that.
+
+## 2026-12-08 23:31 — Test codes for V3 (owner asked, to try things quickly)
+
+- js/data/v3.js CHEATS (same shape as v1's CHEAT_CODES, which the tests pin) and CHEAT_COPY: "lance", "mortar" (rig into slot 2, in hand, ready; no licence needed), "ironframe" (toggles state.invincible; ends with the run). v1's "boomstick" still gives the shotgun.
+- meta.js processCheatKey matches v1's and V3's codes in the same buffer; a V3 code must be lower-case letters and no longer than v1's longest (9), checked at load.
+- damagePlayer (v1 code, one hook) returns at once while state.invincible. state.invincible lives in sim/v3.js's wiring and resets on runReset.
+- acquireWeapon now delegates to rigArmament, so "boomstick" typed while holding a V3 weapon replaces it (before, it left the shotgun in hand but not in the inventory).
+- HUD tag shows "Override / Unbreakable" while it is on. On touch the codes go in the pause screen's code line, as before.
+- tests/cheats.test.js: 26 checks. Twelve suites pass. dev/runs/ui.js takes &code=.

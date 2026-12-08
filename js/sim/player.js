@@ -95,12 +95,9 @@
   };
 
   proto.acquireWeapon = function (weaponId) {
-    const state = this.state;
-    if (this.hasWeapon(weaponId) || state.weaponInventory.length >= 2) {
-      return false;
-    }
-    state.weaponInventory.push(weaponId);
-    return true;
+    // V3: with the second slot full, the new weapon takes it over. v1 never has it full without
+    // already holding the weapon asked for.
+    return this.rigArmament(weaponId);
   };
 
   proto.recomputePlayerStats = function () {
@@ -220,6 +217,10 @@
   proto.damagePlayer = function (amount, source = null) {
     const state = this.state;
     if (!state.running || state.paused || state.gameOver) {
+      return;
+    }
+    // V3: the "ironframe" test code.
+    if (state.invincible) {
       return;
     }
     const scaledDamage = amount * (1 - state.player.damageReduction);

@@ -4,6 +4,7 @@
 //   &twists=blackout,hunter   the wave's twists, for hud, pause and directive (and "paid" marks on refit)
 //   hud:      &hp=<health>  &tools=<count 0-3>  &seat=1 (seat modules)  &banner=0  &hit=1 (combat feedback)
 //   hud:      &second=lance (the second armament; the shotgun if not given)  &active=1 (it is in hand)
+//             &code=ironframe,lance (test codes, typed as a player would)
 //   refit, socket: &seat=1 starts with modules already seated; &armament=shotgun|lance puts it on
 //                  offer; &second=shotgun holds one already
 //   foundry:  &marks=<banked points>  &buy=<upgrade id> (purchase once, shows the refresh hint)
@@ -122,6 +123,9 @@ RCDEV.runs.ui = async function (api, params) {
     sim.rigArmament(params.second || "shotgun");
     if (params.active) {
       state.activeWeaponId = state.weaponInventory[1];
+    }
+    for (const letter of (params.code || "").replace(/,/g, "")) {
+      sim.processCheatKey(letter);
     }
     state.player.health = Number(params.hp || 41);
     state.player.lastDamageAt = state.time - 1.2;

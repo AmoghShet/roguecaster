@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, TUNING } = RC.data.constants;
   const { HUD } = RC.data.copy;
-  const { TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY } = RC.data.v3;
+  const { TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY, CHEAT_COPY } = RC.data.v3;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { getRunBuffOutputScale, formatPercent } = RC.data.modules;
   const { clamp } = RC.core.math;
@@ -269,13 +269,17 @@
       setReadout(enemyNode, state.enemies.length, STRIP_CELLS[1].digits);
       setReadout(scoreNode, state.score, STRIP_CELLS[2].digits);
       setReadout(bestNode, Math.max(state.bestScore, state.score), STRIP_CELLS[3].digits);
-      // One tag for what rides on the wave: its twists, and a wager if one was taken.
+      // One tag for what rides on the wave: its twists, a wager if one was taken, and the
+      // invincibility test code while it is on.
       const riding = state.twists.active.map((id) => TWISTS[id].label);
       if (state.refit.live) {
         riding.push(WAGERS[state.refit.live].label);
       }
+      if (state.invincible) {
+        riding.push(CHEAT_COPY.tag);
+      }
       write.flag(twistTag, "hidden", riding.length === 0);
-      write.text(twistKind, state.twists.active.length ? TWIST_COPY.statLabel : REFIT_COPY.wagerTag);
+      write.text(twistKind, state.twists.active.length ? TWIST_COPY.statLabel : state.refit.live ? REFIT_COPY.wagerTag : CHEAT_COPY.tagKind);
       write.text(twistName, riding.join(" + "));
       updateGauge(player);
       updateRegen(state, player);

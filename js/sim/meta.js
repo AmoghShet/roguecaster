@@ -5,6 +5,13 @@
   const { RUN_BUFF_LANE_LABELS } = RC.data.constants;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
   const { CHEAT_CODES, MAX_CHEAT_SEQUENCE_LENGTH } = RC.data.cheats;
+  // V3's codes are matched beside v1's, in the same typed buffer.
+  const ALL_CODES = [...CHEAT_CODES, ...RC.data.v3.CHEATS];
+  for (const { sequence } of RC.data.v3.CHEATS) {
+    if (sequence.length > MAX_CHEAT_SEQUENCE_LENGTH || !/^[a-z]+$/.test(sequence)) {
+      throw new Error(`Code "${sequence}" must be lower-case letters, ${MAX_CHEAT_SEQUENCE_LENGTH} at most.`);
+    }
+  }
   const { FOUNDRY } = RC.data.copy;
 
   proto.hasUpgrade = function (id) {
@@ -51,7 +58,7 @@
     }
 
     state.cheatBuffer = `${state.cheatBuffer}${typedChar}`.slice(-MAX_CHEAT_SEQUENCE_LENGTH);
-    const matchedCheat = CHEAT_CODES.find((entry) => state.cheatBuffer.endsWith(entry.sequence));
+    const matchedCheat = ALL_CODES.find((entry) => state.cheatBuffer.endsWith(entry.sequence));
     if (!matchedCheat) {
       return false;
     }
