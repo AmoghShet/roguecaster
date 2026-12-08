@@ -31,7 +31,7 @@ function type(sim, word) {
 // 1. The table
 {
   const all = [...CHEAT_CODES, ...CHEATS].map((entry) => entry.sequence);
-  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,ironframe,unlockall,resetall");
+  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,ironframe,purge,unlockall,resetall");
   check("none is longer than the typed buffer", CHEATS.every((entry) => entry.sequence.length <= MAX_CHEAT_SEQUENCE_LENGTH));
   check("no code is the tail of another", all.every((a) => all.every((b) => a === b || !b.endsWith(a))));
 }
@@ -96,6 +96,22 @@ function type(sim, word) {
   check("it ends with the run", sim.state.invincible === false);
   sim.returnToMainMenu();
   check("codes do nothing outside a run", type(sim, "ironframe") === false && sim.state.invincible === false);
+}
+
+// 4b. Clearing a wave
+{
+  const sim = startRun();
+  const state = sim.state;
+  const worth = state.enemies.reduce((sum, enemy) => sum + enemy.points, 0);
+  const marks = state.bankedPoints;
+  const hostiles = state.enemies.length;
+  check("the purge code is taken", hostiles > 0 && type(sim, "purge") === true);
+  check("every hostile is down", state.enemies.every((enemy) => enemy.health <= 0) && state.kills === hostiles);
+  check("each paid as a kill does", state.bankedPoints - marks === worth, `${state.bankedPoints - marks} for ${worth}`);
+  for (let i = 0; i < 600 && !state.awaitingBuffPick; i += 1) {
+    sim.step();
+  }
+  check("and the wave ends as it would", state.awaitingBuffPick && state.wave === 1);
 }
 
 // 5. Unlocking and wiping the save

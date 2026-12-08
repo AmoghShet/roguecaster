@@ -9,8 +9,10 @@
   const DOOR_SPACING = 4;
 
   // Districts (V3). The Foundry's three stages are v1's and are left alone. Each further district
-  // adds one stage to the run's list: the map so far, the district's rectangle beside it, and
-  // doors between the two. The stage carries the wave it opens at, and expandArena waits for it.
+  // adds `stages` stages to the run's list, one a wave from the wave it opens at: the map so far,
+  // the district's rectangle beside it, and doors between the two. The rectangle is cast whole
+  // and opened from the doors' side inward, a slice more each wave, as the Foundry grows; what
+  // is not yet open stands as wall. A stage carries its wave, and expandArena waits for it.
   // A stage's `zones` gives each cell's district (its index in DISTRICTS); v1's stages have none,
   // which means all Foundry.
 
@@ -275,8 +277,10 @@
     }
   }
 
-  function buildDistrictStage(sim, previous, district, zone) {
+  // The district's stages, first to last. The last is the whole district.
+  function buildDistrictStages(sim, previous, district, zone) {
     const rng = sim.v3.rng;
+    const { side } = district;
     const place = layout(previous, district);
     const { width, height } = place;
     const cells = new Uint8Array(width * height);
@@ -322,8 +326,12 @@
 
     const shift = (point) => ({ x: point.x + place.old.x, y: point.y + place.old.y });
     const spawn = { x: previous.spawn.x + place.old.x, y: previous.spawn.y + place.old.y, angle: previous.spawn.angle };
-    wallOffUnreached(cells, width, height, { x: Math.floor(spawn.x), y: Math.floor(spawn.y) });
-    return {
+    const start = { x: Math.floor(spawn.x), y: Math.floor(spawn.y) };
+    wallOffUnreached(cells, width, height, start);
+    for (let i = 0; i < slag.length; i += 1) {
+      slag[i] &= cells[i];
+    }
+    const whole = {
       map: { width, height, cells },
       zones,
       slag,
@@ -339,10 +347,43 @@
         opened: false,
       })),
       spawn,
-      wave: district.wave,
+      wave: district.wave + district.stages - 1,
       district: district.id,
+      opening: district.stages === 1,
       doors: doors.flatMap((door) => door.cut),
     };
+
+    // How far in from the side it is entered from a cell of the rectangle lies.
+    const depth = side === "east" || side === "west" ? district.width : district.height;
+    const inward = (x, y) => {
+      const lx = x - place.fresh.x;
+      const ly = y - place.fresh.y;
+      return side === "east" ? lx : side === "west" ? district.width - 1 - lx : side === "south" ? ly : district.height - 1 - ly;
+    };
+    const stages = [];
+    for (let step = 0; step < district.stages - 1; step += 1) {
+      const open = Math.ceil((depth * (step + 1)) / district.stages);
+      const part = cells.slice();
+      for (let y = place.fresh.y; y < place.fresh.y + district.height; y += 1) {
+        for (let x = place.fresh.x; x < place.fresh.x + district.width; x += 1) {
+          if (inward(x, y) >= open) {
+            part[y * width + x] = 0;
+          }
+        }
+      }
+      // A nook whose only way in lies deeper stays shut until that opens.
+      wallOffUnreached(part, width, height, start);
+      stages.push({
+        ...whole,
+        map: { width, height, cells: part },
+        slag: slag.map((flag, i) => flag & part[i]),
+        secretRoutes: whole.secretRoutes.map((route) => ({ ...route })),
+        wave: district.wave + step,
+        opening: step === 0,
+      });
+    }
+    stages.push(whole);
+    return stages;
   }
 
   // Called by setupRunArena once v1 has built the Foundry's stages.
@@ -353,7 +394,7 @@
     const stages = this.state.arenaStages;
     DISTRICTS.forEach((district, zone) => {
       if (district.wave) {
-        stages.push(buildDistrictStage(this, stages[stages.length - 1], district, zone));
+        stages.push(...buildDistrictStages(this, stages[stages.length - 1], district, zone));
       }
     });
   };
@@ -407,7 +448,7 @@
       state.frontCells = front
         ? state.floorCells.filter((cell) => state.zones[cell.y * state.mapWidth + cell.x] === front)
         : state.floorCells;
-      if (reason === "stage" && stage.district) {
+      if (reason === "stage" && stage.opening) {
         sim.emit("districtOpened", { district: DISTRICTS[front], first: sim.record(`district:${stage.district}`) });
       }
     });

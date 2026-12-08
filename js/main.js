@@ -50,6 +50,9 @@
     canvas.requestPointerLock()?.catch(() => {});
   });
 
+  // Mouse 1 or Space is down.
+  let triggerHeld = false;
+
   function handleKeyDown(event) {
     // A key typed into the pause hold's code line is text, not a control.
     if (event.target instanceof HTMLInputElement) {
@@ -86,6 +89,10 @@
         sim.chooseOfferedBuff(state.pendingBuffChoice, "card");
         return;
       }
+      if (state.paused && state.overlayMode === "wiki") {
+        sim.showOverlay("pause");
+        return;
+      }
       if (state.paused) {
         sim.resumeRun();
         return;
@@ -108,10 +115,11 @@
       sim.cycleWeapons(1);
     } else if (event.code === "Space") {
       if (!event.repeat) {
+        triggerHeld = true;
         sim.applyMouseTurn();
         sim.fireActiveWeapon();
       }
-    } else if (event.code === "KeyF") {
+    } else if (event.code === "KeyF" || event.code === "KeyV") {
       sim.applyMouseTurn();
       sim.performMelee();
     } else {
@@ -120,12 +128,25 @@
   }
 
   window.addEventListener("keydown", handleKeyDown);
-  window.addEventListener("keyup", (event) => state.keys.delete(event.code));
+  window.addEventListener("keyup", (event) => {
+    state.keys.delete(event.code);
+    if (event.code === "Space") {
+      triggerHeld = false;
+    }
+  });
+  window.addEventListener("mouseup", (event) => {
+    if (event.button === 0) {
+      triggerHeld = false;
+    }
+  });
   // A mouse press counts as the gesture sound needs; a finger only counts once it lifts.
   window.addEventListener("pointerdown", () => audio.unlock(), { passive: true });
   window.addEventListener("pointerup", () => audio.unlock(), { passive: true });
   window.addEventListener("keydown", () => audio.unlock(), { capture: true });
-  window.addEventListener("blur", () => sim.pauseRun("pointerlock"));
+  window.addEventListener("blur", () => {
+    triggerHeld = false;
+    sim.pauseRun("pointerlock");
+  });
   // A phone sent to its home screen hides the page without ever blurring the window.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
@@ -144,6 +165,7 @@
     if (event.button === 2) {
       sim.performMelee();
     } else if (event.button === 0) {
+      triggerHeld = true;
       sim.fireActiveWeapon();
     }
   });
@@ -188,6 +210,12 @@
 
     audio.update(frameDt);
     touch.update();
+    // The rifle keeps firing at its own rate while Mouse 1 or Space is held. The other weapons
+    // fire once per press: each of their shots is a decision.
+    if (triggerHeld && state.running && !state.paused && state.overlayMode === "hidden" && state.activeWeaponId === "rifle") {
+      sim.applyMouseTurn();
+      sim.fireActiveWeapon();
+    }
 
     accumulator += frameDt;
     while (accumulator >= STEP) {

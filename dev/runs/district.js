@@ -65,6 +65,15 @@ RCDEV.runs.district = async function (api, params) {
   lookAlong(player.x + through.x * 4, player.y + through.y * 4);
   hold(20);
   api.capture(`wave ${state.wave}: ${state.mapWidth}x${state.mapHeight}, through a door`);
+  // The district opens a slice more each wave; the pictures inside are of all of it.
+  for (let more = 1; more < district.stages; more += 1) {
+    clearWave();
+    sim.skipBuffDraft();
+  }
+  for (const enemy of state.enemies) {
+    enemy.speed = 1e-6;
+  }
+  hold(220);
   // Inside, looking along the hall.
   const floor = state.floorCells.filter((cell) => state.zones[cell.y * state.mapWidth + cell.x] === zone);
   const dry = floor.filter((cell) => !sim.isSlagCell(cell.x, cell.y));

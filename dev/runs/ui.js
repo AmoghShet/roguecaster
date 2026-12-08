@@ -155,6 +155,14 @@ RCDEV.runs.ui = async function (api, params) {
   } else if (screen === "pause") {
     sim.pauseRun();
     api.pump(20);
+    // &then=archive opens the Archive from the pause screen; &entry= picks a file in it.
+    if (params.then === "archive") {
+      api.click('button[data-action="open-wiki"]');
+      if (params.entry) {
+        api.click(`[data-entry="${params.entry}"]`);
+      }
+      api.pump(20);
+    }
   } else if (screen === "refit" || screen === "socket") {
     state.enemies = [];
     if (params.armament) {
@@ -184,7 +192,7 @@ RCDEV.runs.ui = async function (api, params) {
       sim.showOverlay("intermission");
     }
     if (screen === "socket") {
-      api.click("[data-offer-id]");
+      api.click('[data-offer-id][data-kind="module"]');
     }
     api.pump(20);
   } else if (screen === "directive") {

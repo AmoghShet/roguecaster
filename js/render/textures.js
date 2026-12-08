@@ -37,6 +37,9 @@
   let FLOOR;
   let FLOOR_DARK;
   let CEILING;
+  // What the district's walls and floors are made of (DISTRICTS[n].look.style): the painters for
+  // wall plating and floor panels are chosen by it, so a district is not the Foundry recoloured.
+  let STYLE;
 
   function usePalette(palette) {
     ({
@@ -170,8 +173,163 @@
     }
   }
 
-  // Three layouts of the same painted plating so adjacent wall cells do not repeat exactly.
+  // Quench Hall: coolant pipes run floor to ceiling, clamped to the wall, frosted toward the floor.
+  function paintPipeWall(layer, variant) {
+    const seed = 211 + variant * 100;
+    const width = [16, 32, 8][variant];
+    seams(layer, SEAM);
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const across = (x % width) / width;
+        const round = Math.sin(across * Math.PI);
+        const gap = across < 1.5 / width || across > 1 - 1.5 / width;
+        if (gap) {
+          continue;
+        }
+        const tone = (Math.floor(x / width) + variant) % 2 ? PAINT_DARK : PAINT;
+        put(layer, x, y, tone, (0.62 + round * 0.5) * (0.9 + fbm(x, y, seed) * 0.2), 0.55, round * 2.2);
+      }
+    }
+    // Clamps, and on the widest pipes a sight glass with coolant in it.
+    for (const band of [14, 46]) {
+      for (let y = band; y < band + 5; y += 1) {
+        for (let x = 0; x < S; x += 1) {
+          const edge = Math.min(y - band, band + 4 - y);
+          put(layer, x, y, STEEL, 0.8 + edge * 0.12 + fbm(x, y, seed + 3) * 0.2, 0.8, 2.4 + edge * 0.2);
+        }
+      }
+      for (let x = Math.floor(width / 2) - 1; x < S; x += width) {
+        rivet(layer, x, band + 1);
+      }
+    }
+    if (variant === 1) {
+      for (let y = 26; y < 40; y += 1) {
+        for (let x = 12; x < 20; x += 1) {
+          const rim = x === 12 || x === 19 || y === 26 || y === 39;
+          if (rim) {
+            put(layer, x, y, STEEL_DARK, 1, 0.7, 2.6);
+          } else {
+            glow(layer, x, y, COLD, y < 34 ? 0.2 : 0.06);
+          }
+        }
+      }
+    }
+    // Frost toward the floor, where the cold pools.
+    for (let y = 1; y < 18; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        if (fbm(x * 2, y * 2, seed + 7) > 0.34 + y * 0.022) {
+          const i = at(x, y);
+          for (let c = 0; c < 3; c += 1) {
+            layer.color[i * 3 + c] = lerp(layer.color[i * 3 + c], COLD[c] * 0.8, 0.55);
+          }
+          layer.spec[i] = 0.2;
+        }
+      }
+    }
+  }
+
+  // Slag Deep: slabs of black glass, split on a slant, with the melt showing through a crack.
+  function paintGlassWall(layer, variant) {
+    const seed = 311 + variant * 100;
+    const slope = [0.42, -0.3, 0.18][variant];
+    const split = [26, 40, 34][variant];
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const line = split + (x - 32) * slope;
+        const off = y - line;
+        if (Math.abs(off) < 0.8) {
+          put(layer, x, y, SEAM, 1, 0.1, -0.6);
+          continue;
+        }
+        // Each slab is flat and bright to the light, a touch lighter on one side of the split.
+        const sheen = 0.8 + noise(x, y, 16, seed) * 0.3 + (off > 0 ? 0.16 : 0);
+        put(layer, x, y, off > 0 ? PAINT : PAINT_DARK, sheen, 0.95, 1 + clamp(Math.abs(off) / 3, 0, 1) * 0.4);
+      }
+    }
+    // The crack: a line that wanders up the slab, bright at its heart.
+    let cx = [20, 44, 30][variant];
+    for (let y = 2; y < 62; y += 1) {
+      cx += Math.round((hash(y, variant, seed) - 0.5) * 2.6);
+      cx = clamp(cx, 3, 60);
+      const reach = hash(y, 7, seed) > 0.8 ? 2 : 1;
+      for (let dx = -reach; dx <= reach; dx += 1) {
+        if (dx === 0) {
+          glow(layer, cx, y, [HOT[0], HOT[1] * 0.85, HOT[2]], 0.34 + hash(y, 3, seed) * 0.3);
+        } else {
+          const i = at(cx + dx, y);
+          layer.color[i * 3] += HOT[0] * 0.16;
+          layer.color[i * 3 + 1] += HOT[1] * 0.08;
+          layer.emissive[i] = 0.06;
+        }
+      }
+    }
+  }
+
+  // Synod Vault: cut stone in courses, each block set half a block along from the one below,
+  // with a band of inlay on some walls and a niche cut into others.
+  function paintMasonryWall(layer, variant) {
+    const seed = 411 + variant * 100;
+    seams(layer, SEAM);
+    const courses = variant === 1 ? [[1, 15], [17, 31], [35, 47], [49, 63]] : [[1, 15], [17, 31], [33, 47], [49, 63]];
+    courses.forEach(([y0, y1], row) => {
+      const length = row % 2 === variant % 2 ? 32 : 21;
+      const shift = row % 2 ? Math.floor(length / 2) : 0;
+      for (let start = -shift; start < S; start += length) {
+        const x0 = Math.max(start + 1, 0);
+        const x1 = Math.min(start + length, S);
+        if (x1 - x0 < 3) {
+          continue;
+        }
+        const tone = hash(start, row, seed) > 0.55 ? PAINT_DARK : PAINT;
+        plate(layer, x0, y0, x1, y1, tone, { rise: 1.3, bevel: 3, spec: 0.06, seed: seed + row * 7, rivets: false });
+        // Tool marks: the stone is pitted, not smooth.
+        for (let y = y0; y < y1; y += 1) {
+          for (let x = x0; x < x1; x += 1) {
+            if (fbm(x * 3, y * 3, seed + 30) > 0.66) {
+              shadeAt(layer, x, y, 0.8);
+            }
+          }
+        }
+      }
+    });
+    if (variant === 1) {
+      for (let x = 0; x < S; x += 1) {
+        for (const y of [32, 33]) {
+          glow(layer, x, y, GLYPH, x % 8 < 6 ? 0.14 : 0.04);
+        }
+      }
+    }
+    if (variant === 2) {
+      // A niche with a round head, and a lamp of inlay at the back of it.
+      for (let y = 8; y < 50; y += 1) {
+        for (let x = 22; x < 42; x += 1) {
+          const head = y > 40 ? Math.hypot(x - 31.5, y - 40) > 10 : false;
+          if (head) {
+            continue;
+          }
+          const edge = Math.min(x - 22, 41 - x, y - 8);
+          put(layer, x, y, STEEL_DARK, 0.7 + fbm(x, y, seed + 40) * 0.3 + (edge < 2 ? 0.25 : 0), 0.05, -1.2 + (edge < 2 ? 0.8 : 0));
+        }
+      }
+      for (let y = 26; y < 34; y += 1) {
+        for (let x = 29; x < 35; x += 1) {
+          if (Math.hypot(x - 31.5, y - 29.5) < 3.4) {
+            glow(layer, x, y, GLYPH, 0.4);
+          }
+        }
+      }
+    }
+  }
+
+  const WALL_STYLES = { plates: paintPlatedWall, pipes: paintPipeWall, glass: paintGlassWall, masonry: paintMasonryWall };
+
+  // Three layouts of a district's wall so adjacent wall cells do not repeat exactly.
   function paintWallPlate(layer, _rng, variant = 0) {
+    WALL_STYLES[STYLE](layer, variant);
+  }
+
+  // The Foundry: painted, riveted plating.
+  function paintPlatedWall(layer, variant) {
     const seed = 11 + variant * 100;
     seams(layer, SEAM);
     if (variant === 0) {
@@ -312,7 +470,76 @@
     }
   }
 
+  // Quench Hall: drain grating. Long slats over a dark sump, framed in fours.
+  function paintSlatFloor(layer, variant) {
+    seams(layer, SEAM);
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const lx = x % 32;
+        const ly = y % 32;
+        const frame = lx < 2 || lx > 29 || ly < 2 || ly > 29;
+        const slat = (variant === 0 ? ly : lx) % 5 < 3;
+        if (frame) {
+          put(layer, x, y, STEEL, 0.8 + fbm(x, y, 171) * 0.3, 0.7, 1.4);
+        } else if (slat) {
+          put(layer, x, y, variant === 0 ? FLOOR : FLOOR_DARK, 0.95 + fbm(x, y, 172 + variant) * 0.3, 0.6, 1);
+        } else {
+          put(layer, x, y, SEAM, 0.7, 0.05, -0.8);
+        }
+      }
+    }
+  }
+
+  // Slag Deep: one poured slab to a cell, glass-smooth, crazed with hairline cracks.
+  function paintGlassFloor(layer, variant) {
+    seams(layer, SEAM);
+    plate(layer, 1, 1, 63, 63, variant === 0 ? FLOOR : FLOOR_DARK, { rise: 0.6, bevel: 2, spec: 0.92, seed: 181 + variant, rivets: false });
+    for (let y = 3; y < 61; y += 1) {
+      for (let x = 3; x < 61; x += 1) {
+        const bands = fbm(x, y, 183 + variant * 5) * 5;
+        if (Math.abs(bands - Math.round(bands)) < 0.035) {
+          shadeAt(layer, x, y, 1.9);
+          layer.height[at(x, y)] -= 0.4;
+        }
+      }
+    }
+  }
+
+  // Synod Vault: flagstones, four to a cell, with a cross of inlay where some of them meet.
+  function paintFlagFloor(layer, variant) {
+    seams(layer, SEAM);
+    for (let py = 0; py < 2; py += 1) {
+      for (let px = 0; px < 2; px += 1) {
+        const tone = (px + py + variant) % 2 ? FLOOR_DARK : FLOOR;
+        plate(layer, px * 32 + 1, py * 32 + 1, px * 32 + 31, py * 32 + 31, tone, {
+          rise: 0.9, bevel: 3, spec: 0.08, seed: 191 + px + py * 2 + variant * 40, rivets: false,
+        });
+      }
+    }
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        if (fbm(x * 3, y * 3, 195 + variant) > 0.68 && x % 32 > 1 && y % 32 > 1) {
+          shadeAt(layer, x, y, 0.82);
+        }
+      }
+    }
+    if (variant === 1) {
+      for (let k = 22; k < 42; k += 1) {
+        for (const [x, y] of [[k, 31], [k, 32], [31, k], [32, k]]) {
+          glow(layer, x, y, GLYPH, 0.16);
+        }
+      }
+    }
+  }
+
+  const FLOOR_STYLES = { plates: paintTreadFloor, pipes: paintSlatFloor, glass: paintGlassFloor, masonry: paintFlagFloor };
+
   function paintFloorPanel(layer, _rng, variant = 0) {
+    FLOOR_STYLES[STYLE](layer, variant);
+  }
+
+  // The Foundry: tread plate.
+  function paintTreadFloor(layer, variant) {
     const base = variant === 0 ? FLOOR : FLOOR_DARK;
     seams(layer, SEAM);
     for (let py = 0; py < 2; py += 1) {
@@ -479,6 +706,10 @@
   function buildLayers() {
     return RC.data.v3.DISTRICTS.flatMap((district) => {
       usePalette(district.look.palette);
+      STYLE = district.look.style;
+      if (!WALL_STYLES[STYLE]) {
+        throw new Error(`District "${district.id}" has no surface style "${STYLE}".`);
+      }
       return buildLayerSet();
     });
   }

@@ -24,6 +24,8 @@
   // Sparks off slag: tries a second (three a frame at most), within this many cells of the frame.
   const SLAG_SPITS = 40;
   const SLAG_SPIT_REACH = 7;
+  const AIR_REACH = 6;
+  const { DISTRICTS } = RC.data.v3;
   const SLAG_SPARK = rgb(RC.data.v3.SLAG_FLOOR.plot);
   // Shown behind the start menu until a run has cast an arena.
   const BACKDROP_ROWS = [
@@ -212,6 +214,30 @@
       }
     }
 
+    // What hangs in the air of the district the frame stands in: frost in Quench Hall, dust in
+    // the Vault. Spawned around the frame, at any height.
+    function drawAir(dt, viewX, viewY) {
+      const { air } = DISTRICTS[sim.zoneAt(viewX, viewY)].look;
+      if (!air) {
+        return;
+      }
+      for (let tries = 0; tries < 2; tries += 1) {
+        if (Math.random() >= (dt * air.rate) / 2) {
+          continue;
+        }
+        const x = viewX + fx(-AIR_REACH, AIR_REACH);
+        const y = viewY + fx(-AIR_REACH, AIR_REACH);
+        if (!sim.isFloorCell(Math.floor(x), Math.floor(y))) {
+          continue;
+        }
+        renderer.worldParticles.spawn({
+          x, y: fx(0.15, WALL_HEIGHT - 0.1), z: y,
+          vx: fx(-air.drift, air.drift), vy: -air.fall * fx(0.6, 1.4), vz: fx(-air.drift, air.drift),
+          life: fx(...air.life), size: fx(...air.size), color: air.color, intensity: fx(...air.glow), gravity: 0, drag: 0,
+        });
+      }
+    }
+
     return {
       BACKDROP_VIEW,
 
@@ -229,6 +255,7 @@
           drawSinking(dt, player.x, player.y);
           drawFurnaces(dt, time, player.x, player.y);
           drawSlag(dt, player.x, player.y);
+          drawAir(dt, player.x, player.y);
         } else {
           drawFurnaces(frameDt, time, BACKDROP_VIEW.x, BACKDROP_VIEW.y);
         }

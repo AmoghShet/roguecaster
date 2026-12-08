@@ -161,7 +161,10 @@
       }
       landed = true;
       const shotContext = { weaponId: "lance", pelletsHit: 1, isBlast: false, sourceX: player.x, sourceY: player.y };
-      const damage = sim.getShotDamage(enemy, "lance", player.damage * weapon.damageScale, shotContext);
+      let damage = sim.getShotDamage(enemy, "lance", player.damage * weapon.damageScale, shotContext);
+      if (!shotContext.bracedHit) {
+        damage = Math.max(damage, enemy.isElite ? enemy.maxHealth * weapon.eliteShare : enemy.health);
+      }
       enemy.health -= damage;
       enemy.flash = 0.18;
       sim.createBurst(enemy.x, enemy.y, shotContext.bracedHit ? BRACE_COLOR : enemy.isElite ? enemy.eliteAccent : enemy.color, 8);

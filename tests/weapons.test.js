@@ -180,13 +180,12 @@ function lanceRun(seed = 5) {
   steps(sim, LANCE.windUp - 0.05);
   check("nothing has gone just before the wind-up ends", shots.length === 0 && near.health === near.maxHealth);
   steps(sim, 0.1);
-  const expected = player.damage * LANCE.damageScale;
   check("then one shot goes", shots.length === 1 && shots[0].weaponId === "lance");
   check("after the wind-up", Math.abs(shots[0].time - pressedAt - LANCE.windUp) < STEP * 1.5, String(shots[0].time - pressedAt));
   check(
-    "every hostile on the line takes the full hit",
-    [near, mid, far].every((enemy) => Math.abs(enemy.maxHealth - enemy.health - expected) < 1e-6),
-    [near, mid, far].map((enemy) => enemy.maxHealth - enemy.health).join(),
+    "every hostile on the line is destroyed, whatever its health",
+    [near, mid, far].every((enemy) => enemy.health <= 0 && !state.enemies.includes(enemy)),
+    [near, mid, far].map((enemy) => enemy.health).join(),
   );
   check("one behind the frame takes nothing", aside.health === aside.maxHealth);
   check("modules see each hit", effects === 3, String(effects));
@@ -266,6 +265,26 @@ function lanceRun(seed = 5) {
   check("the shot goes on to the next hostile", strong.health < strong.maxHealth);
 }
 
+// 7b. What survives a lance
+{
+  const { sim, state, player, at } = lanceRun();
+  const deepBrute = sim.createEnemy("brute", ...at(1.8), 12);
+  deepBrute.speed = 1e-6;
+  const elite = park(sim, "brute", ...at(3.2), 4000);
+  elite.isElite = true;
+  elite.eliteAccent = "#ffffff";
+  state.enemies.push(deepBrute);
+  const bruteHealth = deepBrute.health;
+  sim.fireActiveWeapon();
+  steps(sim, LANCE.windUp + STEP);
+  check("a wave-12 Brute at full health dies to one shot", bruteHealth > player.damage * LANCE.damageScale * 2 && deepBrute.health <= 0, String(bruteHealth));
+  check("an elite takes half its health", state.enemies.includes(elite) && Math.abs(elite.maxHealth - elite.health - elite.maxHealth * LANCE.eliteShare) < 1e-6, `${elite.health} of ${elite.maxHealth}`);
+  steps(sim, sim.getWeaponCycleTime("lance"));
+  sim.fireActiveWeapon();
+  steps(sim, LANCE.windUp + STEP);
+  check("and dies to the second", elite.health <= 0);
+}
+
 // 8. The main random stream
 {
   const a = lanceRun(9);
@@ -327,12 +346,12 @@ function mortarRun(seed = 5) {
   sim.fireActiveWeapon();
   check("it cannot fire again inside its cycle", state.armament.shells.length === 0);
   check("but the frame can fire something else by then", state.player.fireCooldown <= 0 && sim.switchWeapon("rifle") === true);
+  check("the mortar's wait goes on while it is put away", sim.getMortarReadiness() < 1 && sim.getMortarReadiness() > 0);
   steps(sim, 0.3);
   const rifleShots = [];
   sim.on("shotFired", (event) => rifleShots.push(event.weaponId));
   sim.fireActiveWeapon();
   check("the rifle, while the patch burns", rifleShots.join() === "rifle" && state.groundEffects.length === 1);
-  check("the mortar's wait goes on while it is put away", sim.getMortarReadiness() < 1 && sim.getMortarReadiness() > 0);
   steps(sim, MORTAR.patch.life + 0.2);
   const burned = inPatch.maxHealth - inPatch.health - MORTAR.impactDamage;
   const perSecond = burned / MORTAR.patch.life;
@@ -364,7 +383,7 @@ function mortarRun(seed = 5) {
   }
   const mortarRate = (dummy.maxHealth - dummy.health) / (state.time - from);
   const rifleRate = state.player.damage / sim.getWeaponCycleTime("rifle");
-  check("kept burning, it does under a quarter of the rifle's damage", mortarRate < rifleRate * 0.25, `${mortarRate.toFixed(1)} against ${rifleRate.toFixed(1)} a second`);
+  check("kept burning, it does under a third of the rifle's damage", mortarRate < rifleRate / 3, `${mortarRate.toFixed(1)} against ${rifleRate.toFixed(1)} a second`);
 }
 
 // 12. Patches

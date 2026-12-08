@@ -20,6 +20,9 @@
   // art is painted from. lamp / furnace: its fixed lights. ember: sparks at its wall vents.
   // ambient / fog: the air, which follows the district the eye is in. plot: its floor on the map.
   // The Foundry's look is v2's own numbers, unchanged.
+  // look.style: what the district's walls and floors are made of (js/render/textures.js).
+  // look.air: what hangs in its air near the frame, or null: motes of `color`, `rate` a second,
+  //           falling at `fall` and drifting sideways up to `drift`.
   const DISTRICTS = [
     {
       id: "foundry",
@@ -36,12 +39,16 @@
         ambient: [0.09, 0.07, 0.12],
         fog: [0.034, 0.02, 0.03],
         plot: "#3a333e",
+        style: "plates",
+        air: null,
       },
     },
     {
       id: "quenchHall",
       label: "Quench Hall",
       wave: 5,
+      // It opens a slice more each wave for this many waves.
+      stages: 5,
       side: "east",
       width: 23,
       height: 21,
@@ -58,12 +65,16 @@
         ambient: [0.075, 0.105, 0.12],
         fog: [0.018, 0.034, 0.04],
         plot: "#2f474c",
+        style: "pipes",
+        air: { color: [0.62, 0.95, 0.92], rate: 26, fall: 0.16, drift: 0.06, size: [0.004, 0.009], life: [2.2, 4.2], glow: [0.5, 1.4] },
       },
     },
     {
       id: "slagDeep",
       label: "Slag Deep",
       wave: 10,
+      // It opens a slice more each wave for this many waves.
+      stages: 5,
       side: "south",
       width: 27,
       height: 19,
@@ -80,12 +91,16 @@
         ambient: [0.07, 0.064, 0.03],
         fog: [0.03, 0.026, 0.008],
         plot: "#34321f",
+        style: "glass",
+        air: null,
       },
     },
     {
       id: "synodVault",
       label: "Synod Vault",
       wave: 15,
+      // It opens a slice more each wave for this many waves.
+      stages: 5,
       side: "west",
       width: 25,
       height: 25,
@@ -102,6 +117,8 @@
         ambient: [0.13, 0.11, 0.07],
         fog: [0.05, 0.04, 0.02],
         plot: "#5a5343",
+        style: "masonry",
+        air: { color: [1.0, 0.82, 0.4], rate: 16, fall: 0.03, drift: 0.1, size: [0.004, 0.008], life: [3, 6], glow: [0.6, 1.6] },
       },
     },
   ];
@@ -257,14 +274,18 @@
       // Seconds from the press to the shot, and the frame's speed while it winds up.
       windUp: 0.7,
       windUpSpeed: 0.55,
-      // Each hostile on the line takes this many rifle shots' worth.
+      // What it does to each hostile on the line. A hostile that is neither elite nor braced is
+      // destroyed outright. An elite takes `eliteShare` of its full health or `damageScale` rifle
+      // shots' worth, whichever is more. A Bulwark braced toward the frame takes its braced share
+      // of `damageScale` rifle shots, and stops the lance.
       damageScale: 2.6,
+      eliteShare: 0.5,
       fromWave: 4,
-      summary: "Breach lance. One shot runs the whole lane and everything standing in it.",
-      drawback: "Slow to wind up, and the frame drags while it does.",
+      summary: "Breach lance. One shot runs the whole lane and breaks every hostile standing in it.",
+      drawback: "Slow to wind up, and the frame drags while it does. Elites take two shots.",
       description: "A charged line armament. It rewards ground chosen well and punishes ground chosen badly.",
       role: "Line breaker.",
-      note: "Best down halls and through doors, where hostiles come in a file. A braced Bulwark stops it.",
+      note: "One shot destroys anything on the line that is not elite, heavy chassis included. Elites take two. A braced Bulwark stops it.",
     },
   };
   ARMAMENTS.mortar = {
@@ -274,7 +295,7 @@
     color: "#ffb02e",
     // Seconds between shells. The wait is the mortar's own: after `recover` seconds the frame can
     // fire again with whatever else it draws, so a shell is followed up with the rifle.
-    fireRate: 2.4,
+    fireRate: 1.6,
     recover: 0.35,
     spread: 0,
     swapTime: 0.22,
@@ -455,6 +476,8 @@
     tag: "Unbreakable",
     unlocked: "Foundry override",
     unlockedStatus: "Every calibration, license, seal and record is open.",
+    purged: "Wave purged",
+    purgedStatus: "Every hostile in the wave is down.",
     wiped: "Save wiped",
     wipedStatus: "Marks, calibrations, licenses, seals, records and bests are gone.",
   };
@@ -495,6 +518,18 @@
       },
     },
     {
+      // Every hostile standing dies, paying as any kill does, and the wave ends as it would.
+      sequence: "purge",
+      apply(sim) {
+        for (const enemy of [...sim.state.enemies]) {
+          sim.applyAuxDamage(enemy, enemy.health + 1);
+        }
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: CHEAT_COPY.purged });
+        sim.emit("status", { text: CHEAT_COPY.purgedStatus });
+      },
+    },
+    {
       sequence: "unlockall",
       apply(sim) {
         sim.unlockEverything();
@@ -516,13 +551,20 @@
 
   // What V3 adds to v1's menu screens, by screen. v1's own lists are compared with the old game
   // by the tests, so additions are kept here and joined on when a screen is drawn.
+  // `buttons` go in after the screen's first.
   const SCREEN_ADDITIONS = {
     gameover: { stats: ["Marks"] },
+    pause: { buttons: [{ text: "Archive", action: "open-wiki" }] },
+  };
+  // The Archive opened from the pause screen leads back to it.
+  const PAUSE_ARCHIVE = {
+    hint: "Read the file, then step back to the pause hold.",
+    buttons: [{ text: "Back To Pause", action: "back-pause" }],
   };
 
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
-    SLAG_FLOOR, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY,
+    SLAG_FLOOR, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE,
   };
 })();

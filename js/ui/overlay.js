@@ -6,7 +6,7 @@
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE,
   } = RC.data.v3;
   const { TEMPER_STEP } = RC.data.modules;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
@@ -280,6 +280,10 @@
       if (!definition) {
         throw new Error(`Unknown overlay mode "${mode}".`);
       }
+      // During a paused run the Archive is a side trip from the pause screen.
+      if (mode === "wiki" && sim.state.running) {
+        return { ...definition, ...PAUSE_ARCHIVE };
+      }
       if (mode === "gameover" && sim.state.newRecords.length) {
         const met = ARCHIVE_COPY.firstMet(sim.state.newRecords.map(recordLabel));
         return { ...definition, hint: definition.hint ? `${definition.hint} ${met}` : met };
@@ -454,6 +458,12 @@
       const head = `<i class="socket-pip"></i>
         <span class="label">${escapeHtml(REFIT.slotLabel(RUN_BUFF_LANE_LABELS[lane]))}</span>
         <span class="socket-name">${escapeHtml(seated ? getRunBuffDisplayName(seated) : REFIT.openSocket)}</span>`;
+      // What the seated module does, shown on hover or under the cursor: what would be lost. It
+      // sits beside the socket, not in it: a plate's cut corners clip whatever it holds.
+      const cell = (socket) => `<div class="socket-cell">${socket}${detail}</div>`;
+      const detail = seatedBuff
+        ? `<span class="socket-detail plate"><span class="offer-up">${escapeHtml(seatedBuff.summary)}</span><span class="offer-down">${escapeHtml(seatedBuff.drawback)}</span></span>`
+        : "";
       const classes = `refit-socket plate inset${seated ? " seated" : ""}`;
       const style = `style="--lane-accent:${laneColor};${fill}"`;
 
@@ -461,20 +471,20 @@
       if (temperable) {
         const output = formatPercent(getRunBuffOutputScale(lane, seatedBuff, seated) * TEMPER_STEP * 100);
         const mark = `Mk ${"I".repeat((seated.temper || 0) + 2)}`;
-        return `<button type="button" class="${classes} temperable" ${style} data-temper-lane="${lane}">
+        return cell(`<button type="button" class="${classes} temperable" ${style} data-temper-lane="${lane}">
           ${head}<span class="socket-power">${escapeHtml(REFIT_COPY.temperTo(mark, output))}</span>
-        </button>`;
+        </button>`);
       }
       if (!primedBuff) {
         const power = seated
           ? `<span class="socket-power" data-fit="${fitState(lane, seatedBuff)}">${escapeHtml(getSlotPowerLabel(lane, seatedBuff, seated))}</span>`
           : "";
-        return `<div class="${classes}" ${style}>${head}${power}</div>`;
+        return cell(`<div class="${classes}" ${style}>${head}${power}</div>`);
       }
       const home = lane === primedBuff.lane ? " data-cursor-home" : "";
-      return `<button type="button" class="${classes}" ${style} data-slot-key="${lane}"${home}>
+      return cell(`<button type="button" class="${classes}" ${style} data-slot-key="${lane}"${home}>
         ${head}<span class="socket-power" data-fit="${fitState(lane, primedBuff)}">${escapeHtml(getSlotPowerLabel(lane, primedBuff, primedOffer))}</span>
-      </button>`;
+      </button>`);
     }
 
     function offerMarkup(offer, index) {
@@ -570,7 +580,8 @@
         ...(mode === "pause" && sim.state.twists.active.length ? [TWIST_COPY.statLabel] : []),
         ...(mode === "pause" && sim.state.seal.level ? [SEAL_COPY.statLabel] : []),
       ]);
-      renderButtons(view.buttons);
+      const [firstButton, ...otherButtons] = view.buttons;
+      renderButtons([firstButton, ...(SCREEN_ADDITIONS[mode]?.buttons || []), ...otherButtons]);
       PANEL_RENDERERS[mode]?.();
       if (mode !== shownMode) {
         shownMode = mode;
@@ -594,6 +605,7 @@
       "open-wiki": () => sim.showOverlay("wiki"),
       "open-controls": () => sim.showOverlay("controls"),
       "back-menu": () => sim.showOverlay("start"),
+      "back-pause": () => sim.showOverlay("pause"),
       "resume-run": () => sim.resumeRun(),
       "main-menu": () => sim.returnToMainMenu(),
       quit: attemptQuit,

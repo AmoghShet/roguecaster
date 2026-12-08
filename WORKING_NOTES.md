@@ -594,3 +594,19 @@ Not done in M4 and still owed: making wave placement cheaper on big maps (findSp
 - CHEATS gains "unlockall" and "resetall" (both typed during a run, like the others). sim/v3.js: unlockEverything() maxes every v1 calibration and lane licence, owns every V3 licence, and sets every record (districts, directives, wagers, weapons, seals 1-3) straight in the save, so the run does not list them as first met; marks are untouched. resetEverything() zeroes marks, calibrations, best score and deepest wave (state and storage) and replaces the V3 save with an empty one; the run under way carries on.
 - tests/cheats.test.js: 45 checks. Twelve suites pass.
 - All codes: boomstick, lance, mortar, ironframe, unlockall, resetall.
+
+## 2026-12-09 00:06 — Owner's play feedback, round 1 on V3 (built; any-two-weapons NOT built, awaiting their ruling)
+
+Asked for and built:
+- V is melee beside F (main.js). Controls copy changed ("F, V or Mouse 2", "Mouse 1 or Space; hold for the rifle"; both added to V2_OWN_COPY in data-parity).
+- Held fire for the rifle only, on Mouse 1 or Space (main.js triggerHeld, fired from tick()). Other weapons fire once per press. Touch's Fire button still repeats for every weapon (unchanged).
+- Code "purge": kills every hostile in the wave through applyAuxDamage, so kills pay and the wave ends normally. All codes: boomstick, lance, mortar, ironframe, purge, unlockall, resetall.
+- Archive from the pause screen: SCREEN_ADDITIONS.pause.buttons (inserted after a screen's first button), PAUSE_ARCHIVE (hint + "Back To Pause", action back-pause); describeMode swaps them in when mode is wiki and a run is going; Esc in the Archive during a pause goes back to the pause screen.
+- Refit: each seated socket has a detail (its module's bonus and drawback) in a .socket-cell beside the socket (a .plate clips its children, so it cannot live inside); shown on hover or under the cursor with its room always kept; on touch it shows while a module is primed.
+- Mortar reload 2.4 -> 1.6 s (cap of two patches is the real limit on burn, so output is unchanged; test bound is now "under a third of the rifle's rate").
+- Lance: a hostile that is neither elite nor braced is destroyed outright; an elite takes max(computed, eliteShare 0.5 of max health); a braced Bulwark still stops it and takes the braced share. Owner asked for one-shot "even the heavy enemies"; the elite exception is MY amendment, flagged to them. Before this it did 67.6 flat, which stopped killing even scouts by wave 6 (health grows 16% a wave).
+- Districts open in stages: DISTRICTS[n].stages = 5, one a wave from the opening wave (5-9, 10-14, 15-19). The rectangle is cast whole; a stage opens the first ceil(depth x k / stages) cells in from the entered side; the rest stands as wall; same grid and origin for all of a district's stages. stage.opening marks the first (districtOpened fires only then). tests/districts.test.js reworked (52 checks).
+- Districts no longer recolours: look.style picks wall and floor painters in textures.js (plates = Foundry, pipes = Quench Hall, glass = Slag Deep, masonry = Synod Vault); look.air gives Quench Hall falling frost and the Vault drifting dust (world.js drawAir).
+Numbers after (balance/v3-m10-*.md): lance from wave 1 unchanged (5, 41 of 80 reach wave 5); from wave 7 with a full build it ends at 8 (7-9) with 10 runs reaching wave 10, against 2 with the rifle alone. Mortar unchanged. With staged districts a new save ends at wave 5 (5-6), a wave earlier than V2's 6 (5-7): arrivals land in a small strip by the doors, so waves 5-7 press 10-25% harder than V2's and waves 11-13 no longer press less.
+Twelve suites pass (sim 66719, districts 52, weapons 67, cheats 49).
+Open: owner proposes any two weapons (rifle not fixed) and maybe a costly starting-weapon licence. My advice given: yes to any two with a choice of which to give up at the refit; not the starting weapon yet. Do not build until they rule.

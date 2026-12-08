@@ -71,7 +71,11 @@ let bordered = true;
 let doorsCut = true;
 let foundryStagesSame = true;
 let streamSame = true;
+let grows = true;
+let staysPut = true;
+let opensOnce = true;
 let openFloor = 0;
+const STAGES_ADDED = ADDED.reduce((sum, district) => sum + district.stages, 0);
 for (let seed = 1; seed <= SEEDS; seed += 1) {
   const sim = createSim(seed);
   const plain = createSim(seed, false);
@@ -79,51 +83,74 @@ for (let seed = 1; seed <= SEEDS; seed += 1) {
   plain.beginRun();
   const stages = sim.state.arenaStages;
   const base = plain.state.arenaStages;
-  allStages = allStages && stages.length === base.length + ADDED.length;
+  allStages = allStages && stages.length === base.length + STAGES_ADDED;
   // The Foundry's own stages, and everything the game drew to make them, are as without districts.
   foundryStagesSame = foundryStagesSame && base.every((stage, index) => stage.width === stages[index].width && stage.map.cells.every((cell, at) => cell === stages[index].map.cells[at]));
   streamSame = streamSame && sim.random() === plain.random() && sim.state.enemies.length === plain.state.enemies.length;
 
-  ADDED.forEach((district, order) => {
-    const stage = stages[base.length + order];
-    const previous = stages[base.length + order - 1];
+  let next = base.length;
+  for (const district of ADDED) {
+    const list = stages.slice(next, next + district.stages);
+    const previous = stages[next - 1];
+    next += district.stages;
+    const [first] = list;
     const zone = DISTRICTS.indexOf(district);
-    const { width, height, cells } = stage.map;
-    const shiftX = previous.originX - stage.originX;
-    const shiftY = previous.originY - stage.originY;
-    const doors = new Set(stage.doors.map((cell) => `${cell.x},${cell.y}`));
+    const { width, height } = first.map;
+    const shiftX = previous.originX - first.originX;
+    const shiftY = previous.originY - first.originY;
+    const doors = new Set(first.doors.map((cell) => `${cell.x},${cell.y}`));
     for (let y = 0; y < previous.height; y += 1) {
       for (let x = 0; x < previous.width; x += 1) {
-        const now = cells[(y + shiftY) * width + x + shiftX];
+        const now = first.map.cells[(y + shiftY) * width + x + shiftX];
         const was = previous.map.cells[y * previous.width + x];
         foundryKept = foundryKept && (now === was || doors.has(`${x + shiftX},${y + shiftY}`));
       }
     }
     let inZone = 0;
-    for (let i = 0; i < cells.length; i += 1) {
-      inZone += stage.zones[i] === zone ? 1 : 0;
-      openFloor += stage.zones[i] === zone && cells[i] === 1 ? 1 : 0;
+    for (let i = 0; i < first.zones.length; i += 1) {
+      inZone += first.zones[i] === zone ? 1 : 0;
     }
-    zonesRight = zonesRight && stage.wave === district.wave && stage.district === district.id && inZone >= district.width * district.height;
-    const seen = reachable(stage, stage.spawn);
-    allReached = allReached && cells.every((cell, at) => cell === 0 || seen[at] === 1);
-    for (let x = 0; x < width; x += 1) {
-      bordered = bordered && cells[x] === 0 && cells[(height - 1) * width + x] === 0;
-    }
-    for (let y = 0; y < height; y += 1) {
-      bordered = bordered && cells[y * width] === 0 && cells[y * width + width - 1] === 0;
-    }
-    doorsCut = doorsCut && stage.doors.length >= 4 && stage.doors.every((cell) => cells[cell.y * width + cell.x] === 1);
-  });
+    zonesRight = zonesRight && inZone >= district.width * district.height && list.every((stage, step) => stage.wave === district.wave + step && stage.district === district.id);
+    opensOnce = opensOnce && list.every((stage, step) => Boolean(stage.opening) === (step === 0));
+    let floorBefore = 0;
+    list.forEach((stage, step) => {
+      const { cells } = stage.map;
+      const seen = reachable(stage, stage.spawn);
+      allReached = allReached && cells.every((cell, at) => cell === 0 || seen[at] === 1);
+      for (let x = 0; x < width; x += 1) {
+        bordered = bordered && cells[x] === 0 && cells[(height - 1) * width + x] === 0;
+      }
+      for (let y = 0; y < height; y += 1) {
+        bordered = bordered && cells[y * width] === 0 && cells[y * width + width - 1] === 0;
+      }
+      doorsCut = doorsCut && stage.doors.length >= 4 && stage.doors.every((cell) => cells[cell.y * width + cell.x] === 1);
+      staysPut = staysPut && stage.width === width && stage.height === height && stage.originX === first.originX && stage.originY === first.originY;
+      let floor = 0;
+      for (let i = 0; i < cells.length; i += 1) {
+        floor += stage.zones[i] === zone ? cells[i] : 0;
+        // Nothing that was open closes, and nothing outside the district changes.
+        if (step > 0) {
+          const before = list[step - 1].map.cells[i];
+          grows = grows && (before === 0 || cells[i] === 1) && (stage.zones[i] === zone || before === cells[i]);
+        }
+      }
+      grows = grows && floor > floorBefore;
+      floorBefore = floor;
+    });
+    openFloor += floorBefore;
+  }
 }
-check("each added district is one more stage", allStages);
+check("each added district adds its stages", allStages);
 check("the Foundry's own stages are untouched", foundryStagesSame);
 check("the game's own random stream is untouched", streamSame);
 check("what was there before a district is kept, but for the doors", foundryKept);
-check("a district's cells carry its zone and its wave", zonesRight);
-check("every floor cell can be walked to", allReached);
+check("a district's cells carry its zone, and its stages their waves", zonesRight);
+check("every floor cell can be walked to, at every stage", allReached);
 check("the outer edge is wall", bordered);
 check("at least two doors are cut", doorsCut);
+check("a district opens further at every stage and never closes", grows);
+check("the map does not move while a district grows", staysPut);
+check("only a district's first stage is its opening", opensOnce);
 check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(openFloor / SEEDS)} floor cells on average`);
 
 // A run: the hall is not there before its wave, and is there from it.
@@ -145,7 +172,14 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
   check("hostiles and pickups are on floor", [...state.enemies, ...state.pickups].every((thing) => sim.isFloorCell(Math.floor(thing.x), Math.floor(thing.y))));
   check("the wave arrives in the hall", state.enemies.every((enemy) => sim.zoneAt(enemy.x, enemy.y) === 1), state.enemies.map((enemy) => sim.zoneAt(enemy.x, enemy.y)).join(""));
   toWave(sim, hall.wave + 3);
-  check("it stays open", state.zones.some((zone) => zone === 1) && opened.length === 1);
+  check("it stays open, and is announced once", state.zones.some((zone) => zone === 1) && opened.length === 1);
+  const hallFloor = () => state.floorCells.filter((cell) => sim.zoneAt(cell.x + 0.5, cell.y + 0.5) === 1).length;
+  const sizes = [hallFloor()];
+  for (let wave = hall.wave + 4; wave <= hall.wave + hall.stages; wave += 1) {
+    toWave(sim, wave);
+    sizes.push(hallFloor());
+  }
+  check("it has grown each wave until it is whole", sizes[1] > sizes[0] && sizes[2] === sizes[1] && state.mapWidth === before.width + hall.width, sizes.join());
 
   const again = createSim(7);
   toWave(again, hall.wave);

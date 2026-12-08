@@ -852,6 +852,8 @@ compare("overlay mode list", Object.keys(COPY.OVERLAY_MODES).sort(), ["controls"
 
 // Strings v2 wrote itself, for things v1 did not have.
 const V2_OWN_COPY = new Set([
+  "Mouse 1 or Space; hold for the rifle",
+  "F, V or Mouse 2",
   "Menus",
   "Arrows or WASD, then Enter or Space",
   "left thumb, anywhere",

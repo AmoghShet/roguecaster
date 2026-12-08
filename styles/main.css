@@ -1720,6 +1720,43 @@ body {
   color: var(--lane-accent);
 }
 
+/* What the seated module does, under its socket: shown on hover or under the cursor. Its room
+   is kept whether it shows or not, so nothing moves when it does. A phone has no hover: there it
+   shows while a module is primed, which is when a socket is about to be overwritten. */
+.socket-cell {
+  display: grid;
+  align-content: start;
+}
+
+.socket-detail {
+  --c-br: 0.5em;
+  display: grid;
+  gap: 0.3em;
+  margin-top: 0.35em;
+  padding: 0.6em 0.8em 0.65em;
+  visibility: hidden;
+}
+
+.socket-detail .offer-up,
+.socket-detail .offer-down {
+  display: block;
+  margin-top: 0;
+}
+
+.socket-cell:hover .socket-detail,
+.socket-cell:has([data-cursor]) .socket-detail {
+  visibility: visible;
+}
+
+html[data-input="touch"] .socket-detail {
+  display: none;
+}
+
+html[data-input="touch"] [data-state="primed"] .socket-detail {
+  display: grid;
+  visibility: visible;
+}
+
 .socket-pip {
   width: 0.7em;
   height: 0.7em;

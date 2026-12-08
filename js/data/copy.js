@@ -94,8 +94,8 @@
     bindings: [
       { label: "Move", keys: "WASD" },
       { label: "Aim", keys: "Mouse or Q / E" },
-      { label: "Fire", keys: "Mouse 1 or tap Space" },
-      { label: "Melee", keys: "F or Mouse 2" },
+      { label: "Fire", keys: "Mouse 1 or Space; hold for the rifle" },
+      { label: "Melee", keys: "F, V or Mouse 2" },
       { label: "Swap Weapon", keys: "Tab, 1 / 2, or Wheel" },
       { label: "Pause", keys: "Esc" },
       { label: "Menus", keys: "Arrows or WASD, then Enter or Space" },
