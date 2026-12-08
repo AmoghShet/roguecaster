@@ -284,3 +284,13 @@ User: "in the older version of the shotgun, I could actually see the different b
 - Rifle tracers are unchanged (travelling streak).
 - Dev: new run `run=spray&ui=off&columns=2` at 1600x3600 (blast at three wall ranges and on a hostile, frames +2/+4/+6/+9). At close walls the fan is short; it reads best past about 3 cells.
 - Tests: sim 66703, arena 22283, data-parity 238132, traffic 1632 pass; `run=loop&waves=2` and `run=weapon` clean.
+
+## 2026-12-08 14:18 — Pushed the shotgun commit; checked whether the game would run on GitHub Pages (not enabled)
+
+- `origin/main` = `dde4348`. Pages is not enabled on the repo (API returns 404).
+- **Static checks:** all 101 path references in `index.html`, `v1/index.html`, `js/data/audio.js` and the shipped js/css match tracked files with exact case (Pages is case-sensitive, this Mac is not); no absolute paths, no external URLs, no names differing only by case, nothing under an underscore folder (Jekyll would drop those; only `.claude` and `.gitignore` are dot paths and are not needed).
+- **Run from a sub-path:** `git archive origin/main` into `<scratch>/site/roguecaster`, served `site/` so the game sat at `/roguecaster/`. Plain page: 62 of 62 scripts requested, 0 console errors, three runs. `dev/shot.html?run=loop&waves=1` from the sub-path: clean. `/roguecaster/v1/` loads.
+- **Testing gotcha:** stock `python3 -m http.server` (HTTP/1.0, listen backlog 5) dropped about half of the plain page's script requests under headless Chrome, giving "RC.sim.createSim is not a function". It is the server, not the game: a 10-line keep-alive server (`protocol_version = "HTTP/1.1"`, `request_queue_size = 128`) loads everything. The dev harness is immune because it loads scripts one at a time. Do not judge plain-page loads over the stock server in headless.
+- Also: headless plain-page screenshots often miss the menu buttons (the `arriving` animation's delayed children are caught at opacity 0); use the dev `ui` run for menu shots.
+- **Numbers:** 161 MB tracked (Pages limit 1 GB), largest file 50.6 MB (limit 100 MB); first load 5.2 MB raw across 62 scripts; music is four WAVs of 26-51 MB, streamed by an `Audio` element (Pages sends `accept-ranges: bytes`). Save keys are prefixed `roguecaster-`; on Pages the origin is shared by all of the account's project sites.
+- **Recommendations given:** add `.nojekyll` when enabling; compress the music (needs the user's OK: it changes the files).
