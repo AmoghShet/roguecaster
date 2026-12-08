@@ -630,3 +630,15 @@ Built:
 Numbers (balance/v3-m11-*.md): over 240 seeds a new save ends at wave 5 (4-6) with 157 reaching wave 5; V2 on the same seeds 5 (4-7) with 170. Pressure by wave is within noise of V2's. From wave 7 every kit ends at 7 (7-8): rifle, rifle+lance, shotgun+lance.
 Thirteen suites pass (arrivals 23, districts 53, weapons 87, cheats 49, sim 66703 ...). Loop run through the real page to wave 9 with everything owned: no errors.
 Proposed to the owner, NOT built: grenades (frag on F, shock on G, V the only melee); katana as a limited-cuts refit pick that drops both weapons and halves health; districts melding after wave 19; a marks bonus for kills made in newer districts.
+
+## 2026-12-09 00:43 — Design talk after round 2 (nothing built this turn)
+
+Owner's rulings and leanings:
+- Grenades: frag and shock are wanted; NO third type (the lure is dropped). Not "one of each per wave". None in waves 1-3. Supply should grow as waves get more chaotic. They asked how I would balance it.
+- Katana: with only a dozen cuts it must be a power fantasy burst, so NO halved health. Or keep half health but give far more cuts. They leaned to the burst.
+- Leaving the Foundry: a marks bonus alone is too passive. They want (a) drops not happening in the Foundry and (b) something active: an objective, something mandatory, or a negative status. Brainstorm asked for.
+- They asked whether any-two-weapons and the starting weapon are built: yes, both, commit 9f03d8e.
+My proposals given (awaiting their yes):
+- Grenades: one shared belt of two, F frag / G shock both spend from it; licence in the Foundry; belt fills by kills from wave 4 (one grenade per 12 kills, grenade kills do not count); V the only melee.
+- Katana: refit pick from a later wave, drops both weapons, no health cost, cuts = the size of the wave it is taken for (so about one wave), then it breaks and the rifle comes back.
+- Foundry: field tools stop dropping from kills made in the Foundry once a district is open, plus a Relay anchor each wave from 5 cast into another district that feeds scouts in until destroyed and must be destroyed to end the wave. Alternative offered: "learned ground" (staying in one district wave after wave makes arrivals there faster).
