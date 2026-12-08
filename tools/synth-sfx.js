@@ -251,6 +251,56 @@ function shockBurst() {
   });
 }
 
+// The katana breaking: a hard snap, then steel ringing as the pieces fall, each at its own pitch.
+function katanaBreak() {
+  const noise = createNoise(79);
+  let last = 0;
+  return render(0.9, (t) => {
+    const raw = noise();
+    const bright = raw - last;
+    last += (raw - last) * 0.5;
+    const snap = bright * Math.exp(-t / 0.008);
+    let ring = 0;
+    for (const [pitch, start, decay] of [[2093, 0, 0.22], [2794, 0.03, 0.18], [3520, 0.07, 0.14], [1661, 0.12, 0.25]]) {
+      if (t >= start) {
+        ring += Math.sin(2 * Math.PI * pitch * (t - start)) * Math.exp(-(t - start) / decay);
+      }
+    }
+    return snap * 1.2 + ring * 0.22;
+  });
+}
+
+// The Hunter's warning: two low, sour horn notes, each with a growl in it.
+function hunterAlert() {
+  let phase = 0;
+  return render(1.3, (t) => {
+    const second = t >= 0.6;
+    const local = second ? t - 0.6 : t;
+    const pitch = second ? 87 : 110;
+    phase += (2 * Math.PI * pitch) / RATE;
+    const horn = Math.tanh((Math.sin(phase) + 0.6 * Math.sin(phase * 2.01) + 0.4 * Math.sin(phase * 3.03)) * 1.8);
+    const growl = 1 + 0.35 * Math.sin(2 * Math.PI * 27 * t);
+    const shape = Math.min(1, local / 0.03) * Math.exp(-local / 0.45);
+    return horn * growl * shape;
+  });
+}
+
+// A Relay breaking: the link's hum is cut, and its charge cracks back down the lines.
+function relayBreak() {
+  const noise = createNoise(83);
+  let phase = 0;
+  let last = 0;
+  return render(0.6, (t) => {
+    const raw = noise();
+    const bright = raw - last;
+    last += (raw - last) * 0.4;
+    phase += (2 * Math.PI * (900 * Math.exp(-t / 0.12) + 70)) / RATE;
+    const fall = Math.sin(phase) * Math.exp(-t / 0.18);
+    const crack = bright * (noise() > 0.8 ? 1 : 0.15) * Math.exp(-t / 0.2);
+    return fall * 0.7 + crack * 0.8;
+  });
+}
+
 writeWav("frame_death.wav", frameDeath());
 writeWav("frame_derez.wav", frameDerez(), 0.7);
 writeWav("lance_charge.wav", lanceCharge(), 0.6);
@@ -260,3 +310,6 @@ writeWav("mortar_land.wav", mortarLand(), 0.8);
 writeWav("grenade_throw.wav", grenadeThrow(), 0.5);
 writeWav("frag_burst.wav", fragBurst());
 writeWav("shock_burst.wav", shockBurst(), 0.8);
+writeWav("katana_break.wav", katanaBreak(), 0.8);
+writeWav("hunter_alert.wav", hunterAlert(), 0.8);
+writeWav("relay_break.wav", relayBreak(), 0.8);

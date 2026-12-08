@@ -157,6 +157,8 @@ function beltRun(seed = 5) {
   const hurt = (enemy) => enemy.maxHealth - enemy.health;
   check("it bursts where it was aimed", events.some((event) => event.name === "burst") && state.grenades.flying.length === 0);
   check("at the centre it does four rifle shots", Math.abs(hurt(centre) - full) < 1e-3, String(hurt(centre)));
+  const thrown = Math.hypot(rim.x - grenade.x, rim.y - grenade.y) - (GRENADES.frag.radius - 0.2);
+  check("what lives is thrown back from it", thrown > 0.05 && thrown <= GRENADES.frag.knockback + 1e-6, thrown.toFixed(3));
   check("less toward the rim", hurt(rim) > full * GRENADES.frag.edgeShare - 1e-6 && hurt(rim) < full * 0.6, String(hurt(rim)));
   check("nothing outside it", hurt(outside) === 0);
   check("the frame, well back, is not touched", player.health === player.maxHealth);
@@ -221,7 +223,7 @@ function beltRun(seed = 5) {
   check("what it catches is dazed", caught.slowFactor === GRENADES.shock.slow && caught.slowUntil > state.time + GRENADES.shock.seconds - 0.1);
   check("and loses its strike", caught.attackState === "recover");
   check("what it misses is not", !(free.slowUntil > state.time));
-  check("it dazes as a Relay's death does", GRENADES.shock.seconds === RELAY_BREAK.seconds && GRENADES.shock.slow === RELAY_BREAK.slow);
+  check("a Relay's death dazes longer, and staggers first", RELAY_BREAK.seconds > GRENADES.shock.seconds && RELAY_BREAK.stagger > 0 && GRENADES.shock.stagger === 0);
 }
 
 // 6. The Foundry gives no field tools once there is somewhere else to fight

@@ -19,7 +19,7 @@
   //              Set of their "x,y" keys
   //   hunter     the hunted-by hostile or null; reinforceAt is when its next scout arrives
   function createTwistState() {
-    return { active: [], next: [], marksAt: 0, paid: 0, vents: [], killbox: null, hunter: null, reinforceAt: 0 };
+    return { active: [], next: [], marksAt: 0, paid: 0, vents: [], killbox: null, hunter: null, reinforceAt: 0, run: 0 };
   }
 
   function isActive(sim, id) {
@@ -202,9 +202,17 @@
       return false;
     }
     const pool = Object.keys(TWISTS).filter((id) => this.hasLicence(`twist:${id}`) && !justRan.includes(id));
-    const count = nextWave >= TWIST_RULES.stackFromWave ? 2 : 1;
-    state.twists.next = this.v3.rng.shuffle(pool).slice(0, count);
-    return state.twists.next.length > 0;
+    // twists.run: how many waves running have had a directive.
+    const { twists } = state;
+    let count = 0;
+    if (nextWave >= TWIST_RULES.stackFromWave) {
+      count = this.v3.rng.next() < TWIST_RULES.secondChance ? 2 : 1;
+    } else if (twists.run < TWIST_RULES.maxRun && this.v3.rng.next() < TWIST_RULES.chance) {
+      count = 1;
+    }
+    twists.next = this.v3.rng.shuffle(pool).slice(0, count);
+    twists.run = twists.next.length ? twists.run + 1 : 0;
+    return twists.next.length > 0;
   };
 
   proto.acknowledgeDirective = function () {

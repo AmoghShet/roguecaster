@@ -28,11 +28,20 @@
     this.emit("arrivalsLanded", { hostiles });
   };
 
-  // Dazes a hostile: it crawls at `slow` for `seconds`, and a strike it was winding up is lost.
-  proto.dazeEnemy = function (hostile, { seconds, slow }) {
+  // A staggered hostile all but stands still.
+  const STAGGER_SPEED = 0.02;
+
+  // Dazes a hostile for `seconds`: it stands still for the first `stagger` of them and crawls at
+  // `slow` for the rest, and a strike it was winding up is lost. hostile.dazedUntil and
+  // hostile.staggerUntil are when each ends; the crawl is put on as the stagger runs out (below).
+  proto.dazeEnemy = function (hostile, { seconds, stagger, slow }) {
     const state = this.state;
-    hostile.slowFactor = hostile.slowUntil > state.time ? Math.min(hostile.slowFactor, slow) : slow;
-    hostile.slowUntil = Math.max(hostile.slowUntil, state.time + seconds);
+    hostile.dazedUntil = Math.max(hostile.dazedUntil || 0, state.time + seconds);
+    hostile.staggerUntil = Math.max(hostile.staggerUntil || 0, state.time + stagger);
+    hostile.dazeSlow = slow;
+    const now = stagger > 0 ? STAGGER_SPEED : slow;
+    hostile.slowFactor = hostile.slowUntil > state.time ? Math.min(hostile.slowFactor, now) : now;
+    hostile.slowUntil = Math.max(hostile.slowUntil, state.time + (stagger > 0 ? stagger : seconds));
     if (hostile.attackState === "windup" || hostile.attackState === "burst_pause") {
       hostile.attackState = "recover";
       hostile.attackTimer = seconds;
@@ -68,7 +77,20 @@
       }
     });
 
-    // A Relay's death dazes what it was feeding: they crawl, and a strike being wound up is lost.
+    // A stagger that has run out gives way to the crawl for what is left of the daze.
+    sim.on("tick", () => {
+      const state = sim.state;
+      for (const hostile of state.enemies) {
+        if (hostile.staggerUntil && hostile.staggerUntil <= state.time && hostile.dazedUntil > state.time) {
+          hostile.staggerUntil = 0;
+          hostile.slowFactor = hostile.dazeSlow;
+          hostile.slowUntil = Math.max(hostile.slowUntil, hostile.dazedUntil);
+        }
+      }
+    });
+
+    // A Relay's death dazes what it was feeding: they stop, then crawl, and a strike being wound
+    // up is lost.
     sim.on("enemyKilled", ({ enemy }) => {
       if (enemy.type !== "relay" || sim.v3.classic) {
         return;
@@ -79,6 +101,7 @@
         sim.dazeEnemy(hostile, RELAY_BREAK);
       }
       if (dazed.length) {
+        sim.playSfx("relayBreak", {}, enemy);
         sim.emit("relayBroken", { relay: enemy, dazed });
         sim.updateStatus(ARRIVAL_COPY.relayBroken(dazed.length));
       }

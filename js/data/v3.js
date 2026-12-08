@@ -134,8 +134,8 @@
     damage: 4,
     interval: 0.5,
     grace: 0.3,
-    slow: 0.8,
-    hostileSlow: 0.75,
+    slow: 0.7,
+    hostileSlow: 0.6,
     // Its glow as a baked light, how far that reaches, how far apart the lights sit, and its
     // colour on the map.
     light: [1.15, 0.8, 0.09],
@@ -147,9 +147,9 @@
   // of the frame, in whatever district that is. The Relay takes `castIn` seconds to cast a wave
   // in, and where each hostile will stand is marked on the floor while it does.
   const ARRIVAL_RULES = { reach: 22, castIn: 3 };
-  // A Relay's death: what it was feeding is dazed. `slow` is their speed for `seconds`, and a
-  // strike they were winding up is lost.
-  const RELAY_BREAK = { seconds: 2.5, slow: 0.3 };
+  // A Relay's death: what it was feeding is dazed for `seconds`. For the first `stagger` of them
+  // they stand still; after that they crawl at `slow`. A strike they were winding up is lost.
+  const RELAY_BREAK = { seconds: 4, stagger: 1.2, slow: 0.3 };
   const ARRIVAL_COPY = {
     relayBroken(count) {
       return `Relay down. ${count} ${count === 1 ? "hostile" : "hostiles"} dazed.`;
@@ -170,7 +170,9 @@
 
   // Wave twists: from TWIST_RULES.firstWave the Relay changes one rule per wave, drawn from the
   // twists the player owns. `pay` is the share of the wave's marks added when it is cleared.
-  const TWIST_RULES = { firstWave: 7, stackFromWave: 15 };
+  // From `firstWave` a wave has a directive with `chance`, but never more than `maxRun` waves
+  // running. From `stackFromWave` every wave has one, and a second with `secondChance`.
+  const TWIST_RULES = { firstWave: 7, stackFromWave: 15, chance: 0.6, maxRun: 2, secondChance: 0.5 };
   const TWISTS = {
     blackout: {
       label: "Blackout",
@@ -226,7 +228,7 @@
     statLabel: "Directive",
   };
   for (const [id, twist] of Object.entries(TWISTS)) {
-    LICENCES[`twist:${id}`] = { label: TWIST_COPY.licence(twist.label), description: twist.change, cost: twist.cost };
+    LICENCES[`twist:${id}`] = { label: TWIST_COPY.licence(twist.label), description: twist.change, cost: twist.cost, shelf: "directives" };
   }
 
   // Wagers: an optional offer at some refits. Taking one makes the next wave harder for a return.
@@ -365,36 +367,48 @@
     cost: 250,
   };
   // The katana: a weapon for the few things that must die now. Each cut that lands destroys what
-  // it lands on and spends one of `edge`; a cut at nothing spends none. Edge comes back one cut
-  // every `regen` seconds, and only while the katana is put away. Spend the last of it and the
-  // blade breaks, leaving its slot empty. `starter: false` keeps it off the Kit shelf.
+  // it lands on and spends one of `edge`; a cut at nothing spends none. Edge comes back slowly,
+  // and three times as slowly in hand. Spend the last of it and the blade breaks, leaving its
+  // slot empty, unless the Unbreakable Edge is owned. `starter: false` keeps it off the Kit shelf.
   ARMAMENTS.katana = {
     id: "katana",
     label: "Katana",
     family: "armament",
     color: "#ff6a4a",
-    fireRate: 0.5,
+    fireRate: 0.2,
     spread: 0,
     swapTime: 0.22,
     edge: 4,
+    // Seconds for one cut of edge to come back: put away, and in hand.
     regen: 10,
+    regenInHand: 30,
     range: 1.4,
     // The frame's speed while the katana is the weapon in hand.
-    handSpeed: 1.15,
+    handSpeed: 1.25,
     fromWave: 8,
     starter: false,
-    summary: "Forge katana. Each cut that lands destroys what it lands on, and the frame runs 15% faster with it in hand.",
-    drawback: "Four cuts of edge. It comes back slowly, only while sheathed. Spend the last and the blade breaks.",
+    summary: "Forge katana. Each cut that lands destroys what it lands on, and the frame runs 25% faster with it in hand.",
+    drawback: "Four cuts of edge. It comes back slowly, slower still in hand. Spend the last and the blade breaks.",
     description: "A blade for the few hostiles that must die now. The gun beside it does the rest.",
     role: "Executioner.",
-    note: "Three cuts, then put it away and let the edge come back: ten seconds a cut. The fourth cut in a row is its last. In hand it is also the fastest way across a room.",
+    note: "Three cuts, then put it away and let the edge come back: ten seconds a cut put away, thirty in hand. The fourth cut in a row is its last. In hand it is also the fastest way across a room.",
   };
   LICENCES.katana = {
     label: "Katana License",
     description: "Lets the Relay surface the Katana: four cuts that each kill outright, and a blade that breaks if all four are spent.",
     cost: 300,
   };
+  // Which Foundry shelf a licence sits on: "directives" for the twists (set below), "armaments"
+  // for weapons, and the Licenses shelf for everything else.
+  LICENCES.katana.shelf = "armaments";
+  LICENCES.unbreakableEdge = {
+    label: "Unbreakable Edge",
+    description: "The katana no longer breaks. Spend its last cut and it is only out of edge until some comes back.",
+    cost: 20000,
+    shelf: "armaments",
+  };
   const ARMAMENT_COPY = {
+    katanaBrokenBanner: "Katana broken",
     edge(left, most) {
       return `Edge ${left}/${most}`;
     },
@@ -420,6 +434,8 @@
       damageScale: 4,
       edgeShare: 0.35,
       frameDamage: 28,
+      // How far it throws a hostile at its centre back, in cells, falling off the same way.
+      knockback: 0.5,
       role: "Breaks a pack.",
       note: "About four rifle shots at its centre, less toward the rim, and the frame is not spared. Walls stop the blast.",
     },
@@ -430,6 +446,7 @@
       radius: 2.6,
       // What it catches crawls at `slow` for `seconds`, and loses a strike it was winding up.
       seconds: 2.5,
+      stagger: 0,
       slow: 0.3,
       role: "Stops a pack.",
       note: "No damage. Everything in the blast is dazed for a few seconds and loses the strike it was winding up. The way out of a surround.",
@@ -464,7 +481,9 @@
     description: "Lets a descent begin with a weapon other than the rifle. Set it on the Kit shelf.",
     cost: 1500,
   };
+  LICENCES.mortar.shelf = "armaments";
   LICENCES.lance = {
+    shelf: "armaments",
     label: "Lance License",
     description: "Lets the Relay surface the Lance: a wound-up shot that runs a whole lane.",
     cost: 250,
@@ -507,6 +526,7 @@
     { id: "calibrations", label: "Calibrations", note: "What the frame is before a descent begins." },
     { id: "directives", label: "Directives", note: "Rules the Relay may change for a wave, from wave 7. A harder wave that pays more." },
     { id: "licences", label: "Licenses", note: "What the Relay may put in front of the frame on later descents." },
+    { id: "armaments", label: "Armaments", note: "Weapons the Relay may surface at a refit, and what makes them better." },
     { id: "kit", label: "Kit", note: "The weapon a descent begins with. The frame holds two; the second is found at a refit." },
     { id: "seals", label: "Seals", note: "A harder descent, chosen before it begins. The Relay sends more and pays more." },
   ];
@@ -521,7 +541,7 @@
     unknownTitle: "Unrecorded",
     districtsTitle: "Districts",
     directivesTitle: "Relay Directives",
-    directivesNote: "From wave 7 the Relay changes one rule each wave; from wave 15, two.",
+    directivesNote: "From wave 7 the Relay changes a rule on most waves, never three running. From wave 15 it is every wave, sometimes two.",
     wagersTitle: "Wagers",
     wagersNote: "Offered beside a refit now and then. Taking one never costs the module pick.",
     ritesTitle: "Refit Rites",
@@ -584,6 +604,9 @@
     grenadeThrow: { src: "assets/audio/v3/grenade_throw.wav", volume: 0.4, poolSize: 2, pitch: 0.06 },
     fragBurst: { src: "assets/audio/v3/frag_burst.wav", volume: 0.7, poolSize: 2, pitch: 0.05 },
     shockBurst: { src: "assets/audio/v3/shock_burst.wav", volume: 0.6, poolSize: 2, pitch: 0.05 },
+    katanaBreak: { src: "assets/audio/v3/katana_break.wav", volume: 0.7, poolSize: 1, pitch: 0.02 },
+    hunterAlert: { src: "assets/audio/v3/hunter_alert.wav", volume: 0.6, poolSize: 1, pitch: 0 },
+    relayBreak: { src: "assets/audio/v3/relay_break.wav", volume: 0.55, poolSize: 2, pitch: 0.04 },
   };
 
   // The frame's death as it is heard, in seconds from the killing hit. The picture's side of the

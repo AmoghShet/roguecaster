@@ -189,7 +189,8 @@
     state.activeWeaponId = left;
     state.weaponSwapTimer = sim.getWeapon(left).swapTime;
     state.player.fireCooldown = Math.max(state.player.fireCooldown, state.weaponSwapTimer);
-    sim.playSfx("swapWeapon");
+    sim.playSfx("katanaBreak");
+    sim.showBanner(ARMAMENT_COPY.katanaBrokenBanner);
     sim.updateStatus(ARMAMENT_COPY.katanaBroken);
     sim.emit("katanaBroken", {});
   }
@@ -199,12 +200,17 @@
     const { player } = state;
     const weapon = ARMAMENTS.katana;
     const { katana } = state.armament;
+    // With the Unbreakable Edge it can be out of edge and still in hand: then it cuts nothing.
+    if (katana.edge < 1) {
+      return;
+    }
     player.fireCooldown = sim.getWeaponCycleTime("katana");
     sim.playSfx("meleeSwing");
     // Which of its four cuts this is: the first on a full edge, the fourth on the last of it.
     const number = weapon.edge - katana.edge + 1;
     const [hit] = sim.findFrontArcTargets(weapon.range, MELEE_ARC);
-    sim.emit("katanaCut", { number, hit: Boolean(hit), broke: Boolean(hit) && katana.edge === 1 });
+    const breaks = Boolean(hit) && katana.edge === 1 && !sim.hasLicence("unbreakableEdge");
+    sim.emit("katanaCut", { number, hit: Boolean(hit), broke: breaks });
     // A cut at nothing spends no edge.
     if (!hit) {
       return;
@@ -221,7 +227,7 @@
     sim.removeEnemy(enemy);
     katana.edge -= 1;
     katana.timer = 0;
-    if (katana.edge <= 0) {
+    if (breaks) {
       breakKatana(sim);
     }
   }
@@ -334,11 +340,12 @@
     });
     sim.on("tick", ({ dt }) => {
       const { armament } = sim.state;
-      // The katana's edge comes back only while it is put away.
+      // The katana's edge comes back quicker put away than in hand. `timer` is the share of the
+      // next cut that has come back.
       const { katana } = armament;
-      if (sim.hasWeapon("katana") && sim.state.activeWeaponId !== "katana" && katana.edge < ARMAMENTS.katana.edge) {
-        katana.timer += dt;
-        if (katana.timer >= ARMAMENTS.katana.regen) {
+      if (sim.hasWeapon("katana") && katana.edge < ARMAMENTS.katana.edge) {
+        katana.timer += dt / (sim.state.activeWeaponId === "katana" ? ARMAMENTS.katana.regenInHand : ARMAMENTS.katana.regen);
+        if (katana.timer >= 1) {
           katana.timer = 0;
           katana.edge += 1;
           sim.updateStatus(ARMAMENT_COPY.edgeBack(katana.edge, ARMAMENTS.katana.edge));

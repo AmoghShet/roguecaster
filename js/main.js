@@ -71,15 +71,6 @@
       return;
     }
 
-    if (event.code === "KeyP" && state.running && !state.gameOver) {
-      if (state.paused) {
-        sim.resumeRun();
-      } else {
-        sim.pauseRun();
-      }
-      return;
-    }
-
     if (event.code === "Escape") {
       if (!state.running && MENU_OVERLAYS.includes(state.overlayMode)) {
         sim.showOverlay("start");

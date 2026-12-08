@@ -116,11 +116,13 @@ function steps(sim, seconds) {
   sim.on("relayBroken", (event) => broken.push(event));
   sim.applyAuxDamage(relay, 1e6);
   check("its death is told, with who it dazed", broken.length === 1 && broken[0].dazed.length === 1 && broken[0].dazed[0] === fed);
-  check("what it fed crawls", fed.slowFactor === RELAY_BREAK.slow && Math.abs(fed.slowUntil - state.time - RELAY_BREAK.seconds) < 1e-9);
+  check("what it fed is stopped in its tracks", fed.slowFactor < 0.05 && Math.abs(fed.staggerUntil - state.time - RELAY_BREAK.stagger) < 1e-9);
   check("and loses the strike it was winding up", fed.attackState === "recover" && fed.attackTimer === RELAY_BREAK.seconds);
   check("what it did not feed is untouched", !(far.slowUntil > state.time));
-  steps(sim, RELAY_BREAK.seconds + 0.2);
-  check("the daze wears off", !(fed.slowUntil > state.time));
+  steps(sim, RELAY_BREAK.stagger + 0.1);
+  check("after the stagger it crawls", fed.slowFactor === RELAY_BREAK.slow && fed.slowUntil > state.time && fed.dazedUntil > state.time);
+  steps(sim, RELAY_BREAK.seconds - RELAY_BREAK.stagger + 0.2);
+  check("the daze wears off after four seconds", !(fed.slowUntil > state.time) && RELAY_BREAK.seconds === 4);
 
   const old = build(true);
   old.fed.attackState = "windup";

@@ -43,6 +43,8 @@
       y: player.y + Math.sin(player.angle) * reach,
       age: 0,
       flight: GRENADE_RULES.flightBase + reach / GRENADE_RULES.speed,
+      // What its burst killed, for whoever shows the burst.
+      kills: 0,
     };
     grenades.flying.push(grenade);
     this.record(`grenade:${type}`);
@@ -60,12 +62,28 @@
   const BURSTS = {
     frag(sim, grenade) {
       const state = sim.state;
-      const { radius, damageScale, edgeShare, frameDamage, color } = GRENADES.frag;
+      const { radius, damageScale, edgeShare, frameDamage, knockback, color } = GRENADES.frag;
       state.grenades.bursting = true;
       for (const enemy of [...state.enemies]) {
         const away = reached(sim, grenade, enemy, radius);
-        if (away !== null) {
-          sim.applyAuxDamage(enemy, state.player.damage * damageScale * lerp(1, edgeShare, away / radius), color);
+        if (away === null) {
+          continue;
+        }
+        const share = lerp(1, edgeShare, away / radius);
+        if (sim.applyAuxDamage(enemy, state.player.damage * damageScale * share, color)) {
+          grenade.kills += 1;
+          continue;
+        }
+        // What lives is thrown back from the blast, as far as there is floor to be thrown onto.
+        const bearing = Math.atan2(enemy.y - grenade.y, enemy.x - grenade.x);
+        for (const push of [knockback * share, (knockback * share) / 2]) {
+          const x = enemy.x + Math.cos(bearing) * push;
+          const y = enemy.y + Math.sin(bearing) * push;
+          if (sim.canOccupyPoint(x, y, enemy.size)) {
+            enemy.x = x;
+            enemy.y = y;
+            break;
+          }
         }
       }
       state.grenades.bursting = false;

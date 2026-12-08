@@ -106,7 +106,8 @@ function park(sim, x, y, health = 500, type = "brute") {
     if (wave + 1 < TWIST_RULES.firstWave) {
       early = early || planned.length > 0 || sim.state.overlayMode !== "intermission";
     } else {
-      shownFirst = shownFirst && sim.state.overlayMode === "directive";
+      // A wave with a directive shows it first; one without goes straight to the refit.
+      shownFirst = shownFirst && sim.state.overlayMode === (planned.length ? "directive" : "intermission");
       sim.acknowledgeDirective();
       shownFirst = shownFirst && sim.state.overlayMode === "intermission";
     }
@@ -117,10 +118,41 @@ function park(sim, x, y, health = 500, type = "brute") {
   }
   check(`none before wave ${TWIST_RULES.firstWave}`, !early);
   check("the directive is shown before the refit", shownFirst);
-  check("one twist a wave from the first", [7, 8, 9, 10, 11, 12, 13, 14].every((wave) => byWave[wave].length === 1), JSON.stringify(byWave));
-  check(`two, different, from wave ${TWIST_RULES.stackFromWave}`, [15, 16, 17, 18].every((wave) => byWave[wave].length === 2 && byWave[wave][0] !== byWave[wave][1]), JSON.stringify(byWave));
+  check("at most one twist a wave before they stack", [7, 8, 9, 10, 11, 12, 13, 14].every((wave) => byWave[wave].length <= 1), JSON.stringify(byWave));
+  check(`one or two, different, from wave ${TWIST_RULES.stackFromWave}`, [15, 16, 17, 18].every((wave) => byWave[wave].length >= 1 && byWave[wave].length <= 2 && new Set(byWave[wave]).size === byWave[wave].length), JSON.stringify(byWave));
   check("never the same twist two waves running", !repeated);
-  check("every twist turned up", IDS.every((id) => Object.values(byWave).some((list) => list.includes(id))));
+
+  // How often, over many seeds.
+  let withOne = 0;
+  let waves = 0;
+  let threeRunning = false;
+  let stackedBare = 0;
+  let stackedTwo = 0;
+  const turnedUp = new Set();
+  for (let seed = 1; seed <= 30; seed += 1) {
+    const many = createSim(seed);
+    many.beginRun();
+    let run = 0;
+    for (let wave = 1; wave <= 18; wave += 1) {
+      clearWave(many);
+      nextWave(many);
+      const active = many.state.twists.active;
+      active.forEach((id) => turnedUp.add(id));
+      if (many.state.wave >= TWIST_RULES.firstWave && many.state.wave < TWIST_RULES.stackFromWave) {
+        waves += 1;
+        withOne += active.length ? 1 : 0;
+        run = active.length ? run + 1 : 0;
+        threeRunning = threeRunning || run > TWIST_RULES.maxRun;
+      } else if (many.state.wave >= TWIST_RULES.stackFromWave) {
+        stackedBare += active.length === 0 ? 1 : 0;
+        stackedTwo += active.length === 2 ? 1 : 0;
+      }
+    }
+  }
+  check("before they stack, about half the waves have a directive", withOne / waves > 0.4 && withOne / waves < 0.62, `${withOne} of ${waves}`);
+  check("and never three waves running", !threeRunning && TWIST_RULES.maxRun === 2);
+  check("once they stack, every wave has one and some have two", stackedBare === 0 && stackedTwo > 20 && stackedTwo < 100, `${stackedTwo} of 120 with two`);
+  check("every twist turned up", IDS.every((id) => turnedUp.has(id)));
   const again = createSim(4);
   again.beginRun();
   for (let wave = 1; wave <= 8; wave += 1) {
