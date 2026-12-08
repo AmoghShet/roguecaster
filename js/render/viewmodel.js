@@ -15,18 +15,25 @@
   const TRAIL_COLOR = [1.0, 0.5, 0.2];
   const FLARE_FALLOFF = 2.5;
 
-  // Per weapon: gun springs (kick, climb, twist), camera (pitch, shake), muzzle flash and flare,
-  // spent cell [width, length, width].
+  // Per weapon: gun springs (kick, climb, twist), camera (pitch, shake), muzzle flash, flare and
+  // puff, spent cell [width, length, width] (null: it spends none).
   const FEEL = {
     rifle: {
       kick: 1.35, climb: 2.3, twist: 1.1, pitch: 0.5, shake: 0.028, shakeCap: 0.2, flash: 0.12,
-      light: [5.2, 3.4, 1.5], heat: 0.24, flare: [0.035, 0.13], cell: [0.009, 0.026, 0.009],
+      light: [5.2, 3.4, 1.5], heat: 0.24, flare: [0.035, 0.13], puff: 0.07, cell: [0.009, 0.026, 0.009],
     },
     shotgun: {
       kick: 3.2, climb: 5.4, twist: 2.4, pitch: 1.5, shake: 0.04, shakeCap: 0.28, flash: 0.18,
-      light: [5.6, 2.4, 3.6], heat: 0.5, flare: [0.075, 0.17], cell: [0.016, 0.034, 0.016],
+      light: [5.6, 2.4, 3.6], heat: 0.5, flare: [0.075, 0.17], puff: 0.1, cell: [0.016, 0.034, 0.016],
+    },
+    lance: {
+      kick: 4.4, climb: 3.1, twist: 1.3, pitch: 1.9, shake: 0.05, shakeCap: 0.3, flash: 0.16,
+      light: [2.0, 4.4, 5.6], heat: 1, flare: [0.034, 0.2], puff: 0.1, cell: null,
     },
   };
+  // How fast the lance's rails close and its glow dies once the charge has gone.
+  const WIND_RELEASE = 9;
+  const LANCE_WIND_UP = RC.data.v3.ARMAMENTS.lance.windUp;
 
   const SHARED_COLORS = { glove: [0.1, 0.095, 0.11], plate: [0.5, 0.26, 0.16] };
   const WEAPON_COLORS = {
@@ -37,13 +44,17 @@
       dark: [0.11, 0.105, 0.125], steel: scaled(rgb(ARMAMENT_FAMILY.steel), 0.6), paint: [0.36, 0.15, 0.26],
       vent: [1.0, 0.3, 0.3], glow: rgb(ARMAMENT_FAMILY.accent),
     },
+    lance: {
+      dark: [0.095, 0.105, 0.125], steel: [0.44, 0.48, 0.52], paint: [0.2, 0.3, 0.36], vent: [0.1, 0.3, 0.46],
+      glow: rgb(RC.data.v3.ARMAMENTS.lance.color),
+    },
   };
 
   // tags: hand = the firing arm, grip = the support arm. The Archive shows a weapon with neither.
   function createWeaponStyle(id, tags) {
     return {
       colors: { ...SHARED_COLORS, ...WEAPON_COLORS[id] },
-      channels: { base: 1, heat: 0, charge: 1 },
+      channels: { base: 1, heat: 0, charge: 1, wind: 0 },
       tags,
       flash: 0,
       rim: 0.1,
@@ -53,12 +64,13 @@
 
   // Common weapon animation contract, passed to a weapon rig's animate(instance, anim):
   //   time, bobPhase, bobAmount, swayX, swayY, kick, climb, twist (springs), lower 0..1 (swap),
-  //   stow 0..1 (rolled aside while the left hand cuts), pump 0..1 (shotgun fore-grip).
+  //   stow 0..1 (rolled aside while the left hand cuts), pump 0..1 (shotgun fore-grip),
+  //   wind 0..1 (lance wound up).
 
   // The player's frame as seen from inside it: the weapon in hand, the blade, the muzzle.
   function createViewmodel(renderer, sim, draw) {
     const weapons = {};
-    for (const id of ["rifle", "shotgun"]) {
+    for (const id of Object.keys(FEEL)) {
       const model = RC.render.rigs[id];
       weapons[id] = {
         id,
@@ -89,8 +101,9 @@
     const point = new Float32Array(3);
     const flare = mat4.create();
     const gun = { kick: { x: 0, v: 0 }, climb: { x: 0, v: 0 }, twist: { x: 0, v: 0 }, swayX: 0 };
-    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0 };
+    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0 };
 
+    let wind = 0;
     let shown = weapons.rifle;
     let lastActiveId = "rifle";
     let swapFrom = weapons.rifle;
@@ -136,13 +149,13 @@
       const muzzle = muzzleWorld();
       const { angle } = sim.state.player;
       renderer.viewParticles.spawn({
-        x: muzzle[0], y: muzzle[1], z: muzzle[2], life: 0.07, size: weaponId === "shotgun" ? 0.1 : 0.07,
+        x: muzzle[0], y: muzzle[1], z: muzzle[2], life: 0.07, size: feel.puff,
         color: scaled(feel.light, 0.2), intensity: 5,
       });
       draw.sparks(renderer.viewParticles, muzzle[0], muzzle[1], muzzle[2], scaled(feel.light, 0.2), 6, 2.2, Math.cos(angle), 0.1, Math.sin(angle));
       if (weaponId === "shotgun") {
         pumpPending = true;
-      } else {
+      } else if (feel.cell) {
         eject(feel);
       }
     });
@@ -228,6 +241,7 @@
 
       reset() {
         heat = 0;
+        wind = 0;
         muzzleFlash = 0;
         swipeTimer = -1;
         pumpPending = false;
@@ -299,6 +313,9 @@
 
         const stow = swipeTimer >= 0 ? drawSwipe(dt) : 0;
 
+        const { windUp } = state.armament;
+        wind = windUp === null ? damp(wind, 0, WIND_RELEASE, dt) : 1 - clamp(windUp / LANCE_WIND_UP, 0, 1);
+
         anim.time = time;
         anim.bobPhase = camera.bobPhase;
         anim.bobAmount = camera.bobAmount;
@@ -310,12 +327,28 @@
         anim.lower = smoothstep(0, 1, lower);
         anim.stow = stow;
         anim.pump = pump;
+        anim.wind = wind;
         shown.model.animate(shown.instance, anim);
         updateRig(shown.instance, renderer.cameraWorld);
         shown.style.channels.heat = heat * heat * 1.4;
         shown.style.channels.charge = cooldown > 0 ? 0.15 + 0.6 * cycled : 1;
+        shown.style.channels.wind = 0.05 + wind * wind * 1.6;
         shown.style.tags.grip = swipeTimer < 0;
         emitRig(shown.instance, renderer.viewBatch, shown.style);
+
+        if (windUp !== null) {
+          const muzzle = muzzleWorld();
+          renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(FEEL.lance.light, wind * wind * 0.5), 3.2);
+          // Motes are drawn in toward the gap as it fills.
+          if (fx(0, 1) < wind * 0.6) {
+            const from = [fx(-0.2, 0.2), fx(-0.2, 0.2), fx(-0.2, 0.2)];
+            renderer.viewParticles.spawn({
+              x: muzzle[0] + from[0], y: muzzle[1] + from[1], z: muzzle[2] + from[2],
+              vx: -from[0] * 7, vy: -from[1] * 7, vz: -from[2] * 7,
+              life: 0.13, size: 0.012, color: scaled(FEEL.lance.light, 0.2), intensity: 4, gravity: 0, drag: 0,
+            });
+          }
+        }
 
         if (muzzleFlash > 0) {
           const k = muzzleFlash / muzzleFeel.flash;

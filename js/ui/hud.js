@@ -9,7 +9,6 @@
   const { clamp } = RC.core.math;
   const { requireElement, escapeHtml, replay, createWriter } = RC.ui.dom;
 
-  const WEAPON_ORDER = ["rifle", "shotgun"];
   const GAUGE_STEPS = 400;
   const CRITICAL_FRACTION = 0.3;
   const BANNER_WIPE_OUT = 0.16;
@@ -184,15 +183,17 @@
     }
 
     function updateWeaponRack(state) {
-      const key = sim.hasWeapon("shotgun") ? state.activeWeaponId : "";
+      // The rack shows once there is a second armament to choose between.
+      const held = state.weaponInventory;
+      const key = held.length > 1 ? `${held.join()}:${state.activeWeaponId}` : "";
       if (key === rackKey) {
         return;
       }
       rackKey = key;
       weaponReadout.innerHTML = key
-        ? WEAPON_ORDER.map((weaponId, index) => {
+        ? held.map((weaponId, index) => {
             const weapon = sim.getWeapon(weaponId);
-            const live = key === weaponId;
+            const live = state.activeWeaponId === weaponId;
             return `<div class="weapon-chip" data-weapon="${weaponId}" data-state="${live ? "live" : "stowed"}" style="--accent:${weapon.color};">
               <span class="key-cap">${index + 1}</span>
               <p class="weapon-chip-name">${escapeHtml(weapon.label)}</p>

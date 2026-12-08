@@ -497,6 +497,10 @@
       this.fireShotgun();
       return;
     }
+    // V3's armaments fire through their own file.
+    if (this.fireArmament()) {
+      return;
+    }
     this.fireRifle();
   };
 

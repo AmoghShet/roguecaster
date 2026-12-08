@@ -289,7 +289,8 @@
     }
     if (offer.kind === "armament") {
       const weapon = this.getWeapon(offer.id);
-      if (!this.acquireWeapon(offer.id)) {
+      // V3: an armament taken with the second slot full takes that slot over.
+      if (!this.rigArmament(offer.id)) {
         return;
       }
       this.playSfx("moduleSelect");

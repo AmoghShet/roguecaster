@@ -84,13 +84,14 @@
         groups: [
           {
             title: ARCHIVE_LABELS.armamentsTitle,
-            entries: Object.values(WEAPON_DEFS).map((weapon) => ({
+            // V3's armaments carry their own role and note.
+            entries: [...Object.values(WEAPON_DEFS), ...Object.values(RC.data.v3.ARMAMENTS)].map((weapon) => ({
               id: `weapon:${weapon.id}`,
               title: weapon.label,
               meta: ARCHIVE_LABELS.armamentMeta(weapon.family),
               lines: [
-                ["lead", WEAPON_WIKI[weapon.id].role],
-                ["note", WEAPON_WIKI[weapon.id].note],
+                ["lead", (WEAPON_WIKI[weapon.id] ?? weapon).role],
+                ["note", (WEAPON_WIKI[weapon.id] ?? weapon).note],
               ],
               accent: weapon.color,
               model: { kind: "weapon", id: weapon.id },

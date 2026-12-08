@@ -406,10 +406,12 @@
       const home = !sim.state.pendingBuffChoice && stepsBackTo ? " data-cursor-home" : "";
       if (offer.kind === "armament") {
         const weapon = sim.getWeapon(offer.id);
+        const [, held] = sim.state.weaponInventory;
+        const fit = held ? REFIT_COPY.replaces(sim.getWeapon(held).label) : REFIT.armamentFit;
         return `<button type="button" class="offer-card plate spined" data-kind="armament" data-offer-id="${offerId}"${home} style="--lane-accent:${ARMAMENT_FAMILY.accent}; --accent:${ARMAMENT_FAMILY.accent};">
           <span class="offer-tag">${escapeHtml(REFIT.armamentTag)}</span>
           <span class="offer-name">${escapeHtml(weapon.label)}</span>
-          <span class="offer-grade">${escapeHtml(REFIT.armamentFit)}</span>
+          <span class="offer-grade">${escapeHtml(fit)}</span>
           <span class="offer-up">${escapeHtml(weapon.summary)}</span>
           <span class="offer-down">${escapeHtml(weapon.drawback)}</span>
         </button>`;

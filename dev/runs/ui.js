@@ -3,7 +3,9 @@
 // Interface screens. ?run=ui&screen=start|hud|pause|refit|socket|foundry|archive|controls|gameover|directive
 //   &twists=blackout,hunter   the wave's twists, for hud, pause and directive (and "paid" marks on refit)
 //   hud:      &hp=<health>  &tools=<count 0-3>  &seat=1 (seat modules)  &banner=0  &hit=1 (combat feedback)
-//   refit, socket: &seat=1 starts with modules already seated; &armament=1 puts the shotgun on offer
+//   hud:      &second=lance (the second armament; the shotgun if not given)  &active=1 (it is in hand)
+//   refit, socket: &seat=1 starts with modules already seated; &armament=shotgun|lance puts it on
+//                  offer; &second=shotgun holds one already
 //   foundry:  &marks=<banked points>  &buy=<upgrade id> (purchase once, shows the refresh hint)
 //   archive:  &cat=world|enemies|systems  &entry=<entry id, e.g. enemy:brute, module:glassChamber>
 RCDEV.runs.ui = async function (api, params) {
@@ -97,7 +99,10 @@ RCDEV.runs.ui = async function (api, params) {
       sim.collectPickup({ type });
       api.pump(40);
     }
-    sim.acquireWeapon("shotgun");
+    sim.rigArmament(params.second || "shotgun");
+    if (params.active) {
+      state.activeWeaponId = state.weaponInventory[1];
+    }
     state.player.health = Number(params.hp || 41);
     state.player.lastDamageAt = state.time - 1.2;
     if (params.banner !== "0") {
@@ -146,8 +151,12 @@ RCDEV.runs.ui = async function (api, params) {
       state.refit.temperOpen = true;
       sim.showOverlay("intermission");
     }
-    if (params.armament && !state.intermissionChoices.some((offer) => offer.kind === "armament")) {
-      state.intermissionChoices[2] = sim.createArmamentOffer("shotgun");
+    if (params.second) {
+      sim.rigArmament(params.second);
+    }
+    if (params.armament) {
+      const at = state.intermissionChoices.findIndex((offer) => offer.kind === "armament");
+      state.intermissionChoices[at < 0 ? 2 : at] = sim.createArmamentOffer(params.armament);
       sim.showOverlay("intermission");
     }
     if (screen === "socket") {

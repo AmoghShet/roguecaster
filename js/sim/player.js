@@ -25,7 +25,7 @@
   };
 
   proto.getWeapon = function (id) {
-    return WEAPON_DEFS[id] || WEAPON_DEFS.rifle;
+    return WEAPON_DEFS[id] || RC.data.v3.ARMAMENTS[id] || WEAPON_DEFS.rifle;
   };
 
   proto.getCurrentWeapon = function () {
@@ -272,7 +272,7 @@
         multiplier = Math.min(multiplier, hazard.slowFactor);
       }
     }
-    return Math.min(multiplier, this.getGroundSlowMultiplier());
+    return Math.min(multiplier, this.getGroundSlowMultiplier()) * this.getArmamentSlowMultiplier();
   };
 
   // Mouse turn that has not reached a step yet. The picture already shows it, so an action taken

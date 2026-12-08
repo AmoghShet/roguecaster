@@ -119,5 +119,48 @@ function frameDerez() {
   });
 }
 
+// The lance winding up: a whine that climbs and tightens over the wind-up, with a low hum under
+// it. Its length is the wind-up's, so the shot's crack lands on its last sample.
+function lanceCharge() {
+  const LENGTH = 0.7;
+  let phase = 0;
+  let humPhase = 0;
+  return render(LENGTH, (t) => {
+    const k = t / LENGTH;
+    const pitch = 190 * Math.pow(1500 / 190, k * k);
+    phase += (2 * Math.PI * pitch) / RATE;
+    humPhase += (2 * Math.PI * (62 + 40 * k)) / RATE;
+    const flutter = 1 + 0.25 * Math.sin(2 * Math.PI * (9 + 34 * k) * t);
+    const whine = (Math.sin(phase) + 0.45 * Math.sin(phase * 2.01) + 0.2 * Math.sin(phase * 3.02)) * flutter;
+    const hum = Math.tanh(Math.sin(humPhase) * 2);
+    const swell = Math.min(1, t / 0.03) * (0.18 + 0.82 * k * k) * Math.min(1, (LENGTH - t) / 0.006);
+    return (whine * 0.6 + hum * 0.4) * swell;
+  });
+}
+
+// The lance's shot: a crack, a tone that falls two octaves in a blink, a low push, and a ring of
+// the rails after it.
+function lanceShot() {
+  const noise = createNoise(37);
+  let zap = 0;
+  let low = 0;
+  let last = 0;
+  return render(0.75, (t) => {
+    const raw = noise();
+    // Noise less its own average: the crack is the bright half of it.
+    const bright = raw - last;
+    last += (raw - last) * 0.25;
+    const crack = bright * Math.exp(-t / 0.018);
+    zap += (2 * Math.PI * (160 + 2600 * Math.exp(-t / 0.05))) / RATE;
+    low += (2 * Math.PI * (44 + 70 * Math.exp(-t / 0.08))) / RATE;
+    const fall = Math.tanh(Math.sin(zap) * 1.8) * Math.exp(-t / 0.11);
+    const push = Math.sin(low) * Math.exp(-t / 0.16);
+    const ring = (Math.sin(2 * Math.PI * 1180 * t) + 0.6 * Math.sin(2 * Math.PI * 1766 * t)) * Math.exp(-t / 0.2);
+    return crack * 0.9 + fall * 0.7 + push * 0.8 + ring * 0.07;
+  });
+}
+
 writeWav("frame_death.wav", frameDeath());
 writeWav("frame_derez.wav", frameDerez(), 0.7);
+writeWav("lance_charge.wav", lanceCharge(), 0.6);
+writeWav("lance_shot.wav", lanceShot());

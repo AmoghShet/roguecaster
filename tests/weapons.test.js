@@ -1,0 +1,288 @@
+"use strict";
+
+// The armaments V3 adds beside v1's shotgun.
+// Run: node tests/weapons.test.js   (no dependencies; exits non-zero on any failure)
+//
+// v1 has none of these, so there is no v1 side to compare with. The first block checks the other
+// direction: on a save without the licence, no refit ever shows one.
+
+const { CORE_AND_DATA, SIM, loadV2, createStorage, createChecker } = require("./harness.js");
+
+const RC = loadV2([...CORE_AND_DATA, ...SIM]);
+const { check, report } = createChecker();
+const { STEP } = RC.sim;
+const { ARMAMENTS } = RC.data.v3;
+const LANCE = ARMAMENTS.lance;
+
+function createSim(seed, owned = []) {
+  const sim = RC.sim.createSim({ seed, storage: createStorage() });
+  for (const id of owned) {
+    sim.v3.save.licences[id] = true;
+  }
+  return sim;
+}
+
+function clearWave(sim) {
+  const state = sim.state;
+  for (let guard = 0; guard < 400 && !state.awaitingBuffPick && state.running; guard += 1) {
+    for (const enemy of [...state.enemies]) {
+      sim.applyAuxDamage(enemy, 1e6);
+    }
+    state.player.health = state.player.maxHealth;
+    sim.step();
+  }
+  if (!state.awaitingBuffPick) {
+    throw new Error(`Wave ${state.wave} would not clear.`);
+  }
+}
+
+function steps(sim, seconds) {
+  for (let i = 0; i < Math.round(seconds / STEP); i += 1) {
+    sim.state.player.health = sim.state.player.maxHealth;
+    sim.step();
+  }
+}
+
+// A hostile that stays where it is put.
+function park(sim, type, x, y, health = 5000) {
+  const enemy = sim.createEnemy(type, x, y, 1);
+  enemy.speed = 1e-6;
+  enemy.health = enemy.maxHealth = health;
+  sim.state.enemies.push(enemy);
+  return enemy;
+}
+
+// A run with the lance in hand, the wave cleared away, and the frame looking down its longest lane.
+function lanceRun(seed = 5) {
+  const sim = createSim(seed, ["lance"]);
+  sim.beginRun();
+  const state = sim.state;
+  state.enemies = [];
+  sim.rigArmament("lance");
+  state.activeWeaponId = "lance";
+  state.weaponSwapTimer = 0;
+  const { player } = state;
+  player.spread = 0;
+  let best = { distance: 0, angle: 0 };
+  for (let i = 0; i < 64; i += 1) {
+    const angle = (i / 64) * Math.PI * 2;
+    const { distance } = sim.castRay(angle);
+    if (distance > best.distance) {
+      best = { distance, angle };
+    }
+  }
+  if (best.distance < 4.5) {
+    throw new Error(`Seed ${seed} starts with no lane of 4.5 cells (${best.distance.toFixed(2)}).`);
+  }
+  player.angle = best.angle;
+  const at = (distance) => [player.x + Math.cos(best.angle) * distance, player.y + Math.sin(best.angle) * distance];
+  return { sim, state, player, at, lane: best.distance };
+}
+
+// 1. No licence
+{
+  const sim = createSim(3);
+  sim.beginRun();
+  let seen = false;
+  for (let wave = 1; wave <= 14; wave += 1) {
+    clearWave(sim);
+    seen = seen || sim.state.intermissionChoices.some((offer) => offer.id === "lance");
+    sim.skipBuffDraft();
+  }
+  check("no licence: the lance is never offered", !seen);
+}
+
+// 2. Offers
+{
+  let offered = 0;
+  let early = false;
+  let crowded = false;
+  let whileHeld = false;
+  let firstWave = Infinity;
+  for (let seed = 1; seed <= 30; seed += 1) {
+    const sim = createSim(seed, ["lance"]);
+    sim.beginRun();
+    for (let wave = 1; wave <= 10; wave += 1) {
+      clearWave(sim);
+      const offers = sim.state.intermissionChoices;
+      const lance = offers.find((offer) => offer.id === "lance");
+      if (lance) {
+        offered += 1;
+        firstWave = Math.min(firstWave, sim.state.wave + 1);
+        early = early || sim.state.wave + 1 < LANCE.fromWave;
+        crowded = crowded || offers.length !== 3 || offers.filter((offer) => offer.kind === "armament").length !== 1;
+        whileHeld = whileHeld || sim.hasWeapon("lance");
+        if (seed % 2) {
+          sim.chooseOfferedBuff(lance.offerId, "button");
+          continue;
+        }
+      }
+      sim.skipBuffDraft();
+    }
+  }
+  check("with the licence it turns up", offered > 10, `${offered} offers in 300 refits`);
+  check("never before its wave", !early && firstWave >= LANCE.fromWave, `first seen for wave ${firstWave}`);
+  check("it takes one module's place and is the only armament on the table", !crowded);
+  check("never while it is held", !whileHeld);
+}
+
+// 3. Taking it
+{
+  const sim = createSim(4, ["lance"]);
+  sim.beginRun();
+  clearWave(sim);
+  const state = sim.state;
+  state.intermissionChoices[0] = sim.createArmamentOffer("lance");
+  sim.chooseOfferedBuff(state.intermissionChoices[0].offerId, "button");
+  check("taken into the second slot", state.weaponInventory.join() === "rifle,lance", state.weaponInventory.join());
+  check("taking it ends the refit", !state.awaitingBuffPick);
+  check("the rifle stays in hand", state.activeWeaponId === "rifle");
+
+  const other = createSim(4, ["lance"]);
+  other.beginRun();
+  other.acquireWeapon("shotgun");
+  other.state.activeWeaponId = "shotgun";
+  clearWave(other);
+  other.state.intermissionChoices[0] = other.createArmamentOffer("lance");
+  other.chooseOfferedBuff(other.state.intermissionChoices[0].offerId, "button");
+  check("it takes the shotgun's slot", other.state.weaponInventory.join() === "rifle,lance", other.state.weaponInventory.join());
+  check("and the hand that held the shotgun", other.state.activeWeaponId === "lance");
+  check("a second one cannot be rigged", other.rigArmament("lance") === false);
+}
+
+// 4. The shot
+{
+  const { sim, state, player, at } = lanceRun();
+  const near = park(sim, "brute", ...at(1.6));
+  const mid = park(sim, "brute", ...at(2.7));
+  const far = park(sim, "brute", ...at(3.8));
+  const aside = park(sim, "brute", player.x - Math.cos(player.angle) * 1.5, player.y - Math.sin(player.angle) * 1.5);
+  const shots = [];
+  const traces = [];
+  const windUps = [];
+  sim.on("shotFired", (event) => shots.push({ ...event, time: state.time }));
+  sim.on("shotTrace", (event) => traces.push(event));
+  sim.on("armamentWindUp", (event) => windUps.push(event));
+  let effects = 0;
+  const applyEffects = sim.applyRunBuffHitEffects;
+  sim.applyRunBuffHitEffects = function (...args) {
+    effects += 1;
+    return applyEffects.apply(this, args);
+  };
+
+  const pressedAt = state.time;
+  sim.fireActiveWeapon();
+  check("the press starts a wind-up, not a shot", shots.length === 0 && state.armament.windUp === LANCE.windUp && windUps.length === 1);
+  check("the frame drags while it winds up", sim.getPlayerHazardSlowMultiplier() === LANCE.windUpSpeed);
+  sim.fireActiveWeapon();
+  check("pressing again does nothing", windUps.length === 1 && state.armament.windUp === LANCE.windUp);
+  steps(sim, LANCE.windUp - 0.05);
+  check("nothing has gone just before the wind-up ends", shots.length === 0 && near.health === near.maxHealth);
+  steps(sim, 0.1);
+  const expected = player.damage * LANCE.damageScale;
+  check("then one shot goes", shots.length === 1 && shots[0].weaponId === "lance");
+  check("after the wind-up", Math.abs(shots[0].time - pressedAt - LANCE.windUp) < STEP * 1.5, String(shots[0].time - pressedAt));
+  check(
+    "every hostile on the line takes the full hit",
+    [near, mid, far].every((enemy) => Math.abs(enemy.maxHealth - enemy.health - expected) < 1e-6),
+    [near, mid, far].map((enemy) => enemy.maxHealth - enemy.health).join(),
+  );
+  check("one behind the frame takes nothing", aside.health === aside.maxHealth);
+  check("modules see each hit", effects === 3, String(effects));
+  check("the frame moves freely again", sim.getPlayerHazardSlowMultiplier() === 1 && state.armament.windUp === null);
+  check("the beam is drawn to the wall", traces.length === 1 && traces[0].options.weaponId === "lance" && traces[0].options.wall === true);
+  const beamLength = Math.hypot(traces[0].x - player.x, traces[0].y - player.y);
+  check("past the last hostile", beamLength > 3.8, beamLength.toFixed(2));
+
+  steps(sim, 0.3);
+  sim.fireActiveWeapon();
+  check("it cannot wind up again inside its cycle", windUps.length === 1);
+  // Held fire: the next wind-up starts the moment the cycle allows.
+  for (let guard = 0; guard < 600 && shots.length < 2; guard += 1) {
+    sim.fireActiveWeapon();
+    steps(sim, STEP);
+  }
+  const gap = shots[1].time - shots[0].time;
+  check("held, shots are a cycle apart", Math.abs(gap - sim.getWeaponCycleTime("lance")) < STEP * 2.5, String(gap));
+}
+
+// 5. A braced Bulwark
+{
+  const { sim, state, player, at } = lanceRun();
+  const bulwark = park(sim, "bulwark", ...at(2.2));
+  const behind = park(sim, "brute", ...at(3.6));
+  const traces = [];
+  const hits = [];
+  sim.on("shotTrace", (event) => traces.push(event));
+  sim.on("enemyHit", (event) => hits.push(event));
+  sim.fireActiveWeapon();
+  steps(sim, LANCE.windUp - STEP * 2);
+  // The hostile's own turn has run by now; the brace is set here so the test decides it.
+  bulwark.shielded = true;
+  bulwark.facingAngle = Math.atan2(player.y - bulwark.y, player.x - bulwark.x);
+  const before = bulwark.health;
+  state.armament.windUp = 0;
+  bulwark.attackState = "ready";
+  sim.emit("tick", { dt: STEP });
+  check("a braced Bulwark is hit for less", hits.length === 1 && hits[0].braced && before - bulwark.health < player.damage * LANCE.damageScale, String(before - bulwark.health));
+  check("and stops the lance", behind.health === behind.maxHealth);
+  const beamLength = Math.hypot(traces[0].x - player.x, traces[0].y - player.y);
+  check("the beam ends at it", Math.abs(beamLength - 2.2) < 0.05 && traces[0].options.wall === false, beamLength.toFixed(2));
+}
+
+// 6. Letting the charge go
+{
+  const { sim, state } = lanceRun();
+  park(sim, "brute", sim.state.player.x + 30, sim.state.player.y);
+  const shots = [];
+  sim.on("shotFired", (event) => shots.push(event));
+  sim.fireActiveWeapon();
+  steps(sim, 0.3);
+  check("the rifle can be drawn during a wind-up", sim.switchWeapon("rifle"));
+  steps(sim, 1);
+  check("which lets the charge go", shots.length === 0 && state.armament.windUp === null);
+  check("and the frame's speed back", sim.getPlayerHazardSlowMultiplier() === 1);
+
+  sim.switchWeapon("lance");
+  steps(sim, 2);
+  sim.fireActiveWeapon();
+  check("a new run starts without a charge", state.armament.windUp !== null && (sim.beginRun(), sim.state.armament.windUp === null));
+}
+
+// 7. Kills
+{
+  const { sim, state, at } = lanceRun();
+  const weak = park(sim, "brute", ...at(1.8), 10);
+  const strong = park(sim, "brute", ...at(3), 5000);
+  const killed = [];
+  sim.on("enemyKilled", ({ enemy }) => killed.push(enemy));
+  const scoreBefore = state.score;
+  sim.fireActiveWeapon();
+  steps(sim, LANCE.windUp + STEP);
+  check("a kill on the line counts", killed.includes(weak) && !state.enemies.includes(weak));
+  check("and pays", state.score > scoreBefore);
+  check("the shot goes on to the next hostile", strong.health < strong.maxHealth);
+}
+
+// 8. The main random stream
+{
+  const a = lanceRun(9);
+  const b = lanceRun(9);
+  park(a.sim, "brute", a.player.x + 30, a.player.y);
+  park(b.sim, "brute", b.player.x + 30, b.player.y);
+  a.player.spread = b.player.spread = 0.3;
+  a.sim.fireActiveWeapon();
+  steps(a.sim, 1);
+  steps(b.sim, 1);
+  check("firing draws nothing from the main stream", a.sim.random() === b.sim.random());
+}
+
+// 9. The table
+{
+  const { sim } = lanceRun();
+  check("its cycle is longer than its wind-up", sim.getWeaponCycleTime("lance") > LANCE.windUp);
+  check("it is offered only past the first waves", LANCE.fromWave >= 4);
+  check("getWeapon knows it", sim.getWeapon("lance") === LANCE);
+}
+
+report("weapons");

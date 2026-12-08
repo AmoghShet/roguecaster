@@ -8,6 +8,9 @@
 
   const AIM_HEIGHT = 0.56;
   const EMBER = [1.0, 0.42, 0.1];
+  const LANCE_CORE = [0.9, 1.0, 1.0];
+  // The lance's line at its far end, as a share of its length, per unit of the sim's width.
+  const LANCE_ARC = 0.0006;
   const SCORCH = [0.016, 0.013, 0.013];
   const SLASH = [1.0, 0.72, 0.4];
   const PELLET_GLOW = [1.0, 0.71, 0.39];
@@ -107,6 +110,18 @@
       }
 
       const muzzle = viewmodel.muzzleWorld();
+      if (options.weaponId === "lance") {
+        // The whole line shows at once and burns out where it stands. It is drawn widening with
+        // distance, so it is one thickness on screen and does not swell over the muzzle.
+        const length = Math.hypot(x - muzzle[0], height - muzzle[1], y - muzzle[2]);
+        tracers.push({
+          ax: muzzle[0], ay: muzzle[1], az: muzzle[2], bx: x, by: height, bz: y,
+          age: 0, life: options.life, width: options.width * LANCE_ARC * length, color: rgb(options.color), lance: true,
+        });
+        draw.sparks(renderer.worldParticles, x, height, y, impact, 14, 3.4, Math.cos(back), 0.3, Math.sin(back));
+        draw.flash(x, height, y, scaled(impact, 5), 4.2, 0.3);
+        return;
+      }
       if (shotgun) {
         // Each pellet shows its whole line at once and where it landed, so the blast reads as a fan.
         const length = Math.hypot(x - muzzle[0], height - muzzle[1], y - muzzle[2]);
@@ -142,6 +157,13 @@
             tracer.ax, tracer.ay, tracer.az, tracer.bx, tracer.by, tracer.bz,
             tracer.spread * (0.54 + 0.52 * left), tracer.color, 4.5 * left,
           );
+          continue;
+        }
+        if (tracer.lance) {
+          const left = 1 - t;
+          const burn = left * left;
+          draw.taper(tracer.ax, tracer.ay, tracer.az, tracer.bx, tracer.by, tracer.bz, tracer.width * (0.25 + 0.75 * burn), tracer.color, 2.6 * burn);
+          draw.taper(tracer.ax, tracer.ay, tracer.az, tracer.bx, tracer.by, tracer.bz, tracer.width * 0.3 * left, LANCE_CORE, 5 * left);
           continue;
         }
         // The head reaches the target in the first third; the tail then chases it home.

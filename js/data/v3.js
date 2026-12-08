@@ -160,6 +160,10 @@
   };
 
   const REFIT_COPY = {
+    // On an armament's card when the second slot is full.
+    replaces(label) {
+      return `Replaces ${label}`;
+    },
     wagerTag: "Wager",
     wagerTake: "Take it",
     wagerTaken: "Taken",
@@ -179,6 +183,38 @@
     },
   };
 
+  // Armaments V3 adds. The rifle is always carried; an armament takes the one other slot, so
+  // taking a new one gives up the one held. They are offered at a refit in place of a module, as
+  // v1's shotgun is. The shape follows v1's weapon definitions, plus V3's own fields.
+  const ARMAMENT_RULES = { offerChance: 0.2 };
+  const ARMAMENTS = {
+    lance: {
+      id: "lance",
+      label: "Lance",
+      family: "armament",
+      color: "#9fe8ff",
+      fireRate: 1.6,
+      spread: 0.02,
+      swapTime: 0.22,
+      // Seconds from the press to the shot, and the frame's speed while it winds up.
+      windUp: 0.7,
+      windUpSpeed: 0.55,
+      // Each hostile on the line takes this many rifle shots' worth.
+      damageScale: 2.6,
+      fromWave: 4,
+      summary: "Breach lance. One shot runs the whole lane and everything standing in it.",
+      drawback: "Slow to wind up, and the frame drags while it does.",
+      description: "A charged line armament. It rewards ground chosen well and punishes ground chosen badly.",
+      role: "Line breaker.",
+      note: "Best down halls and through doors, where hostiles come in a file. A braced Bulwark stops it.",
+    },
+  };
+  LICENCES.lance = {
+    label: "Lance License",
+    description: "Lets the Relay surface the Lance: a wound-up shot that runs a whole lane.",
+    cost: 260,
+  };
+
   const FOUNDRY_COPY = {
     licences: "Relay Licenses",
     licencesNote: "What the Relay may put in front of the frame on later descents.",
@@ -192,6 +228,8 @@
   const SOUNDS = {
     frameDeath: { src: "assets/audio/v3/frame_death.wav", volume: 0.7, poolSize: 1, pitch: 0 },
     frameDerez: { src: "assets/audio/v3/frame_derez.wav", volume: 0.5, poolSize: 1, pitch: 0 },
+    lanceCharge: { src: "assets/audio/v3/lance_charge.wav", volume: 0.42, poolSize: 2, pitch: 0.02 },
+    lanceShot: { src: "assets/audio/v3/lance_shot.wav", volume: 0.62, poolSize: 2, pitch: 0.03 },
   };
 
   // The frame's death as it is heard, in seconds from the killing hit. The picture's side of the
@@ -211,6 +249,6 @@
 
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
-    WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
+    WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
   };
 })();

@@ -87,6 +87,7 @@
   // twists settle and plan for the next wave. Returns the screen to show.
   proto.v3WaveCleared = function () {
     this.settleRefit();
+    this.offerArmament();
     return this.planDirective() ? "directive" : "intermission";
   };
 
