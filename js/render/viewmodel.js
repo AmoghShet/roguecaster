@@ -13,6 +13,7 @@
   const TRAIL_STEPS = 5;
   const TRAIL_SPACING = 0.05;
   const TRAIL_COLOR = [1.0, 0.5, 0.2];
+  const FLARE_FALLOFF = 2.5;
 
   // Per weapon: gun springs (kick, climb, twist), camera (pitch, shake), muzzle flash and flare,
   // spent cell [width, length, width].
@@ -134,7 +135,7 @@
         x: muzzle[0], y: muzzle[1], z: muzzle[2], life: 0.07, size: weaponId === "shotgun" ? 0.1 : 0.07,
         color: scaled(feel.light, 0.2), intensity: 5,
       });
-      draw.sparks(renderer.viewParticles, muzzle[0], muzzle[1], muzzle[2], scaled(feel.light, 0.2), weaponId === "shotgun" ? 12 : 6, 2.2, Math.cos(angle), 0.1, Math.sin(angle));
+      draw.sparks(renderer.viewParticles, muzzle[0], muzzle[1], muzzle[2], scaled(feel.light, 0.2), 6, 2.2, Math.cos(angle), 0.1, Math.sin(angle));
       if (weaponId === "shotgun") {
         pumpPending = true;
       } else {
@@ -293,7 +294,9 @@
           const k = muzzleFlash / muzzleFeel.flash;
           const muzzle = muzzleWorld();
           renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(muzzleFeel.light, k * k), 6);
-          drawFlare(k);
+          // The flare is at full size on the first frame and nearly gone a few frames later: it sits
+          // right over where a shot goes, and what it hides is the shot.
+          drawFlare(k ** FLARE_FALLOFF);
         }
 
         cells.update(dt);

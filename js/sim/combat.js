@@ -361,6 +361,7 @@
           width: pelletIndex === 0 ? 3.8 : 1.7,
           weaponId: "shotgun",
           wall: wallDistance < weapon.maxRange,
+          angle: aimAngle,
         });
         continue;
       }
@@ -392,6 +393,7 @@
         life: 0.1,
         width: pelletIndex === 0 ? 4.2 : 1.9,
         weaponId: "shotgun",
+        angle: aimAngle,
       });
     }
 

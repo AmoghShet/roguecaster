@@ -50,6 +50,29 @@
         batch.add(SHAPES.cube, matrix, color, emissive, 0, 0, 0);
       },
 
+      // A four-sided spike with its point at a and a base of the given width at b. With a at the
+      // eye's end it holds its width on screen all the way out, where a box thins away to nothing.
+      taper(ax, ay, az, bx, by, bz, baseWidth, color, emissive) {
+        const dx = ax - bx;
+        const dy = ay - by;
+        const dz = az - bz;
+        const length = Math.hypot(dx, dy, dz);
+        if (length < 0.05) {
+          return;
+        }
+        const ux = dx / length;
+        const uy = dy / length;
+        const uz = dz / length;
+        const side = Math.hypot(uz, ux) || 1;
+        matrix.set([
+          (-uz / side) * baseWidth, 0, (ux / side) * baseWidth, 0,
+          dx, dy, dz, 0,
+          ((-ux * uy) / side) * baseWidth, side * baseWidth, ((-uz * uy) / side) * baseWidth, 0,
+          (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, 1,
+        ]);
+        renderer.worldBatch.add(SHAPES.spike, matrix, color, emissive, 0, 0, 0);
+      },
+
       floorDisc(x, z, radius, color, emissive) {
         mat4.identity(matrix);
         mat4.translate(matrix, matrix, x, 0.012, z);

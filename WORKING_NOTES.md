@@ -274,3 +274,13 @@ User: "push it and then also create a public github repo for this". There was no
 - **Every commit id changed.** Ids quoted in earlier entries of this file are the old ones; match commits by their subject line.
 - Checked before publishing: no secrets or email addresses in tracked files; `DOCS/README.md` still links to an old absolute path that includes the macOS user name (cosmetic; not changed). The four music tracks are 27-53 MB each (one is over GitHub's 50 MB advisory size, under the 100 MB limit).
 - Remote: `origin` = github.com/AmoghShet/roguecaster (public). Pushed `main` and both tags.
+
+## 2026-12-08 14:14 — Shotgun pellet spray made visible again
+
+User: "in the older version of the shotgun, I could actually see the different bullets spray out, have like a cool spray pattern. That doesn't seem to be there anymore."
+- **What v1 did:** `renderShotTraces` drew every trace as a screen-space line from the bottom centre of the view (y = 540 - 112) to the impact projected on the horizon, 1.7-4.2 px wide with a glow, plus a dot at the end; eight pellets made a wide fan.
+- **Why v2 lost it:** (1) in 3D the pellets leave the muzzle, which sits just below the crosshair, so the fan is only about 10% of the view tall and sat under the muzzle flare and sparks; (2) tracers were boxes 1.7 mm wide, sub-pixel at range; (3) life was 0.075 s; (4) on a hit the sim reports every pellet at the target's centre, so all eight lines converged on one point.
+- **Fix:** `combat.js` shotgun trace samples carry `angle: aimAngle` (event payload only; no state change). `impacts.js`: a pellet that hit is drawn at the target's range along its own angle; pellet tracers are `draw.taper` spikes (new: point at the muzzle, base `width * PELLET_ARC (0.003 rad) * length` at the impact, so they hold their width on screen), shown whole, life `x PELLET_LINGER (2.2)`, emissive 4.5 fading; a landing glow particle per pellet (`PELLET_MARK_LIFE` 0.45 s); height scatter grows with range (`PELLET_RISE`); shotgun sparks cut to 1 per wall pellet and 2 per hit, scorch marks slightly larger. `viewmodel.js`: flare size follows `k ** FLARE_FALLOFF (2.5)` for both guns (full on the first frame, gone a few frames later); muzzle sparks 6 for both guns (shotgun had 12).
+- Rifle tracers are unchanged (travelling streak).
+- Dev: new run `run=spray&ui=off&columns=2` at 1600x3600 (blast at three wall ranges and on a hostile, frames +2/+4/+6/+9). At close walls the fan is short; it reads best past about 3 cells.
+- Tests: sim 66703, arena 22283, data-parity 238132, traffic 1632 pass; `run=loop&waves=2` and `run=weapon` clean.

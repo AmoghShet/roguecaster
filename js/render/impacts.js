@@ -10,6 +10,17 @@
   const EMBER = [1.0, 0.42, 0.1];
   const SCORCH = [0.016, 0.013, 0.013];
   const SLASH = [1.0, 0.72, 0.4];
+  const PELLET_GLOW = [1.0, 0.71, 0.39];
+  // A pellet's line, as an angle at the eye per unit of the sim's trace width. v1 drew that width in
+  // pixels of its 540-line view (0.0012 here) and added a glow about as wide again on each side.
+  const PELLET_ARC = 0.003;
+  // How far pellets scatter above and below the aim line, per cell of range (the sim spreads them
+  // side to side only).
+  const PELLET_RISE = 0.03;
+  // Pellet lines stay this many times longer than the sim's trace life, so they outlast the muzzle
+  // flare that covers their first frames, and where each landed glows on a little after that.
+  const PELLET_LINGER = 2.2;
+  const PELLET_MARK_LIFE = 0.45;
   // The mark of a blade hit is drawn this far in front of the target's centre, clear of its body.
   const SLASH_STANDOFF = 0.38;
   const CUT_HALF_WIDTH = 0.34;
@@ -61,7 +72,15 @@
       const { player } = sim.state;
       const impact = rgb(options.impactColor ?? options.color ?? "#ffdca8");
       const shotgun = options.weaponId === "shotgun";
-      const height = AIM_HEIGHT + (shotgun ? fx(-0.09, 0.09) : fx(-0.015, 0.015));
+      // The sim reports a pellet that hit at its target's centre. It is drawn where its own line
+      // meets the target, so the spread still shows on a hit.
+      if (shotgun && options.hit) {
+        const range = Math.hypot(x - player.x, y - player.y);
+        x = player.x + Math.cos(options.angle) * range;
+        y = player.y + Math.sin(options.angle) * range;
+      }
+      const reach = Math.hypot(x - player.x, y - player.y);
+      const height = AIM_HEIGHT + (shotgun ? fx(-1, 1) * clamp(reach * PELLET_RISE, 0.02, 0.16) : fx(-0.015, 0.015));
       const back = Math.atan2(player.y - y, player.x - x);
       draw.flash(x, height, y, scaled(impact, 3.2), 2.6, 0.14);
 
@@ -79,14 +98,29 @@
         });
         return;
       }
+      // A blast is eight of these at once: few sparks each, so the pellets' own lines and marks show.
       if (options.hit) {
-        draw.sparks(renderer.worldParticles, x, height, y, impact, shotgun ? 3 : 7, 2.4, Math.cos(back), 0.2, Math.sin(back));
+        draw.sparks(renderer.worldParticles, x, height, y, impact, shotgun ? 2 : 7, 2.4, Math.cos(back), 0.2, Math.sin(back));
       } else if (options.wall) {
-        draw.sparks(renderer.worldParticles, x, height, y, EMBER, shotgun ? 3 : 8, 2.2, Math.cos(back), 0.3, Math.sin(back));
-        scorch(x, y, height, shotgun ? fx(0.03, 0.045) : fx(0.055, 0.07));
+        draw.sparks(renderer.worldParticles, x, height, y, EMBER, shotgun ? 1 : 8, 2.2, Math.cos(back), 0.3, Math.sin(back));
+        scorch(x, y, height, shotgun ? fx(0.04, 0.055) : fx(0.055, 0.07));
       }
 
       const muzzle = viewmodel.muzzleWorld();
+      if (shotgun) {
+        // Each pellet shows its whole line at once and where it landed, so the blast reads as a fan.
+        const length = Math.hypot(x - muzzle[0], height - muzzle[1], y - muzzle[2]);
+        tracers.push({
+          ax: muzzle[0], ay: muzzle[1], az: muzzle[2], bx: x, by: height, bz: y,
+          age: 0, life: (options.life ?? 0.12) * PELLET_LINGER, spread: (options.width ?? 2.6) * PELLET_ARC * length,
+          color: rgb(options.color ?? "#ffdca8"),
+        });
+        renderer.worldParticles.spawn({
+          x, y: height, z: y, vx: 0, vy: 0, vz: 0, life: PELLET_MARK_LIFE, size: clamp(reach * 0.012, 0.015, 0.07),
+          color: options.hit ? impact : PELLET_GLOW, intensity: 7, gravity: 0, drag: 0,
+        });
+        return;
+      }
       tracers.push({
         ax: muzzle[0], ay: muzzle[1], az: muzzle[2], bx: x, by: height, bz: y,
         age: 0, life: (options.life ?? 0.12) * 0.75, width: (options.width ?? 2.6) * 0.001, color: rgb(options.color ?? "#ffdca8"),
@@ -101,8 +135,16 @@
           tracers.splice(i, 1);
           continue;
         }
-        // The head reaches the target in the first third; the tail then chases it home.
         const t = tracer.age / tracer.life;
+        if (tracer.spread) {
+          const left = 1 - t;
+          draw.taper(
+            tracer.ax, tracer.ay, tracer.az, tracer.bx, tracer.by, tracer.bz,
+            tracer.spread * (0.54 + 0.52 * left), tracer.color, 4.5 * left,
+          );
+          continue;
+        }
+        // The head reaches the target in the first third; the tail then chases it home.
         const head = clamp(t / 0.34, 0, 1);
         const tail = clamp((t - 0.2) / 0.8, 0, 1);
         const fade = 1 - t * t;
