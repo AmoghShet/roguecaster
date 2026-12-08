@@ -942,3 +942,10 @@ Agreed: Seeder's pod slows hostiles; a Spitter killed in its wind-up bursts and 
 Proposed and awaiting a yes: Shunt (wave 17; recasts through a wall onto a mark behind the frame; soft for a second after landing; cannot recast into a dead end) and Arrestor (wave 22; a ring that follows the frame while it closes, then holds it for 4 s; stopped by breaking line of sight, hurting, dazing or killing it; killed while holding, it dazes what is inside). One is strong among walls, the other on open floor.
 Code facts for the build: v1's roster and elite tables are pinned, so new chassis are added after the roster is drawn, by schedule; behaviours are a switch on enemy.behavior in runEnemyBehavior; state.arriving is one batch for a whole wave, so a single hostile's recast needs its own entry; the path field gives walking distance for the Shunt's trigger.
 Standing rule applies: sketches of both chassis before any rig.
+
+## 2026-12-09 05:08 — Hostiles plan: Shunt removed, Arrestor at wave 12
+
+User: "Nah, I'm not convinced with the shunt. Remove the shunt. Keep the arrestor. And move the arrester's arrival to ... around wave 17. Or maybe even earlier. When do you think we should keep it?"
+
+ENEMY_PLAN.md rewritten: the Shunt's section and the section pairing the two are gone (the plan keeps one line saying it was proposed and dropped, and that holding a doorway with a wall behind you is now unanswered). Recommended wave for the Arrestor: 12, with a second from wave 20. Reasons recorded in the plan: it needs open floor (not before 9); a first meeting should be survivable (about 26 hostiles at 2.2 times wave-1 damage at wave 12, against 31 at 2.8 at wave 17); stopping its throw is two rifle shots at 12 and three by 20; waves 11-14 have nothing new today. Elites re-spaced round it: Siegebound from 9, Splitfeed from 17. Measured for this: hostiles per wave are 19-21 at wave 9, 24-27 at 12, 27-29 at 13, 31 at 17.
+Still nothing built; waiting on the wave and a go-ahead.
