@@ -151,6 +151,17 @@
   // beacon at each door of a district that has just opened, until the frame comes within
   // `beaconReach` cells of it.
   const DISTRICT_RULES = { newGround: 14, beaconReach: 3 };
+  // Growth: the ground never stops changing. From `firstWave` the Relay casts an annex every
+  // `every` waves, and from `everyWaveFrom` every wave: a block `along` cells along the edge of
+  // ground that is fully open and `depth` cells deep, sharing at least `share` cells of that edge
+  // and joined by up to `doors` doors. From `mixedFromWave` its layout is another district's with
+  // `mixedChance`, and it is joined to everything it touches. Once there are `cap` annexes the
+  // Relay recasts one each wave instead: one of the `recastNearest` nearest the frame that is
+  // more than `keepClear` cells from it. Sides must be odd.
+  const GROWTH_RULES = {
+    firstWave: 8, every: 3, everyWaveFrom: 20, cap: 24, along: [11, 13, 15], depth: [11, 13], share: 5, doors: 2,
+    mixedFromWave: 20, mixedChance: 0.4, recastNearest: 3, keepClear: 3,
+  };
   // A Relay's death: what it was feeding is dazed for `seconds`. For the first `stagger` of them
   // they stand still; after that they crawl at `slow`. A strike they were winding up is lost.
   const RELAY_BREAK = { seconds: 4, stagger: 1.2, slow: 0.3 };
@@ -171,6 +182,12 @@
     },
     widened(label) {
       return `${label} widens`;
+    },
+    annexed(label) {
+      return `${label}: annex cast`;
+    },
+    recast(label) {
+      return `${label}: annex recast`;
     },
     // What fighting a wave in a district does to the refit after it: on the refit screen, and on
     // the district's Archive card. The Foundry gives nothing.
@@ -607,7 +624,7 @@
         note: "Nowhere has its back to a wall. Pressure comes round the ring and down the spokes together.",
       },
     },
-    front: "Once the map has grown past the Foundry, the Relay casts each wave in around the frame, wherever it stands.",
+    front: "Once the map has grown past the Foundry, the Relay casts each wave in around the frame, wherever it stands. From wave 8 it builds annexes onto ground that is fully open; past twenty-four of them it recasts one each wave instead.",
     seals: {
       title: "Seals",
       lead: "A seal is set in the Foundry before a descent. Under it the Relay sends more in every wave and every kill pays more.",
@@ -778,7 +795,7 @@
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
-    SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
+    SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY,
   };
 })();

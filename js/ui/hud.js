@@ -351,12 +351,30 @@
       callout.show(Math.min(CALLOUT_LONGEST, CALLOUT_BASE + text.length * CALLOUT_PER_CHARACTER));
     });
     // A district opens as its wave begins, so its notice waits for the wave's banner to go.
+    // When more than one thing happens to the ground in a wave, the one that ranks highest is told.
+    // What was queued for a wave that is over is no longer news.
     let queuedBanner = null;
+    let queuedRank = 0;
+    let queuedWave = 0;
+    function queueGroundBanner(text, rank) {
+      const { wave } = sim.state;
+      if (wave !== queuedWave || rank > queuedRank) {
+        queuedBanner = text;
+        queuedRank = rank;
+        queuedWave = wave;
+      }
+    }
     sim.on("districtOpened", ({ district }) => {
-      queuedBanner = DISTRICT_COPY.opened(district.label);
+      queueGroundBanner(DISTRICT_COPY.opened(district.label), 3);
+    });
+    sim.on("groundAnnexed", ({ district }) => {
+      queueGroundBanner(DISTRICT_COPY.annexed(district.label), 2);
+    });
+    sim.on("groundRecast", ({ district }) => {
+      queueGroundBanner(DISTRICT_COPY.recast(district.label), 2);
     });
     sim.on("districtWidened", ({ district }) => {
-      queuedBanner = queuedBanner || DISTRICT_COPY.widened(district.label);
+      queueGroundBanner(DISTRICT_COPY.widened(district.label), 1);
     });
     sim.on("hunterLanded", () => {
       hunterBandLeft = HUNTER_BAND_SECONDS;
@@ -370,6 +388,9 @@
         hunterBandLeft -= dt;
         hunterBand.classList.toggle("hidden", hunterBandLeft <= 0);
       }
+      if (queuedBanner && queuedWave !== sim.state.wave) {
+        queuedBanner = null;
+      }
       if (queuedBanner && !banner.showing) {
         bannerText.textContent = queuedBanner;
         banner.show(TUNING.waves.bannerDuration);
@@ -381,6 +402,7 @@
       banner.clear();
       callout.clear();
       queuedBanner = null;
+      queuedWave = 0;
       hunterBandLeft = 0;
       hunterBand.classList.add("hidden");
     });

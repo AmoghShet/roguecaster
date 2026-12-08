@@ -740,3 +740,25 @@ Not built: part C (ground that never stops growing). Needs a map sketch approved
 Measured (seeds 1-3, scratch script over tests/harness.js): the map is 29x29 at wave 1, 37x37 at wave 4, 60x37 at wave 5, 60x56 at wave 14, 85x56 at wave 19 (about 2,800 open cells), and does not change after that.
 
 Correction to PLAYTEST_PLAN.md C4: "140 by 140, reached around wave 40" was not grounded. A bounding box depends on which way annexes chain; 140x140 is about four times today's area. Re-proposed to the user: cap by number of annexes (24: about 5 by wave 19 at one wave in three, then one a wave, so reached near wave 38; roughly doubles today's ground). Past the cap each refit recasts one annex: same footprint, same doors, new inside, never the one the player is in or next to arriving hostiles, never a district core. Prefer an annex next to where the player has been fighting, and give it the new-ground alert, or the change is never seen. Awaiting the user's answer; nothing of C is built. The real limit is the lighting rebuild on the phone, which is unmeasured.
+
+## 2026-12-09 02:56 — Part C built: annexes and recasts; Primed Belt
+
+User approved the cap by count ("Okay, that works") and asked for a licence to earn grenades from the first rounds.
+
+Primed Belt (commit 0b22a6a): LICENCES.primedBelt, 600 marks, needs the Grenade Belt; kills count from wave 1 (GRENADE_RULES.primedFromWave) via sim.getGrenadeFirstWave(). Licences can now carry `needs`; sim.getLicenceNeed(id); buyLicence refuses without it; the shop row shows "Sealed" and "Needs X.". Unbreakable Edge now needs the Katana License (it could be bought without one before).
+
+Part C, new file js/sim/annexes.js (loaded after districts.js in index.html, tests/harness.js, tests/arena.test.js):
+- GROWTH_RULES in data/v3.js: firstWave 8, every 3 (waves 8, 11, 14, 17), everyWaveFrom 20, cap 24 (reached at wave 39), along [11,13,15], depth [11,13], share 5, doors 2, mixedFromWave 20, mixedChance 0.4, recastNearest 3, keepClear 3.
+- Model: annexes live in the Foundry's frame (grid cell + stage origin, which no stage moves). state.growth = { blocks, lastRecast, count }. The district stages stay pre-built exactly as before; a stage with annexes is compose(base district stage, blocks), put next in state.arenaStages by proto.growGround(), which arena.js expandArena calls first (one V3 line). Composed stages carry base, sliced, change.
+- An annex is built against ground that is fully open (Foundry, a district past its last slice, or another annex), never overlapping any district's rectangle, even one not yet open (stages now carry `rect`). District-adjacent places are tried before annex-adjacent ones (block.ring), so the map fills in before it reaches out.
+- Layouts: district generators reused (synodVault shrinks its ring and chamber under 21 cells), plus foundryHalls (maze on odd cells, loops, one room). From wave 20 a block's layout may be another district's (cast != zone's own) and it is joined to every block it touches.
+- Slag never meets a door: settleDoors carves and paves inside annexes; `dry` paves slag in a district.
+- Past the cap: recastAnnex picks, among the 3 nearest annexes more than 3 cells from the frame and not the last one recast, the one cast longest ago; same outline and doors, new inside.
+- Own random stream sim.v3.growthRng, so other V3 draws do not move.
+- Events groundAnnexed / groundRecast; state.newGround points at the annex's doors; HUD banner "X: annex cast" / "X: annex recast" (queued banners are now ranked and tied to their wave: a stale one used to survive into later waves).
+- districts.js: new-ground detection now matches cells by frame position, since consecutive stages can be different grids.
+
+Tests: new tests/growth.test.js (48). All fifteen suites pass: sim 66703, arena 22283, data-parity 238133, traffic 1632, v3 22, ground 25, twists 37, refit 45, districts 53, weapons 116, seals 39, cheats 49, arrivals 24, grenades 51, growth 48.
+Checked: 40 seeds to wave 45 without failure; at the cap the map is about 107-137 by 83-119 cells with about 4,500 open cells (2,800 before). An unkillable scripted player cleared every wave to 35 on three seeds (no stuck wave). Balance on a new save unchanged (157/240 reach wave 5), as expected: growth starts at wave 8.
+Photos: dev/runs/alerts.js show=annex[&wave=N][&inside=1].
+Not measured: the world rebuild time at the cap on a phone.

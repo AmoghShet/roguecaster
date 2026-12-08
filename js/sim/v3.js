@@ -7,6 +7,7 @@
 
   // Mixed into the run's seed so V3's stream is not the main one a few draws along.
   const STREAM_SALT = 0x9e3779b9;
+  const GROWTH_SALT = 0x85ebca6b;
 
   function emptySave() {
     return { version: V3_SAVE_VERSION, licences: {}, records: {}, seal: 0, startWeapon: "rifle" };
@@ -32,6 +33,9 @@
   function createV3(seed, storage) {
     return {
       rng: RC.core.createRng((seed ^ STREAM_SALT) >>> 0),
+      // Annexes draw from a stream of their own, so the ground a seed grows does not depend on
+      // what else the run has drawn.
+      growthRng: RC.core.createRng((seed ^ GROWTH_SALT) >>> 0),
       save: readSave(storage),
       nextId: 1,
       // The v1 comparison tests turn this on: V2 as it was. No districts, no warning before a wave

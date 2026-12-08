@@ -1,7 +1,7 @@
 "use strict";
 
 // The HUD's alerts, each left live on screen to be photographed.
-//   ?run=alerts&show=hunter|district|slag|learned
+//   ?run=alerts&show=hunter|district|slag|learned|annex[&wave=8][&inside=1]
 RCDEV.runs.alerts = async function (api, params) {
   const { sim, state, RC } = api;
   const { player } = state;
@@ -62,6 +62,19 @@ RCDEV.runs.alerts = async function (api, params) {
     wader.x = cell.x + 2.5;
     wader.y = cell.y + 0.5;
     hold(60);
+  } else if (show === "annex") {
+    // The annex cast (or, past the cap, recast) for `wave`: from outside, or with inside=1 from
+    // just within its first door.
+    toWave(Number(params.wave || 8));
+    stillHostiles();
+    const { block } = state.arenaStages[state.arenaStageIndex].change;
+    const [theirs, ours] = block.doors[0].cut.map((cell) => ({ x: cell.x - state.arenaOriginX, y: cell.y - state.arenaOriginY }));
+    const inward = { x: ours.x - theirs.x, y: ours.y - theirs.y };
+    const stand = params.inside ? 0.5 : -2.5;
+    player.x = ours.x + 0.5 + inward.x * stand;
+    player.y = ours.y + 0.5 + inward.y * stand;
+    player.angle = Math.atan2(inward.y, inward.x);
+    hold(150);
   } else if (show === "learned") {
     toWave(7);
     hold(120);

@@ -35,6 +35,7 @@ const LOAD_ORDER = [
   "sim/arena.js",
   "sim/v3.js",
   "sim/districts.js",
+  "sim/annexes.js",
   "sim/arrivals.js",
 ];
 

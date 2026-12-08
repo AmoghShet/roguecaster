@@ -160,12 +160,17 @@
 
   const RING = 3;
   const CHAMBER = 4;
+  const VAULT_FULL = 21;
   // A ring round the outside, a chamber in the middle, four spokes between them, and solid stone
   // in the quarters with a nook cut into some corners.
   function synodVault(rng, { width, height }) {
     const cells = new Uint8Array(width * height);
     const cx = Math.floor(width / 2);
     const cy = Math.floor(height / 2);
+    // An annex is too small for the district's own ring and chamber.
+    const small = Math.min(width, height) < VAULT_FULL;
+    const ring = small ? 2 : RING;
+    const chamber = small ? 1 : CHAMBER;
     const open = (x, y) => {
       cells[y * width + x] = 1;
     };
@@ -177,7 +182,7 @@
         const edge = Math.min(x, y, width - 1 - x, height - 1 - y);
         const dx = Math.abs(x - cx);
         const dy = Math.abs(y - cy);
-        if (edge <= RING || (dx <= CHAMBER && dy <= CHAMBER && dx + dy <= CHAMBER + 2)) {
+        if (edge <= ring || (dx <= chamber && dy <= chamber && dx + dy <= chamber + 2)) {
           open(x, y);
         }
       }
@@ -186,8 +191,8 @@
     for (const [sx, sy] of CARDINALS) {
       const wide = rng.int(2, 3);
       const offset = wide === 3 ? -1 : rng.int(-1, 0);
-      const reach = (sx ? cx : cy) - RING;
-      for (let step = CHAMBER; step < reach; step += 1) {
+      const reach = (sx ? cx : cy) - ring;
+      for (let step = chamber; step < reach; step += 1) {
         for (let lane = 0; lane < wide; lane += 1) {
           open(cx + sx * step + (sx ? 0 : offset + lane), cy + sy * step + (sy ? 0 : offset + lane));
         }
@@ -201,18 +206,18 @@
           const h = rng.int(2, 3);
           for (let j = 0; j < h; j += 1) {
             for (let i = 0; i < w; i += 1) {
-              open(qx < 0 ? RING + 1 + i : width - RING - 2 - i, qy < 0 ? RING + 1 + j : height - RING - 2 - j);
+              open(qx < 0 ? ring + 1 + i : width - ring - 2 - i, qy < 0 ? ring + 1 + j : height - ring - 2 - j);
             }
           }
         }
         // Pillars in the chamber, one toward each quarter.
-        if (rng.next() < 0.75) {
+        if (rng.next() < 0.75 && !small) {
           wall(cx + qx * 2, cy + qy * 2);
         }
       }
     }
     // Buttresses down the middle of the ring, clear of its corners and of the spokes' mouths.
-    for (let along = RING + 3; along < Math.max(width, height) - RING - 3; along += 4) {
+    for (let along = ring + 3; along < Math.max(width, height) - ring - 3; along += 4) {
       for (const [x, y, middle] of [[along, 2, cx], [along, height - 3, cx], [2, along, cy], [width - 3, along, cy]]) {
         if (x < width - 1 && y < height - 1 && Math.abs(along - middle) > 3 && rng.next() < 0.55) {
           wall(x, y);
@@ -362,6 +367,8 @@
       spawn,
       wave: district.wave + district.stages - 1,
       district: district.id,
+      // Where the district lies in the Foundry's frame (grid cell + origin), which no stage moves.
+      rect: { x: place.fresh.x + previous.originX - place.old.x, y: place.fresh.y + previous.originY - place.old.y, width: district.width, height: district.height },
       opening: district.stages === 1,
       doors: doors.flatMap((door) => door.cut),
     };
@@ -510,6 +517,8 @@
     return this.getArrivalCells().filter((cell) => !this.isSlagCell(cell.x, cell.y));
   };
 
+  RC.sim.districtInternals = { GENERATORS, CARDINALS, DOOR_SPACING, wallOffUnreached };
+
   RC.sim.wiring.push((sim) => {
     sim.state.zones = new Uint8Array(0);
     sim.state.slag = new Uint8Array(0);
@@ -544,13 +553,21 @@
         state.zones = stage.zones || new Uint8Array(stage.width * stage.height);
         state.slag = stage.slag || new Uint8Array(stage.width * stage.height);
       }
-      if (reason === "stage" && stage.district) {
-        // A district's stages share one grid, so what is new is what the last stage had as wall.
-        const before = stage.opening ? null : state.arenaStages[state.arenaStageIndex - 1].map.cells;
+      // A stage with annexes on it (sim/annexes.js) says whether the district under it moved on.
+      if (reason === "stage" && stage.district && (stage.base ? stage.sliced : true)) {
+        // What is new is the district's floor that the stage before had as wall. The two may be
+        // different grids, so cells are matched by where they lie in the Foundry's frame.
+        const before = state.arenaStages[state.arenaStageIndex - 1];
+        const dx = stage.originX - before.originX;
+        const dy = stage.originY - before.originY;
+        const wasFloor = (x, y) => x >= 0 && y >= 0 && x < before.width && y < before.height && before.map.cells[y * before.width + x] === 1;
         const zone = DISTRICTS.findIndex((entry) => entry.id === stage.district);
+        const { rect } = stage;
         const cells = state.floorCells.filter((cell) => {
-          const at = cell.y * state.mapWidth + cell.x;
-          return state.zones[at] === zone && (!before || before[at] !== 1);
+          const x = cell.x + stage.originX;
+          const y = cell.y + stage.originY;
+          const inDistrict = x >= rect.x && y >= rect.y && x < rect.x + rect.width && y < rect.y + rect.height;
+          return inDistrict && state.zones[cell.y * state.mapWidth + cell.x] === zone && !wasFloor(cell.x + dx, cell.y + dy);
         });
         state.newGround = { cells, district: DISTRICTS[zone], until: state.time + DISTRICT_RULES.newGround, doors: stage.opening ? stage.doors : [] };
         if (!stage.opening && cells.length) {

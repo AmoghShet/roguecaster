@@ -854,6 +854,8 @@
 
   proto.expandArena = function () {
     const state = this.state;
+    // V3: an annex due this wave is cast now, and its stage put next in the list.
+    this.growGround();
     const nextIndex = state.arenaStageIndex + 1;
     if (nextIndex >= state.arenaStages.length) {
       return null;

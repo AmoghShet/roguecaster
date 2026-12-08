@@ -344,7 +344,9 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
     check(`and so do the waves after it`, farthest(sim) <= ARRIVAL_RULES.reach + 1, farthest(sim).toFixed(1));
   }
   const state = sim.state;
-  check("the whole map is open at the end", state.mapWidth === 85 && state.mapHeight === 56, `${state.mapWidth}x${state.mapHeight}`);
+  // Annexes (tests/growth.test.js) are built onto the districts' ground; this is the ground under them.
+  const districts = state.arenaStages[state.arenaStageIndex].base;
+  check("every district is placed by the end", districts.width === 85 && districts.height === 56, `${districts.width}x${districts.height}`);
 
   // Wherever the frame stands, the wave comes to it: here, back in the Foundry with every district open.
   const home = state.floorCells.find((cell) => sim.zoneAt(cell.x + 0.5, cell.y + 0.5) === 0 && Math.hypot(cell.x - state.mapWidth / 2, cell.y - state.mapHeight / 2) < 8);
