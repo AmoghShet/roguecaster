@@ -12,6 +12,19 @@
   // its entries with the milestone that builds it.
   const LICENCES = {};
 
+  // Districts. The Foundry is v1's arena, generated exactly as it always was. Every other
+  // district is a rectangle built beside what is already there and joined to it by doors when a
+  // run reaches its wave. A cell's zone is its district's place in this list.
+  const DISTRICTS = [
+    { id: "foundry", label: "Foundry" },
+    { id: "quenchHall", label: "Quench Hall", wave: 5, side: "east", width: 23, height: 21, doors: 3 },
+  ];
+  const DISTRICT_COPY = {
+    opened(label) {
+      return `${label} opened`;
+    },
+  };
+
   // Wave twists: from TWIST_RULES.firstWave the Relay changes one rule per wave, drawn from the
   // twists the player owns. `pay` is the share of the wave's marks added when it is cleared.
   const TWIST_RULES = { firstWave: 7, stackFromWave: 15 };
@@ -155,7 +168,7 @@
   };
 
   RC.data.v3 = {
-    V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
+    V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
   };
 })();

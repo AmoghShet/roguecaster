@@ -34,6 +34,7 @@ const LOAD_ORDER = [
   "sim/core.js",
   "sim/arena.js",
   "sim/v3.js",
+  "sim/districts.js",
 ];
 
 for (const file of LOAD_ORDER) {
@@ -94,6 +95,9 @@ function createStorage() {
 
 function createSim(seed) {
   const sim = RC.sim.createSim({ seed, storage: createStorage() });
+  // This suite is about v1's arena, which is the Foundry alone. V3's districts have their own
+  // suite (tests/districts.test.js).
+  sim.v3.districts = false;
   sim.events = [];
   for (const name of ["arenaChanged", "status", "burst"]) {
     sim.on(name, (payload) => sim.events.push({ name, ...payload }));

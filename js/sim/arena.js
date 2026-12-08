@@ -858,6 +858,10 @@
     if (nextIndex >= state.arenaStages.length) {
       return null;
     }
+    // V3: a district's stage waits for its wave. v1's own stages carry none and open in turn.
+    if (state.arenaStages[nextIndex].wave > state.wave) {
+      return null;
+    }
     this.applyArenaStage(nextIndex, true);
     return state.arenaStages[nextIndex];
   };
@@ -866,6 +870,7 @@
     const state = this.state;
     const arena = this.createArena(this.randInt(1, 6));
     state.arenaStages = arena.stages;
+    this.appendDistrictStages();
     state.arenaStageIndex = 0;
     state.arenaOriginX = 0;
     state.arenaOriginY = 0;

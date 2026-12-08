@@ -29,7 +29,13 @@
   // own things (so v1's id counter never moves on their account), and a second random stream. V3 draws only from this stream, so the main one stays in step with v1 and a
   // seeded run's base events do not move when V3 content is added.
   function createV3(seed, storage) {
-    return { rng: RC.core.createRng((seed ^ STREAM_SALT) >>> 0), save: readSave(storage), nextId: 1 };
+    return {
+      rng: RC.core.createRng((seed ^ STREAM_SALT) >>> 0),
+      save: readSave(storage),
+      nextId: 1,
+      // The v1 comparison tests turn this off: v1's arena is the Foundry alone.
+      districts: true,
+    };
   }
 
   function licence(id) {
