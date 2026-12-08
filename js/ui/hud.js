@@ -224,7 +224,8 @@
       // The rack shows once there is a second armament to choose between.
       const held = state.weaponInventory;
       const { edge } = state.armament.katana;
-      const key = held.length > 1 ? `${held.join()}:${state.activeWeaponId}:${edge}` : "";
+      const unbreakable = sim.hasLicence("unbreakableEdge");
+      const key = held.length > 1 ? `${held.join()}:${state.activeWeaponId}:${edge}:${unbreakable}` : "";
       if (key === rackKey) {
         return;
       }
@@ -236,7 +237,7 @@
             return `<div class="weapon-chip" data-weapon="${weaponId}" data-state="${live ? "live" : "stowed"}" style="--accent:${weapon.color};">
               <span class="key-cap">${index + 1}</span>
               <p class="weapon-chip-name">${escapeHtml(weapon.label)}</p>
-              <p class="weapon-chip-state">${escapeHtml(weaponId === "katana" ? ARMAMENT_COPY.edge(edge, weapon.edge) : live ? HUD.weaponLive : HUD.weaponStowed)}</p>
+              <p class="weapon-chip-state">${escapeHtml(weaponId !== "katana" ? (live ? HUD.weaponLive : HUD.weaponStowed) : unbreakable ? ARMAMENT_COPY.unbreakable : ARMAMENT_COPY.edge(edge, weapon.edge))}</p>
             </div>`;
           }).join("")
         : "";

@@ -490,7 +490,7 @@
   LICENCES.katana.shelf = "armaments";
   LICENCES.unbreakableEdge = {
     label: "Unbreakable Edge",
-    description: "The katana no longer breaks. Spend its last cut and it is only out of edge until some comes back.",
+    description: "The katana has no edge to spend. Every cut kills, none is waited for, and it never breaks.",
     cost: 20000,
     shelf: "armaments",
     needs: "katana",
@@ -501,9 +501,8 @@
       return `Edge ${left}/${most}`;
     },
     katanaBroken: "The katana is spent. Its slot is empty.",
-    // With the Unbreakable Edge.
-    katanaSpent: "The katana is out of edge. It is put away until some comes back.",
-    edgeOut: "No edge. Put the katana away and it comes back sooner.",
+    // On the weapon plate, in place of the edge left, with the Unbreakable Edge.
+    unbreakable: "Unbreakable",
     edgeBack(left, most) {
       return `Katana edge ${left} of ${most}.`;
     },

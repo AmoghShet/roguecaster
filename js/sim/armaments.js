@@ -16,9 +16,10 @@
   //             (x, y is where it lands; burn is the hostile damage per second its patch will do)
   //   patches   the mortar's live ground effects, oldest first
   //   mortarReadyAt   the game time the mortar can next fire
-  //   katana    { edge, timer }: cuts left, and seconds counted toward the next one back
+  //   katana    { edge, timer, cuts }: cuts left, seconds counted toward the next one back, and
+  //             swings made (with the Unbreakable Edge, which of its four cuts comes next)
   function createArmamentState() {
-    return { windUp: null, shells: [], patches: [], mortarReadyAt: 0, katana: { edge: 0, timer: 0 } };
+    return { windUp: null, shells: [], patches: [], mortarReadyAt: 0, katana: { edge: 0, timer: 0, cuts: 0 } };
   }
 
   // Gives the frame a weapon. It holds two: with both slots full the new one takes the place of
@@ -32,7 +33,7 @@
       this.record(`weapon:${weaponId}`);
     }
     if (weaponId === "katana") {
-      state.armament.katana = { edge: ARMAMENTS.katana.edge, timer: 0 };
+      state.armament.katana = { edge: ARMAMENTS.katana.edge, timer: 0, cuts: 0 };
     }
     if (state.weaponInventory.length < 2) {
       state.weaponInventory.push(weaponId);
@@ -195,37 +196,25 @@
     sim.emit("katanaBroken", {});
   }
 
-  // With the Unbreakable Edge the last cut does not break the blade: it is put away, where its
-  // edge comes back soonest, and the other weapon comes to hand.
-  function stowKatana(sim) {
-    const state = sim.state;
-    const other = state.weaponInventory.find((id) => id !== "katana");
-    if (!other) {
-      throw new Error("The katana ran out of edge with no other weapon held.");
-    }
-    state.activeWeaponId = other;
-    state.weaponSwapTimer = sim.getWeapon(other).swapTime;
-    state.player.fireCooldown = Math.max(state.player.fireCooldown, state.weaponSwapTimer);
-    sim.updateStatus(ARMAMENT_COPY.katanaSpent);
-  }
-
   function cutKatana(sim) {
     const state = sim.state;
     const { player } = state;
     const weapon = ARMAMENTS.katana;
     const { katana } = state.armament;
-    // With the Unbreakable Edge it can be out of edge and drawn again: then it cuts nothing.
-    if (katana.edge < 1) {
-      player.fireCooldown = sim.getWeaponCycleTime("katana");
-      sim.updateStatus(ARMAMENT_COPY.edgeOut);
-      return;
+    // With the Unbreakable Edge there is no edge to spend: every cut kills, and nothing is
+    // waited for.
+    const unbreakable = sim.hasLicence("unbreakableEdge");
+    if (unbreakable) {
+      katana.edge = weapon.edge;
     }
     player.fireCooldown = sim.getWeaponCycleTime("katana");
     sim.playSfx("meleeSwing");
     // Which of its four cuts this is: the first on a full edge, the fourth on the last of it.
-    const number = weapon.edge - katana.edge + 1;
+    // An unbreakable blade makes them one after another, whether they land or not.
+    const number = unbreakable ? (katana.cuts % weapon.edge) + 1 : weapon.edge - katana.edge + 1;
+    katana.cuts += 1;
     const [hit] = sim.findFrontArcTargets(weapon.range, MELEE_ARC);
-    const breaks = Boolean(hit) && katana.edge === 1 && !sim.hasLicence("unbreakableEdge");
+    const breaks = Boolean(hit) && katana.edge === 1 && !unbreakable;
     sim.emit("katanaCut", { number, hit: Boolean(hit), broke: breaks });
     // A cut at nothing spends no edge.
     if (!hit) {
@@ -241,12 +230,13 @@
     sim.addShotTrace(enemy.x, enemy.y, { color: weapon.color, impactColor: tint, hit: true, kill: true, weaponId: "katana", cut: number });
     sim.emit("enemyHit", { enemy, damage, weaponId: "katana", braced: false });
     sim.removeEnemy(enemy);
+    if (unbreakable) {
+      return;
+    }
     katana.edge -= 1;
     katana.timer = 0;
     if (breaks) {
       breakKatana(sim);
-    } else if (katana.edge === 0) {
-      stowKatana(sim);
     }
   }
 

@@ -819,3 +819,13 @@ Added:
 - Notes: the first refit now explains sockets (id "sockets", so saves that already saw the old "refit" note see it once), the second explains Damped/Tuned/Overclocked and bias ("variants"), plus "annex" and "recast" on the status line. FIRST_NOTE_RULES.refits is the refit screen's sequence.
 
 Tests: all sixteen suites pass (cheats 52, weapons 117, notes 35, districts 54, data-parity 238131, the rest as before).
+
+## 2026-12-09 03:37 — Unbreakable Edge: no edge at all
+
+User: "When we have unbreakable edge put onto the katana, I don't even want the weighting balance. I just want it to be like I can just keep spamming the sword."
+
+Changed (js/sim/armaments.js cutKatana): with the licence no edge is spent, nothing regenerates or is waited for, the blade never breaks and is never put away. Its four cut animations follow one another in turn on every swing, hit or miss (state.armament.katana.cuts). Removed stowKatana and the out-of-edge line added an hour earlier; they have no case left. Weapon plate reads "Unbreakable" in place of "Edge n/4". Licence text: "The katana has no edge to spend. Every cut kills, none is waited for, and it never breaks." Price unchanged at 20,000.
+
+Said to the user, not acted on: this is an instant kill on anything in reach five times a second, with the 25% run speed, so it is the one place the game is a power fantasy; the 20,000 price is the only check on it.
+
+Tests: weapons.test.js Unbreakable block rewritten (117). All sixteen suites pass.
