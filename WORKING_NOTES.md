@@ -266,3 +266,11 @@ User: "I can see the end of the hand jutting out... the arm is not actually an a
 - Not done: lengthening the forearm instead. Past the middle of the swing the forearm's tail points away from the camera, so a longer box would run off into the distance like a pole.
 - Dev: `run=weapon` now captures every frame of the move (15 frames; rows 3-5 of a 5-column sheet), landing frames on row 6.
 - Tests: sim 66703, data-parity 238132 pass; `run=loop&waves=1` clean.
+
+## 2026-12-08 14:01 — Going public: author email rewritten, repo created on GitHub
+
+User: "push it and then also create a public github repo for this". There was no remote.
+- All 20 commits (and the annotated `v1-original` tag) carried the user's personal email, and the GitHub account keeps its email private. Asked; the user chose the GitHub no-reply address. Rewrote author and committer email on every commit with `git filter-branch --env-filter` (trees verified identical for HEAD, `v1-original`, `v2.0`), recreated the annotated tag with the same message and date, and set this repo's `user.email` to the no-reply address. A bundle of the old history was written to the session scratchpad first.
+- **Every commit id changed.** Ids quoted in earlier entries of this file are the old ones; match commits by their subject line.
+- Checked before publishing: no secrets or email addresses in tracked files; `DOCS/README.md` still links to an old absolute path that includes the macOS user name (cosmetic; not changed). The four music tracks are 27-53 MB each (one is over GitHub's 50 MB advisory size, under the 100 MB limit).
+- Remote: `origin` = github.com/AmoghShet/roguecaster (public). Pushed `main` and both tags.
