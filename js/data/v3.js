@@ -47,6 +47,8 @@
       id: "quenchHall",
       label: "Quench Hall",
       wave: 5,
+      // The refit after a wave fought mostly here: this many module cards surface overclocked.
+      refit: { overclock: 1 },
       // It opens a slice more each wave for this many waves.
       stages: 5,
       side: "east",
@@ -73,6 +75,8 @@
       id: "slagDeep",
       label: "Slag Deep",
       wave: 10,
+      // The refit after a wave fought mostly here: an armament is this likely to be offered.
+      refit: { armamentChance: 0.5 },
       // It opens a slice more each wave for this many waves.
       stages: 5,
       side: "south",
@@ -99,6 +103,8 @@
       id: "synodVault",
       label: "Synod Vault",
       wave: 15,
+      // The refit after a wave fought mostly here: a wager is this likely, and tempering is open.
+      refit: { wagerChance: 0.7, temper: true },
       // It opens a slice more each wave for this many waves.
       stages: 5,
       side: "west",
@@ -152,6 +158,13 @@
   const DISTRICT_COPY = {
     opened(label) {
       return `${label} opened`;
+    },
+    // What fighting a wave in a district does to the refit after it: on the refit screen, and on
+    // the district's Archive card. The Foundry gives nothing.
+    refit: {
+      quenchHall: "A wave fought in Quench Hall surfaces one module overclocked.",
+      slagDeep: "A wave fought in Slag Deep makes the Relay likelier to surface an armament.",
+      synodVault: "A wave fought in the Synod Vault makes a wager likelier and opens tempering.",
     },
   };
 
@@ -351,6 +364,46 @@
     description: "Lets the Relay surface the Slag Mortar: a lobbed shell that leaves burning ground.",
     cost: 250,
   };
+  // The katana: a weapon for the few things that must die now. Each cut that lands destroys what
+  // it lands on and spends one of `edge`; a cut at nothing spends none. Edge comes back one cut
+  // every `regen` seconds, and only while the katana is put away. Spend the last of it and the
+  // blade breaks, leaving its slot empty. `starter: false` keeps it off the Kit shelf, and
+  // `model: false` out of the Archive's turntable until it has a model.
+  ARMAMENTS.katana = {
+    id: "katana",
+    label: "Katana",
+    family: "armament",
+    color: "#ff6a4a",
+    fireRate: 0.5,
+    spread: 0,
+    swapTime: 0.22,
+    edge: 4,
+    regen: 10,
+    range: 1.4,
+    fromWave: 8,
+    starter: false,
+    model: false,
+    summary: "Forge katana. Each cut that lands destroys what it lands on.",
+    drawback: "Four cuts of edge. It comes back slowly, only while sheathed. Spend the last and the blade breaks.",
+    description: "A blade for the few hostiles that must die now. The gun beside it does the rest.",
+    role: "Executioner.",
+    note: "Three cuts, then sheathe it and let the edge come back: ten seconds a cut. The fourth cut in a row is its last.",
+  };
+  LICENCES.katana = {
+    label: "Katana License",
+    description: "Lets the Relay surface the Katana: four cuts that each kill outright, and a blade that breaks if all four are spent.",
+    cost: 300,
+  };
+  const ARMAMENT_COPY = {
+    edge(left, most) {
+      return `Edge ${left}/${most}`;
+    },
+    katanaBroken: "The katana is spent. Its slot is empty.",
+    edgeBack(left, most) {
+      return `Katana edge ${left} of ${most}.`;
+    },
+  };
+
   // Grenades: one belt for both kinds, so every throw is a choice between them. The belt holds
   // `belt` and fills by kills from wave `fromWave`: one grenade per `killsPer` kills, and kills a
   // grenade makes do not count. A throw lands `range` cells ahead, or short of the first wall.
@@ -394,11 +447,10 @@
     description: "A belt of two grenades, refilled by kills from wave 4. Frag breaks a pack; shock stops one.",
     cost: 320,
   };
-  // Learned ground: fight wave after wave in one district and the Relay learns it. Each wave in a
-  // row whose kills fall mostly in the same district raises its level; a wave cast on the frame
-  // while it stands there is `threat` heavier per level. Fighting elsewhere for a wave clears it.
-  // Walking through learned ground costs nothing.
-  const LEARNED_GROUND = { threat: 0.1, maxLevel: 3 };
+  // Learned ground: fight two waves running in one district and the Relay learns it. From then a
+  // wave cast on the frame while it stands there is `threat` heavier, until a wave is fought
+  // elsewhere. Walking through learned ground costs nothing.
+  const LEARNED_GROUND = { threat: 0.1, maxLevel: 1 };
   const LEARNED_COPY = {
     tag(percent) {
       return `Learned Ground +${percent}%`;
@@ -603,6 +655,7 @@
   const CHEATS = [
     { sequence: "lance", apply: (sim) => forceArmament(sim, "lance") },
     { sequence: "mortar", apply: (sim) => forceArmament(sim, "mortar") },
+    { sequence: "katana", apply: (sim) => forceArmament(sim, "katana") },
     {
       // Typed again, it is lifted. It ends with the run.
       sequence: "ironframe",
@@ -675,6 +728,6 @@
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY,
   };
 })();

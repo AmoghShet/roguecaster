@@ -8,7 +8,7 @@
   const { WEAPON_DEFS, WEAPON_WIKI } = RC.data.weapons;
   const { POWERUP_DEFS, FIELD_TOOL_WIKI } = RC.data.powerups;
   const { RUN_BUFF_DEFS } = RC.data.modules;
-  const { DISTRICTS, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY } = RC.data.v3;
+  const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY } = RC.data.v3;
   const { requireElement, escapeHtml } = RC.ui.dom;
 
   const META_SEPARATOR = / • | \/\/ /;
@@ -34,6 +34,7 @@
           lines: [
             ["lead", ARCHIVE_COPY.districts[district.id].lead],
             ["note", ARCHIVE_COPY.districts[district.id].note],
+            ...(DISTRICT_COPY.refit[district.id] ? [["up", DISTRICT_COPY.refit[district.id]]] : []),
           ],
           // The district's own light, which reads on the Archive's dark plates; its map colour does not.
           accent: `rgb(${district.look.ember.map((channel) => Math.round(channel * 255)).join(" ")})`,
@@ -168,7 +169,7 @@
                 ["note", (WEAPON_WIKI[weapon.id] ?? weapon).note],
               ],
               accent: weapon.color,
-              model: { kind: "weapon", id: weapon.id },
+              model: weapon.model === false ? null : { kind: "weapon", id: weapon.id },
               record: ARMAMENTS[weapon.id] ? `weapon:${weapon.id}` : null,
               hint: ARCHIVE_COPY.hints.weapon,
             })),

@@ -283,7 +283,11 @@ function createPilot(sim, RC, habits = {}) {
     const { player } = state;
     const kit = state.weaponInventory;
     // With no rifle, whatever in the kit can kill is the weapon between its other's moments.
-    const plain = kit.includes("rifle") ? "rifle" : kit.find((id) => id !== "mortar") || kit[0];
+    const plain = kit.includes("rifle") ? "rifle" : kit.find((id) => id !== "mortar" && id !== "katana") || kit[0];
+    // The katana for what is in reach, and never the cut that would break it.
+    if (kit.includes("katana") && nearest < RC.data.v3.ARMAMENTS.katana.range && state.armament.katana.edge > 1) {
+      return "katana";
+    }
     if (kit.includes("shotgun") && (nearest < SHOTGUN_RANGE || plain === "shotgun")) {
       if (nearest < SHOTGUN_RANGE || kit.length === 1) {
         return "shotgun";

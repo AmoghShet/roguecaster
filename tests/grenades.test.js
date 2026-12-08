@@ -270,13 +270,11 @@ function beltRun(seed = 5) {
   check("a second wave fought in the same district is learned", state.learned.level === 1);
   sim.skipBuffDraft();
   check("and the wave cast on the frame there is heavier", state.learned.live === 1 && Math.abs(state.player.threatBudgetMultiplier - base * (1 + LEARNED_GROUND.threat)) < 1e-9);
-  // The third, fourth and fifth in a row.
+  // Waves three and four in a row: it does not grow past the one step.
   fightIn(0);
   sim.skipBuffDraft();
   fightIn(0);
-  sim.skipBuffDraft();
-  fightIn(0);
-  check("it stops at its top level", state.learned.level === LEARNED_GROUND.maxLevel && LEARNED_GROUND.maxLevel === 3, String(state.learned.level));
+  check("it never grows past ten percent", state.learned.level === 1 && LEARNED_GROUND.maxLevel === 1 && LEARNED_GROUND.threat === 0.1);
   // Standing elsewhere when the wave is cast: learned ground costs nothing to someone not on it.
   const hall = cellIn(1);
   state.player.x = hall.x + 0.5;
@@ -296,6 +294,67 @@ function beltRun(seed = 5) {
   early.skipBuffDraft();
   clearWave(early);
   check("nothing is learned while the map is the Foundry alone", early.state.learned.level === 0 && early.state.learned.zone === null);
+}
+
+// 8. The ground a wave is fought on shapes the refit after it
+{
+  const { DISTRICTS, WAGER_RULES, ARMAMENT_RULES, TEMPER_RULES } = RC.data.v3;
+  const zoneOf = (id) => DISTRICTS.findIndex((district) => district.id === id);
+  // Clears waves from `from` up to but not including `to` with every kill in `zone`, and counts
+  // what the refits offered.
+  const tally = (seed, zone, from, to, owned) => {
+    const sim = createSim(seed, owned);
+    toWave(sim, from);
+    const state = sim.state;
+    const seen = { refits: 0, overclocked: 0, armaments: 0, wagers: 0, tempers: 0 };
+    for (let wave = from; wave < to; wave += 1) {
+      const cell = state.floorCells.find((each) => sim.zoneAt(each.x + 0.5, each.y + 0.5) === zone && sim.zoneAt(each.x + 1.5, each.y + 0.5) === zone);
+      for (const enemy of state.enemies) {
+        enemy.x = cell.x + 1.5;
+        enemy.y = cell.y + 0.5;
+      }
+      clearWave(sim);
+      seen.refits += 1;
+      seen.overclocked += state.intermissionChoices.some((offer) => offer.kind === "module" && offer.variantId === "overclocked") ? 1 : 0;
+      seen.armaments += state.intermissionChoices.some((offer) => offer.kind === "armament" && offer.id !== "shotgun") ? 1 : 0;
+      seen.wagers += state.refit.offer ? 1 : 0;
+      seen.tempers += state.refit.temperOpen ? 1 : 0;
+      // Seat a module in every lane so tempering has something to work on, without tempering.
+      const open = state.intermissionChoices.find((offer) => offer.kind === "module" && !state.runBuffs[sim.getRunBuff(offer.id).lane]);
+      if (open) {
+        sim.chooseOfferedBuff(open.offerId, "button");
+        sim.chooseBuffSlot(sim.getRunBuff(open.id).lane);
+      } else {
+        sim.skipBuffDraft();
+      }
+    }
+    return seen;
+  };
+  const sum = (zone, from, to, owned) => {
+    const total = { refits: 0, overclocked: 0, armaments: 0, wagers: 0, tempers: 0 };
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const seen = tally(seed, zone, from, to, owned);
+      for (const key of Object.keys(total)) {
+        total[key] += seen[key];
+      }
+    }
+    return total;
+  };
+
+  const hall = sum(zoneOf("quenchHall"), 6, 10, []);
+  const foundryThen = sum(0, 6, 10, []);
+  check("every refit after a wave fought in Quench Hall shows an overclocked module", hall.overclocked === hall.refits && hall.refits === 48, `${hall.overclocked} of ${hall.refits}`);
+  check("which the Foundry does not promise", foundryThen.overclocked < foundryThen.refits, `${foundryThen.overclocked} of ${foundryThen.refits}`);
+
+  const deep = sum(zoneOf("slagDeep"), 12, 15, ["lance", "mortar"]);
+  const foundryDeep = sum(0, 12, 15, ["lance", "mortar"]);
+  check("Slag Deep surfaces armaments more often than the Foundry", deep.armaments > foundryDeep.armaments && DISTRICTS[zoneOf("slagDeep")].refit.armamentChance > ARMAMENT_RULES.offerChance, `${deep.armaments} against ${foundryDeep.armaments} in ${deep.refits} refits`);
+
+  const vault = sum(zoneOf("synodVault"), 17, 20, ["wagers", "tempering"]);
+  const foundryVault = sum(0, 17, 20, ["wagers", "tempering"]);
+  check("the Synod Vault brings wagers more often", vault.wagers > foundryVault.wagers && DISTRICTS[zoneOf("synodVault")].refit.wagerChance > WAGER_RULES.chance, `${vault.wagers} against ${foundryVault.wagers}`);
+  check("and opens tempering at refits that are not milestones", vault.tempers > 0 && foundryVault.tempers === 0 && ![17, 18, 19].some((wave) => TEMPER_RULES.waves.includes(wave)), `${vault.tempers} against ${foundryVault.tempers}`);
+  check("the Foundry's ground gives nothing", DISTRICTS[0].refit === undefined);
 }
 
 report("grenades");

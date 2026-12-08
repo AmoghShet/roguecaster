@@ -2,8 +2,8 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { DAMAGE_NUMBER_COLORS, TUNING } = RC.data.constants;
-  const { ARMAMENT_RULES, ARMAMENTS } = RC.data.v3;
+  const { DAMAGE_NUMBER_COLORS, TUNING, MELEE_ARC } = RC.data.constants;
+  const { ARMAMENT_RULES, ARMAMENTS, ARMAMENT_COPY } = RC.data.v3;
 
   const { distance } = RC.core.math;
 
@@ -16,8 +16,9 @@
   //             (x, y is where it lands; burn is the hostile damage per second its patch will do)
   //   patches   the mortar's live ground effects, oldest first
   //   mortarReadyAt   the game time the mortar can next fire
+  //   katana    { edge, timer }: cuts left, and seconds counted toward the next one back
   function createArmamentState() {
-    return { windUp: null, shells: [], patches: [], mortarReadyAt: 0 };
+    return { windUp: null, shells: [], patches: [], mortarReadyAt: 0, katana: { edge: 0, timer: 0 } };
   }
 
   // Gives the frame a weapon. It holds two: with both slots full the new one takes the place of
@@ -29,6 +30,9 @@
     }
     if (ARMAMENTS[weaponId]) {
       this.record(`weapon:${weaponId}`);
+    }
+    if (weaponId === "katana") {
+      state.armament.katana = { edge: ARMAMENTS.katana.edge, timer: 0 };
     }
     if (state.weaponInventory.length < 2) {
       state.weaponInventory.push(weaponId);
@@ -65,6 +69,9 @@
   // needs the Open Rack licence, and its own licence if it has one. Returns the licence still
   // missing for it, or null if it can be set.
   proto.getStartWeaponNeed = function (weaponId) {
+    if (ARMAMENTS[weaponId]?.starter === false) {
+      throw new Error(`"${weaponId}" is not a weapon to begin a descent with.`);
+    }
     if (weaponId === "rifle") {
       return null;
     }
@@ -79,7 +86,8 @@
     if (this.getWeapon(weaponId).id !== weaponId) {
       throw new Error(`There is no weapon "${weaponId}".`);
     }
-    if (this.state.running || this.getStartWeaponNeed(weaponId) || this.v3.save.startWeapon === weaponId) {
+    const need = this.getStartWeaponNeed(weaponId);
+    if (this.state.running || need || this.v3.save.startWeapon === weaponId) {
       return false;
     }
     this.v3.save.startWeapon = weaponId;
@@ -98,7 +106,7 @@
     const open = Object.keys(ARMAMENTS).filter(
       (id) => this.hasLicence(id) && !this.hasWeapon(id) && state.wave + 1 >= ARMAMENTS[id].fromWave,
     );
-    if (!open.length || this.v3.rng.next() >= ARMAMENT_RULES.offerChance) {
+    if (!open.length || this.v3.rng.next() >= (this.getGroundRefit().armamentChance ?? ARMAMENT_RULES.offerChance)) {
       return;
     }
     offers[this.v3.rng.int(0, offers.length - 1)] = this.createArmamentOffer(this.v3.rng.pick(open));
@@ -170,7 +178,53 @@
     }
   }
 
-  const FIRE = { lance: windUpLance, mortar: fireMortar };
+  // The blade breaks: its slot is left empty and the other weapon comes to hand.
+  function breakKatana(sim) {
+    const state = sim.state;
+    state.weaponInventory = state.weaponInventory.filter((id) => id !== "katana");
+    const [left] = state.weaponInventory;
+    if (!left) {
+      throw new Error("The katana broke with no other weapon held.");
+    }
+    state.activeWeaponId = left;
+    state.weaponSwapTimer = sim.getWeapon(left).swapTime;
+    state.player.fireCooldown = Math.max(state.player.fireCooldown, state.weaponSwapTimer);
+    sim.playSfx("swapWeapon");
+    sim.updateStatus(ARMAMENT_COPY.katanaBroken);
+    sim.emit("katanaBroken", {});
+  }
+
+  function cutKatana(sim) {
+    const state = sim.state;
+    const { player } = state;
+    const weapon = ARMAMENTS.katana;
+    const { katana } = state.armament;
+    player.fireCooldown = sim.getWeaponCycleTime("katana");
+    sim.playSfx("meleeSwing");
+    sim.emit("meleeSwing", { weaponId: "katana" });
+    const [hit] = sim.findFrontArcTargets(weapon.range, MELEE_ARC);
+    // A cut at nothing spends no edge.
+    if (!hit) {
+      return;
+    }
+    const { enemy } = hit;
+    const damage = enemy.health;
+    enemy.health = 0;
+    enemy.flash = 0.2;
+    const tint = enemy.isElite ? enemy.eliteAccent : weapon.color;
+    sim.createBurst(enemy.x, enemy.y, tint, 10);
+    sim.addDamageNumber(enemy.x, enemy.y, damage, { color: tint, kill: true, weaponId: "katana" });
+    sim.addShotTrace(enemy.x, enemy.y, { color: weapon.color, impactColor: tint, hit: true, kill: true, life: 0.08, width: 4.4, weaponId: "melee" });
+    sim.emit("enemyHit", { enemy, damage, weaponId: "katana", braced: false });
+    sim.removeEnemy(enemy);
+    katana.edge -= 1;
+    katana.timer = 0;
+    if (katana.edge <= 0) {
+      breakKatana(sim);
+    }
+  }
+
+  const FIRE = { lance: windUpLance, mortar: fireMortar, katana: cutKatana };
 
   // Returns whether the active weapon is one of V3's, which this then fires.
   proto.fireArmament = function () {
@@ -275,6 +329,17 @@
     });
     sim.on("tick", ({ dt }) => {
       const { armament } = sim.state;
+      // The katana's edge comes back only while it is put away.
+      const { katana } = armament;
+      if (sim.hasWeapon("katana") && sim.state.activeWeaponId !== "katana" && katana.edge < ARMAMENTS.katana.edge) {
+        katana.timer += dt;
+        if (katana.timer >= ARMAMENTS.katana.regen) {
+          katana.timer = 0;
+          katana.edge += 1;
+          sim.updateStatus(ARMAMENT_COPY.edgeBack(katana.edge, ARMAMENTS.katana.edge));
+          sim.emit("katanaEdge", { edge: katana.edge });
+        }
+      }
       for (const shell of armament.shells) {
         shell.age += dt;
       }

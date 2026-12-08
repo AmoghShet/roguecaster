@@ -453,8 +453,10 @@
   //   level   how many waves in a row before that were fought there too, 0..LEARNED_GROUND.maxLevel
   //   kills   this wave's kills by district
   //   live    the level bearing on the wave under way (the frame stood there when it was cast)
+  //   fought  the district the wave just cleared was mostly fought in, or null: it shapes the
+  //           refit that follows (DISTRICTS[n].refit)
   function createLearnedState() {
-    return { zone: null, level: 0, kills: {}, live: 0 };
+    return { zone: null, level: 0, kills: {}, live: 0, fought: null };
   }
 
   // Called when a wave is cleared: where it was fought.
@@ -462,6 +464,7 @@
     const { learned } = this.state;
     const fought = Object.keys(learned.kills).sort((a, b) => learned.kills[b] - learned.kills[a] || (Number(a) === learned.zone ? -1 : 1))[0];
     learned.kills = {};
+    learned.fought = fought === undefined ? null : Number(fought);
     if (fought === undefined) {
       return;
     }
@@ -470,6 +473,24 @@
     } else {
       learned.zone = Number(fought);
       learned.level = 0;
+    }
+  };
+
+  // What the ground the last wave was fought on does to the refit now open ({} for nothing).
+  proto.getGroundRefit = function () {
+    const { fought } = this.state.learned;
+    return (fought !== null && DISTRICTS[fought].refit) || {};
+  };
+
+  // Called once v1 has drawn the refit's offers: ground that surfaces overclocked modules.
+  proto.applyGroundToOffers = function () {
+    const { MODULE_VARIANTS } = RC.data.modules;
+    const overclocked = MODULE_VARIANTS.find((variant) => variant.id === "overclocked");
+    const plain = this.state.intermissionChoices.filter((offer) => offer.kind === "module" && offer.variantId !== overclocked.id);
+    for (const offer of this.v3.rng.shuffle(plain).slice(0, this.getGroundRefit().overclock || 0)) {
+      offer.powerScale = overclocked.scale;
+      offer.variantId = overclocked.id;
+      offer.variantLabel = overclocked.label;
     }
   };
 

@@ -142,8 +142,9 @@
   // Called by openIntermission once a wave is cleared and v1's three offers are drawn: wagers and
   // twists settle and plan for the next wave. Returns the screen to show.
   proto.v3WaveCleared = function () {
-    this.settleRefit();
     this.settleLearnedGround();
+    this.settleRefit();
+    this.applyGroundToOffers();
     this.offerArmament();
     return this.planDirective() ? "directive" : "intermission";
   };

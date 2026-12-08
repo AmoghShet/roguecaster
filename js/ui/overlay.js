@@ -7,7 +7,7 @@
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
     SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LEARNED_GROUND, LEARNED_COPY,
-    GRENADES,
+    GRENADES, DISTRICT_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
   const { TEMPER_STEP } = RC.data.modules;
@@ -256,6 +256,10 @@
         lines.push(TWIST_COPY.paid(twists.paid));
       }
       const { learned } = sim.state;
+      const ground = learned.fought === null ? null : DISTRICT_COPY.refit[DISTRICTS[learned.fought].id];
+      if (ground) {
+        lines.push(ground);
+      }
       if (learned.level > 0) {
         lines.push(LEARNED_COPY.news(DISTRICTS[learned.zone].label, Math.round(LEARNED_GROUND.threat * learned.level * 100)));
       }
@@ -440,7 +444,8 @@
     // The weapon a descent begins with: the rifle, or with the Open Rack any weapon licensed.
     function kitRows(home) {
       const set = sim.v3.save.startWeapon;
-      return [...Object.values(WEAPON_DEFS), ...Object.values(ARMAMENTS)].map((weapon) => {
+      const starters = [...Object.values(WEAPON_DEFS), ...Object.values(ARMAMENTS)].filter((weapon) => weapon.starter !== false);
+      return starters.map((weapon) => {
         const need = sim.getStartWeaponNeed(weapon.id);
         const active = weapon.id === set;
         return shopRow({

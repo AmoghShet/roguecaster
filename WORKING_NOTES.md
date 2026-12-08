@@ -653,3 +653,13 @@ My proposals given (awaiting their yes):
 - tests/grenades.test.js: 40 checks. Fourteen suites pass. refit and seals tests now allow for learned ground.
 - Numbers (balance/v3-m12-*.md): a new save is unchanged (157 of 240 reach wave 5). The scripted player never changes district, so with everything owned it pays the full learned-ground charge: damage taken with the frame kept alive is 735 at wave 8 and 1,700 at wave 10, against 505 and 854 before the rule.
 - Proposed, NOT built: katana as a slot weapon with an edge that recharges while stowed; the refit following where the wave was fought.
+
+## 2026-12-09 01:16 — Learned ground cut, refit follows the ground, katana rules (owner's numbers); katana LOOK awaits a yes on a sketch
+
+Owner ruled: learned ground flat 10% ("rising to 30%" was too much); katana 4 cuts of edge, 1 cut back per 10 s, spend all 4 and it breaks leaving an empty slot ("1, 2, 3, hold"); "Yes" to the refit following the district fought in.
+Built:
+- LEARNED_GROUND { threat 0.1, maxLevel 1 }.
+- DISTRICTS[n].refit: quenchHall { overclock 1 }, slagDeep { armamentChance 0.5 }, synodVault { wagerChance 0.7, temper true }. state.learned.fought = district the wave just cleared was mostly fought in; getGroundRefit(); applyGroundToOffers() overclocks module cards; settleRefit and offerArmament read the chances. v3WaveCleared order: settleLearnedGround, settleRefit, applyGroundToOffers, offerArmament. A line on the refit screen and on each district's Archive card (DISTRICT_COPY.refit).
+- Katana: ARMAMENTS.katana { edge 4, regen 10, range 1.4, fireRate 0.5, fromWave 8, starter false, model false }, LICENCES.katana 300. state.armament.katana { edge, timer }. cutKatana: nearest target in the knife's arc dies outright, one edge spent; a cut at nothing spends none; edge 0 -> breakKatana (slot emptied, other weapon to hand, event katanaBroken). Edge returns only while it is not the weapon in hand. Not allowed as a starting weapon (getStartWeaponNeed throws). HUD chip shows "Edge n/4". Code "katana".
+- Katana LOOK IS A STAND-IN: rigs/katana.js is an empty rig (nothing in the right hand) and a cut plays the knife's swing (meleeSwing event). A sketch of the proposed pose and cut was shown to the owner (right hand low at lower right, blade up and left; cut from upper right down to lower left). Do NOT build the animation until they say yes (see memory: confirm poses with a sketch).
+- tests: weapons 104 (katana block), grenades 46 (ground shapes the refit), cheats 49. Fourteen suites pass.

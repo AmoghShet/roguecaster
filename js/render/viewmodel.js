@@ -30,6 +30,10 @@
       kick: 4.4, climb: 3.1, twist: 1.3, pitch: 1.9, shake: 0.05, shakeCap: 0.3, flash: 0.16,
       light: [2.0, 4.4, 5.6], heat: 1, flare: [0.034, 0.2], puff: 0.1, cell: null,
     },
+    // The katana fires nothing: these are never read. Its look is a stand-in (rigs/katana.js).
+    katana: {
+      kick: 0, climb: 0, twist: 0, pitch: 0, shake: 0, shakeCap: 0, flash: 0.1, light: [0, 0, 0], heat: 0, flare: [0, 0], puff: 0, cell: null,
+    },
     mortar: {
       kick: 3.4, climb: 5.8, twist: 1.6, pitch: 1.5, shake: 0.045, shakeCap: 0.28, flash: 0.13,
       light: [3.6, 1.9, 0.45], heat: 0.8, flare: [0.05, 0.07], puff: 0.1, cell: null,
@@ -52,6 +56,7 @@
       dark: [0.095, 0.105, 0.125], steel: [0.44, 0.48, 0.52], paint: [0.2, 0.3, 0.36], vent: [0.1, 0.3, 0.46],
       glow: rgb(RC.data.v3.ARMAMENTS.lance.color),
     },
+    katana: { dark: [0.07, 0.068, 0.08], steel: [0.5, 0.48, 0.5], paint: [0.2, 0.1, 0.1], vent: [1.0, 0.3, 0.1], glow: [1.0, 0.42, 0.29] },
     mortar: {
       dark: [0.115, 0.105, 0.1], steel: [0.42, 0.4, 0.38], paint: [0.42, 0.29, 0.1], vent: [1.0, 0.46, 0.08],
       glow: rgb(RC.data.v3.ARMAMENTS.mortar.color),

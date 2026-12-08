@@ -33,7 +33,7 @@ function type(sim, word) {
 // 1. The table
 {
   const all = [...CHEAT_CODES, ...CHEATS].map((entry) => entry.sequence);
-  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,ironframe,grenades,purge,unlockall,resetall");
+  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,ironframe,grenades,purge,unlockall,resetall");
   check("none is longer than the typed buffer", CHEATS.every((entry) => entry.sequence.length <= MAX_CHEAT_SEQUENCE_LENGTH));
   check("no code is the tail of another", all.every((a) => all.every((b) => a === b || !b.endsWith(a))));
 }
@@ -142,7 +142,7 @@ function type(sim, word) {
     ...Object.keys(WAGERS).map((id) => `wager:${id}`),
     ...Object.keys(ARMAMENTS).map((id) => `weapon:${id}`),
   ];
-  check("every Archive card is filled in", cards.length === 12 && cards.every((id) => sim.hasRecord(id)));
+  check("every Archive card is filled in", cards.length === 13 && cards.every((id) => sim.hasRecord(id)));
   check("without the run claiming to have met them", state.newRecords.length === 0);
   check("marks are left alone", state.bankedPoints === 77);
   const reopened = RC.sim.createSim({ seed: 5, storage });

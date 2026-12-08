@@ -204,7 +204,83 @@ function lanceRun(seed = 5) {
   classic.v3.classic = true;
   classic.beginRun();
   check("classic: always the rifle", classic.state.weaponInventory.join() === "rifle");
-  check("a weapon that does not exist is an error", (() => { try { sim.setStartWeapon("katana"); } catch { return true; } return false; })());
+  const throws = (action) => { try { action(); } catch { return true; } return false; };
+  check("a weapon that does not exist is an error", throws(() => sim.setStartWeapon("glaive")));
+  check("the katana is not a weapon to begin with", throws(() => sim.setStartWeapon("katana")));
+}
+
+// 3c. The katana
+{
+  const KATANA = ARMAMENTS.katana;
+  const { sim, state, player, at } = lanceRun();
+  state.weaponInventory = ["rifle"];
+  state.activeWeaponId = "rifle";
+  sim.rigArmament("katana");
+  state.activeWeaponId = "katana";
+  const cut = () => {
+    state.player.fireCooldown = 0;
+    state.weaponSwapTimer = 0;
+    sim.fireActiveWeapon();
+  };
+  const victim = (health = 5000, type = "brute") => park(sim, type, ...at(0.9), health);
+  check("a new katana has its full edge", state.armament.katana.edge === KATANA.edge && KATANA.edge === 4 && KATANA.regen === 10);
+  cut();
+  check("a cut at nothing spends no edge", state.armament.katana.edge === 4);
+  const big = victim(5000);
+  big.isElite = true;
+  big.eliteAccent = "#ffffff";
+  const killed = [];
+  sim.on("enemyKilled", ({ enemy }) => killed.push(enemy));
+  cut();
+  check("a cut that lands destroys what it lands on, whatever it is", big.health <= 0 && killed.includes(big));
+  check("and spends one of the edge", state.armament.katana.edge === 3);
+  const far = park(sim, "brute", ...at(KATANA.range + 0.8));
+  cut();
+  check("it reaches no further than a blade does", far.health === far.maxHealth && state.armament.katana.edge === 3);
+  far.x = player.x + 30;
+
+  // In hand, the edge does not come back.
+  steps(sim, KATANA.regen + 1);
+  check("in hand, the edge does not come back", state.armament.katana.edge === 3);
+  state.weaponSwapTimer = 0;
+  sim.switchWeapon("rifle");
+  steps(sim, KATANA.regen - 0.5);
+  check("put away, not before ten seconds", state.armament.katana.edge === 3);
+  steps(sim, 1);
+  check("then one cut comes back", state.armament.katana.edge === 4);
+  steps(sim, KATANA.regen + 1);
+  check("and never more than its full edge", state.armament.katana.edge === 4);
+
+  // One, two, three, hold.
+  state.weaponSwapTimer = 0;
+  sim.switchWeapon("katana");
+  for (let n = 0; n < 3; n += 1) {
+    victim(50);
+    cut();
+  }
+  check("three cuts leave one", state.armament.katana.edge === 1 && sim.hasWeapon("katana"));
+  state.weaponSwapTimer = 0;
+  sim.switchWeapon("rifle");
+  steps(sim, KATANA.regen * 3 + 1);
+  check("held back for thirty seconds, it is whole again", state.armament.katana.edge === 4);
+
+  // Reckless: all four in a row.
+  state.weaponSwapTimer = 0;
+  sim.switchWeapon("katana");
+  const broken = [];
+  sim.on("katanaBroken", () => broken.push(state.time));
+  let last = null;
+  for (let n = 0; n < 4; n += 1) {
+    last = victim(50);
+    cut();
+  }
+  check("the fourth cut still kills", last.health <= 0);
+  check("and breaks the blade", broken.length === 1 && !sim.hasWeapon("katana") && state.weaponInventory.join() === "rifle");
+  check("the other weapon comes to hand", state.activeWeaponId === "rifle");
+  steps(sim, KATANA.regen * 2);
+  check("a broken katana does not come back", !sim.hasWeapon("katana"));
+  sim.rigArmament("katana");
+  check("a fresh one is whole", state.armament.katana.edge === 4);
 }
 
 // 4. The shot
