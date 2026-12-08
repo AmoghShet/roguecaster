@@ -1765,6 +1765,15 @@ html[data-input="touch"] .belt-keys {
 
 .overlay .shop-switch {
   gap: 0.6em;
+  min-width: 5.6em;
+}
+
+/* A calibration's switch beside the button for its next level. */
+.shop-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5em;
 }
 
 .overlay .shop-buy {

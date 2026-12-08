@@ -92,6 +92,46 @@
     return true;
   };
 
+  // Calibrations (v1's permanent upgrades) can be switched off in the Foundry as licences can.
+  // Off, a calibration counts as level 0 for everything it does, and stays bought at its level.
+  // The switch is kept in the save's `disabled`, as "calibration:<id>".
+  function calibrationKey(id) {
+    if (!RC.data.upgrades.PERMANENT_UPGRADES[id]) {
+      throw new Error(`Unknown calibration "${id}".`);
+    }
+    return `calibration:${id}`;
+  }
+
+  proto.isCalibrationOn = function (id) {
+    return this.v3.save.disabled[calibrationKey(id)] !== true;
+  };
+
+  // The level a calibration counts for: the level bought, or 0 while it is switched off.
+  proto.getUpgradeLevelInForce = function (id) {
+    const level = this.state.persistentUpgrades[id] || 0;
+    return this.v3.classic || this.isCalibrationOn(id) ? level : 0;
+  };
+
+  proto.getUpgradesInForce = function () {
+    return Object.fromEntries(Object.keys(RC.data.upgrades.PERMANENT_UPGRADES).map((id) => [id, this.getUpgradeLevelInForce(id)]));
+  };
+
+  // Switches a bought calibration off or on, between descents. Returns whether anything changed.
+  proto.setCalibrationEnabled = function (id, enabled) {
+    const key = calibrationKey(id);
+    if (this.state.running || !((this.state.persistentUpgrades[id] || 0) > 0) || this.isCalibrationOn(id) === enabled) {
+      return false;
+    }
+    if (enabled) {
+      delete this.v3.save.disabled[key];
+    } else {
+      this.v3.save.disabled[key] = true;
+    }
+    this.saveV3();
+    this.recomputePlayerStats();
+    return true;
+  };
+
   // The licence this one cannot be bought without and the save does not hold, or null.
   proto.getLicenceNeed = function (id) {
     const { needs } = licence(id);

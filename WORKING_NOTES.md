@@ -854,3 +854,14 @@ Built:
 - Found in the pass and fixed: during the first Foundry visit every row on the other shelves was dimmed and the guide said "below" for a row not on that shelf. Now only the Licenses shelf is dimmed around its row, and the guide names the tab.
 
 Tests: v3 48 (licence switching, and that a switched-off belt, Open Rack and directives are out of force). All sixteen suites pass. Photos at 1400x875 and 844x477: all six shelves, guide open, sheet on the refit, directive, How To Play.
+
+## 2026-12-09 04:09 — Calibrations switchable
+
+User: "make calibrations switchable too".
+
+- Ownership stays where v1 keeps it (state.persistentUpgrades, v1's save key). The switch is V3's: save.disabled["calibration:<id>"]. sim.isCalibrationOn(id), sim.setCalibrationEnabled(id, on) (refused during a run or at level 0; recomputes stats), sim.getUpgradeLevelInForce(id) (0 while off; the bought level in classic), sim.getUpgradesInForce().
+- Two one-line V3 hooks in v1 code: player.js recomputePlayerStats reads getUpgradeLevelInForce; waves.js createRunBuffOffer passes getUpgradesInForce() to the module pool, so a lane licence switched off takes its advanced modules out of the refits.
+- Calibrations shelf: a bought row has an On/Off switch (data-calibration-toggle) beside the button for its next level; a maxed row shows the switch alone, as a bought licence does (the disabled "Maxed" button is gone from V3's screen; v1's copy is untouched).
+- dev/runs/ui.js: &levels=id:n sets calibration levels; &toggle= now also finds a calibration.
+
+Tests: v3 58. All sixteen suites pass. Photos at 1400x875 and 844x477.

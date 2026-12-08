@@ -9,7 +9,8 @@
 //                  offer; &second=shotgun holds one already
 //   foundry:  &marks=<banked points>  &buy=<upgrade id> (purchase once, shows the refresh hint)
 //             &shelf=directives|licences|seals
-//   foundry:  &licence=<id> buys it  &toggle=<id> switches a bought one off or on
+//   foundry:  &licence=<id> buys it  &toggle=<id> switches a bought licence or calibration off or on
+//             &levels=vitality:1,grip:2 sets calibration levels as if bought
 //   foundry, refit, socket, directive: &guide=<n> presses the screen's "i" n times (a screen
 //             explaining itself for the first time closes on the first press and opens in full on the second)
 //   any:      &seals=<how many are broken open>  &seal=<level set>  &met=all (every record met)
@@ -47,6 +48,11 @@ RCDEV.runs.ui = async function (api, params) {
     state.bankedPoints = Number(params.marks);
   }
   // &own=openRack,lance: licences the save holds.
+  // &levels=vitality:1,grip:2 sets calibration levels as if bought.
+  for (const pair of (params.levels || "").split(",").filter(Boolean)) {
+    const [id, level] = pair.split(":");
+    state.persistentUpgrades[id] = Number(level);
+  }
   for (const id of (params.own || "").split(",").filter(Boolean)) {
     sim.v3.save.licences[id] = true;
   }
@@ -82,7 +88,7 @@ RCDEV.runs.ui = async function (api, params) {
       api.click(`[data-licence-id="${params.licence}"]`);
     }
     if (screen === "foundry" && params.toggle) {
-      api.click(`[data-licence-toggle="${params.toggle}"]`);
+      api.click(`[data-licence-toggle="${params.toggle}"], [data-calibration-toggle="${params.toggle}"]`);
     }
     for (let press = 0; press < Number(params.guide || 0); press += 1) {
       api.click('[data-action="toggle-guide"]');

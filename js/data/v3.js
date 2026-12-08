@@ -322,7 +322,7 @@
   const FIRST_GUIDE_COPY = { tag: "How this works", again: "i", againLabel: "How this works" };
   // What the Foundry's guide says when asked: the Foundry itself, then the shelf in view.
   const FOUNDRY_GUIDES = {
-    foundry: "Marks are the points you earn for kills, and you keep them when a run ends. Spend them here on upgrades that stay for every future run. Anything bought on the Directives, Licenses and Armaments tabs can be switched off and on again.",
+    foundry: "Marks are the points you earn for kills, and you keep them when a run ends. Spend them here on upgrades that stay for every future run. Anything you have bought can be switched off and on again, to shape a run the way you want it.",
     calibrations: "Calibrations make you stronger in every run, a little more with each level. The three at the bottom unlock better modules of one colour.",
     directives: "A directive is a rule change the game may apply to a wave, from wave 7 on. That wave is harder and pays more marks. Buying one adds it to those that can come up.",
     licences: "These add extra systems to your runs, such as wagers and grenades. Each row says what it adds.",
@@ -622,7 +622,8 @@
     needs: "grenades",
   };
   // A licence with `needs` cannot be bought until that licence is held.
-  // A bought licence can be switched off and on again in the Foundry, between descents.
+  // A bought licence or calibration can be switched off and on again in the Foundry, between
+  // descents.
   const LICENCE_COPY = {
     needs(label) {
       return `Needs ${label}.`;

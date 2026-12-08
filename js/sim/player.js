@@ -105,7 +105,8 @@
     const stats = { ...BASE_PLAYER_STATS };
 
     for (const [id, definition] of Object.entries(PERMANENT_UPGRADES)) {
-      const level = state.persistentUpgrades[id] || 0;
+      // V3: a calibration switched off in the Foundry counts for nothing.
+      const level = this.getUpgradeLevelInForce(id);
       if (level > 0 && definition.kind === "minor_stat") {
         definition.apply(stats, level);
       }

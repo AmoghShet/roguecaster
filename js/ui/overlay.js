@@ -439,17 +439,27 @@
         const isMaxed = cost === null;
         const canAfford = cost !== null && state.bankedPoints >= cost;
         const stamped = shopLevels && level > shopLevels[id];
+        const on = sim.isCalibrationOn(id);
         levels[id] = level;
+        // Bought at any level, it has a switch; while there is a level left to buy, a button for that.
+        const toggle = level > 0
+          ? `<button type="button" class="shop-buy shop-switch" data-calibration-toggle="${escapeHtml(id)}" aria-pressed="${on}">
+              <i class="lamp"></i><span>${escapeHtml(on ? LICENCE_COPY.on : LICENCE_COPY.off)}</span>
+            </button>`
+          : "";
+        const buy = isMaxed
+          ? ""
+          : `<button type="button" class="shop-buy" data-upgrade-id="${escapeHtml(id)}"${home(canAfford)} ${canAfford ? "" : "disabled"}>
+              <span>${escapeHtml(FOUNDRY.buy(cost))}</span><b class="mark"></b>
+            </button>`;
         return shopRow({
           pips: upgrade.costs.map((_, index) => `<i${index < level ? ' class="on"' : ""}></i>`).join(""),
           name: upgrade.label,
           description: upgrade.description,
           level: FOUNDRY.level(level, upgrade.costs.length),
           accent: upgrade.lane ? ` style="--accent:${RUN_BUFF_LANE_COLORS[upgrade.lane]};"` : "",
-          classes: `${isMaxed ? " maxed" : ""}${stamped ? " stamped" : ""}`,
-          button: `<button type="button" class="shop-buy" data-upgrade-id="${escapeHtml(id)}"${home(canAfford)} ${!canAfford || isMaxed ? "disabled" : ""}>
-            <span>${escapeHtml(isMaxed ? FOUNDRY.maxed : FOUNDRY.buy(cost))}</span>${isMaxed ? "" : '<b class="mark"></b>'}
-          </button>`,
+          classes: `${isMaxed && on ? " maxed" : ""}${level > 0 && !on ? " switched-off" : ""}${stamped ? " stamped" : ""}`,
+          button: `<div class="shop-actions">${toggle}${buy}</div>`,
         });
       });
       shopLevels = levels;
@@ -817,6 +827,16 @@
         if (sim.setSeal(level)) {
           sim.playSfx("moduleSelect");
           shopHint(level ? SEAL_COPY.chosen(SEALS[level - 1].label) : SEAL_COPY.cleared);
+        }
+        return;
+      }
+      const calibration = event.target.closest("[data-calibration-toggle]");
+      if (calibration) {
+        const id = calibration.dataset.calibrationToggle;
+        const on = !sim.isCalibrationOn(id);
+        if (sim.setCalibrationEnabled(id, on)) {
+          sim.playSfx("moduleSelect");
+          shopHint(LICENCE_COPY.switched(PERMANENT_UPGRADES[id].label, on));
         }
         return;
       }

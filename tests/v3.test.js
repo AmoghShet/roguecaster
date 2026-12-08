@@ -159,6 +159,37 @@ LICENCES.sample = { label: "Sample", cost: 30 };
   check("directives switched off are never issued", directives === 0);
 }
 
+// 4c. A bought calibration can be switched off and on
+{
+  const { PERMANENT_UPGRADES } = RC.data.upgrades;
+  const { getAvailableRunBuffIdsForLane } = RC.data.modules;
+  const storage = createStorage();
+  const sim = createSim(6, storage);
+  const base = sim.state.player.maxHealth;
+  check("one not bought cannot be switched", sim.setCalibrationEnabled("vitality", false) === false);
+  check("an unknown one is an error", throws(() => sim.setCalibrationEnabled("nonsense", false)) && throws(() => sim.isCalibrationOn("nonsense")));
+  sim.state.bankedPoints = 500;
+  sim.purchaseUpgrade("vitality");
+  sim.purchaseUpgrade("aggressionLicense");
+  const raised = sim.state.player.maxHealth;
+  check("bought, a calibration does its work", raised > base && sim.getUpgradeLevelInForce("vitality") === 1);
+  check("switched off it does nothing, and is still bought", sim.setCalibrationEnabled("vitality", false) === true && sim.state.player.maxHealth === base && sim.state.persistentUpgrades.vitality === 1 && sim.getUpgradeLevelInForce("vitality") === 0);
+  check("its next level can still be bought", sim.getUpgradeCost("vitality") === PERMANENT_UPGRADES.vitality.costs[1]);
+  const later = createSim(7, storage);
+  check("off is kept in the save", !later.isCalibrationOn("vitality") && later.state.player.maxHealth === base);
+  check("switched back on it works again", later.setCalibrationEnabled("vitality", true) === true && later.state.player.maxHealth === raised);
+  const unlocked = getAvailableRunBuffIdsForLane("aggression", later.getUpgradesInForce()).length;
+  later.setCalibrationEnabled("aggressionLicense", false);
+  check("a lane's licence switched off takes its advanced modules out of the refits", getAvailableRunBuffIdsForLane("aggression", later.getUpgradesInForce()).length < unlocked);
+  later.beginRun();
+  check("not during a descent", later.setCalibrationEnabled("aggressionLicense", true) === false);
+  later.setCalibrationEnabled("vitality", false);
+  const classic = createSim(8, storage);
+  classic.v3.classic = true;
+  classic.recomputePlayerStats();
+  check("classic: a calibration bought always counts", classic.getUpgradeLevelInForce("aggressionLicense") === 1);
+}
+
 // 5. The introduction to the Foundry
 {
   const { INTRO_RULES, INTRO_COPY } = RC.data.v3;
