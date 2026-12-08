@@ -734,3 +734,9 @@ Balance (240 seeds, balance/r3-*.md): V2 170/240 reach wave 5; V3 new save 157/2
 Checked in pictures: Hunter band at desktop and 844x477, Armaments shelf at 844x477, katana cut sheet, grenade sheet, district banner, slag plates. Not checkable here: sounds, motion feel, a real phone.
 
 Not built: part C (ground that never stops growing). Needs a map sketch approved first, and the user's answer on the size cap (about 140x140, then recasting). A5 leftovers: "slot 2 empty" on the weapon plate.
+
+## 2026-12-09 02:25 — Part C: the cap, measured and re-proposed
+
+Measured (seeds 1-3, scratch script over tests/harness.js): the map is 29x29 at wave 1, 37x37 at wave 4, 60x37 at wave 5, 60x56 at wave 14, 85x56 at wave 19 (about 2,800 open cells), and does not change after that.
+
+Correction to PLAYTEST_PLAN.md C4: "140 by 140, reached around wave 40" was not grounded. A bounding box depends on which way annexes chain; 140x140 is about four times today's area. Re-proposed to the user: cap by number of annexes (24: about 5 by wave 19 at one wave in three, then one a wave, so reached near wave 38; roughly doubles today's ground). Past the cap each refit recasts one annex: same footprint, same doors, new inside, never the one the player is in or next to arriving hostiles, never a district core. Prefer an annex next to where the player has been fighting, and give it the new-ground alert, or the change is never seen. Awaiting the user's answer; nothing of C is built. The real limit is the lighting rebuild on the phone, which is unmeasured.
