@@ -257,3 +257,12 @@ Four wrong builds before this. What the user means, in their terms: make a thumb
 - Known perceptual trap to tell the user about: the fist is below eye level, so a blade pointing AWAY is drawn rising up the screen from the fist; lowering `BLADE_LIFT` lays it flatter (and shorter on screen).
 - Scratchpad now /private/tmp/claude-501/s/920154801490/scratchpad; server restarted again (background tasks do not survive app restarts).
 - Tests: sim 66703, data-parity 238132 pass; `run=weapon`, `run=loop&waves=1` clean.
+
+## 2026-12-08 13:56 — Hook accepted ("mostly right"); arm given an elbow and upper arm
+
+User: "I can see the end of the hand jutting out... the arm is not actually an arm; it's just a rectangular cuboid, especially towards the end of the animation towards the left."
+- Cause: the forearm was a lone 0.4 m box trailing the fist. Once the fist passed the middle, its elbow end swung into frame and floated there.
+- Fix (`blade.js`): joint `upper` (child of wrist, at `ELBOW` = the forearm's far end) aimed at `SHOULDER` [-0.2, -0.06, 0.05] in the swing's space. `along(pitch, yaw, length)` gives a joint's +Z after its rotation; `UPPER_PITCH = -asin(dy / len)`, `UPPER_YAW = atan2(dx, dz)`. The shoulder is below and behind the eye, so the upper arm always leaves through the bottom edge. Parts: upper-arm box, elbow block, one band.
+- Not done: lengthening the forearm instead. Past the middle of the swing the forearm's tail points away from the camera, so a longer box would run off into the distance like a pole.
+- Dev: `run=weapon` now captures every frame of the move (15 frames; rows 3-5 of a 5-column sheet), landing frames on row 6.
+- Tests: sim 66703, data-parity 238132 pass; `run=loop&waves=1` clean.

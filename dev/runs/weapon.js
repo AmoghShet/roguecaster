@@ -62,9 +62,10 @@ RCDEV.runs.weapon = async function (api) {
   hold(50);
 
   sim.performMelee();
-  for (const [frames, label] of [[1, "blade 0.02 s"], [1, "blade 0.03 s"], [1, "blade 0.05 s"], [1, "blade 0.07 s"], [1, "blade 0.08 s"], [1, "blade 0.10 s"], [1, "blade 0.12 s"], [1, "blade 0.13 s"], [2, "blade 0.17 s"], [2, "blade 0.20 s"]]) {
-    hold(frames);
-    api.capture(label);
+  // Every frame of the move: 0.29 s at 60 Hz.
+  for (let frame = 1; frame <= 15; frame += 1) {
+    hold(1);
+    api.capture(`blade ${(frame / 60).toFixed(2)} s`);
   }
 
   // The same move landing on a hostile standing in reach.

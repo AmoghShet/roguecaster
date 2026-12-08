@@ -15,12 +15,32 @@
   const PIVOT = [-0.02, -0.13, 0.1];
   const RADIUS = 0.52;
 
+  // The forearm trails the fist, the elbow a touch nearer the body and lower than the fist.
+  const FOREARM_YAW = -1.35;
+  const FOREARM_PITCH = 0.14;
+  const FOREARM_LENGTH = 0.44;
+  // Where the upper arm meets the body, in the swing's space: below and behind the eye, so the upper
+  // arm always leaves the frame through its bottom edge and the arm never shows a loose end.
+  const SHOULDER = [-0.2, -0.06, 0.05];
+
+  // Where a joint's +Z ends up after its pitch and yaw, in the order updateRig applies them.
+  function along(pitch, yaw, length) {
+    return [Math.cos(pitch) * Math.sin(yaw) * length, -Math.sin(pitch) * length, Math.cos(pitch) * Math.cos(yaw) * length];
+  }
+  // The elbow as seen from the wrist, and the upper arm's run from there to the shoulder.
+  const ELBOW = along(FOREARM_PITCH, FOREARM_YAW, FOREARM_LENGTH);
+  const TO_SHOULDER = [SHOULDER[0] - ELBOW[0], SHOULDER[1] - ELBOW[1], SHOULDER[2] + RADIUS - ELBOW[2]];
+  const UPPER_LENGTH = Math.hypot(TO_SHOULDER[0], TO_SHOULDER[1], TO_SHOULDER[2]);
+  const UPPER_PITCH = -Math.asin(TO_SHOULDER[1] / UPPER_LENGTH);
+  const UPPER_YAW = Math.atan2(TO_SHOULDER[0], TO_SHOULDER[2]);
+
   // The frame's blade: a short forge knife in the left hand, its cutting edge kept hot, held in a
   // reverse grip the way a hand that also steadies a gun carries one: a balled fist, pommel at the
   // thumb end, blade out of the little-finger end.
   // The arm is one rigid piece that turns about `swing`, as a hook punch does. In the swing's own
   // space the fist sits straight out along -Z, +X is the way it is travelling, the forearm trails
-  // back along -X, and the blade points on outward, away from the body. In the grip's own space the
+  // back along -X to the elbow, the upper arm runs from there back to the body, and the blade points
+  // on outward, away from the body. In the grip's own space the
   // blade runs down -Y from the fist with its edge toward +X, so the edge leads.
   const bladeRig = defineRig({
     joints: [
@@ -28,6 +48,7 @@
       { name: "swing", parent: "root", pos: PIVOT },
       { name: "wrist", parent: "swing", pos: [0, 0, -RADIUS] },
       { name: "forearm", parent: "wrist", pos: [0, 0, 0] },
+      { name: "upper", parent: "wrist", pos: ELBOW },
       { name: "grip", parent: "wrist", pos: [0, 0, 0] },
     ],
     parts: [
@@ -35,6 +56,9 @@
       { joint: "forearm", shape: "cube", size: [0.066, 0.014, 0.06], offset: [0, 0.03, 0.13], color: "steel" },
       { joint: "forearm", shape: "cube", size: [0.066, 0.014, 0.06], offset: [0, 0.03, 0.28], color: "steel" },
       { joint: "forearm", shape: "hex", size: [0.074, 0.036, 0.074], offset: [0, 0, 0.045], rot: [HALF_PI, 0, 0], color: "steel" },
+      { joint: "upper", shape: "cube", size: [0.066, 0.066, UPPER_LENGTH], offset: [0, 0, UPPER_LENGTH / 2], color: "plate" },
+      { joint: "upper", shape: "cube", size: [0.08, 0.08, 0.08], color: "steel" },
+      { joint: "upper", shape: "cube", size: [0.074, 0.014, 0.07], offset: [0, 0.034, 0.16], color: "steel" },
       { joint: "grip", shape: "cube", size: [0.062, 0.078, 0.07], color: "glove" },
       { joint: "grip", shape: "hex", size: [0.032, 0.03, 0.032], offset: [0, 0.052, 0], color: "steel" },
       { joint: "grip", shape: "cube", size: [0.088, 0.016, 0.03], offset: [0.004, -GUARD_Y, 0], color: "steel" },
@@ -53,9 +77,6 @@
   const SWING_TO = 1.2;
   // The fist reaches a little further as it passes the front.
   const REACH = 0.03;
-  // The forearm trails the fist, the elbow a touch nearer the body and lower than the fist.
-  const FOREARM_YAW = -1.35;
-  const FOREARM_PITCH = 0.14;
   // How far the point is lifted above level. Dead level, a blade pointing away is all but edge-on
   // to the eye above it.
   const BLADE_LIFT = 0.5;
@@ -72,6 +93,8 @@
     p.wrist.tz = -Math.sin(Math.PI * swept) * REACH;
     p.forearm.ry = FOREARM_YAW;
     p.forearm.rx = FOREARM_PITCH;
+    p.upper.ry = UPPER_YAW;
+    p.upper.rx = UPPER_PITCH;
     p.grip.rx = HALF_PI + BLADE_LIFT;
   }
 
