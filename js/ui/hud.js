@@ -2,10 +2,10 @@
   "use strict";
   const RC = globalThis.RC;
   const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, TUNING } = RC.data.constants;
-  const { HUD } = RC.data.copy;
+  const { HUD, CONTROLS } = RC.data.copy;
   const {
     TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY, CHEAT_COPY, GRENADE_RULES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, DISTRICTS,
-    ARMAMENT_COPY, SLAG_COPY, SLAG_FLOOR,
+    ARMAMENT_COPY, SLAG_COPY, SLAG_FLOOR, FIRST_NOTES, FIRST_PROMPTS, ARMAMENTS,
   } = RC.data.v3;
   const HUNTER_BAND_SECONDS = 3.4;
   const { POWERUP_DEFS } = RC.data.powerups;
@@ -21,6 +21,8 @@
   const CALLOUT_PER_CHARACTER = 0.045;
   const CALLOUT_LONGEST = 6.5;
   const CALLOUT_FADE = 0.4;
+  // A first-time note is read, not glanced at: it stays this long, plus the time its length earns.
+  const NOTE_BASE = 3.6;
   const STRIP_CELLS = [
     { id: "waveLabel", label: HUD.waveLabel, digits: 2, hot: true },
     { id: "enemyLabel", label: HUD.enemyLabel, digits: 2 },
@@ -103,6 +105,7 @@
         <div class="banner-plate"><span class="glyphs"></span><p id="bannerText"></p><span class="glyphs"></span></div>
       </div>
       <p class="callout hidden" id="statusCopy"></p>
+      <p class="control-prompt hidden" id="controlPrompt"><span class="label" id="promptLabel"></span><span id="promptKeys"></span></p>
       <section class="hud-vitals plate" id="vitals">
         <div class="gauge-head">
           <span class="label">${escapeHtml(HUD.healthLabel)}</span>
@@ -147,6 +150,9 @@
     const regenValue = requireElement("regenValue");
     const regenFill = requireElement("regenFill");
     const statusNode = requireElement("statusCopy");
+    const promptNode = requireElement("controlPrompt");
+    const promptLabel = requireElement("promptLabel");
+    const promptKeys = requireElement("promptKeys");
     const weaponReadout = requireElement("weaponReadout");
     const groundTag = requireElement("groundTag");
     const groundName = requireElement("groundName");
@@ -338,6 +344,39 @@
       write.style(beltFill, "width", `${Math.round(toNext * 100)}%`);
       updateSockets(state);
       updateFieldTools(state);
+      // The first wave's prompt: one control, in the words of whichever controls are in use.
+      const { prompt } = state.notes;
+      write.flag(promptNode, "hidden", !prompt);
+      if (prompt) {
+        const binding = promptBinding(prompt);
+        write.text(promptLabel, binding.label);
+        write.text(promptKeys, binding.keys);
+      }
+    }
+
+    function onTouch() {
+      return document.documentElement.dataset.input === "touch";
+    }
+
+    function promptBinding(id) {
+      const { binding } = FIRST_PROMPTS.find((each) => each.id === id);
+      const found = (onTouch() ? CONTROLS.touchBindings : CONTROLS.bindings).find((each) => each.label === binding);
+      if (!found) {
+        throw new Error(`The Controls screen has no "${binding}" for the prompt "${id}".`);
+      }
+      return found;
+    }
+
+    function firstNoteText(id) {
+      const [kind, key] = id.split(":");
+      if (kind === "weapon") {
+        return FIRST_NOTES.armament(ARMAMENTS[key].label, ARMAMENTS[key].drawback);
+      }
+      const note = FIRST_NOTES[id];
+      if (!note) {
+        throw new Error(`There is no first-time note "${id}".`);
+      }
+      return typeof note === "string" ? note : note[onTouch() ? "touch" : "keys"];
     }
 
     const banner = timedNote(bannerNode, BANNER_WIPE_OUT);
@@ -346,10 +385,28 @@
       bannerText.textContent = text;
       banner.show(TUNING.waves.bannerDuration);
     });
+    // A first-time note keeps the status line to itself while it shows: lines that come in the
+    // meantime are dropped, and a second note waits its turn.
+    let noteLeft = 0;
+    const notesWaiting = [];
     sim.on("status", ({ text }) => {
+      if (noteLeft > 0) {
+        return;
+      }
       statusNode.textContent = text;
+      statusNode.classList.remove("note");
       callout.show(Math.min(CALLOUT_LONGEST, CALLOUT_BASE + text.length * CALLOUT_PER_CHARACTER));
     });
+    sim.on("firstNote", ({ id }) => {
+      notesWaiting.push(firstNoteText(id));
+    });
+    function showWaitingNote() {
+      const text = notesWaiting.shift();
+      statusNode.textContent = text;
+      statusNode.classList.add("note");
+      noteLeft = NOTE_BASE + text.length * CALLOUT_PER_CHARACTER;
+      callout.show(noteLeft);
+    }
     // A district opens as its wave begins, so its notice waits for the wave's banner to go.
     // When more than one thing happens to the ground in a wave, the one that ranks highest is told.
     // What was queued for a wave that is over is no longer news.
@@ -384,6 +441,10 @@
     sim.on("tick", ({ dt }) => {
       banner.tick(dt);
       callout.tick(dt);
+      noteLeft = Math.max(0, noteLeft - dt);
+      if (noteLeft === 0 && notesWaiting.length) {
+        showWaitingNote();
+      }
       if (hunterBandLeft > 0) {
         hunterBandLeft -= dt;
         hunterBand.classList.toggle("hidden", hunterBandLeft <= 0);
@@ -403,6 +464,8 @@
       callout.clear();
       queuedBanner = null;
       queuedWave = 0;
+      noteLeft = 0;
+      notesWaiting.length = 0;
       hunterBandLeft = 0;
       hunterBand.classList.add("hidden");
     });

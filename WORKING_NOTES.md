@@ -785,3 +785,18 @@ A save that has already bought something never sees the pointing; to see it, typ
 Tutorial: recommended against a separate tutorial level; proposed one-line first-time notes at the moment each system first appears (uses the same `told` flags) plus control prompts in wave 1. Waiting on the user's answer.
 
 Still not measured: world rebuild time at the annex cap on a phone.
+
+## 2026-12-09 03:13 — First-time notes built
+
+User: "Yes, build them" (the first-time notes proposed in place of a tutorial).
+
+New file js/sim/notes.js (loaded last; in index.html and tests/harness.js). Words in data/v3.js: FIRST_NOTES, FIRST_NOTE_RULES { fieldToolWithin: 6 }, FIRST_PROMPTS. Said-once flags live in the save's `told` as "note:<id>" and "prompt:<id>". Nothing happens in classic.
+
+- Wave 1 prompts (move, fire, melee): only on a save whose deepestWave is still 1; one at a time, each until the control is used; a control used out of turn is counted. state.notes.prompt; the HUD shows the Controls screen's own words for that binding (keys or touch, by documentElement.dataset.input).
+- Screens that hold the game: state.notes.refit ("refit" at the first refit, "wager" at the first refit with a wager offered) and state.notes.directive, set by sim.settleScreenNotes() at the end of v3WaveCleared and cleared at waveStarted. The overlay puts the line in the screen's hint.
+- In the run: event firstNote { id } for fieldTool (first tool in plain sight within 6 cells; every wave sets one down out of sight, so "dropped" was the wrong moment), district (first districtOpened), slag (first step in), grenade (first grenadeEarned), weapon:<id> (as the wave after rigging starts; text is label + drawback).
+- HUD: a first-time note keeps the status line to itself for 3.6 s plus 0.045 s a character; ordinary status lines in that time are dropped; a second note queues.
+
+Tests: new tests/notes.test.js (33). All sixteen suites pass: sim 66703, arena 22283, data-parity 238133, traffic 1632, v3 35, ground 25, twists 37, refit 45, districts 53, weapons 116, seals 39, cheats 49, arrivals 24, grenades 51, growth 48, notes 33.
+Photos checked: prompt at 1400x875 and 844x477 (touch words), first refit at both sizes, first directive, district note on the status line.
+Not checkable here: whether the lines are readable at fight pace, and a real phone.

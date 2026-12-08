@@ -6,7 +6,7 @@
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, LEARNED_GROUND, LEARNED_COPY,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, LEARNED_GROUND, LEARNED_COPY,
     GRENADES, DISTRICT_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
@@ -287,7 +287,9 @@
 
     function describeMode(mode) {
       if (mode === "directive") {
-        return describeDirective(sim.state.twists.next);
+        const view = describeDirective(sim.state.twists.next);
+        const note = sim.state.notes.directive;
+        return note ? { ...view, hint: `${FIRST_NOTES[note]} ${view.hint}` } : view;
       }
       const definition = OVERLAY_MODES[mode];
       if (!definition) {
@@ -333,7 +335,7 @@
           pendingOffer && pendingBuff ? getRunBuffDisplayName(pendingOffer) : null,
           hasArmamentOffer,
         )}${!pendingOffer && sim.state.refit.temperOpen ? ` ${REFIT_COPY.temperBody}` : ""}`,
-        hint: pendingOffer ? "" : refitNews(),
+        hint: pendingOffer ? "" : [FIRST_NOTES[sim.state.notes.refit], refitNews()].filter(Boolean).join(" "),
         stats: definition.stats,
         buttons: definition.buttons,
       };

@@ -208,6 +208,7 @@ RCDEV.runs.ui = async function (api, params) {
     state.enemies = [];
     sim.openIntermission();
     state.twists.next = twists.length ? twists : ["blackout"];
+    sim.settleScreenNotes();
     sim.showOverlay("directive");
     api.pump(20);
   } else if (screen === "gameover") {

@@ -292,6 +292,36 @@
   // player has been told once is kept in the save's `told`: "marks", "foundry", and "shelf:<id>"
   // for each Foundry shelf opened.
   const INTRO_RULES = { licence: "wagers" };
+  // First-time notes: one line each, said once per save at the moment the thing first appears
+  // (sim/notes.js). A note is a string, or { keys, touch } where the controls change the words.
+  // An armament's note is its label and its drawback. `refit`, `wager` and `directive` are shown
+  // on the screens that hold the game; the rest on the HUD's status line, which they keep to
+  // themselves while they show.
+  const FIRST_NOTES = {
+    refit: "A module seated in its own lane runs at full strength; in another lane, at half. It stays for the descent.",
+    wager: "A wager is yours to take or leave. It never costs the module pick.",
+    directive: "A directive changes one rule for the wave ahead.",
+    fieldTool: "A field tool lies close by. Walk over it to use it.",
+    district: "New ground. From now on kills in the Foundry drop no field tools; kills out there do.",
+    slag: "Slag burns the frame and slows it. Hostiles wade it slower still.",
+    grenade: {
+      keys: "A grenade is ready. F throws a frag, G a shock. Both spend the same belt.",
+      touch: "A grenade is ready: Frag or Shock, beside the map. Both spend the same belt.",
+    },
+    armament(label, drawback) {
+      return `${label}. ${drawback}`;
+    },
+  };
+  // A field tool is explained the first time one lies in plain sight within this many cells.
+  const FIRST_NOTE_RULES = { fieldToolWithin: 6 };
+  // The first wave of a save that has never cleared it prompts for these controls, one at a time,
+  // each until it is used. `binding` is the control's label on the Controls screen, whose words
+  // the prompt shows.
+  const FIRST_PROMPTS = [
+    { id: "move", binding: "Move" },
+    { id: "fire", binding: "Fire" },
+    { id: "melee", binding: "Melee" },
+  ];
   const INTRO_COPY = {
     earned: "Marks enough for a licence. The Foundry stamps it between descents.",
     due: "Your marks will buy a licence. Take them to the Foundry.",
@@ -813,6 +843,6 @@
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();

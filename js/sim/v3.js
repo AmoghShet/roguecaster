@@ -185,7 +185,9 @@
     this.settleRefit();
     this.applyGroundToOffers();
     this.offerArmament();
-    return this.planDirective() ? "directive" : "intermission";
+    const screen = this.planDirective() ? "directive" : "intermission";
+    this.settleScreenNotes();
+    return screen;
   };
 
   // Called from recomputePlayerStats, after modules and field tools.

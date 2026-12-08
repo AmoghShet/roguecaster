@@ -485,6 +485,32 @@ body {
   color: var(--ember);
 }
 
+.callout.note {
+  color: #fff6ea;
+  box-shadow: inset 0 -1px 0 var(--ember);
+}
+
+/* The first wave's prompt: one control and how to work it. */
+.control-prompt {
+  position: absolute;
+  left: 50%;
+  top: 64%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.9em;
+  padding: 0.42em 1em 0.36em;
+  transform: translateX(-50%);
+  font: 600 0.9em/1.25 var(--font-body);
+  color: var(--bone);
+  background: rgba(9, 7, 11, 0.72);
+  box-shadow: inset 2px 0 0 var(--ember);
+  white-space: nowrap;
+}
+
+.control-prompt .label {
+  color: var(--ember-hot);
+}
+
 .callout.entering {
   animation: wipe-in 0.22s steps(11) both;
 }
