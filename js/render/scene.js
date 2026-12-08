@@ -18,6 +18,7 @@
   const SLUMP_ROLL = 0.38;
   // What is left of the site's fixed lighting in a blackout.
   const BLACKOUT_LIGHT = 0.05;
+  const { DISTRICTS } = RC.data.v3;
 
   // death: the death sequence's clock (js/ui/death.js): { active, fall, derez, black }.
   function createScene(renderer, sim, feedback, death) {
@@ -187,6 +188,12 @@
       }
       if (showcase.active) {
         showcase.draw(frameDt);
+      }
+      // The air is the district's the eye is in, and changes over a moment on the way through a door.
+      const air = DISTRICTS[hasArena && state.running ? sim.zoneAt(state.player.x, state.player.y) : 0].look;
+      for (let channel = 0; channel < 3; channel += 1) {
+        renderer.look.ambient[channel] = damp(renderer.look.ambient[channel], air.ambient[channel], 2.4, frameDt);
+        renderer.look.fogColor[channel] = damp(renderer.look.fogColor[channel], air.fog[channel], 2.4, frameDt);
       }
       // A blackout takes the site's lights down over a moment, and gives them back the same way.
       const blackout = state.running && state.twists.active.includes("blackout");

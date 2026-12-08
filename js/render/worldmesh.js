@@ -2,7 +2,8 @@
   "use strict";
   const RC = globalThis.RC;
   const { isFloorCell } = RC.core.grid;
-  const { LAYERS } = RC.render.textures;
+  const { LAYERS, LAYER_COUNT } = RC.render.textures;
+  const { DISTRICTS } = RC.data.v3;
 
   const WALL_HEIGHT = 1.5;
   const TRIM_BASE = 1.0;
@@ -13,8 +14,9 @@
     [-1, 0],
   ];
 
-  const FURNACE_LIGHT = { color: [3.6, 1.2, 0.3], radius: 6.2, height: 0.42, spacing: 3.9 };
-  const LAMP_LIGHT = { color: [0.3, 0.54, 0.76], radius: 5.4, height: 1.36, spacing: 5.5 };
+  // Colours come from the district the fixture is in (DISTRICTS[n].look).
+  const FURNACE_LIGHT = { radius: 6.2, height: 0.42, spacing: 3.9 };
+  const LAMP_LIGHT = { radius: 5.4, height: 1.36, spacing: 5.5 };
   const PLATE_VARIANTS = [LAYERS.wallPlate, LAYERS.wallPlateB, LAYERS.wallPlateC];
 
   function cellHash(x, y, seed) {
@@ -26,13 +28,17 @@
   // Chooses surface layers and static light positions for a grid. Purely cosmetic: no gameplay reads it.
   // Every choice hashes the cell's position in the full map (grid cell + origin), so a stage that
   // grows keeps the decor it already had. `secretGates` are wall cells drawn as unopened gates.
-  function planDecor(grid, seed, origin = { x: 0, y: 0 }, secretGates = []) {
+  // `zones` gives each cell's district (an index into DISTRICTS), or is null for all Foundry: a
+  // floor cell and the wall faces around it are drawn from its district's layers and lit in its
+  // district's colours.
+  function planDecor(grid, seed, origin = { x: 0, y: 0 }, secretGates = [], zones = null) {
     const { width, height } = grid;
+    const zoneOf = (cx, cy) => (zones ? zones[cy * width + cx] : 0);
     const gates = new Set(secretGates.map((cell) => cell.y * width + cell.x));
     const wallFaces = new Uint8Array(width * height * 4);
-    const wallTrims = new Uint8Array(width * height * 4).fill(LAYERS.wallTrim);
-    const floors = new Uint8Array(width * height).fill(LAYERS.floorPanel);
-    const ceilings = new Uint8Array(width * height).fill(LAYERS.ceilPanel);
+    const wallTrims = new Uint8Array(width * height * 4);
+    const floors = new Uint8Array(width * height);
+    const ceilings = new Uint8Array(width * height);
     const lights = [];
     const ventCandidates = [];
     const lampCandidates = [];
@@ -44,9 +50,9 @@
         if (!isFloorCell(grid, cx, cy)) {
           continue;
         }
-        if (cell(cx, cy, 3) < 0.3) {
-          floors[cy * width + cx] = LAYERS.floorPanelB;
-        }
+        const set = zoneOf(cx, cy) * LAYER_COUNT;
+        floors[cy * width + cx] = set + (cell(cx, cy, 3) < 0.3 ? LAYERS.floorPanelB : LAYERS.floorPanel);
+        ceilings[cy * width + cx] = set + LAYERS.ceilPanel;
         let openNeighbours = 0;
         for (let oy = -1; oy <= 1; oy += 1) {
           for (let ox = -1; ox <= 1; ox += 1) {
@@ -61,14 +67,15 @@
             return;
           }
           const face = (cy * width + cx) * 4 + dir;
+          wallTrims[face] = set + LAYERS.wallTrim;
           if (gates.has((cy + dy) * width + cx + dx)) {
-            wallFaces[face] = LAYERS.wallSecret;
+            wallFaces[face] = set + LAYERS.wallSecret;
             return;
           }
           wallFaces[face] =
-            cell(cx + dx, cy + dy, 0) < 0.2 ? LAYERS.wallRibs : PLATE_VARIANTS[Math.floor(side(cx, cy, dir, 1) * 3)];
+            set + (cell(cx + dx, cy + dy, 0) < 0.2 ? LAYERS.wallRibs : PLATE_VARIANTS[Math.floor(side(cx, cy, dir, 1) * 3)]);
           if (cell(cx + dx, cy + dy, 2) < 0.16) {
-            wallTrims[face] = LAYERS.wallTrimInscribed;
+            wallTrims[face] = set + LAYERS.wallTrimInscribed;
           }
           ventCandidates.push({ cx, cy, dir, rank: side(cx, cy, dir, 6) });
         });
@@ -82,8 +89,8 @@
       const x = cx + 0.5;
       const y = cy + 0.5;
       if (farFrom(x, y, LAMP_LIGHT.spacing)) {
-        lights.push({ x, y, kind: "lamp", ...LAMP_LIGHT });
-        ceilings[cy * width + cx] = LAYERS.ceilLamp;
+        lights.push({ x, y, kind: "lamp", ...LAMP_LIGHT, color: DISTRICTS[zoneOf(cx, cy)].look.lamp });
+        ceilings[cy * width + cx] = zoneOf(cx, cy) * LAYER_COUNT + LAYERS.ceilLamp;
       }
     }
 
@@ -92,10 +99,12 @@
       const x = cx + 0.5 + dx * 0.34;
       const y = cy + 0.5 + dy * 0.34;
       if (farFrom(x, y, FURNACE_LIGHT.spacing)) {
-        lights.push({ x, y, kind: "furnace", dirX: -dx, dirY: -dy, ...FURNACE_LIGHT });
-        wallFaces[(cy * width + cx) * 4 + dir] = LAYERS.wallVent;
+        const set = zoneOf(cx, cy) * LAYER_COUNT;
+        const { look } = DISTRICTS[zoneOf(cx, cy)];
+        lights.push({ x, y, kind: "furnace", dirX: -dx, dirY: -dy, ...FURNACE_LIGHT, color: look.furnace, ember: look.ember });
+        wallFaces[(cy * width + cx) * 4 + dir] = set + LAYERS.wallVent;
         if (cell(cx, cy, 7) < 0.4) {
-          floors[cy * width + cx] = LAYERS.floorGrate;
+          floors[cy * width + cx] = set + LAYERS.floorGrate;
         }
       }
     }

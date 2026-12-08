@@ -75,6 +75,18 @@ RCDEV.runs.ui = async function (api, params) {
   if (params.seat) {
     seatModules();
   }
+  // &wave=5 plays on (waves cleared at once) until that wave, for the HUD with a district open.
+  while (params.wave && state.wave < Number(params.wave)) {
+    for (let guard = 0; guard < 400 && !state.awaitingBuffPick; guard += 1) {
+      for (const enemy of [...state.enemies]) {
+        sim.applyAuxDamage(enemy, 1e6);
+      }
+      state.player.health = state.player.maxHealth;
+      api.pump(1);
+    }
+    sim.skipBuffDraft();
+    api.pump(30);
+  }
   const twists = params.twists ? params.twists.split(",") : [];
   if (screen === "hud" || screen === "pause") {
     state.twists.active = twists;

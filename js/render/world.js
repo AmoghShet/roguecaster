@@ -13,6 +13,11 @@
   const SINK_TIME = 1.25;
   const SINK_RIPPLE = 0.07;
   const SINK_MAX_DELAY = 0.9;
+  // A furnace's flicker light against its baked light: v2's 1.5 against 3.6.
+  const FLICKER_SHARE = 1.5 / 3.6;
+  // The most walls shown sinking at once. A district opening uncovers far more floor than that;
+  // only the nearest are shown going, and the rest are simply open.
+  const SINK_LIMIT = 260;
   // A wall that is about to go glows dull, then runs hot as it sinks: the plate is recast, not moved.
   const HEAT_WAITING = 0.015;
   const HEAT_SINKING = 0.05;
@@ -50,7 +55,7 @@
       let decor;
       if (hasArena) {
         const gates = state.secretRoutes.filter((route) => !route.opened).map((route) => route.gate);
-        decor = planDecor(state.map, seed, { x: state.arenaOriginX, y: state.arenaOriginY }, gates);
+        decor = planDecor(state.map, seed, { x: state.arenaOriginX, y: state.arenaOriginY }, gates, state.zones);
         renderer.setWorld(state.map, decor);
         previous = { width: state.map.width, height: state.map.height, cells: state.map.cells.slice() };
       } else {
@@ -65,6 +70,7 @@
     // counts as wall: a stage is cut from the full map and its edge was drawn closed.
     function sinkOpenedWalls(offsetX, offsetY, seam) {
       const { map, player } = sim.state;
+      const opened = [];
       for (let y = 0; y < map.height; y += 1) {
         for (let x = 0; x < map.width; x += 1) {
           if (map.cells[y * map.width + x] !== 1) {
@@ -76,9 +82,12 @@
           if (inside && previous.cells[oy * previous.width + ox] === 1) {
             continue;
           }
-          const away = Math.hypot(x + 0.5 - player.x, y + 0.5 - player.y);
-          sinking.push({ x: x + 0.5, z: y + 0.5, age: -Math.min(away * SINK_RIPPLE, SINK_MAX_DELAY), seam, started: false });
+          opened.push({ x: x + 0.5, z: y + 0.5, away: Math.hypot(x + 0.5 - player.x, y + 0.5 - player.y) });
         }
+      }
+      opened.sort((a, b) => a.away - b.away);
+      for (const { x, z, away } of opened.slice(0, SINK_LIMIT)) {
+        sinking.push({ x, z, age: -Math.min(away * SINK_RIPPLE, SINK_MAX_DELAY), seam, started: false });
       }
     }
 
@@ -158,8 +167,9 @@
         }
         const flicker =
           0.55 + 0.25 * Math.sin(time * 9.1 + furnace.x * 3.7) + 0.2 * Math.sin(time * 23.3 + furnace.y * 5.1);
-        const lit = flicker * renderer.look.siteLight;
-        renderer.addLight(furnace.x, furnace.height, furnace.y, [1.5 * lit, 0.5 * lit, 0.12 * lit], 2.6);
+        // The live flicker is the vent's own colour at this share of its baked strength.
+        const lit = flicker * renderer.look.siteLight * FLICKER_SHARE;
+        renderer.addLight(furnace.x, furnace.height, furnace.y, [furnace.color[0] * lit, furnace.color[1] * lit, furnace.color[2] * lit], 2.6);
         if (Math.random() < dt * 5) {
           renderer.worldParticles.spawn({
             x: furnace.x + fx(-0.25, 0.25),
@@ -170,7 +180,7 @@
             vz: furnace.dirY * fx(0.05, 0.3) + fx(-0.08, 0.08),
             life: fx(1.6, 3.6),
             size: fx(0.006, 0.013),
-            color: EMBER,
+            color: furnace.ember,
             intensity: fx(2, 6),
             gravity: -0.06,
             drag: 0.5,

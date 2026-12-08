@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, TUNING } = RC.data.constants;
   const { HUD } = RC.data.copy;
-  const { TWISTS, TWIST_COPY, WAGERS, REFIT_COPY } = RC.data.v3;
+  const { TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY } = RC.data.v3;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { getRunBuffOutputScale, formatPercent } = RC.data.modules;
   const { clamp } = RC.core.math;
@@ -55,6 +55,9 @@
       clear() {
         timer = 0;
         node.classList.add("hidden");
+      },
+      get showing() {
+        return timer > 0;
       },
     };
   }
@@ -290,14 +293,25 @@
       statusNode.textContent = text;
       callout.show(Math.min(CALLOUT_LONGEST, CALLOUT_BASE + text.length * CALLOUT_PER_CHARACTER));
     });
+    // A district opens as its wave begins, so its notice waits for the wave's banner to go.
+    let queuedBanner = null;
+    sim.on("districtOpened", ({ district }) => {
+      queuedBanner = DISTRICT_COPY.opened(district.label);
+    });
     sim.on("tick", ({ dt }) => {
       banner.tick(dt);
       callout.tick(dt);
+      if (queuedBanner && !banner.showing) {
+        bannerText.textContent = queuedBanner;
+        banner.show(TUNING.waves.bannerDuration);
+        queuedBanner = null;
+      }
     });
     sim.on("playerDamaged", () => replay(vitals, "struck"));
     sim.on("runReset", () => {
       banner.clear();
       callout.clear();
+      queuedBanner = null;
     });
 
     update();

@@ -3,7 +3,11 @@
   const RC = globalThis.RC;
   const { VIEW_HEIGHT } = RC.data.constants;
   const { POWERUP_DEFS } = RC.data.powerups;
+  const { DISTRICTS } = RC.data.v3;
   const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
+  // The most cells the plot shows across or down: the largest Foundry, which v1's plot was made
+  // for. A bigger map (V3's districts) is shown as a window of this size that follows the frame.
+  const MOST_CELLS = 39;
   const { isFloorCell } = RC.core.grid;
   const { clamp } = RC.core.math;
   const { requireElement, trackStage, V1_PIXEL_EM } = RC.ui.dom;
@@ -11,7 +15,6 @@
   const PADDING = 6;
   const TAU = Math.PI * 2;
   const BACKING = "#0a080c";
-  const FLOOR = "#3a333e";
   const WALL = "#2b1810";
   const PLAYER = "#f0e6d8";
 
@@ -42,18 +45,19 @@
       }
     }
 
+    // The whole map, without the plot's margin: draw() blits the part in view.
     function paintGrid(state, cellSize, scaleX, scaleY) {
-      gridLayer.width = canvas.width;
-      gridLayer.height = canvas.height;
+      gridLayer.width = Math.max(1, Math.round(state.mapWidth * cellSize * scaleX));
+      gridLayer.height = Math.max(1, Math.round(state.mapHeight * cellSize * scaleY));
       gridCtx.fillStyle = BACKING;
       gridCtx.fillRect(0, 0, gridLayer.width, gridLayer.height);
       for (let y = 0; y < state.mapHeight; y += 1) {
-        const top = Math.round((PADDING + y * cellSize) * scaleY);
-        const bottom = Math.round((PADDING + (y + 1) * cellSize - 1) * scaleY);
+        const top = Math.round(y * cellSize * scaleY);
+        const bottom = Math.round(((y + 1) * cellSize - 1) * scaleY);
         for (let x = 0; x < state.mapWidth; x += 1) {
-          const left = Math.round((PADDING + x * cellSize) * scaleX);
-          const right = Math.round((PADDING + (x + 1) * cellSize - 1) * scaleX);
-          gridCtx.fillStyle = isFloorCell(state.map, x, y) ? FLOOR : WALL;
+          const left = Math.round(x * cellSize * scaleX);
+          const right = Math.round(((x + 1) * cellSize - 1) * scaleX);
+          gridCtx.fillStyle = isFloorCell(state.map, x, y) ? DISTRICTS[state.zones[y * state.mapWidth + x]].look.plot : WALL;
           gridCtx.fillRect(left, top, Math.max(1, right - left), Math.max(1, bottom - top));
         }
       }
@@ -81,13 +85,17 @@
       }
       setShown(true);
 
-      const cellSize = clamp(170 / Math.max(state.mapWidth, state.mapHeight, 1), 4, 6);
-      const boxWidth = state.mapWidth * cellSize + PADDING * 2;
-      const boxHeight = state.mapHeight * cellSize + PADDING * 2;
+      const viewWidth = Math.min(state.mapWidth, MOST_CELLS);
+      const viewHeight = Math.min(state.mapHeight, MOST_CELLS);
+      const cellSize = clamp(170 / Math.max(viewWidth, viewHeight, 1), 4, 6);
+      const boxWidth = viewWidth * cellSize + PADDING * 2;
+      const boxHeight = viewHeight * cellSize + PADDING * 2;
+      const originX = clamp(state.player.x - viewWidth / 2, 0, state.mapWidth - viewWidth);
+      const originY = clamp(state.player.y - viewHeight / 2, 0, state.mapHeight - viewHeight);
       const pixelScale = (stage.height / VIEW_HEIGHT) * window.devicePixelRatio;
       const pixelWidth = Math.max(1, Math.round(boxWidth * pixelScale));
       const pixelHeight = Math.max(1, Math.round(boxHeight * pixelScale));
-      const nextLayout = `${boxWidth}:${boxHeight}:${pixelWidth}:${pixelHeight}`;
+      const nextLayout = `${boxWidth}:${boxHeight}:${pixelWidth}:${pixelHeight}:${state.mapWidth}:${state.mapHeight}`;
       if (nextLayout !== layout) {
         layout = nextLayout;
         canvas.width = pixelWidth;
@@ -105,13 +113,26 @@
         paintGrid(state, cellSize, scaleX, scaleY);
       }
 
-      const px = (worldX) => PADDING + worldX * cellSize;
-      const py = (worldY) => PADDING + worldY * cellSize;
+      const px = (worldX) => PADDING + (worldX - originX) * cellSize;
+      const py = (worldY) => PADDING + (worldY - originY) * cellSize;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
-      ctx.drawImage(gridLayer, 0, 0);
+      ctx.fillStyle = BACKING;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const spanX = viewWidth * cellSize * scaleX;
+      const spanY = viewHeight * cellSize * scaleY;
+      ctx.drawImage(
+        gridLayer,
+        originX * cellSize * scaleX, originY * cellSize * scaleY, spanX, spanY,
+        PADDING * scaleX, PADDING * scaleY, spanX, spanY,
+      );
       ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+      // Nothing outside the window is drawn over the plot's margin.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(PADDING, PADDING, viewWidth * cellSize, viewHeight * cellSize);
+      ctx.clip();
 
       for (const pickup of state.pickups) {
         ctx.fillStyle = POWERUP_DEFS[pickup.type].color;
@@ -186,6 +207,7 @@
       ctx.lineTo(x - forwardX * 2.6 + forwardY * 3, y - forwardY * 2.6 - forwardX * 3);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
     }
 
     return { draw };

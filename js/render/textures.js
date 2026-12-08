@@ -22,15 +22,27 @@
   };
   const LAYER_COUNT = Object.keys(LAYERS).length;
 
-  const PAINT = [0.6, 0.29, 0.17];
-  const PAINT_DARK = [0.44, 0.2, 0.13];
-  const STEEL = [0.24, 0.21, 0.22];
-  const STEEL_DARK = [0.11, 0.1, 0.12];
-  const SEAM = [0.05, 0.04, 0.05];
-  const HOT = [1.0, 0.5, 0.14];
-  const GLYPH = [1.0, 0.5, 0.16];
   const SECRET = [0.45, 0.84, 0.48];
-  const COLD = [0.62, 0.9, 1.0];
+  // The colours the painters below work in. Each district's set of layers is painted from its own
+  // palette (RC.data.v3.DISTRICTS[n].look.palette): buildLayers sets these before each set.
+  let PAINT;
+  let PAINT_DARK;
+  let STEEL;
+  let STEEL_DARK;
+  let SEAM;
+  let HOT;
+  let GLYPH;
+  let COLD;
+  let FLOOR;
+  let FLOOR_DARK;
+  let CEILING;
+
+  function usePalette(palette) {
+    ({
+      paint: PAINT, paintDark: PAINT_DARK, steel: STEEL, steelDark: STEEL_DARK, seam: SEAM, hot: HOT, glyph: GLYPH,
+      cold: COLD, floor: FLOOR, floorDark: FLOOR_DARK, ceiling: CEILING,
+    } = palette);
+  }
 
   // A layer is authored as separate planes; y = 0 is the bottom row so "up" in the texture is up on a wall.
   function createLayer() {
@@ -300,7 +312,7 @@
   }
 
   function paintFloorPanel(layer, _rng, variant = 0) {
-    const base = variant === 0 ? [0.2, 0.19, 0.21] : [0.17, 0.165, 0.185];
+    const base = variant === 0 ? FLOOR : FLOOR_DARK;
     seams(layer, SEAM);
     for (let py = 0; py < 2; py += 1) {
       for (let px = 0; px < 2; px += 1) {
@@ -354,7 +366,7 @@
   }
 
   function paintCeilPanel(layer) {
-    const base = [0.12, 0.11, 0.13];
+    const base = CEILING;
     for (let y = 0; y < S; y += 1) {
       for (let x = 0; x < S; x += 1) {
         const beam = (x >= 27 && x < 37) || (y >= 27 && y < 37);
@@ -437,7 +449,16 @@
     return { albedo, normal };
   }
 
+  // One set of LAYER_COUNT layers per district, in the districts' order: a district's layer n
+  // is at n + zone * LAYER_COUNT.
   function buildLayers() {
+    return RC.data.v3.DISTRICTS.flatMap((district) => {
+      usePalette(district.look.palette);
+      return buildLayerSet();
+    });
+  }
+
+  function buildLayerSet() {
     const rng = RC.core.createRng(0x5ca57);
     const painters = {
       wallPlate: (layer) => paintWallPlate(layer, rng, 0),

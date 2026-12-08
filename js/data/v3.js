@@ -15,9 +15,51 @@
   // Districts. The Foundry is v1's arena, generated exactly as it always was. Every other
   // district is a rectangle built beside what is already there and joined to it by doors when a
   // run reaches its wave. A cell's zone is its district's place in this list.
+  //
+  // `look` is how a district is painted and lit. palette: the colours its wall, floor and ceiling
+  // art is painted from. lamp / furnace: its fixed lights. ember: sparks at its wall vents.
+  // ambient / fog: the air, which follows the district the eye is in. plot: its floor on the map.
+  // The Foundry's look is v2's own numbers, unchanged.
   const DISTRICTS = [
-    { id: "foundry", label: "Foundry" },
-    { id: "quenchHall", label: "Quench Hall", wave: 5, side: "east", width: 23, height: 21, doors: 3 },
+    {
+      id: "foundry",
+      label: "Foundry",
+      look: {
+        palette: {
+          paint: [0.6, 0.29, 0.17], paintDark: [0.44, 0.2, 0.13], steel: [0.24, 0.21, 0.22], steelDark: [0.11, 0.1, 0.12],
+          seam: [0.05, 0.04, 0.05], hot: [1.0, 0.5, 0.14], glyph: [1.0, 0.5, 0.16], cold: [0.62, 0.9, 1.0],
+          floor: [0.2, 0.19, 0.21], floorDark: [0.17, 0.165, 0.185], ceiling: [0.12, 0.11, 0.13],
+        },
+        lamp: [0.3, 0.54, 0.76],
+        furnace: [3.6, 1.2, 0.3],
+        ember: [1.0, 0.42, 0.1],
+        ambient: [0.09, 0.07, 0.12],
+        fog: [0.034, 0.02, 0.03],
+        plot: "#3a333e",
+      },
+    },
+    {
+      id: "quenchHall",
+      label: "Quench Hall",
+      wave: 5,
+      side: "east",
+      width: 23,
+      height: 21,
+      doors: 3,
+      look: {
+        palette: {
+          paint: [0.56, 0.6, 0.62], paintDark: [0.38, 0.42, 0.45], steel: [0.3, 0.33, 0.36], steelDark: [0.13, 0.15, 0.17],
+          seam: [0.05, 0.06, 0.07], hot: [0.2, 0.95, 0.84], glyph: [0.3, 1.0, 0.9], cold: [0.8, 1.0, 0.96],
+          floor: [0.24, 0.26, 0.28], floorDark: [0.2, 0.22, 0.24], ceiling: [0.14, 0.15, 0.17],
+        },
+        lamp: [0.4, 0.86, 0.8],
+        furnace: [0.5, 2.7, 2.3],
+        ember: [0.3, 1.0, 0.9],
+        ambient: [0.075, 0.105, 0.12],
+        fog: [0.018, 0.034, 0.04],
+        plot: "#2f474c",
+      },
+    },
   ];
   const DISTRICT_COPY = {
     opened(label) {
