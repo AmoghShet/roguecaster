@@ -195,13 +195,29 @@
     sim.emit("katanaBroken", {});
   }
 
+  // With the Unbreakable Edge the last cut does not break the blade: it is put away, where its
+  // edge comes back soonest, and the other weapon comes to hand.
+  function stowKatana(sim) {
+    const state = sim.state;
+    const other = state.weaponInventory.find((id) => id !== "katana");
+    if (!other) {
+      throw new Error("The katana ran out of edge with no other weapon held.");
+    }
+    state.activeWeaponId = other;
+    state.weaponSwapTimer = sim.getWeapon(other).swapTime;
+    state.player.fireCooldown = Math.max(state.player.fireCooldown, state.weaponSwapTimer);
+    sim.updateStatus(ARMAMENT_COPY.katanaSpent);
+  }
+
   function cutKatana(sim) {
     const state = sim.state;
     const { player } = state;
     const weapon = ARMAMENTS.katana;
     const { katana } = state.armament;
-    // With the Unbreakable Edge it can be out of edge and still in hand: then it cuts nothing.
+    // With the Unbreakable Edge it can be out of edge and drawn again: then it cuts nothing.
     if (katana.edge < 1) {
+      player.fireCooldown = sim.getWeaponCycleTime("katana");
+      sim.updateStatus(ARMAMENT_COPY.edgeOut);
       return;
     }
     player.fireCooldown = sim.getWeaponCycleTime("katana");
@@ -229,6 +245,8 @@
     katana.timer = 0;
     if (breaks) {
       breakKatana(sim);
+    } else if (katana.edge === 0) {
+      stowKatana(sim);
     }
   }
 

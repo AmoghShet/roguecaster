@@ -150,6 +150,19 @@ check("every floor cell can be walked to, at every stage", allReached);
 check("the outer edge is wall", bordered);
 check("at least two doors are cut", doorsCut);
 check("a district opens further at every stage and never closes", grows);
+{
+  // How much of a district is floor at its first stage, against its last.
+  const sim = createSim(2);
+  sim.beginRun();
+  const stages = sim.state.arenaStages;
+  const shares = ADDED.map((district) => {
+    const list = stages.filter((stage) => stage.district === district.id);
+    const zone = RC.data.v3.DISTRICTS.indexOf(district);
+    const floor = (stage) => stage.map.cells.reduce((sum, cell, at) => sum + (cell === 1 && stage.zones[at] === zone ? 1 : 0), 0);
+    return floor(list[0]) / floor(list[list.length - 1]);
+  });
+  check("a district arrives with a good part of its floor open, not a strip", shares.every((share) => share > 0.25 && share < 0.6), shares.map((share) => share.toFixed(2)).join());
+}
 check("the map does not move while a district grows", staysPut);
 check("only a district's first stage is its opening", opensOnce);
 check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(openFloor / SEEDS)} floor cells on average`);
@@ -278,7 +291,7 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
 
   // Slag and the frame
   const sim = createSim(11);
-  // Its first slice is the dry shore; the slag is open from the third.
+  // Its first slice is the dry shore and the nearest of the lake.
   toWave(sim, deep.wave + 2);
   const state = sim.state;
   const { player } = state;

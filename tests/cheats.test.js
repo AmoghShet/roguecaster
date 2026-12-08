@@ -33,7 +33,7 @@ function type(sim, word) {
 // 1. The table
 {
   const all = [...CHEAT_CODES, ...CHEATS].map((entry) => entry.sequence);
-  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,ironframe,grenades,purge,unlockall,resetall");
+  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,grenades,purge,unlockall,resetall");
   check("none is longer than the typed buffer", CHEATS.every((entry) => entry.sequence.length <= MAX_CHEAT_SEQUENCE_LENGTH));
   check("no code is the tail of another", all.every((a) => all.every((b) => a === b || !b.endsWith(a))));
 }
@@ -46,21 +46,32 @@ function type(sim, word) {
   sim.on("banner", ({ text }) => banners.push(text));
   check("typing most of a code does nothing", type(sim, "lanc") === false && state.weaponInventory.join() === "rifle");
   check("typing the code takes it", type(sim, "e") === true);
-  check("the lance is in the second slot and in hand", state.weaponInventory.join() === "rifle,lance" && state.activeWeaponId === "lance");
-  check("ready to fire", state.weaponSwapTimer === 0 && state.player.fireCooldown === 0);
+  check("the lance goes to the empty second slot, and the rifle stays in hand", state.weaponInventory.join() === "rifle,lance" && state.activeWeaponId === "rifle");
   check("it is announced", banners.join() === CHEAT_COPY.override("Lance"));
   check("no licence is needed, and none is given", !sim.hasLicence("lance"));
 
+  sim.switchWeapon("lance");
+  state.weaponSwapTimer = 0;
+  state.player.fireCooldown = 0;
   sim.fireActiveWeapon();
-  check("the lance works", state.armament.windUp !== null);
-  check("the mortar's code takes the slot over, even mid wind-up", type(sim, "mortar") && state.weaponInventory.join() === "rifle,mortar" && state.activeWeaponId === "mortar" && state.armament.windUp === null);
+  check("the lance works", state.activeWeaponId === "lance" && state.armament.windUp !== null);
+  check("the mortar's code takes the second slot over, even mid wind-up, and is in hand because the lance was", type(sim, "mortar") && state.weaponInventory.join() === "rifle,mortar" && state.activeWeaponId === "mortar" && state.armament.windUp === null);
+  state.weaponSwapTimer = 0;
+  state.player.fireCooldown = 0;
   sim.fireActiveWeapon();
   check("the mortar works", state.armament.shells.length === 1);
   check("typing it again makes it ready again", type(sim, "mortar") && state.weaponInventory.join() === "rifle,mortar" && sim.getMortarReadiness() === 1);
 
   check("v1's code takes the slot from a V3 weapon", type(sim, "boomstick") && state.weaponInventory.join() === "rifle,shotgun" && state.activeWeaponId === "shotgun");
   check("and back", type(sim, "lance") && state.weaponInventory.join() === "rifle,lance");
-  check("codes are read through other typing", type(sim, "wasdxxmortar") && state.activeWeaponId === "mortar");
+  check("codes are read through other typing", type(sim, "wasdxxmortar") && state.weaponInventory.join() === "rifle,mortar");
+  sim.switchWeapon("rifle");
+  check("a code never takes the first slot", type(sim, "katana") && state.weaponInventory.join() === "rifle,katana" && state.activeWeaponId === "rifle");
+  const marks = state.bankedPoints;
+  check("payday adds 99,999 marks", type(sim, "payday") && state.bankedPoints === marks + 99999);
+  check("every code has a note for the Archive", CHEATS.every((entry) => entry.note.length > 10) && CHEAT_COPY.boomstick.length > 10);
+  const { fortyTwo } = RC.data.v3.LICENCES;
+  check("the licence that opens the Archive's file of codes is 42, at 42,424 marks", fortyTwo.label === "42" && fortyTwo.cost === 42424 && !sim.hasLicence("fortyTwo"));
 }
 
 // 3. v1's code alone is as it was

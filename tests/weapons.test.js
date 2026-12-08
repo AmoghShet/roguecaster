@@ -307,9 +307,11 @@ function lanceRun(seed = 5) {
   }
   check("with the Unbreakable Edge the fourth cut does not break it", broken.length === before && sim.hasWeapon("katana") && state.armament.katana.edge === 0);
   check("and is not told as a break", cuts[cuts.length - 1].number === 4 && cuts[cuts.length - 1].broke === false);
+  check("spent, it is put away and the other weapon comes to hand", state.activeWeaponId === "rifle" && sim.hasWeapon("katana"));
+  state.activeWeaponId = "katana";
   const spare = victim(50);
   cut();
-  check("out of edge, it cuts nothing", spare.health === 50 && state.armament.katana.edge === 0);
+  check("drawn again out of edge, it cuts nothing", spare.health === 50 && state.armament.katana.edge === 0 && state.activeWeaponId === "katana");
   steps(sim, KATANA.regenInHand + 0.5);
   check("until some comes back", state.armament.katana.edge === 1);
   check("it costs twenty thousand marks", RC.data.v3.LICENCES.unbreakableEdge.cost === 20000);

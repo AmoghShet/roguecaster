@@ -800,3 +800,22 @@ New file js/sim/notes.js (loaded last; in index.html and tests/harness.js). Word
 Tests: new tests/notes.test.js (33). All sixteen suites pass: sim 66703, arena 22283, data-parity 238133, traffic 1632, v3 35, ground 25, twists 37, refit 45, districts 53, weapons 116, seals 39, cheats 49, arrivals 24, grenades 51, growth 48, notes 33.
 Photos checked: prompt at 1400x875 and 844x477 (touch words), first refit at both sizes, first directive, district note on the status line.
 Not checkable here: whether the lines are readable at fight pace, and a real phone.
+
+## 2026-12-09 03:30 — Katana code report, first slice, payday, 42, arrows, sockets
+
+User report: typed "katana" on wave 1; expected it in the empty slot with the rifle kept; "it's now taken my primary slot"; after four hits the sword blinked but did not disappear. Also: why is Quench Hall so small when it first shows; add a code for 99999 marks; add a shop item "42" at 42,424 that opens an Archive file of all codes; the move prompt should mention arrow keys; sockets are never explained ("It's the little things like that").
+
+Katana, what I found (sim and the real page, by dispatching key events at http://localhost:8766): on a clean save the code gives weaponInventory rifle,katana with the katana in hand, and the fourth hit breaks it. I could not reproduce the rifle's slot being taken. With the Unbreakable Edge owned (unlockall gives it) the fourth hit does not break it and it stayed in hand at 0 edge with no word said: that matches "blinking but not gone". My reading, not confirmed by the user: "primary slot" meant "in hand".
+Changed:
+- Weapon codes (forceArmament) now always use the second slot (empty, or replacing what is there) and leave what is in hand alone unless that was the weapon replaced. Status "X rigged in the second slot."
+- With the Unbreakable Edge, spending the last cut stows the katana (stowKatana: other weapon to hand, status line). Drawn again at 0 edge, a cut says "No edge. Put the katana away and it comes back sooner."
+
+District first slice: unchanged design (five slices, as asked for in round 1), but the first slice was a fifth: about 4 cells deep. DISTRICT_RULES.firstShare 0.4: the first stage opens 40% of the depth, the rest evenly. Floor by stage now: Quench 168/220/293/347/385, Slag Deep 180/254/327/401/426, Vault 140/219/266/323/369.
+
+Added:
+- Code "payday": +99,999 marks (saved).
+- LICENCES.fortyTwo: label "42", 42,424 marks, last on the Licenses shelf. The Archive gains a rail tab "Overrides" (category with `licence: "fortyTwo"`, hidden until held) listing every code with a one-line note (CHEATS[].note; v1's boomstick note is CHEAT_COPY.boomstick). createArchive takes isLicensed.
+- CONTROLS: Move "WASD or Arrows", Aim "Mouse, Q / E, or Left / Right" (arrows up/down walk, left/right turn; unchanged behaviour). Added to the parity test's V2_OWN_COPY.
+- Notes: the first refit now explains sockets (id "sockets", so saves that already saw the old "refit" note see it once), the second explains Damped/Tuned/Overclocked and bias ("variants"), plus "annex" and "recast" on the status line. FIRST_NOTE_RULES.refits is the refit screen's sequence.
+
+Tests: all sixteen suites pass (cheats 52, weapons 117, notes 35, districts 54, data-parity 238131, the rest as before).

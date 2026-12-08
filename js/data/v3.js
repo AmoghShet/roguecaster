@@ -150,7 +150,9 @@
   // Ground that has just opened is pointed out for `newGround` seconds: on the map, and by a
   // beacon at each door of a district that has just opened, until the frame comes within
   // `beaconReach` cells of it.
-  const DISTRICT_RULES = { newGround: 14, beaconReach: 3 };
+  // `firstShare`: how much of a district is open when it first appears. The rest opens evenly
+  // over its remaining stages.
+  const DISTRICT_RULES = { newGround: 14, beaconReach: 3, firstShare: 0.4 };
   // Growth: the ground never stops changing. From `firstWave` the Relay casts an annex every
   // `every` waves, and from `everyWaveFrom` every wave: a block `along` cells along the edge of
   // ground that is fully open and `depth` cells deep, sharing at least `share` cells of that edge
@@ -294,16 +296,19 @@
   const INTRO_RULES = { licence: "wagers" };
   // First-time notes: one line each, said once per save at the moment the thing first appears
   // (sim/notes.js). A note is a string, or { keys, touch } where the controls change the words.
-  // An armament's note is its label and its drawback. `refit`, `wager` and `directive` are shown
-  // on the screens that hold the game; the rest on the HUD's status line, which they keep to
-  // themselves while they show.
+  // An armament's note is its label and its drawback. `sockets`, `variants`, `wager` and
+  // `directive` are shown on the screens that hold the game; the rest on the HUD's status line,
+  // which they keep to themselves while they show.
   const FIRST_NOTES = {
-    refit: "A module seated in its own lane runs at full strength; in another lane, at half. It stays for the descent.",
+    sockets: "The frame has three sockets. Each holds one module for the descent: at full strength in its own lane, at half in another.",
+    variants: "Damped, Tuned or Overclocked is how strong this copy of a module is. Its bias figure is that strength.",
     wager: "A wager is yours to take or leave. It never costs the module pick.",
     directive: "A directive changes one rule for the wave ahead.",
     fieldTool: "A field tool lies close by. Walk over it to use it.",
     district: "New ground. From now on kills in the Foundry drop no field tools; kills out there do.",
     slag: "Slag burns the frame and slows it. Hostiles wade it slower still.",
+    annex: "The Relay has built an annex onto the map. Its doors are marked, and it will build more.",
+    recast: "The map is full. From here the Relay recasts one annex a wave: the same doors, a new inside.",
     grenade: {
       keys: "A grenade is ready. F throws a frag, G a shock. Both spend the same belt.",
       touch: "A grenade is ready: Frag or Shock, beside the map. Both spend the same belt.",
@@ -312,8 +317,9 @@
       return `${label}. ${drawback}`;
     },
   };
-  // A field tool is explained the first time one lies in plain sight within this many cells.
-  const FIRST_NOTE_RULES = { fieldToolWithin: 6 };
+  // A field tool is explained the first time one lies in plain sight within `fieldToolWithin`
+  // cells. `refits`: the notes the refit screen carries, one a refit, in this order.
+  const FIRST_NOTE_RULES = { fieldToolWithin: 6, refits: ["sockets", "variants"] };
   // The first wave of a save that has never cleared it prompts for these controls, one at a time,
   // each until it is used. `binding` is the control's label on the Controls screen, whose words
   // the prompt shows.
@@ -495,6 +501,9 @@
       return `Edge ${left}/${most}`;
     },
     katanaBroken: "The katana is spent. Its slot is empty.",
+    // With the Unbreakable Edge.
+    katanaSpent: "The katana is out of edge. It is put away until some comes back.",
+    edgeOut: "No edge. Put the katana away and it comes back sooner.",
     edgeBack(left, most) {
       return `Katana edge ${left} of ${most}.`;
     },
@@ -575,6 +584,12 @@
     label: "Open Rack",
     description: "Lets a descent begin with a weapon other than the rifle. Set it on the Kit shelf.",
     cost: 1500,
+  };
+  // Last on its shelf: it sells nothing for a descent, only the Archive's file of test codes.
+  LICENCES.fortyTwo = {
+    label: "42",
+    description: "The answer. The Archive files the questions under Overrides.",
+    cost: 42424,
   };
   LICENCES.mortar.shelf = "armaments";
   LICENCES.lance = {
@@ -727,9 +742,19 @@
     override(label) {
       return `${label} override`;
     },
-    forced(label) {
-      return `${label} rig forced live.`;
+    rigged(label) {
+      return `${label} rigged in the second slot.`;
     },
+    marks: "Marks override",
+    marksStatus(marks) {
+      return `${marks} marks added.`;
+    },
+    // The Archive's file of codes, which the licence "42" opens.
+    archiveTitle: "Overrides",
+    archiveNote: "Typed during a descent, letter by letter. On a phone: the code line on the pause hold.",
+    archiveMeta: "Override code",
+    // v1's own code, whose table is not V3's to add to.
+    boomstick: "Rigs the shotgun and puts it in hand.",
     unbreakable: "Frame unbreakable",
     unbreakableStatus: "Nothing can break the frame. Type the code again to lift it.",
     mortal: "Frame mortal",
@@ -746,19 +771,17 @@
     wipedStatus: "Marks, calibrations, licenses, seals, records and bests are gone.",
   };
 
-  // Puts an armament in the second slot and in hand, ready to fire, as v1's code does the shotgun.
+  // Puts an armament in the frame's second slot, in place of whatever is there. What is in hand
+  // stays in hand, unless it was the weapon replaced.
   function forceArmament(sim, weaponId) {
     const { state } = sim;
     const weapon = ARMAMENTS[weaponId];
-    sim.rigArmament(weaponId);
+    sim.rigArmament(weaponId, state.weaponInventory[1]);
     sim.emit("sfx", { soundId: "pickupCollect" });
-    state.activeWeaponId = weaponId;
-    state.weaponSwapTimer = 0;
-    state.player.fireCooldown = 0;
     state.armament.windUp = null;
     state.armament.mortarReadyAt = 0;
     sim.emit("banner", { text: CHEAT_COPY.override(weapon.label) });
-    sim.emit("status", { text: CHEAT_COPY.forced(weapon.label) });
+    sim.emit("status", { text: CHEAT_COPY.rigged(weapon.label) });
     sim.emit("burst", {
       x: state.player.x + Math.cos(state.player.angle) * 0.7,
       y: state.player.y + Math.sin(state.player.angle) * 0.7,
@@ -767,13 +790,27 @@
     });
   }
 
+  // `note` is what the Archive's file of codes says of each.
+  const CHEAT_MARKS = 99999;
   const CHEATS = [
-    { sequence: "lance", apply: (sim) => forceArmament(sim, "lance") },
-    { sequence: "mortar", apply: (sim) => forceArmament(sim, "mortar") },
-    { sequence: "katana", apply: (sim) => forceArmament(sim, "katana") },
+    { sequence: "lance", note: "Rigs the Lance in the second slot.", apply: (sim) => forceArmament(sim, "lance") },
+    { sequence: "mortar", note: "Rigs the Slag Mortar in the second slot.", apply: (sim) => forceArmament(sim, "mortar") },
+    { sequence: "katana", note: "Rigs the Katana in the second slot.", apply: (sim) => forceArmament(sim, "katana") },
+    {
+      sequence: "payday",
+      note: "Adds 99,999 marks.",
+      apply(sim) {
+        sim.state.bankedPoints += CHEAT_MARKS;
+        sim.saveMetaProgress();
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: CHEAT_COPY.marks });
+        sim.emit("status", { text: CHEAT_COPY.marksStatus(CHEAT_MARKS) });
+      },
+    },
     {
       // Typed again, it is lifted. It ends with the run.
       sequence: "ironframe",
+      note: "Nothing can break the frame. Typed again, it is lifted. It ends with the descent.",
       apply(sim) {
         const { state } = sim;
         state.invincible = !state.invincible;
@@ -785,6 +822,7 @@
     {
       // A full belt now, and the belt works for the rest of the run whatever the save or wave.
       sequence: "grenades",
+      note: "Fills the belt, which then fills by kills for the rest of the descent.",
       apply(sim) {
         sim.state.grenades.forced = true;
         sim.state.grenades.belt = GRENADE_RULES.belt;
@@ -796,6 +834,7 @@
     {
       // Every hostile standing dies, paying as any kill does, and the wave ends as it would.
       sequence: "purge",
+      note: "Every hostile in the wave dies, paying as any kill does.",
       apply(sim) {
         sim.landArrivals();
         for (const enemy of [...sim.state.enemies]) {
@@ -808,6 +847,7 @@
     },
     {
       sequence: "unlockall",
+      note: "Opens every calibration, license, seal and record. Marks are left as they are.",
       apply(sim) {
         sim.unlockEverything();
         sim.emit("sfx", { soundId: "pickupCollect" });
@@ -817,6 +857,7 @@
     },
     {
       sequence: "resetall",
+      note: "Wipes the save: marks, calibrations, licenses, seals, records and bests.",
       apply(sim) {
         sim.resetEverything();
         sim.emit("sfx", { soundId: "pickupCollect" });

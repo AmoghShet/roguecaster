@@ -92,8 +92,8 @@
     label: "Controls",
     title: "Frame Handling",
     bindings: [
-      { label: "Move", keys: "WASD" },
-      { label: "Aim", keys: "Mouse or Q / E" },
+      { label: "Move", keys: "WASD or Arrows" },
+      { label: "Aim", keys: "Mouse, Q / E, or Left / Right" },
       { label: "Fire", keys: "Mouse 1 or Space; hold for the rifle" },
       { label: "Melee", keys: "V or Mouse 2" },
       { label: "Grenades", keys: "F frag, G shock (with the Belt)" },

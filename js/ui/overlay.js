@@ -227,7 +227,7 @@
       Object.entries(SECTION_BY_MODE).map(([mode, id]) => [mode, requireElement(id)]),
     );
     const nav = RC.ui.createNav(root, sim);
-    const archive = RC.ui.createArchive(root, showcase, () => nav.sync("wiki"), (record) => sim.hasRecord(record));
+    const archive = RC.ui.createArchive(root, showcase, () => nav.sync("wiki"), (record) => sim.hasRecord(record), (id) => sim.hasLicence(id));
     let shownMode = null;
     let shopLevels = null;
     let shelf = FOUNDRY_SHELVES[0].id;

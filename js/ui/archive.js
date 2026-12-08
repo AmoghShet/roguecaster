@@ -8,7 +8,8 @@
   const { WEAPON_DEFS, WEAPON_WIKI } = RC.data.weapons;
   const { POWERUP_DEFS, FIELD_TOOL_WIKI } = RC.data.powerups;
   const { RUN_BUFF_DEFS } = RC.data.modules;
-  const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY } = RC.data.v3;
+  const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY, CHEATS, CHEAT_COPY } = RC.data.v3;
+  const { CHEAT_CODES } = RC.data.cheats;
   const { requireElement, escapeHtml } = RC.ui.dom;
 
   const META_SEPARATOR = / • | \/\/ /;
@@ -20,6 +21,7 @@
   // carry { record, hint }: until the player has met `record`, the entry shows as an outline
   // with `hint` in place of its file. An entry with an `image` shows that picture in the window
   // where a model would stand (the districts' are taken by tools/archive-pictures.sh).
+  // A category with a `licence` is left off the rail until the save holds that licence.
 
   // V3's cards for World & Terms: the districts, the Relay's directives, wagers and seals.
   function worldGroups() {
@@ -220,6 +222,21 @@
           },
         ],
       },
+      {
+        id: "overrides",
+        licence: "fortyTwo",
+        section: { title: CHEAT_COPY.archiveTitle, note: CHEAT_COPY.archiveNote },
+        groups: [
+          {
+            entries: [...CHEAT_CODES.map(({ sequence }) => ({ sequence, note: CHEAT_COPY[sequence] })), ...CHEATS].map(({ sequence, note }) => {
+              if (!note) {
+                throw new Error(`The code "${sequence}" has no note for the Archive.`);
+              }
+              return { id: `code:${sequence}`, title: sequence, meta: CHEAT_COPY.archiveMeta, lines: [["lead", note]] };
+            }),
+          },
+        ],
+      },
     ];
   }
 
@@ -229,7 +246,8 @@
 
   // onRedraw: called after the Archive rebuilds its own lists, so the overlay can put its cursor back.
   // isKnown(record): whether the player has met what a V3 entry is about.
-  function createArchive(overlayRoot, showcase, onRedraw, isKnown) {
+  // isLicensed(id): whether the save holds a licence.
+  function createArchive(overlayRoot, showcase, onRedraw, isKnown, isLicensed) {
     const categories = buildCategories();
     categories
       .flatMap((category) => category.groups)
@@ -288,6 +306,7 @@
 
     function renderRail() {
       railNode.innerHTML = categories
+        .filter((category) => !category.licence || isLicensed(category.licence))
         .map(
           (category) =>
             `<button type="button" class="codex-tab" data-category="${category.id}" aria-pressed="${category.id === categoryId}">
@@ -414,6 +433,11 @@
     return {
       open() {
         isOpen = true;
+        // A save wiped since the Archive was last open no longer has the tab it was left on.
+        const { licence } = currentCategory();
+        if (licence && !isLicensed(licence)) {
+          categoryId = OPENING_CATEGORY;
+        }
         render();
       },
       close() {

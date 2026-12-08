@@ -382,7 +382,7 @@
     };
     const stages = [];
     for (let step = 0; step < district.stages - 1; step += 1) {
-      const open = Math.ceil((depth * (step + 1)) / district.stages);
+      const open = Math.ceil(depth * (DISTRICT_RULES.firstShare + ((1 - DISTRICT_RULES.firstShare) * step) / (district.stages - 1)));
       const part = cells.slice();
       for (let y = place.fresh.y; y < place.fresh.y + district.height; y += 1) {
         for (let x = place.fresh.x; x < place.fresh.x + district.width; x += 1) {

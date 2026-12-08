@@ -27,7 +27,7 @@
   // Called when a wave is cleared, once the refit and the next directive are settled.
   proto.settleScreenNotes = function () {
     const { notes, refit, twists } = this.state;
-    notes.refit = (refit.offer && this.firstTime("wager") && "wager") || (this.firstTime("refit") && "refit") || null;
+    notes.refit = (refit.offer && this.firstTime("wager") && "wager") || FIRST_NOTE_RULES.refits.find((id) => this.firstTime(id)) || null;
     notes.directive = twists.next.length > 0 && this.firstTime("directive") ? "directive" : null;
   };
 
@@ -67,6 +67,8 @@
     });
     sim.on("districtOpened", () => say("district"));
     sim.on("grenadeEarned", () => say("grenade"));
+    sim.on("groundAnnexed", () => say("annex"));
+    sim.on("groundRecast", () => say("recast"));
     sim.on("shotFired", () => done("fire"));
     sim.on("meleeSwing", () => done("melee"));
     sim.on("tick", () => {

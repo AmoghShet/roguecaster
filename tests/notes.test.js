@@ -116,12 +116,15 @@ function toWave(sim, wave) {
   sim.beginRun();
   const state = sim.state;
   clearWave(sim);
-  check("the first refit carries its note", state.notes.refit === "refit" && sim.isTold("note:refit"));
-  check("which is not said on the status line", !sim.said.includes("refit"));
+  check("the first refit explains sockets", state.notes.refit === "sockets" && sim.isTold("note:sockets"));
+  check("which is not said on the status line", !sim.said.includes("sockets"));
   sim.skipBuffDraft();
   check("and it is gone when the wave starts", state.notes.refit === null);
   clearWave(sim);
-  check("the second refit carries none", state.notes.refit === null);
+  check("the second explains what Damped, Tuned and Overclocked mean", state.notes.refit === "variants");
+  sim.skipBuffDraft();
+  clearWave(sim);
+  check("the third has nothing more to say of the refit itself", state.notes.refit === null || state.notes.refit === "wager");
   let wagerAt = null;
   let directiveAt = null;
   let extraWagers = 0;
@@ -179,6 +182,8 @@ function toWave(sim, wave) {
   check("an armament is not explained at the refit it is rigged at", !sim.said.includes("weapon:katana"));
   toWave(sim, 6);
   check("but as the next wave starts", sim.said.filter((id) => id === "weapon:katana").length === 1);
+  toWave(sim, 8);
+  check("the first annex is explained", sim.said.filter((id) => id === "annex").length === 1);
   toWave(sim, 11);
   const slag = state.floorCells.find((cell) => sim.isSlagCell(cell.x, cell.y));
   player.x = slag.x + 0.5;
