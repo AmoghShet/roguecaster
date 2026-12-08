@@ -9,7 +9,7 @@
   const STREAM_SALT = 0x9e3779b9;
 
   function emptySave() {
-    return { version: V3_SAVE_VERSION, licences: {}, records: {}, seal: 0 };
+    return { version: V3_SAVE_VERSION, licences: {}, records: {}, seal: 0, startWeapon: "rifle" };
   }
 
   // A save that cannot be read is treated as a new one, as v1 does with its own entries.
@@ -23,7 +23,7 @@
     if (!parsed || parsed.version !== V3_SAVE_VERSION) {
       return emptySave();
     }
-    return { version: V3_SAVE_VERSION, licences: { ...parsed.licences }, records: { ...parsed.records }, seal: parsed.seal || 0 };
+    return { version: V3_SAVE_VERSION, licences: { ...parsed.licences }, records: { ...parsed.records }, seal: parsed.seal || 0, startWeapon: parsed.startWeapon || "rifle" };
   }
 
   // Everything V3 keeps beside v1's state: what the player owns and has met (saved), ids for V3's

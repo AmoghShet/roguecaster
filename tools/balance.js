@@ -5,7 +5,7 @@
 //
 //   node tools/balance.js [--seeds 60] [--first-seed 1] [--max-wave 30] [--label v2-baseline] [--mortal-from 1]
 //                         [--own none|all|<licence ids, comma separated>] [--seal 0] [--second none|shotgun|lance|mortar]
-//                         [--wagers 0|1] [--temper 0|1] [--districts 1|0]
+//                         [--wagers 0|1] [--temper 0|1] [--districts 1|0] [--start rifle|shotgun|lance|mortar]
 //
 // --own is what the save holds (V3 licences). --second puts that weapon in the frame's second
 // slot from the first wave. --wagers and --temper are habits of the scripted player.
@@ -30,7 +30,7 @@ const { getWaveThreatBudget } = RC.data.waves;
 function readArguments() {
   const options = {
     seeds: 60, "first-seed": 1, "max-wave": 30, label: "v2-baseline", "mortal-from": 1,
-    own: "none", seal: 0, second: "none", wagers: 0, temper: 0, districts: 1,
+    own: "none", seal: 0, second: "none", start: "rifle", wagers: 0, temper: 0, districts: 1,
   };
   const given = process.argv.slice(2);
   for (let i = 0; i < given.length; i += 2) {
@@ -55,6 +55,14 @@ function playRun(seed, options) {
     sim.v3.save.licences[id] = true;
   }
   sim.v3.save.seal = options.seal;
+  // --start gives the save the Open Rack and that weapon's licence, and sets it.
+  if (options.start !== "rifle") {
+    sim.v3.save.licences.openRack = true;
+    if (RC.data.v3.ARMAMENTS[options.start]) {
+      sim.v3.save.licences[options.start] = true;
+    }
+    sim.v3.save.startWeapon = options.start;
+  }
   sim.v3.classic = !options.districts;
   const pilot = createPilot(sim, RC, { wagers: Boolean(options.wagers), temper: Boolean(options.temper) });
   const waves = [];
@@ -63,7 +71,7 @@ function playRun(seed, options) {
   sim.on("waveStarted", ({ wave }) => {
     current = {
       wave,
-      hostiles: state.enemies.length,
+      hostiles: state.enemies.length + state.arriving.hostiles.length,
       startedAt: state.time,
       marksAt: state.bankedPoints,
       healthIn: state.player.health,
@@ -175,7 +183,7 @@ function report(label, options, summary) {
   const lines = [
     `# Balance report: ${label}`,
     "",
-    `${summary.runs} seeded runs (seeds ${options["first-seed"]} to ${options["first-seed"] + summary.runs - 1}), stopped at wave ${options["max-wave"]} if still alive. Scripted player: tools/balance/pilot.js. Save owns: ${options.own}. Seal: ${options.seal}. Second weapon from the start: ${options.second}. Takes wagers: ${options.wagers ? "yes" : "no"}. Tempers: ${options.temper ? "yes" : "no"}. Districts: ${options.districts ? "on" : "off"}.${options["mortal-from"] > 1 ? ` The frame is kept at full health until wave ${options["mortal-from"]}: before that, damage taken is pressure, not survival.` : ""}`,
+    `${summary.runs} seeded runs (seeds ${options["first-seed"]} to ${options["first-seed"] + summary.runs - 1}), stopped at wave ${options["max-wave"]} if still alive. Scripted player: tools/balance/pilot.js. Save owns: ${options.own}. Seal: ${options.seal}. Starting weapon: ${options.start}. Second weapon from the start: ${options.second}. Takes wagers: ${options.wagers ? "yes" : "no"}. Tempers: ${options.temper ? "yes" : "no"}. Districts: ${options.districts ? "on" : "off"}.${options["mortal-from"] > 1 ? ` The frame is kept at full health until wave ${options["mortal-from"]}: before that, damage taken is pressure, not survival.` : ""}`,
     "",
     `- Runs ended in wave: median ${fixed(summary.lastWave.median, 0)}, middle half ${fixed(summary.lastWave.quartiles[0], 0)} to ${fixed(summary.lastWave.quartiles[1], 0)}, range ${summary.lastWave.least} to ${summary.lastWave.most}.`,
     `- Runs that reached wave 5: ${summary.reached[5]}; wave 10: ${summary.reached[10]}; wave 15: ${summary.reached[15]}; wave 20: ${summary.reached[20]}. Still alive at the cap: ${summary.reachedCap}.`,

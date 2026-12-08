@@ -289,9 +289,10 @@
     if (!offer) {
       return;
     }
-    if (offer.kind === "armament") {
+    // V3: with both weapon slots full an armament is primed like a module, and the weapon it
+    // replaces is chosen next (chooseWeaponToReplace).
+    if (offer.kind === "armament" && state.weaponInventory.length < 2) {
       const weapon = this.getWeapon(offer.id);
-      // V3: an armament taken with the second slot full takes that slot over.
       if (!this.rigArmament(offer.id)) {
         return;
       }

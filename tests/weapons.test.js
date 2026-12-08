@@ -141,16 +141,70 @@ function lanceRun(seed = 5) {
   check("taking it ends the refit", !state.awaitingBuffPick);
   check("the rifle stays in hand", state.activeWeaponId === "rifle");
 
+  // Both slots full: the offer is primed, and the weapon it replaces is chosen.
   const other = createSim(4, ["lance"]);
   other.beginRun();
   other.acquireWeapon("shotgun");
   other.state.activeWeaponId = "shotgun";
   clearWave(other);
-  other.state.intermissionChoices[0] = other.createArmamentOffer("lance");
-  other.chooseOfferedBuff(other.state.intermissionChoices[0].offerId, "button");
-  check("it takes the shotgun's slot", other.state.weaponInventory.join() === "rifle,lance", other.state.weaponInventory.join());
-  check("and the hand that held the shotgun", other.state.activeWeaponId === "lance");
+  const full = other.state;
+  full.intermissionChoices[0] = other.createArmamentOffer("lance");
+  const { offerId } = full.intermissionChoices[0];
+  other.chooseOfferedBuff(offerId, "button");
+  check("with two weapons held, an armament is primed, not taken", full.awaitingBuffPick && full.pendingBuffChoice === offerId && full.weaponInventory.join() === "rifle,shotgun");
+  other.chooseOfferedBuff(offerId, "card");
+  check("it can be put back", full.pendingBuffChoice === null && full.awaitingBuffPick);
+  other.chooseOfferedBuff(offerId, "button");
+  other.chooseWeaponToReplace("mortar");
+  check("a weapon not held cannot be given up", full.awaitingBuffPick && full.weaponInventory.join() === "rifle,shotgun");
+  other.chooseWeaponToReplace("shotgun");
+  check("it takes the place of the weapon given up", !full.awaitingBuffPick && full.weaponInventory.join() === "rifle,lance", full.weaponInventory.join());
+  check("and the hand that held it", full.activeWeaponId === "lance");
   check("a second one cannot be rigged", other.rigArmament("lance") === false);
+
+  // The rifle is not fixed: it can be the one given up.
+  const bare = createSim(4, ["lance", "mortar"]);
+  bare.beginRun();
+  bare.rigArmament("lance");
+  clearWave(bare);
+  bare.state.intermissionChoices[0] = bare.createArmamentOffer("mortar");
+  bare.chooseOfferedBuff(bare.state.intermissionChoices[0].offerId, "button");
+  bare.chooseWeaponToReplace("rifle");
+  check("the rifle can be given up", bare.state.weaponInventory.join() === "mortar,lance" && bare.state.activeWeaponId === "mortar", bare.state.weaponInventory.join());
+  check("a kit without the rifle switches and fires", bare.switchWeapon("lance") && (bare.state.weaponSwapTimer = 0, bare.state.player.fireCooldown = 0, bare.fireActiveWeapon(), bare.state.armament.windUp !== null));
+  check("rigging by hand replaces the weapon in hand", bare.rigArmament("shotgun") && bare.state.weaponInventory.join() === "mortar,shotgun");
+}
+
+// 3b. The weapon a descent begins with
+{
+  const storage = createStorage();
+  const sim = RC.sim.createSim({ seed: 4, storage });
+  sim.v3.castIn = 0;
+  check("a new save begins with the rifle", sim.v3.save.startWeapon === "rifle" && sim.getStartWeaponNeed("rifle") === null);
+  check("anything else needs the Open Rack", sim.getStartWeaponNeed("shotgun") === "openRack" && sim.setStartWeapon("shotgun") === false);
+  sim.v3.save.licences.openRack = true;
+  check("with it, the shotgun can be set", sim.getStartWeaponNeed("shotgun") === null);
+  check("a licensed weapon still needs its own licence", sim.getStartWeaponNeed("lance") === "lance" && sim.setStartWeapon("lance") === false);
+  sim.v3.save.licences.lance = true;
+  check("and can be set once it has it", sim.setStartWeapon("lance") === true && sim.v3.save.startWeapon === "lance");
+  check("setting it again changes nothing", sim.setStartWeapon("lance") === false);
+  sim.beginRun();
+  check("the descent begins with it, alone", sim.state.weaponInventory.join() === "lance" && sim.state.activeWeaponId === "lance");
+  check("it cannot be changed during a run", sim.setStartWeapon("rifle") === false);
+  sim.rigArmament("shotgun");
+  check("a second weapon joins it as usual", sim.state.weaponInventory.join() === "lance,shotgun");
+  const again = RC.sim.createSim({ seed: 5, storage });
+  again.beginRun();
+  check("it is kept in the save", again.v3.save.startWeapon === "lance" && again.state.weaponInventory.join() === "lance");
+  again.v3.save.licences.lance = false;
+  again.beginRun();
+  check("without its licence the frame is handed the rifle", again.state.weaponInventory.join() === "rifle");
+  const classic = RC.sim.createSim({ seed: 5, storage });
+  classic.v3.save.licences.lance = true;
+  classic.v3.classic = true;
+  classic.beginRun();
+  check("classic: always the rifle", classic.state.weaponInventory.join() === "rifle");
+  check("a weapon that does not exist is an error", (() => { try { sim.setStartWeapon("katana"); } catch { return true; } return false; })());
 }
 
 // 4. The shot

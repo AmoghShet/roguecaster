@@ -20,9 +20,9 @@
     return { windUp: null, shells: [], patches: [], mortarReadyAt: 0 };
   }
 
-  // Puts an armament in the frame's second slot, in place of whatever was there.
-  // Returns whether it was taken.
-  proto.rigArmament = function (weaponId) {
+  // Gives the frame a weapon. It holds two: with both slots full the new one takes the place of
+  // `giveUp`, or of the weapon in hand when none is named. Returns whether it was taken.
+  proto.rigArmament = function (weaponId, giveUp = this.state.activeWeaponId) {
     const state = this.state;
     if (this.hasWeapon(weaponId)) {
       return false;
@@ -34,12 +34,56 @@
       state.weaponInventory.push(weaponId);
       return true;
     }
-    const [, held] = state.weaponInventory;
-    state.weaponInventory[1] = weaponId;
+    const slot = state.weaponInventory.indexOf(giveUp);
+    if (slot < 0) {
+      throw new Error(`The frame does not hold "${giveUp}" to give up.`);
+    }
+    state.weaponInventory[slot] = weaponId;
     state.armament.windUp = null;
-    if (state.activeWeaponId === held) {
+    if (state.activeWeaponId === giveUp) {
       state.activeWeaponId = weaponId;
     }
+    return true;
+  };
+
+  // The refit's second step for an armament when both slots are full: which weapon it replaces.
+  proto.chooseWeaponToReplace = function (weaponId) {
+    const state = this.state;
+    const offer = this.getIntermissionOffer(state.pendingBuffChoice);
+    if (!state.awaitingBuffPick || !offer || offer.kind !== "armament" || !this.hasWeapon(weaponId)) {
+      return;
+    }
+    const weapon = this.getWeapon(offer.id);
+    if (!this.rigArmament(offer.id, weaponId)) {
+      return;
+    }
+    this.playSfx("moduleSelect");
+    this.finishIntermission(RC.data.copy.STATUS.armamentRigged(weapon.label));
+  };
+
+  // The weapon a descent begins with (the Kit shelf). The rifle is always allowed; anything else
+  // needs the Open Rack licence, and its own licence if it has one. Returns the licence still
+  // missing for it, or null if it can be set.
+  proto.getStartWeaponNeed = function (weaponId) {
+    if (weaponId === "rifle") {
+      return null;
+    }
+    if (!this.hasLicence("openRack")) {
+      return "openRack";
+    }
+    return ARMAMENTS[weaponId] && !this.hasLicence(weaponId) ? weaponId : null;
+  };
+
+  // Returns whether it was set.
+  proto.setStartWeapon = function (weaponId) {
+    if (this.getWeapon(weaponId).id !== weaponId) {
+      throw new Error(`There is no weapon "${weaponId}".`);
+    }
+    if (this.state.running || this.getStartWeaponNeed(weaponId) || this.v3.save.startWeapon === weaponId) {
+      return false;
+    }
+    this.v3.save.startWeapon = weaponId;
+    this.saveV3();
     return true;
   };
 
@@ -205,7 +249,14 @@
   RC.sim.wiring.push((sim) => {
     sim.state.armament = createArmamentState();
     sim.on("runReset", () => {
-      sim.state.armament = createArmamentState();
+      const state = sim.state;
+      state.armament = createArmamentState();
+      // v1 has just handed the frame its rifle. With the Open Rack, it begins with what was set.
+      const start = sim.v3.save.startWeapon;
+      if (!sim.v3.classic && start !== "rifle" && !sim.getStartWeaponNeed(start)) {
+        state.weaponInventory = [start];
+        state.activeWeaponId = start;
+      }
     });
     sim.on("groundEffectEnded", ({ effect }) => {
       const { armament } = sim.state;

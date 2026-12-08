@@ -6,8 +6,9 @@
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY,
   } = RC.data.v3;
+  const { WEAPON_DEFS } = RC.data.weapons;
   const { TEMPER_STEP } = RC.data.modules;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
   const { getRunBuffDisplayName, getRunBuffScale, getRunBuffOutputScale, getSlotPowerLabel, formatPercent } = RC.data.modules;
@@ -292,6 +293,16 @@
         return definition;
       }
       const { pendingOffer, pendingBuff, hasArmamentOffer } = refitContext();
+      if (pendingOffer?.kind === "armament") {
+        return {
+          eyebrow: "",
+          title: REFIT_COPY.rigTitle,
+          body: REFIT_COPY.rigBody(sim.getWeapon(pendingOffer.id).label),
+          hint: "",
+          stats: definition.stats,
+          buttons: definition.buttons,
+        };
+      }
       return {
         eyebrow: "",
         title: definition.title(Boolean(pendingOffer)),
@@ -420,10 +431,31 @@
       });
     }
 
+    // The weapon a descent begins with: the rifle, or with the Open Rack any weapon licensed.
+    function kitRows(home) {
+      const set = sim.v3.save.startWeapon;
+      return [...Object.values(WEAPON_DEFS), ...Object.values(ARMAMENTS)].map((weapon) => {
+        const need = sim.getStartWeaponNeed(weapon.id);
+        const active = weapon.id === set;
+        return shopRow({
+          pips: `<i${active ? ' class="on"' : ""}></i>`,
+          name: weapon.label,
+          description: need ? `${weapon.summary} ${KIT_COPY.needs(LICENCES[need].label)}` : weapon.summary,
+          level: active ? KIT_COPY.starting : need ? SEAL_COPY.sealed : "",
+          accent: ` style="--accent:${weapon.color};"`,
+          classes: `${active ? " maxed" : ""}${need ? " sealed" : ""}`,
+          button: `<button type="button" class="shop-buy" data-start-weapon="${escapeHtml(weapon.id)}"${home(!need && !active)} ${!need && !active ? "" : "disabled"}>
+            <span>${escapeHtml(active ? KIT_COPY.starting : KIT_COPY.set)}</span>
+          </button>`,
+        });
+      });
+    }
+
     const SHELF_ROWS = {
       calibrations: calibrationRows,
       directives: (home) => licenceRows(home, true),
       licences: (home) => licenceRows(home, false),
+      kit: kitRows,
       seals: sealRows,
     };
 
@@ -487,15 +519,30 @@
       </button>`);
     }
 
+    // A held weapon, as a socket to give up for the armament that is primed.
+    function weaponSlotMarkup(weaponId, index, primedOffer) {
+      const weapon = sim.getWeapon(weaponId);
+      const inHand = sim.state.activeWeaponId === weaponId;
+      return `<div class="socket-cell">
+        <button type="button" class="refit-socket plate inset seated" style="--lane-accent:${ARMAMENT_FAMILY.accent}; --slot-fill:${weapon.color};" data-weapon-slot="${escapeHtml(weaponId)}"${inHand ? "" : " data-cursor-home"}>
+          <i class="socket-pip"></i>
+          <span class="label">${escapeHtml(REFIT_COPY.weaponSlot(index + 1))}</span>
+          <span class="socket-name">${escapeHtml(weapon.label)}</span>
+          <span class="socket-power">${escapeHtml(REFIT_COPY.giveUp(sim.getWeapon(primedOffer.id).label))}</span>
+        </button>
+        <span class="socket-detail plate"><span class="offer-up">${escapeHtml(weapon.summary)}</span><span class="offer-down">${escapeHtml(weapon.drawback)}</span></span>
+      </div>`;
+    }
+
     function offerMarkup(offer, index) {
       const offerId = escapeHtml(offer.offerId);
       const stepsBackTo = lastPrimedOffer ? lastPrimedOffer === offer.offerId : index === 0;
       const home = !sim.state.pendingBuffChoice && stepsBackTo ? " data-cursor-home" : "";
       if (offer.kind === "armament") {
         const weapon = sim.getWeapon(offer.id);
-        const [, held] = sim.state.weaponInventory;
-        const fit = held ? REFIT_COPY.replaces(sim.getWeapon(held).label) : REFIT.armamentFit;
-        return `<button type="button" class="offer-card plate spined" data-kind="armament" data-offer-id="${offerId}"${home} style="--lane-accent:${ARMAMENT_FAMILY.accent}; --accent:${ARMAMENT_FAMILY.accent};">
+        const fit = sim.state.weaponInventory.length > 1 ? REFIT_COPY.replacesChoice : REFIT.armamentFit;
+        const primedCard = sim.state.pendingBuffChoice === offer.offerId ? " primed" : "";
+        return `<button type="button" class="offer-card plate spined${primedCard}" data-kind="armament" data-offer-id="${offerId}"${home} style="--lane-accent:${ARMAMENT_FAMILY.accent}; --accent:${ARMAMENT_FAMILY.accent};">
           <span class="offer-tag">${escapeHtml(REFIT.armamentTag)}</span>
           <span class="offer-name">${escapeHtml(weapon.label)}</span>
           <span class="offer-grade">${escapeHtml(fit)}</span>
@@ -520,9 +567,12 @@
     function renderIntermissionPanel() {
       const state = sim.state;
       const { pendingOffer, pendingBuff } = refitContext();
-      sections.intermission.dataset.state = pendingBuff ? "primed" : "idle";
+      sections.intermission.dataset.state = pendingOffer ? "primed" : "idle";
       buffOffersNode.innerHTML = state.intermissionChoices.map(offerMarkup).join("");
-      slottedBuffsNode.innerHTML = RUN_BUFF_LANES.map((lane) => socketMarkup(lane, pendingOffer, pendingBuff)).join("");
+      slottedBuffsNode.innerHTML =
+        pendingOffer?.kind === "armament"
+          ? state.weaponInventory.map((id, index) => weaponSlotMarkup(id, index, pendingOffer)).join("")
+          : RUN_BUFF_LANES.map((lane) => socketMarkup(lane, pendingOffer, pendingBuff)).join("");
       const { offer, accepted } = state.refit;
       wagerRow.classList.toggle("hidden", !offer);
       wagerRow.innerHTML = offer
@@ -642,6 +692,14 @@
         }
         return;
       }
+      const start = event.target.closest("[data-start-weapon]");
+      if (start) {
+        if (sim.setStartWeapon(start.dataset.startWeapon)) {
+          sim.playSfx("moduleSelect");
+          shopHint(KIT_COPY.chosen(sim.getWeapon(start.dataset.startWeapon).label));
+        }
+        return;
+      }
       const seal = event.target.closest("[data-seal]");
       if (seal) {
         const level = Number(seal.dataset.seal);
@@ -677,6 +735,11 @@
       const temper = event.target.closest("[data-temper-lane]");
       if (temper) {
         sim.temperModule(temper.dataset.temperLane);
+        return;
+      }
+      const weapon = event.target.closest("[data-weapon-slot]");
+      if (weapon) {
+        sim.chooseWeaponToReplace(weapon.dataset.weaponSlot);
         return;
       }
       const slot = event.target.closest("[data-slot-key]");

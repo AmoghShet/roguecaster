@@ -108,7 +108,7 @@
     }
 
     if (event.code === "Digit1") {
-      sim.switchWeapon("rifle");
+      sim.switchWeapon(sim.state.weaponInventory[0]);
     } else if (event.code === "Digit2") {
       sim.switchWeapon(sim.state.weaponInventory[1]);
     } else if (event.code === "Tab") {

@@ -266,7 +266,7 @@
       if (setReadout(waveNode, state.wave, STRIP_CELLS[0].digits)) {
         replay(waveNode.parentNode, "stamp");
       }
-      setReadout(enemyNode, state.enemies.length, STRIP_CELLS[1].digits);
+      setReadout(enemyNode, state.enemies.length + state.arriving.hostiles.length, STRIP_CELLS[1].digits);
       setReadout(scoreNode, state.score, STRIP_CELLS[2].digits);
       setReadout(bestNode, Math.max(state.bestScore, state.score), STRIP_CELLS[3].digits);
       // One tag for what rides on the wave: its twists, a wager if one was taken, and the

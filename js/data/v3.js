@@ -144,6 +144,11 @@
   // A Relay's death: what it was feeding is dazed. `slow` is their speed for `seconds`, and a
   // strike they were winding up is lost.
   const RELAY_BREAK = { seconds: 2.5, slow: 0.3 };
+  const ARRIVAL_COPY = {
+    relayBroken(count) {
+      return `Relay down. ${count} ${count === 1 ? "hostile" : "hostiles"} dazed.`;
+    },
+  };
   const DISTRICT_COPY = {
     opened(label) {
       return `${label} opened`;
@@ -243,9 +248,17 @@
   };
 
   const REFIT_COPY = {
-    // On an armament's card when the second slot is full.
-    replaces(label) {
-      return `Replaces ${label}`;
+    // An armament offered with both weapon slots full.
+    replacesChoice: "Replaces a weapon you choose",
+    rigTitle: "Rig The Armament",
+    rigBody(label) {
+      return `${label} is primed. Choose the weapon it replaces.`;
+    },
+    weaponSlot(number) {
+      return `Weapon ${number}`;
+    },
+    giveUp(label) {
+      return `Give up for ${label}`;
     },
     wagerTag: "Wager",
     wagerTake: "Take it",
@@ -338,6 +351,11 @@
     description: "Lets the Relay surface the Slag Mortar: a lobbed shell that leaves burning ground.",
     cost: 250,
   };
+  LICENCES.openRack = {
+    label: "Open Rack",
+    description: "Lets a descent begin with a weapon other than the rifle. Set it on the Kit shelf.",
+    cost: 1500,
+  };
   LICENCES.lance = {
     label: "Lance License",
     description: "Lets the Relay surface the Lance: a wound-up shot that runs a whole lane.",
@@ -381,6 +399,7 @@
     { id: "calibrations", label: "Calibrations", note: "What the frame is before a descent begins." },
     { id: "directives", label: "Directives", note: "Rules the Relay may change for a wave, from wave 7. A harder wave that pays more." },
     { id: "licences", label: "Licenses", note: "What the Relay may put in front of the frame on later descents." },
+    { id: "kit", label: "Kit", note: "The weapon a descent begins with. The frame holds two; the second is found at a refit." },
     { id: "seals", label: "Seals", note: "A harder descent, chosen before it begins. The Relay sends more and pays more." },
   ];
   const FOUNDRY_COPY = {
@@ -467,6 +486,17 @@
 
   // Test codes, typed during a run like v1's "boomstick" (data/cheats.js, which the tests pin).
   // Same shape as v1's. The typed buffer is as long as v1's longest code, so none here is longer.
+  // The Kit shelf.
+  const KIT_COPY = {
+    starting: "Starting",
+    set: "Set",
+    needs(label) {
+      return `Needs ${label}.`;
+    },
+    chosen(label) {
+      return `${label} set. The next descent begins with it.`;
+    },
+  };
   const CHEAT_COPY = {
     override(label) {
       return `${label} override`;
@@ -572,6 +602,6 @@
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
-    SLAG_FLOOR, ARRIVAL_RULES, RELAY_BREAK, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE,
+    SLAG_FLOOR, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
   };
 })();

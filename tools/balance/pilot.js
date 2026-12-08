@@ -277,24 +277,32 @@ function createPilot(sim, RC, habits = {}) {
   // Which of the two weapons held suits this shot.
   function chooseWeapon(target, nearest, threats) {
     const { player } = state;
-    const second = state.weaponInventory[1];
-    if (second === "shotgun") {
-      return nearest < SHOTGUN_RANGE ? "shotgun" : "rifle";
+    const kit = state.weaponInventory;
+    // With no rifle, whatever in the kit can kill is the weapon between its other's moments.
+    const plain = kit.includes("rifle") ? "rifle" : kit.find((id) => id !== "mortar") || kit[0];
+    if (kit.includes("shotgun") && (nearest < SHOTGUN_RANGE || plain === "shotgun")) {
+      if (nearest < SHOTGUN_RANGE || kit.length === 1) {
+        return "shotgun";
+      }
     }
-    if (second === "lance") {
+    if (kit.includes("lance")) {
       const aim = Math.atan2(target.y - player.y, target.x - player.x);
       const inLine = threats.filter((enemy) => {
         const gap = Math.atan2(enemy.y - player.y, enemy.x - player.x) - aim;
         return Math.abs(Math.atan2(Math.sin(gap), Math.cos(gap))) < LANCE_LINE;
       }).length;
-      return nearest >= LANCE_RANGE && (inLine >= 2 || target.health > player.damage * 1.5) ? "lance" : "rifle";
+      if (plain === "lance" || (nearest >= LANCE_RANGE && (inLine >= 2 || target.health > player.damage * 1.5))) {
+        return "lance";
+      }
     }
-    if (second === "mortar") {
+    if (kit.includes("mortar")) {
       const together = threats.filter((enemy) => Math.hypot(enemy.x - target.x, enemy.y - target.y) < MORTAR_CLUSTER).length;
       const ready = sim.getMortarReadiness() === 1;
-      return ready && nearest > MORTAR_NEAR && nearest < MORTAR_FAR && together >= 2 ? "mortar" : "rifle";
+      if (ready && nearest > MORTAR_NEAR && nearest < MORTAR_FAR && together >= 2) {
+        return "mortar";
+      }
     }
-    return "rifle";
+    return plain;
   }
 
   function seat(offer, lane) {

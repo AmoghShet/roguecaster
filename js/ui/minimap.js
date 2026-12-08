@@ -173,6 +173,14 @@
         }
       }
 
+      // A wave being cast in shows as outlines where it will stand.
+      ctx.lineWidth = 1;
+      for (const hostile of state.arriving.hostiles) {
+        ctx.strokeStyle = hostile.color;
+        square(px(hostile.x), py(hostile.y), 2.2);
+        ctx.stroke();
+      }
+
       for (const enemy of state.enemies) {
         const x = px(enemy.x);
         const y = py(enemy.y);

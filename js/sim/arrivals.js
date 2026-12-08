@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { RELAY_BREAK } = RC.data.v3;
+  const { RELAY_BREAK, ARRIVAL_COPY } = RC.data.v3;
 
   // How a wave arrives (V3). v1 puts a wave on the floor the instant the last one is cleared. Here
   // the Relay takes a few seconds to cast it in: the hostiles are placed as v1 places them, then
@@ -74,6 +74,7 @@
       }
       if (dazed.length) {
         sim.emit("relayBroken", { relay: enemy, dazed });
+        sim.updateStatus(ARRIVAL_COPY.relayBroken(dazed.length));
       }
     });
   });

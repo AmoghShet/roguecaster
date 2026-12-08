@@ -49,6 +49,22 @@
       draw.sparks(renderer.worldParticles, from[0], from[1], from[2], rgb(hazard.color), 6, 1.8, 0, 1, 0);
     });
 
+    sim.on("arrivalsLanded", ({ hostiles }) => {
+      for (const hostile of hostiles) {
+        const tint = rgb(hostile.isElite ? hostile.eliteAccent : hostile.color);
+        draw.sparks(renderer.worldParticles, hostile.x, 0.1, hostile.y, tint, 5, 2, 0, 1, 0);
+      }
+    });
+
+    // The link's charge bursts back out of everything the dead Relay was feeding.
+    sim.on("relayBroken", ({ relay, dazed }) => {
+      const tint = rgb(relay.isElite ? relay.eliteAccent : relay.color);
+      for (const hostile of dazed) {
+        draw.sparks(renderer.worldParticles, hostile.x, 0.5, hostile.y, tint, 10, 2.6, 0, 1, 0);
+        draw.flash(hostile.x, 0.5, hostile.y, scaled(tint, 3), 2.4, 0.25);
+      }
+    });
+
     sim.on("shellLanded", ({ shell }) => {
       const tint = rgb(MORTAR.color);
       draw.sparks(renderer.worldParticles, shell.x, 0.08, shell.y, tint, 16, 3, 0, 1, 0);
@@ -116,6 +132,21 @@
             life: fx(0.25, 0.5), size: fx(0.008, 0.016), color: tint, intensity: fx(1.5, 3), drag: 1.5,
           });
         }
+      }
+    }
+
+    // A wave being cast in: a ring on the floor where each hostile will stand, closing as the
+    // cast runs out, in the hostile's own colour.
+    function drawArrivals(time) {
+      const { hostiles, timer } = sim.state.arriving;
+      if (!hostiles.length) {
+        return;
+      }
+      const left = clamp(timer / sim.v3.castIn, 0, 1);
+      for (const hostile of hostiles) {
+        const tint = rgb(hostile.isElite ? hostile.eliteAccent : hostile.color);
+        draw.floorRing(hostile.x, hostile.y, hostile.size * (0.9 + left * 1.4), tint, 0.2 + (1 - left) * 0.5, time * 2 + hostile.id, 10, 0.03);
+        draw.floorDisc(hostile.x, hostile.y, hostile.size * 0.7 * (1 - left), tint, 0.04 + (1 - left) * 0.1);
       }
     }
 
@@ -369,6 +400,7 @@
         drawLinks(time);
         drawProjectiles(dt, alpha, time);
         drawShells(dt, time);
+        drawArrivals(time);
         drawHazards(dt, time);
         drawPickups(dt, time);
       },
