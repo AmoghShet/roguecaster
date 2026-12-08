@@ -1,0 +1,336 @@
+# Roguecaster V3 — Plan
+
+Written 2026-12-08. Status: **approved by the owner on 2026-12-08, with the decisions in section 11 as listed. Nothing is built yet.**
+Revised 2026-12-08: districts open at their wave in every run, with no unlock (owner's decision). Added the death sequence (6.8) and a section on menus, HUD and the Archive (6.9).
+Every number below is a starting value to be tuned by measurement (section 7), not a promise.
+
+## 1. Goal
+
+V2 made the game look and feel right. V3 makes it last: more to discover, more to decide, and a run that keeps changing after wave 6, without turning into a power fantasy.
+
+The feeling to protect, in the owner's words:
+
+- "I want especially the start of the game to feel very oppressive."
+- As waves go on and the map opens, "you can physically feel stronger, but you also see that the difficulty is also rising."
+- "I don't want it to be a power fantasy." "The balance is tipping the other way." "A brutalistic world."
+- Every choice should be "sort of like a gamble" with a trade-off.
+- A known order of threats is good: it lets a player plan and improve.
+
+Four tests every V3 feature has to pass:
+
+1. Every gain has a price.
+2. Threat rises faster than the frame does.
+3. Relief is short and earned.
+4. The first waves of a run stay hard.
+
+## 2. Scope
+
+| In V3 | One line | Ruling |
+|---|---|---|
+| Wave twists | From wave 7 the Relay changes one rule per wave: blackout, vent cycle, killbox, hunter, dry cycle | Approved |
+| Directive screen | The twist is announced on its own screen before the refit | Approved |
+| Wagers | An optional card: a harder next wave for a better reward | Approved |
+| Tempering | At milestones, deepen one seated module's bonus and drawback instead of taking a new one | Approved |
+| Districts | The map opens into new areas at set waves, each with its own layout style and look | Approved; visuals shown |
+| Lance | Charged shot that pierces a whole line | Approved |
+| Slag mortar | Lobbed shell leaving a short burning, slowing patch; a control tool, never a killer | Approved with limits |
+| Foundry: licences, seals, records | Marks unlock what may appear; harder starts pay more; discoveries are logged | Approved |
+| Death sequence | A death sound, a derez of the frame, and the music winding down, before the game-over screen | Requested |
+| Menus, HUD and Archive | Every screen that mentions a new thing is updated with it | Requested |
+
+Left out on purpose: the katana (dropped for now), the arc caster and breach driver (rejected), the lockdown twist (rejected), more module sockets, shuffling the order enemies are introduced, new enemy chassis, permanent stat upgrades beyond today's two tracks.
+
+## 3. What the code says today
+
+Facts read from the code that shape this plan.
+
+- **The map stops growing at wave 3.** The whole map (33 to 39 cells a side) is generated when a run starts and revealed through three square windows, at waves 1, 2 and 3 (`js/sim/arena.js` `createArena`, `expandArena`). After that it never changes.
+- **The generator is pinned to v1 cell for cell.** `tests/arena.test.js` compares every stage of 240 seeds against `v1/game.js`. Changing how the existing map is generated breaks all of it.
+- **Cells are floor or wall, nothing else.** There is no per-cell zone, material or "can see across but not walk across" value (`js/core/grid.js`).
+- **Floor hazards only hurt the player.** The Seeder's pod is the only one; enemies ignore it, and all hazards are wiped at each wave start (`js/sim/enemies.js`).
+- **The frame's growth ends around wave 4.** Three sockets, one module per refit. Module strength is one number, lane match times variant (`getRunBuffOutputScale`), which already scales bonus and drawback together.
+- **The rifle is always carried and the limit is two weapons** (`acquireWeapon`). A second weapon arrives as a refit card that takes the place of a module card.
+- **Threat is a straight line**: `6.75 + 2.9 x wave`. New enemy types arrive at waves 2 to 6 and none after.
+- **Marks:** 2 to 4 per kill, banked the moment the kill lands. The Foundry has five purchases, about 114 marks in all.
+- **The tests are tightly tied to v1.** Weapon, module, upgrade, sound, cheat and save-key tables must match v1's exactly; the list of menu screens is fixed at seven; the refit must show exactly three cards.
+- **Death has no sound of its own.** `endRun` fades the music out in 0.2 s and shows the game-over screen at once. The last thing heard is the ordinary hurt sound. There are twelve sound effects and none is for dying.
+- **The Archive's text is pinned to v1 too.** Its lore cards, weapon notes, enemy notes and field-tool notes must match v1's. It has three sections: World & Terms, Enemy Types, Frame Systems.
+- **The renderer can already do most of what districts need.** Wall and floor art is painted in code into 14 small layers, and each wall face already picks its own layer. Colours are fixed constants, and fog, ambient light and glow strength are single world-wide values. A pillar room shape already exists.
+
+## 4. The shape of a V3 run
+
+With everything unlocked. A new save gets the left column and the districts; the rest is earned (section 5.2).
+
+| Wave | As today | Added in V3 |
+|---|---|---|
+| 1 | Foundry, smallest window. Scouts and Brutes. | Nothing. The start stays as it is. |
+| 2–3 | Map widens twice. Spitter, then Skulker. | Second weapon may be offered (as today). |
+| 4 | Relay arrives. | Wagers may appear from here. |
+| 5 | Bulwark arrives. | **Quench Hall opens.** Tempering offered at this refit. |
+| 6 | Seeder arrives. Last new enemy. | |
+| 7+ | More of the same, harder. | **One twist per wave**, announced before the refit. |
+| 10 | | **Slag Deep opens.** Tempering offered. |
+| 15 | | **Synod Vault opens.** Tempering offered. Two twists may stack from here. |
+
+Each district opening does three things at once: more room (the "physically stronger" moment), a new way of fighting, and a step up in what the frame is asked to survive.
+
+## 5. Ground rules for building it
+
+### 5.1 V3 is added beside v1's rules, never by editing them
+The v1 comparison tests are what kept V2 honest, and they still guard the base game. So V3 content lives in its own tables and lists (new weapons in their own table, burning patches in their own list, V3 screens outside the fixed list of seven). The existing four test suites must keep passing at every milestone. Where they compare against v1 past wave 4, they switch districts off for the games they compare, the way they already put v1's traffic rules back.
+
+### 5.2 When new things show up
+This is the rule you asked for: "deliberate about when and how that can show up".
+
+- **Districts need no unlock.** Every run starts in the Foundry. Quench Hall opens at wave 5 of every run, the first included; Slag Deep at wave 10; Synod Vault at wave 15. Getting that deep is the gate.
+- **Twists, wagers, weapons and tempering** are off until bought with marks in the Foundry (licences). Up to wave 4, a new save plays exactly as V2 does today.
+
+### 5.3 A second random stream
+V3 draws its own random numbers from a second stream seeded from the run's seed. The main stream stays in step with v1, so a seeded run's base events do not shift when V3 content is added.
+
+### 5.4 One new save entry
+V3 progress (licences, seals, records) goes in one new save entry, separate from the four existing ones. Existing saves carry over untouched.
+
+### 5.5 Where the work lives
+A `v3` branch. The live game on GitHub Pages stays V2 until V3 is promoted. For testing on the phone, each milestone is published to a `next/` folder on the live site, the way `v1/` sits beside the game today.
+
+### 5.6 Measure before tuning
+Numbers are set from a balance harness (section 7), then checked by you playing. No number in this document is final.
+
+## 6. Features
+
+### 6.1 Ground effects (shared foundation)
+Three features need floor that hurts: vents, slag floors and the mortar's patch. They share one system.
+
+- **What it is:** a list of floor effects, each a place, a size, a damage rate, a slow, and either a lifetime or a rhythm.
+- **Who it hurts:** set per effect. Vents and mortar patches hurt both sides. Slag floors hurt only the player (section 6.5).
+- **Kept apart from the Seeder's pods**, which stay as v1 has them.
+- **Look:** the Seeder pod's floor disc, ring and motes can be reused without the pod.
+- **Risk:** enemies walk straight through effects, because their pathfinding ignores them. For short-lived effects that is the point (you kite them through). It is why slag floors start out harmless to enemies.
+
+### 6.2 Wave twists and the directive screen
+
+From wave 7, each wave carries one twist, drawn from the ones you own. Never the same twist twice running. From wave 15, two may stack.
+
+| Twist | What changes | Pays |
+|---|---|---|
+| **Blackout** | Site lights drop to almost nothing. Muzzle flash, tracers, pickups and the glow on hostiles still show. Attack tells stay visible. | +25% marks |
+| **Vent cycle** | 6 to 10 marked grates fire on a 5-second rhythm: glow for 1 s, burn for 0.8 s. Hurts both sides (14 to the frame, 30 to a hostile per burst). | nothing extra |
+| **Killbox** | One room in the newest district is marked. Kills made while you stand in it pay double. | double, only inside |
+| **Hunter** | One hostile carries two elite marks and stalks you. A scout joins every 6 s until it dies. It drops a field tool. | +30% marks |
+| **Dry cycle** | Passive regen is off. Each kill returns 2 health. | +15% marks |
+
+- **Directive screen:** after a wave is cleared, if the next wave has a twist, one screen shows its name, one line on what changes, and what it pays, with one button. Then the refit opens. Waves without a twist go straight to the refit, as now.
+- **Balance:** no twist adds power to the frame. Pay rises with danger. Blackout and Dry cycle interact with modules already in the game (Reaper Loop ignores Dry cycle), which is where the planning comes from.
+- **Build notes:** blackout is two new shader dials (baked-light strength and world glow strength, separate from enemy glow); no rebuild of the lighting is needed. Vent cycle uses ground effects plus a pulsing floor layer. Hunter and Dry cycle are sim-only.
+- **Tests:** a new suite with all twists unlocked: each twist applies only to its wave, pays what it says, and never appears before wave 7 or without its licence.
+
+### 6.3 Wagers
+
+From wave 4, about one refit in three shows a fourth card. You may accept it and still take your module.
+
+- **Overpressure:** the next wave has 30% more threat. The refit after it offers only Overclocked modules.
+- **Double or nothing:** clear the next wave without dropping below half health and the marks earned this run so far are doubled. Fail and they are halved.
+
+- **Balance:** pure player-chosen risk. Overpressure is the only way to guarantee strong rolls, and it costs a harder wave first.
+- **Build notes:** marks are banked on every kill today, so the run's earnings need their own running total for Double or nothing to act on.
+- **Tests:** the fourth card never appears without the licence or before wave 4; outcomes pay or cost exactly what the card said.
+
+### 6.4 Tempering
+
+At the refits after waves 5, 10 and 15, each seated module can be tempered instead of taking a new card.
+
+- **Effect:** the module's strength is multiplied by 1.33, bonus and drawback together. A module can be tempered twice (1.33, then 1.77). Replacing a module loses its temper.
+- **Example:** Glass Chamber goes from +35% damage and −20 health to +47% and −27.
+- **Why it fits:** still three sockets. It is a commitment to a build, and the build's weakness grows with it.
+- **Needs care:** six modules do not scale as a simple number (Reaper Loop, Threat Reader, Burst Chamber, Piercing Chamber, Execution Circuit, Sunder Array). Each gets its own written rule and test before tempering ships.
+- **Tests:** tempered values for all 18 modules; the three-per-run limit; temper lost on replacement.
+
+### 6.5 Districts
+
+**How they join the map.** The Foundry is generated exactly as today, and every run starts there. Each district is a rectangle attached to one side of it, always the same side, so the layout can be learned. When a run reaches a district's wave, two or three doors are cut through the shared wall and the map grows to include it. This happens in every run; nothing has to be unlocked first.
+
+| District | Opens | Layout | Look | Fights like |
+|---|---|---|---|---|
+| Foundry | wave 1 | Narrow halls, small rooms (today's) | Rust, brown-grey, ember | Corners and close range |
+| Quench Hall | wave 5 | One open floor, a grid of pillars, a few low walls | Silver-white steel, teal light | Long sightlines, cover, flanks from every side |
+| Slag Deep | wave 10 | Platforms joined by narrow causeways through shallow slag | Black glass, sulphur yellow | Hold a platform or pay to cross |
+| Synod Vault | wave 15 | A ring, spokes, one central chamber | Bone-white stone, gold light | Pressure from every direction |
+
+- **Old districts stay open.** Where you fight becomes a choice that depends on what you carry.
+- **Pulling the fight forward:** new arrivals enter through the newest district, and the killbox twist marks a room there. Without this, a player could sit in whichever district suits their build.
+- **Slag in Slag Deep:** walkable. It burns and slows the frame; hostiles are immune to start with. True gaps that can be shot across but not walked across need a third kind of cell, which touches movement, sight, pathfinding and the world mesh. That is deferred until the simple version has been played.
+- **Enemy mix:** unchanged per wave. Districts change the ground, not the roster, so the learned order still holds.
+
+**Look, per district.** One table holds each district's palette, light colours, ambient light and fog. The painters take a palette instead of fixed colours and paint the 14 layers once per district. Each cell knows its district, and walls, floors and lights follow it. Fog and the final colour grade follow the district the camera is in, blended over about a second.
+
+**Build notes**
+- A per-cell district map beside the floor grid.
+- A list of map stages keyed by wave, replacing the fixed three.
+- One generator per district, drawing from the V3 stream, each with its own checks: all floor reachable from the doors, room for spawns, no sealed pockets.
+- The minimap needs a mode that shows the area around the frame; the full map will no longer fit its box.
+
+**Risks**
+- **A pause when a district opens:** the lighting for the whole map is rebuilt in one go. On a phone this may be a visible hitch. It is timed to happen behind the directive or refit screen, and measured in the first milestone.
+- **Bigger maps:** pathfinding and spawn placement scale with map size. Fine at 39 cells a side; unmeasured at 70.
+
+### 6.6 Weapons
+
+**Structure.** As today: the rifle is always carried, plus one second weapon. Taking a new second weapon replaces the one you hold. Each second weapon answers a different gap in the rifle, and taking one means going without the others.
+
+**Framework first.** Today the code asks "is it the shotgun?" in about twenty places. That becomes one table per weapon (how it fires, its cycle time, its spread, its aim help), so a third and fourth weapon are entries, not branches. The HUD rack, number keys and Archive read from the inventory.
+
+#### Lance
+- **What it does:** press fire and the lance winds up for 0.7 s, then fires one beam down the aim line that hits every hostile on it, up to the first wall. About 2.6 times a rifle shot to each. 1.6 s between shots.
+- **Price:** the frame moves 45% slower while it winds up, and the wind-up cannot be cancelled.
+- **Good at:** halls, doorways, anything lined up.
+- **Bad at:** flanks, surrounds, open floor.
+- **Hard rule:** the beam stops at a Bulwark braced toward you.
+- **Offered:** from wave 4, with its licence.
+
+#### Slag mortar
+- **What it does:** lobs a shell that lands a set distance ahead (or at the first wall). It leaves a patch for 4 s that slows by 30% and burns for about a quarter of the rifle's damage per second. At most two patches at once. 2.4 s between shells.
+- **Price:** it burns the frame too, the shell is slow, and it does almost nothing on impact.
+- **Good at:** sealing a passage, softening a group you are kiting, reaching behind a shield.
+- **Bad at:** anything already on top of you.
+- **Hard rule:** a patch alone can never kill a full-health Brute inside its lifetime.
+- **Offered:** from wave 6, with its licence.
+
+**Modules against new weapons.** Every aggression and utility module gets a written line for each weapon (what its bonus means, what its drawback means). A module whose drawback would be free on a weapon is changed for that weapon or not offered while it is held.
+
+**Before any weapon animation is built**, its pose and motion are confirmed with a sketch.
+
+**Sounds.** Both weapons, the vents and the directive screen need new sounds. I can synthesise working ones in code; final ones are your call.
+
+**Tests:** a damage table per weapon per range; every module with every weapon; the hard rules above.
+
+### 6.7 Foundry
+
+Today's two stat tracks and three lane licences stay as they are.
+
+- **Licences (new):** twist types, wagers, tempering, the lance, the mortar. Each lets something appear in later runs.
+- **Seals (new):** a harder start chosen before a run, for more marks. Three levels to begin with: more threat per wave for more marks per kill. This is what keeps the game hard for someone who has bought everything.
+- **Records (new):** the Archive gains an entry for each district, twist and weapon, shown as an unknown outline until first met. Reaching a district for the first time fills in its entry.
+- **Prices:** set from measured marks per run (section 7), aiming for something new every two or three runs.
+- **Interface:** the Foundry screen grows from five rows to about twenty. It gets shelves (one in view at a time), following the same rule as the refit redesign: one decision on screen at a time.
+
+### 6.8 Death sequence
+
+**Today:** the hit lands, the music fades in a fifth of a second, and the game-over screen is simply there.
+
+**Proposed:** about 1.6 seconds between the killing hit and the game-over screen, in three beats.
+
+1. **The hit (0 s).** A heavy impact sound. The world freezes. The music does not fade: it drops in pitch and winds down like a machine losing power.
+2. **The derez (0.15 to 1.3 s).** The frame comes apart. The gun and arm break into their blocks and fall away. The view loses detail in steps, coarser each time, and its colour drains to ember. The HUD plates flicker out one by one. A derez sound runs under it: a falling digital tone that breaks up as it goes.
+3. **The collapse (1.3 to 1.6 s).** Black, one low final tone, then "Frame Collapse" stamps in.
+
+- **Restarting stays fast:** after the first half second, any confirm press skips to the game-over screen.
+- **Rules are untouched:** the sim ends the run exactly as now. The sequence is presentation only, played before the game-over screen is revealed.
+- **New sounds:** the death hit and the derez. They go in V3's own sound table, since v1's is pinned.
+- **Build notes:** stepped loss of detail is one dial in the final screen pass. The gun's blocks already exist as separate parts. The music wind-down is a change of playback speed on the music player; that needs checking on the iPhone.
+- **Before building:** I show you a storyboard of the three beats and you approve it. The sounds are judged by your ear, not mine.
+- **Tests:** the sim's behaviour on death is unchanged; a headless run photographs the sequence frame by frame.
+
+### 6.9 Menus, HUD and the Archive
+
+The rule: a feature is not finished until every screen that mentions it has been updated. Each milestone carries its own screen changes, and the Foundry and Archive milestone ends with a read-through of everything.
+
+| Screen | What changes | With |
+|---|---|---|
+| Start menu | Same five entries. The record strip shows the active seal when one is set. | Foundry |
+| Foundry | Shelves, one in view at a time: Calibrations (today's five), Licences, Seals. A first, plain Licences shelf arrives with the twists. | Twists, then Foundry |
+| Archive: World & Terms | New cards: each district, directives (the twists), wagers, seals. | Each feature |
+| Archive: Enemy Types | No new chassis, so no new entries. The Hunter is described under directives. | Twists |
+| Archive: Frame Systems | The lance and the mortar, each with its turning model. A note on tempering in the module section. | Weapons, refit choices |
+| Archive: records | Anything not yet met shows as an unknown outline and fills in when first met. | Foundry |
+| Controls | Unchanged. Both new weapons fire with Fire and sit in the second weapon slot. | none |
+| Refit | The wager card; the temper action on seated modules at milestone refits; a mark on tempered modules. | Refit choices |
+| Directive | New screen (6.2). | Twists |
+| Pause | One line naming the wave's twist, so its rule can be re-read. | Twists |
+| Game over | Shown after the death sequence. Adds marks earned this run and any records first met in it. | Death sequence, Foundry |
+| HUD | A short tag by the wave strip on a twist wave; temper marks on the sockets; a marker while a wager is live; the district's name in the status line on first entry; the weapon rack for any second weapon. | Each feature |
+| Touch | No new buttons. New screens are sized for the phone and the touch checks cover them. | Each feature |
+
+- **Archive text** is written in the game's voice. I draft it; you approve it.
+- **v1's Archive tables are not edited.** V3's entries live in their own table and the Archive shows both.
+- **Clutter:** every addition above is one line or one mark, in line with the earlier HUD and refit clean-up.
+
+## 7. Balance method
+
+A harness runs seeded runs with a scripted player and no graphics, and reports per wave: time to clear, damage taken, kill rate, marks earned, and where runs end.
+
+- **First job:** record V2's curves as the baseline, including marks per run by depth.
+- **Then, for each feature**, compare against the baseline with these guardrails:
+
+| Guardrail | Measure |
+|---|---|
+| The start stays oppressive | On a new save, waves 1 to 3 match V2's numbers |
+| Threat outruns the frame | Damage taken per wave rises with wave in every setup tested |
+| No power fantasy | With everything unlocked, the median run ends no more than 2 waves later than V2's |
+| No dominant pick | No weapon, module or tempered build beats the field's median by more than 2 waves |
+| Twists pay fairly | A twist wave ends more runs than a plain one, and its pay rises with how many |
+
+The scripted player is not a person. It is good for comparing one setup with another, not for judging feel. Feel is judged by you at each gate.
+
+## 8. Milestones
+
+Built in this order. Each ends with the existing four test suites passing, new tests for what was added, and a build on the phone.
+
+| | Contains | Size | Your gate |
+|---|---|---|---|
+| **M0 Foundations** | Balance harness and V2 baseline; V3 tables, random stream and save entry; unlock rules; ground effects; measurements of map size and the lighting pause on the phone | Medium | Review the baseline numbers |
+| **M1 Death sequence** | The three beats, two new sounds, the music wind-down, game-over screen after it | Small | Storyboard first, then sounds by ear |
+| **M2 Twists** | Five twists, the directive screen, blackout lighting, pulsing grates, a first Licences shelf, their Archive and HUD lines | Medium | Play waves 7+ |
+| **M3 Refit choices** | Wagers, tempering, per-module temper rules, their refit and Archive changes | Medium | Play |
+| **M4 First district** | District map, stages by wave, doors, per-district looks, minimap mode, **Quench Hall**, its Archive card | Large | Look and feel, on the phone |
+| **M5 Lance** | Weapon table, HUD and keys, lance rig, animation, effects, sounds, Archive entry | Large | Sketch first, then play |
+| **M6 Slag mortar** | Shells, patches, rig, effects, sounds, Archive entry | Medium | Sketch first, then play |
+| **M7 Remaining districts** | **Slag Deep** and **Synod Vault**, their Archive cards | Large | Look and feel |
+| **M8 Foundry and Archive** | Shelves, seals, records, Archive outlines, prices from measured marks, a read-through of every screen | Medium | Play several runs from a new save |
+| **M9 Balance and release** | Full guardrail pass, fixes, promote to the live site, tag `v3.0` | Medium | Final sign-off |
+
+The death sequence comes first because it is small, improves every run at once, and proves the route for new sounds before the weapons need it. Twists come next because they need the least art and change every wave after 6. The first district comes before the weapons because weapons should be tuned against the ground they will be used on.
+
+## 9. Verification
+
+- **Existing:** the four suites (sim, arena, data-parity, traffic) pass at every milestone. From M4 their v1 comparisons run with districts switched off; the Foundry's own generation is still checked cell for cell.
+- **New suites:** twists, wagers, tempering, districts (per-generator checks over many seeds), weapons, Foundry.
+- **Pictures:** the headless harness gets runs for each district, each twist, each weapon and the death sequence, and every changed screen is photographed at desktop and phone sizes.
+- **Touch:** the existing touch checks are extended for each new control.
+- **Phone:** you play each milestone's `next/` build. Frame rate is read from the `stats` readout.
+
+## 10. Risks
+
+- **Size.** This is a lot: three districts, two weapons, five twists and a new Foundry. Districts and weapons are the large parts.
+- **The v1 tests fight every change to a shared table.** Section 5.1 is the answer; it costs some duplication.
+- **Camping the easy district.** Addressed by where enemies arrive and the killbox; needs playing to know.
+- **Slag as a free kill zone.** Avoided for now by making hostiles immune to slag floors.
+- **Tempering the odd modules.** Six modules need hand-written rules.
+- **Phone performance.** Bigger maps and the lighting rebuild are measured in M0, before anything depends on them.
+- **Foundry clutter.** Twenty rows on one screen is what you called clutter before; shelves are planned from the start.
+- **New sounds.** None exists yet for the death sequence, the weapons or the vents, and I cannot judge sound by ear.
+- **Screens drifting out of date.** Addressed by making each milestone carry its own screen and Archive changes (6.9).
+
+## 11. Decisions
+
+Settled when the plan was approved (2026-12-08). Any of them can be reopened.
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Weapon slots: rifle always plus one second weapon, or any two? | Rifle always plus one. It is today's rule and keeps four loadouts to balance, not ten. |
+| 2 | How districts unlock | No unlock. Each opens at its wave (5, 10, 15) in every run. |
+| 3 | Slag Deep's slag: walkable and burning, or true gaps? | Walkable and burning first. |
+| 4 | Are hostiles immune to slag floors? | Yes to start with. |
+| 5 | Is tempering a licence, or always available? | A licence, like the other refit additions. |
+| 6 | New sounds (death hit, derez, weapons, vents) | I synthesise working ones; you approve or replace. |
+| 7 | Where V3 is tested | `v3` branch, published to `next/` on the live site. |
+| 8 | Does a wager replace your module pick or sit beside it? | Beside it. |
+| 9 | Death sequence: about 1.6 s, skippable after the first half second? | Yes to both. |
+
+## 12. Assumptions
+
+- Once a district has opened in a run, it stays open for the rest of that run.
+- Twists start at wave 7, where new enemy types run out.
+- The order enemies are introduced does not change.
+- Today's Foundry upgrades and prices do not change.
+- The game still runs by opening `index.html`, with no build step and no libraries.

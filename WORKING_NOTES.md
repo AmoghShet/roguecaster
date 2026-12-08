@@ -375,3 +375,82 @@ Built:
 Verified: node tests sim 66703, arena 22283, data-parity 238135, traffic 1632; touch run all passed at 852x393 and 852x1013; shots at 852x393 with &notch=59 of hud, start, archive; pause with code line; desktop loop clean; Archive model centred in the Browser pane.
 Not verifiable here: real safe-area insets, the iOS keyboard on the code line, Add to Home Screen itself, 30 fps feel on the phone.
 Left behind: three test tabs in the user's Safari (two perf, one live) opened with "open -a Safari"; told the user.
+
+## 2026-12-08 19:42 — Pushed e3359fd; brainstorm phase opened (no building)
+
+Pushed e3359fd on the user's "Yes push to GitHub". Live check: 18 changed files byte-identical on the Pages site, manifest served as application/manifest+json. The 45 touch checks run against the live site in headless Chrome hung past 3 minutes and was stopped (TaskStop + pkill); not rerun. User then reported it "seems to be working wonderfully" on the phone.
+
+User now wants to brainstorm additions, judged by their effect on balance, and asked first: what is the game's atmosphere and what feeling should it evoke as a roguelike. My proposal (awaiting their answer): atmosphere = a dead forge still testing machines (Furnace Synod, the Relay "measures frame survival under pressure", terse iron-and-ember voice); target feeling = holding a line under pressure that only rises, with a frame built from compromises; relief only at the refit; death expected and banked. Yardstick offered for later ideas: every gain has a price, pressure only rises, relief is brief and earned, the player is a tool under test and never overpowered.
+
+## 2026-12-08 19:47 — Brainstorm: variety without a power fantasy (no building; ideas put to the user)
+
+User's target, refined: start "very oppressive"; as waves go on and the map opens you "physically feel stronger" while difficulty visibly rises faster; not a power fantasy; "brutalistic world"; Vampire Survivors as the escalation reference. Problem they named: long-term repetition. Open to new environments and equipment if the feel holds and if when/how things appear is deliberate (the shotgun never shows in a first run).
+
+Facts read from the data to ground the ideas:
+- Threat budget = 6.75 + 2.9 x wave (+0.75 for waves 1-3): a straight line (about 10 at wave 1, 36 at wave 10, 65 at wave 20).
+- Three sockets, one module per refit, so the frame is full after three refits; later refits are swaps. Module quality only drifts up a little with wave (overclocked weight +0.02 per wave past 3, max +0.12). So the player's growth stops around wave 4.
+- New chassis arrive in a fixed order at waves 2-6 (spitter, skulker, relay, bulwark, seeder); nothing new after wave 6; every run opens the same way.
+- Elite mods: frenzied, armored, burstfire (spitter only). Powerups: 5. Weapons: rifle and the shotgun, which arrives as a refit offer in place of one module, by a chance that depends on the wave.
+- Foundry: two stat tracks of two levels and three lane licences, about 114 marks in all, then nothing left to buy.
+
+Ideas put to the user, in my order of preference: (1) wave directives: the Relay changes the test each wave from wave 4 (blackout, vent cycle, hold the killbox, hunter, dry cycle), with pay in proportion; (2) growth that feeds killing power and deepens drawbacks, plus a threat line that bends upward, both set from bot measurements; (3) the cast-space widening into new districts with their own geometry and roster bias; (4) formations, more elite marks, shuffled intro order before any new chassis; (5) wagers at the refit; (6) new weapons as trades, one at a time, by licence and depth; (7) Foundry spending on breadth and harder starts, not stats. Asked which to plan first.
+
+## 2026-12-08 19:56 — Brainstorm round 2: user's corrections and my expanded pitches (still no building)
+
+User's rulings: three sockets and the fixed enemy order are deliberate, keep both; districts yes, at set wave thresholds, each with its own palette, skin-only is acceptable if fresh; wagers yes; each weapon to be pitched separately; asked me to expand on wave twists, socket deepening and "Foundry buys breadth".
+
+Withdrawn by me: shuffling the intro order; bending the threat line upward (threat already grows about 70% from wave 5 to 10 while the frame is flat); the objection to skin-only districts.
+
+Pitched:
+- Twists from wave 7 (where new enemies run out), announced on the refit before them: blackout, vent cycle, killbox, hunter, dry cycle, lockdown. No player power; harder ones pay more; each type bought by licence.
+- Tempering: at milestones (5/10/15, with district openings) one seated module may be tempered in place of that refit's pick, bonus and drawback both up about a third (Glass Chamber: +47% damage, -27 max health). Still three sockets. My least certain idea.
+- Districts at 5/10/15: Quench Hall (silver-white, teal), Slag Deep (black glass, sulphur yellow), Synod Vault (bone white, gold). Renderer cost of per-area art not yet checked.
+- Wagers: overpressure; double or nothing. Not before wave 4.
+- Weapons, all competing for the one armament slot (rifle stays): lance (line of enemies; charge slows you), arc caster (bunched groups; weak on one big target), slag mortar (corners and passages; burns you too; highest risk), breach driver (elites; least distinct). Recommended first: lance.
+- Fact given to the user: the shotgun is gated only by chance per refit (0 before wave 2, 12% for wave 2, 16% for wave 3, rising), not by run count.
+- Foundry: licences (what may appear), seals (harder starts for more marks), records (Archive discoveries); stat tracks stay capped.
+Asked: do districts open inside a run at wave 5, or does reaching wave 5 unlock them for later runs?
+
+## 2026-12-08 20:09 — Brainstorm round 3: rulings, district visuals, my view on weapons
+
+Rulings: twists approved except lockdown; twist gets its own screen before the refit; tempering approved; wagers approved; districts need distinct generation styles and visuals; lance approved; arc caster rejected; mortar only as a temporary, non-lethal control tool; user floated an energy katana (blade only, big health cut); shotgun chance fine; Foundry stat upgrades fine.
+
+Made for them: output/concepts/district-colour-study.png (output/ is git-ignored) from the new dev run dev/runs/palette.js, which grades one engine frame four ways with canvas filters; and a layout sketch of four generation styles (Foundry maze, Quench Hall pillar hall, Slag Deep islands and bridges, Synod Vault ring and spokes). Both are studies, not final art.
+
+Fixed in passing: dev/shot.js ui=off mode did not stub RC.ui.createTouch, so every ui=off run (enemy, fight, weapon, spray, world) had been failing since the touch commit. Uncommitted along with palette.js.
+
+My positions put to the user: rifle always carried plus one armament slot (four loadouts to balance, not ten pairs; a ranged answer always exists); mortar numbers within their limits; blade as an armament charged by rifle kills (knife today is already 28 damage per 0.48 s at 1.15 range), with their blade-only glass cannon offered as a Seal instead, because blade-only makes most shot-based modules meaningless or free; districts stay reachable so where you fight becomes a loadout choice, with the risk that players camp the district that suits them. Asked: rifle fixed plus one armament, or two free slots?
+
+## 2026-12-08 20:32 — V3_PLAN.md written (draft for approval; nothing built, nothing committed)
+
+User: "Drop the katana for now and come up with a full blown plan markdown on how we can build all the other things for a V3." Wrote V3_PLAN.md (285 lines) in the project root.
+
+Grounding came from three read-only research agents (arena generation, renderer looks, weapons/refit/meta/tests). Facts that shaped the plan and that I had wrong or did not know before:
+- The map widens only at waves 2 and 3 (three windows of a map generated up front, 33-39 cells a side); I had told the user the arena keeps widening. arena.test.js compares every stage of 240 seeds cell for cell with v1.
+- Cells are 0/1 only; no zone or material per cell; "walk-blocking but see-through" cannot be expressed.
+- Hazards hurt only the player, are capped per wave and wiped at wave start; enemies have slowUntil/slowFactor already.
+- data-parity pins the weapon, module, upgrade, audio, cheat, storage-key and base-stat tables to v1's key sets, pins overlay modes to 7; sim.test.js requires exactly 3 refit offers and mode "intermission" right after openIntermission.
+- Renderer: 14 painted 64x64 layers, per-face layer index already in the mesh, palette constants fixed, ambient/fog/emissive global, light field rebaked on every arenaChanged, 12 dynamic lights; a "pillars" room stamp exists; Seeder hazard visuals reusable.
+- Rifle always carried; acquireWeapon caps at 2; Bulwark brace is a frontal cone with braceDamageScale.
+
+Plan's spine: V3 is additive (own tables, own lists, own overlay modes, own RNG stream, one new save entry); everything new is off until unlocked, so a new save plays as V2 and the four existing suites stay valid; districts unlock by depth record (5/10/15), the rest by Foundry licence; work on a v3 branch with previews published to next/ on Pages; a balance harness sets numbers. Milestones M0 foundations, M1 twists, M2 wagers + tempering, M3 district framework + Quench Hall, M4 lance, M5 mortar, M6 Slag Deep + Synod Vault, M7 Foundry, M8 balance and release.
+
+Eight decisions put to the user in section 11 (weapon slots, district unlock rule, slag walkable or gaps, hostile immunity to slag, tempering as licence, sounds, where V3 is tested, wager beside or instead of the pick).
+
+Uncommitted in the tree: V3_PLAN.md, dev/runs/palette.js, the dev/shot.js fix for ui=off runs, WORKING_NOTES.md.
+
+## 2026-12-08 20:37 — V3 plan revised: districts need no unlock
+
+User asked what "reach wave 5 once and Quench Hall is in every later run" meant. Clarified: start is always the Foundry; the district opens at wave 5 of the run, same side every time. I recommended dropping the one-time unlock (it only ever affected the first run that reached wave 5, and existed partly to keep the v1 tests simple); user said yes. V3_PLAN.md updated in sections 4, 5.1, 5.2, 6.5, 6.7, 8, 9, 11 and 12. Consequence for tests: from M3 the v1 comparisons switch districts off for the sims they compare (same pattern as useV1Traffic). Decision 2 in section 11 is marked decided; the other seven are still open. Still nothing built or committed.
+
+## 2026-12-08 20:40 — V3 plan: death sequence and menus/Archive section added
+
+User asked whether the plan covers updating menus and the Archive (it did only in passing: Records, Foundry shelves, weapon rack) and asked for a death sound and a "derez" sound because death "feels anticlimactic" (music just stops).
+Checked: endRun() fades music in 0.22 s and shows the game-over overlay at once; the only runEnded listener resets feedback; there are 12 sfx and none for death. Archive tables (WIKI_LORE_CARDS, WEAPON_WIKI, ENEMY_WIKI, FIELD_TOOL_WIKI) are pinned to v1 by data-parity.
+V3_PLAN.md now has 6.8 Death sequence (hit, derez, collapse, about 1.6 s, skippable after 0.5 s, presentation only, storyboard and sounds approved by the user first) and 6.9 Menus, HUD and the Archive (a per-screen table; each milestone carries its own screen and Archive changes). Milestones renumbered: M1 is now the death sequence, then M2 twists ... M9 balance and release. Decision 9 added (sequence length and skip). Still nothing built or committed.
+
+## 2026-12-08 20:43 — V3 plan approved
+
+User: "Approve the plan". V3_PLAN.md status line and section 11 updated: all nine decisions stand as recommended (rifle always plus one second weapon; districts open at 5/10/15 in every run with no unlock; slag walkable and burning; hostiles immune to slag floors; tempering is a licence; I synthesise working sounds and the user approves or replaces; v3 branch with previews in next/ on Pages; a wager sits beside the module pick; death sequence about 1.6 s, skippable after 0.5 s).
+Next is M0 Foundations (balance harness and V2 baseline, V3 tables, second random stream, save entry, unlock rules, ground effects, phone measurements of map size and the lighting pause). Not started: approval of the plan was not an instruction to build. Asked whether to start M0.
+Still uncommitted: V3_PLAN.md, dev/runs/palette.js, dev/shot.js fix, WORKING_NOTES.md.

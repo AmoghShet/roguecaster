@@ -60,6 +60,7 @@ const RCDEV = { runs: {} };
           dom: { requireElement: (id) => document.getElementById(id) || document.body.appendChild(Object.assign(document.createElement("div"), { id })) },
           createFeedback: () => ({ reset: nothing, hitConfirm: nothing, damageNumber: nothing, damageIndicator: nothing, update: nothing }),
           createInterface: () => ({ update: nothing, handleKey: () => false }),
+          createTouch: () => ({ active: false, update: nothing }),
         };
       }
       await loadScript(src);
