@@ -904,3 +904,20 @@ Done: main fast-forwarded from e3359fd to ef21546 (v3's tip, 43 commits), annota
 
 State now: the live site is V3. V2 is no longer playable there; it is kept as tag v2.0. v1 is still at /v1/. Work continues on branch v3; publishing again means fast-forwarding main to it and pushing.
 Still unverified: play on a real phone, the synthesised sounds, and the refit pause with the map at its annex cap.
+
+## 2026-12-09 04:37 — Every markdown file brought up to date
+
+User: "Ensure that all the markdowns present in the project are updated."
+
+Ten hand-written files; all read, nine edited (this log is append-only and was already current).
+- V3_PLAN.md: status is now "built and published"; a note on how to read it (sections 1-12 are the plan as approved, section 13 is the game as shipped and wins); six lines that playtesting overturned are marked "(changed: see 13)"; new section 13: what changed the plan, a plan-against-shipped table, the tutorial, how it is checked, and what is not done or not verified.
+- PLAYTEST_PLAN.md: status; new section 6: the seven decisions as answered, each item's outcome (including what was not built: "slot 2 empty" on the weapon plate, a test through the real refit screen), and what was asked for afterwards.
+- REBUILD_PLAN.md: a "since then" note (V3 is the root, V2 is tag v2.0, classic mode keeps V2's rules reachable), V3's additions to the layout, the v3.0 restore point.
+- PARITY_CHECKLIST.md: a dated V3 paragraph at the top, and a "v3" note on each v1 item the shipped game now does differently outside V3's own content (hold-to-fire, the knife's key, weapon select, P, the start, pause and game-over buttons, the Controls and Foundry panels, the cheat, oddity 11).
+- DOCS/README.md: its four links were absolute paths to a folder on this Mac that no longer exists; now relative. Points at the plans and at Teaching Text.
+- DOCS/01_LORE_FOUNDATION.md: the ground no longer "stays fixed for the entire descent"; new sections Why The Ground Grows, The Two Foundries (workshop and district), Where The Voice Stops.
+- DOCS/02_WORLD_BIBLE.md: new sections Districts (the Archive's own descriptions), Annexes And Recasting, How The Relay Presses An Intruder (directives, wagers, learned ground, seals).
+- DOCS/03_NAMING_DOCTRINE.md: all seven chassis, all eighteen modules by lane and the three strengths, five field tools; new sections for districts, directives and wagers, armaments and grenades, licenses (and "42" as the one deliberate exception); the banners the game shows today.
+- DOCS/04_WRITING_STYLE_GUIDE.md: the retired "This ground will hold" line replaced with lines the game shows; new section Teaching Text with the owner's ruling, the rules, the rejected and shipped versions of the socket lesson, the words it does not lean on, and where it lives.
+Checked by script: every game line the docs quote is in the game word for word; no broken links; no local paths; tables are well-formed. Facts (prices, waves, counts) were read from js/data/v3.js, not from memory.
+Left alone: balance/*.md (47 generated, dated measurements). There is no README at the project root; none was asked for.

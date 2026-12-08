@@ -2,6 +2,8 @@
 
 Written 2026-12-08. Status: **approved. M0, M1, M2 done (look gate and "plays like v1" gate passed 2026-12-08). User (2026-12-08): build M3 through M8 in order without intermediate gates; promotion to root and the v2.0 tag wait for sign-off. M3 to M8 done. Signed off and promoted to the root 2026-12-08, tagged `v2.0`.** Progress log: `WORKING_NOTES.md`. Audit list: `PARITY_CHECKLIST.md`.
 
+**Since then (2026-12-09): V3 is what the root holds and what the live site serves, tagged `v3.0`.** This file is the plan V2 was built to and is kept as written. Where it says a rule "stays identical" to v1, that was V2's boundary. V3 changes rules on purpose (`V3_PLAN.md`, section 13 for what shipped), and keeps V2's rules reachable: the suites that compare with v1 run the sim with `sim.v3.classic` on, which is V2 as it was.
+
 ## 1. Goal and boundary
 
 Rebuild the game from the ground up. Everything the player sees, hears in space, and feels gets better. Nothing about the game's rules changes.
@@ -65,6 +67,8 @@ v2 was built in `v2/` next to v1 and promoted to the root on 2026-12-08. v1 now 
   tests/       headless sim tests (Node, dev only)
 ```
 
+V3 added to this layout without moving anything: its data in `js/data/v3.js`; its rules in `js/sim/` (`v3`, `ground`, `twists`, `refit`, `districts`, `annexes`, `armaments`, `seals`, `arrivals`, `grenades`, `notes`); `dev/` (the photo harness and the interface audit); `tools/` (sound synthesis, the balance harness); `balance/` (its reports); `assets/archive/` (the districts' pictures).
+
 ## 5. Milestones
 
 Each milestone ends in a git commit. Three of them are gates where you play it before I continue.
@@ -100,7 +104,7 @@ Each milestone ends in a git commit. Three of them are gates where you play it b
 
 ## 8. Restore point
 
-v1 plays from `v1/index.html`. The tree as it was before the rebuild is tagged `v1-original`; the first promoted v2 is tagged `v2.0`.
+v1 plays from `v1/index.html`. The tree as it was before the rebuild is tagged `v1-original`; the first promoted v2 is tagged `v2.0`; V3 as first published is tagged `v3.0`. V2 is not playable from the live site any more: check out `v2.0` and open `index.html`.
 
 ## 9. Assumptions (say so if wrong)
 

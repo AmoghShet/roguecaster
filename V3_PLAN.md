@@ -1,7 +1,10 @@
 # Roguecaster V3 — Plan
 
-Written 2026-12-08. Status: **approved by the owner on 2026-12-08, with the decisions in section 11 as listed. Nothing is built yet.**
-**Progress: M0 to M9 are built on the `v3` branch (2026-12-08); section 8.2 holds the balance results. Nothing is published: the live site is still V2. M0's results are in section 8.1. The owner said "keep building; get me v3", so the milestones are being built in order without stopping at the gates; the death sounds, the storyboard and each look still need the owner's eye and ear when they play it.**
+Written 2026-12-08. Status: **built and published. V3 went live on 2026-12-09: `main` is V3, tagged `v3.0`, and the GitHub Pages site serves it. V2 is kept as tag `v2.0`; v1 still plays from `v1/`.**
+
+**How to read this file.** Sections 1 to 12 are the plan as approved on 2026-12-08, kept as written. Playtesting changed a good deal of it. **Section 13 is the game as shipped, and wins wherever the two disagree.** Lines in the older sections that no longer hold are marked "(changed: see 13)". The running log is `WORKING_NOTES.md`; the round-3 playtest list is `PLAYTEST_PLAN.md`.
+
+Progress as first recorded: M0 to M9 were built on the `v3` branch on 2026-12-08, in order and without stopping at the gates, on the owner's "keep building; get me v3". M0's results are in section 8.1 and the first balance pass in 8.2.
 Revised 2026-12-08: districts open at their wave in every run, with no unlock (owner's decision). Added the death sequence (6.8) and a section on menus, HUD and the Archive (6.9).
 Every number below is a starting value to be tuned by measurement (section 7), not a promise.
 
@@ -39,7 +42,7 @@ Four tests every V3 feature has to pass:
 | Death sequence | A death sound, a derez of the frame, and the music winding down, before the game-over screen | Requested |
 | Menus, HUD and Archive | Every screen that mentions a new thing is updated with it | Requested |
 
-Left out on purpose: the katana (dropped for now), the arc caster and breach driver (rejected), the lockdown twist (rejected), more module sockets, shuffling the order enemies are introduced, new enemy chassis, permanent stat upgrades beyond today's two tracks.
+Left out on purpose: the katana (dropped for now; **changed: see 13, it shipped**), the arc caster and breach driver (rejected), the lockdown twist (rejected), more module sockets, shuffling the order enemies are introduced, new enemy chassis, permanent stat upgrades beyond today's two tracks.
 
 ## 3. What the code says today
 
@@ -93,7 +96,7 @@ V3 draws its own random numbers from a second stream seeded from the run's seed.
 V3 progress (licences, seals, records) goes in one new save entry, separate from the four existing ones. Existing saves carry over untouched.
 
 ### 5.5 Where the work lives
-A `v3` branch. The live game on GitHub Pages stays V2 until V3 is promoted. For testing on the phone, each milestone is published to a `next/` folder on the live site, the way `v1/` sits beside the game today.
+A `v3` branch. The live game on GitHub Pages stays V2 until V3 is promoted. For testing on the phone, each milestone is published to a `next/` folder on the live site, the way `v1/` sits beside the game today. (Changed: see 13. No `next/` folder was ever published; V3 was played from the working tree and then promoted whole.)
 
 ### 5.6 Measure before tuning
 Numbers are set from a balance harness (section 7), then checked by you playing. No number in this document is final.
@@ -363,7 +366,7 @@ Measured with `tools/balance.js` (80 seeded runs per setup, the scripted player;
 
 **Not done, and why**
 
-- **Publishing.** Promotion to the live site and the `v3.0` tag wait for the owner's say-so.
+- **Publishing.** Promotion to the live site and the `v3.0` tag wait for the owner's say-so. (Done 2026-12-09: see 13.)
 - **Phone checks.** Frame rate with the full 85 x 56 map, the pause when a district opens, the music wind-down and every new sound need the owner's phone and ear.
 - **Sketch-first for weapon animation.** The lance and mortar animations were built without the sketch step, on "keep building"; both are the owner's to redo.
 
@@ -393,13 +396,13 @@ Settled when the plan was approved (2026-12-08). Any of them can be reopened.
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | Weapon slots: rifle always plus one second weapon, or any two? | Rifle always plus one. It is today's rule and keeps four loadouts to balance, not ten. |
+| 1 | Weapon slots: rifle always plus one second weapon, or any two? | Rifle always plus one. It is today's rule and keeps four loadouts to balance, not ten. (Changed: see 13. Any two.) |
 | 2 | How districts unlock | No unlock. Each opens at its wave (5, 10, 15) in every run. |
 | 3 | Slag Deep's slag: walkable and burning, or true gaps? | Walkable and burning first. |
-| 4 | Are hostiles immune to slag floors? | Yes to start with. |
+| 4 | Are hostiles immune to slag floors? | Yes to start with. (Changed: see 13. Slag slows them; it does not burn them.) |
 | 5 | Is tempering a licence, or always available? | A licence, like the other refit additions. |
 | 6 | New sounds (death hit, derez, weapons, vents) | I synthesise working ones; you approve or replace. |
-| 7 | Where V3 is tested | `v3` branch, published to `next/` on the live site. |
+| 7 | Where V3 is tested | `v3` branch, published to `next/` on the live site. (Changed: see 13.) |
 | 8 | Does a wager replace your module pick or sit beside it? | Beside it. |
 | 9 | Death sequence: about 1.6 s, skippable after the first half second? | Yes to both. |
 
@@ -410,3 +413,71 @@ Settled when the plan was approved (2026-12-08). Any of them can be reopened.
 - The order enemies are introduced does not change.
 - Today's Foundry upgrades and prices do not change.
 - The game still runs by opening `index.html`, with no build step and no libraries.
+
+## 13. As shipped in v3.0 (2026-12-09)
+
+What the game is now. Numbers are the ones in `js/data/v3.js` on the day it was published; that file is the authority if they have moved since.
+
+### 13.1 What changed the plan
+
+Four rounds of the owner's playtest notes, taken while the `v3` branch was being built. The rulings behind them, in the owner's words:
+
+- "The beauty and the goal of a roguelike is the person is supposed to feel stronger over time." The plan's "no power fantasy" stands, but a player who has bought things should feel it.
+- The game was "way too difficult. Like near Dark Souls level difficult" without depth to answer it, so tools were added: grenades, the katana, a second weapon of the player's choice.
+- A later district must offer risk and reward, "not punishment", and must not look like a recolour.
+- "Right now, there is no introduction to any of these, so a new player could just like whoosh miss all of it." Teaching text is written for someone who has never played.
+
+### 13.2 Where the shipped game differs from sections 1 to 12
+
+| Area | The plan said | Shipped |
+|---|---|---|
+| Weapon slots | Rifle always, plus one | The frame holds any two. An armament offered with both slots full asks which to give up. The Open Rack (1,500 marks) lets a descent begin with a weapon other than the rifle, set on the Foundry's Kit shelf. |
+| Lance | 2.6 rifle shots to each hostile on the line; stops at a braced Bulwark | Destroys the first five hostiles on the line outright, whatever they are. Still a 0.7 s wind-up with the frame 45% slower, and 1.6 s between shots. |
+| Slag mortar | Two patches, 2.4 s between shells | Three patches, 1.6 s between shells, and the frame can fire its other weapon 0.35 s after a shell. |
+| Katana | Left out | Shipped (300 marks, offered from wave 8, never a starting weapon). Each cut that lands kills. Four cuts of edge, 0.2 s apart; an edge returns every 10 s put away and every 30 s in hand; four in a row break the blade. The frame runs 25% faster with it in hand. Cuts are carried slashes that cross the whole view. |
+| Unbreakable Edge | Not planned | 20,000 marks, needs the Katana License. With it the katana has no edge to spend: every cut kills, nothing is waited for, it never breaks. The one deliberate power fantasy, priced as a goal to grind for. |
+| Grenades | Not planned | The Grenade Belt (320 marks): a belt of two, one earned per 12 kills from wave 4, shared by frag (about four rifle shots at its centre, knocks survivors back, hurts the frame) and shock (no damage, dazes what it catches for 2.5 s). The Primed Belt (600) fills it from wave 1. |
+| Slag | Hostiles immune | The frame is 30% slower and burned (4 every half second). Hostiles are 40% slower and not burned. Both are shown: sparks at the feet, a heat glow, a "Slag" plate. |
+| Where a wave arrives | Through the newest district | Within 22 cells of the frame, wherever it stands, cast in over three seconds so it can be seen coming. |
+| How a district opens | Whole, at its wave | Over five waves. It arrives 40% open, and the rest opens evenly. |
+| Why leave the Foundry | New arrivals and the killbox twist | Once a district is open, kills in the Foundry drop no field tools. Two waves running in one district teach the Relay that ground: waves cast on the frame there are 10% heavier until a wave is fought elsewhere. The refit follows the ground the wave was fought on: Quench Hall surfaces one module overclocked, Slag Deep makes an armament likelier, the Synod Vault makes a wager likelier and opens tempering. |
+| The map after wave 19 | Stops changing | Never stops. From wave 8 the Relay casts an annex (11 to 15 cells a side, joined by doors) onto ground that is fully open: one every third wave, then one a wave from wave 20. From wave 20 an annex may take another district's layout, and is joined to everything it touches. At 24 annexes (wave 39) it recasts one each wave instead: the same outline and doors, a new inside, never the one the frame stands in. |
+| How often a directive comes | Every wave from 7; two from 15 | From wave 7 a 60% chance, never three waves running. From wave 15 always one, and a second half the time. |
+| The Hunter | A stat line | Larger, dark plating, trailing embers; a red band across the view, a red edge while it lives, and a line to it on the map. |
+| A Relay's death | Nothing | What it was feeding is dazed for 4 s: 1.2 s standing still, then a crawl. |
+| Seals | First written to pay 20, 45 and 80% more marks | 15, 30 and 50% more threat for 10, 20 and 35% more marks (as section 8.2 found). |
+| Foundry shelves | Calibrations, Licences, Seals | Calibrations, Directives, Licenses, Armaments, Kit, Seals. The screen keeps one size on every shelf. |
+| Prices | Directives 150, wagers 180, tempering 220, lance 250, mortar 250 | As planned, except the Wager Protocol at 30: it is the first purchase a new player is led to. Also Katana License 300, Grenade Belt 320, Primed Belt 600, Open Rack 1,500, Unbreakable Edge 20,000, and "42" at 42,424. |
+| Switching things off | Not planned | Anything bought (licences, directives, armaments, calibrations) can be switched off and on in the Foundry between descents, to shape a run. Off, it is out of force and stays bought. |
+| Teaching the game | Not planned | See 13.3. |
+| Controls | Unchanged | P no longer pauses (Esc does). V or Mouse 2 is the knife; F throws a frag and G a shock. The rifle fires while Fire is held. The down arrow walks back. A Music: On / Off button sits on the start and pause screens. |
+| Touch | No new buttons | Frag and Shock buttons beside the map, away from Fire and Knife. |
+| Test codes | v1's `boomstick` only | Also `lance`, `mortar`, `katana` (each rigs the weapon in the second slot and leaves what is in hand alone), `payday` (99,999 marks), `ironframe`, `grenades`, `purge`, `unlockall`, `tutorial` (forget everything explained) and `resetall`. The licence "42" opens an Archive tab that lists them. |
+| Where V3 was tested | A `next/` folder on the live site | From the working tree, then promoted whole. |
+
+Unchanged from the plan: the five directives and what they pay, both wagers, tempering, the three districts and their waves (5, 10, 15), the death sequence, three sockets, the order enemies are introduced, and v1's rules underneath (the comparison suites run the sim with `sim.v3.classic` on: V2 as it was).
+
+### 13.3 Teaching the game
+
+None of this was in the plan. All of it is said once per save; the save's `told` holds what has been.
+
+- **The Foundry.** A save that has bought nothing is pointed at the Foundry the first time it holds the marks for the Wager Protocol: a line in the run, a lit button on the game-over and start screens, and on that first visit the one row lit.
+- **Control prompts.** The first wave of a save that has never cleared it asks for moving, firing and the knife, one at a time, each until it is done.
+- **Guides on screens that hold the game.** The refit explains modules and then sockets, in two steps; later refits explain a weapon card, a wager, and what Damped, Tuned and Overclocked mean; the directive screen explains itself. They sit in a plate under the screen's title, and a small "i" opens them again on the refit, the directive screen and the Foundry.
+- **Notes during play.** The first field tool in sight, district, step into slag, grenade earned, annex, recast, and each armament, on the status line, which a note keeps to itself while it shows.
+- **The Archive** has a How To Play tab with every one of these.
+- **The rule for the words:** plain, second person, what the thing is and then what to do, written and reviewed as someone who has never played. The game's own voice is for everything else (`DOCS/04_WRITING_STYLE_GUIDE.md`). A test rejects the game's own words for things in teaching text.
+
+### 13.4 How it is checked
+
+- **Sixteen suites** in `tests/`, all passing at v3.0: the four that compare with v1 (sim, arena, data-parity, traffic) and twelve for V3 (v3, ground, twists, refit, districts, weapons, seals, cheats, arrivals, grenades, growth, notes).
+- **The interface audit** (`dev/audit.sh`): 53 screen states at four sizes, two of them phones, checked for buttons that would move out from under a press, covered or overlapping controls, clipped text, controls the arrow keys cannot reach, guides that do not toggle, screens that change size between tabs, and HUD plates lying on one another. It reports nothing at v3.0.
+- **Balance** (`tools/balance.js`, 240 seeds, the scripted player): 170 V2 runs reach wave 5 against 157 on a new V3 save; the difference is waves now arriving near the frame. The scripted player dies by wave 8 to 10 whatever it owns, so it says nothing about anything past wave 7. That rests on the owner's play.
+
+### 13.5 Not done, and not verified
+
+- **A real phone.** Touch play, frame rate, and the pause at each refit once the map carries all 24 annexes (about 125 by 100 cells against 85 by 56 without them).
+- **Every synthesised sound**, by ear.
+- **Sketch-first for the lance and mortar animations**, which were built without it and are the owner's to redo. (The katana's were sketched four times before they were right.)
+- **"Slot 2 empty" on the weapon plate** after a katana breaks. The break has its banner and sound; the plate does not say it.
+- **V2 on the live site.** It is in history as `v2.0` but is no longer playable there.

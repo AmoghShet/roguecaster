@@ -1,6 +1,6 @@
 # Roguecaster V3: playtest plan, round 3
 
-Written 2026-12-09 from the owner's notes while playing the `v3` branch to wave 19. **Nothing in this plan is built yet.** It replaces nothing in `V3_PLAN.md`; it is the list of what to change next.
+Written 2026-12-09 from the owner's notes while playing the `v3` branch to wave 19. **Status: built, and published with v3.0 on 2026-12-09. Section 6 says what each item became and where it differs from what is written here.** Sections 1 to 5 are the plan as it was approved, kept as written. The whole game as shipped is in `V3_PLAN.md` section 13.
 
 ## 1. Answers to what you asked
 
@@ -82,3 +82,44 @@ After each step: the fourteen test suites, a photo run of anything visual, and t
 - The katana's rule that four cuts in a row break it, and that which cut plays follows the edge left.
 - Learned ground at a flat 10%.
 - Waves arriving near you, wherever you stand.
+
+## 6. Outcome (2026-12-09)
+
+### The decisions, as answered
+
+| # | Decision | Answer |
+|---|---|---|
+| 1 | What "the Hunter alert" is | The reading was right. The owner added: a district opening needs its own alert and a point to make for. Built: a banner, the new ground flashing on the map, an arrow to its doors, and beacons on the doors. |
+| 2 | How often a directive comes | As recommended: 60% from wave 7, never three running; from 15 always one, a second half the time. |
+| 3 | Slag numbers | As recommended: the frame 30% slower, hostiles 40%. |
+| 4 | Grenades | A frag knocks survivors back. No hand is shown. The blast itself was the complaint ("it feels very weak. It should feel impactful"): it got a fireball, burning pieces thrown out and up, smoke, a scorch and a camera kick. |
+| 5 | Growth | Not 140 by 140. A bounding box depends on which way annexes happen to chain, so the cap is a count: 24 annexes, reached at wave 39, then one recast a wave. |
+| 6 | Price of the Unbreakable Edge | 20,000, not 12,000. |
+| 7 | Katana edge | Confirmed: 10 s a cut put away, 30 s in hand, and it can be swung as fast as 0.2 s apart. |
+
+### The items
+
+| Item | Outcome |
+|---|---|
+| A1 to A4 | Built as written. |
+| A5 | The break has its banner and sound, and no slot is pre-selected. **Not built:** the weapon plate showing slot 2 as empty, and a test that drives the real refit screen. |
+| A6 to A10 | Built as written. A10's cue is a banner and the map flash; A9's niche is a lamp alcove. |
+| B1 to B4 | Built. B2's sweep took four sketches: the blade keeps its angle and is carried across and a little down, from fully off one side of the view to fully off the other. |
+| C1 | Not every wave from 5. An annex at waves 8, 11, 14 and 17 (chosen so that none lands on a wave a district opens), then one every wave from 20. |
+| C2 | Built. Annexes are 11 to 15 cells a side. Ground beside a district is used before ground beside another annex, so the map fills in before it reaches out. The Foundry's annexes are halls on every other row and column with one small room. |
+| C3 | Built. From wave 20 an annex takes another district's layout four times in ten, and is joined by a door to every block it touches. |
+| C4 | Built with the cap of decision 5. A recast keeps the outline and the doors. It is chosen from the three annexes nearest the frame that are more than three cells from it, the one cast longest ago, never the same twice running. |
+| C5 | Measured on this Mac only. At the cap the map is about 107 to 137 by 83 to 119 cells with about 4,500 open cells (2,800 without annexes). The phone is unmeasured. |
+| D1 | Built at 20,000 marks. Then changed at the owner's request: with it the katana has no edge at all. Every cut kills and nothing is waited for. |
+
+### Asked for after this plan, and built before v3.0
+
+Each is in `V3_PLAN.md` section 13 and in `WORKING_NOTES.md` under 2026-12-09.
+
+- The Primed Belt (grenades from the first wave), and licences that need another licence.
+- The Wager Protocol at 30 marks, and the introduction to the Foundry.
+- First-time notes, guides and control prompts in place of a tutorial, rewritten in plain words after the first version read as flavour text; an "i" to open a screen's guides again; a How To Play tab in the Archive.
+- Weapon codes that never take the first slot; the codes `payday` and `tutorial`; the licence "42" and its Archive tab of codes.
+- A district arriving 40% open, not a fifth.
+- Switching anything bought off and on. A Foundry that keeps one size. A Music: On / Off button.
+- An interface audit (`dev/audit.sh`), written after a button that would not always take a click, and the four layout faults it found.
