@@ -140,7 +140,7 @@ function throws(action) {
     check(`${seal.label}: the wager and the refit still work under it`, state.player.threatBudgetMultiplier === 1 + seal.threat);
   }
   check("each seal asks more and pays more than the one before", SEALS.every((seal, i) => i === 0 || (seal.threat > SEALS[i - 1].threat && seal.marks > SEALS[i - 1].marks)));
-  check("a seal always pays a larger share than the threat it adds", SEALS.every((seal) => seal.marks > seal.threat));
+  check("a seal's bonus per kill is smaller than the threat it adds", SEALS.every((seal) => seal.marks > 0 && seal.marks < seal.threat));
 }
 
 // 4. Records

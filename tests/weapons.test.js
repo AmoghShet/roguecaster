@@ -323,8 +323,16 @@ function mortarRun(seed = 5) {
   check("the impact itself is small", afterImpact >= MORTAR.impactDamage && afterImpact <= MORTAR.impactDamage + player.damage * MORTAR.patch.burnScale, String(afterImpact));
   check("the hostile in it is slowed", inPatch.slowFactor === MORTAR.patch.slow && inPatch.slowUntil > state.time);
 
+  steps(sim, MORTAR.recover + 0.05);
   sim.fireActiveWeapon();
   check("it cannot fire again inside its cycle", state.armament.shells.length === 0);
+  check("but the frame can fire something else by then", state.player.fireCooldown <= 0 && sim.switchWeapon("rifle") === true);
+  steps(sim, 0.3);
+  const rifleShots = [];
+  sim.on("shotFired", (event) => rifleShots.push(event.weaponId));
+  sim.fireActiveWeapon();
+  check("the rifle, while the patch burns", rifleShots.join() === "rifle" && state.groundEffects.length === 1);
+  check("the mortar's wait goes on while it is put away", sim.getMortarReadiness() < 1 && sim.getMortarReadiness() > 0);
   steps(sim, MORTAR.patch.life + 0.2);
   const burned = inPatch.maxHealth - inPatch.health - MORTAR.impactDamage;
   const perSecond = burned / MORTAR.patch.life;
@@ -367,6 +375,7 @@ function mortarRun(seed = 5) {
   const count = [];
   for (let shot = 0; shot < 3; shot += 1) {
     state.player.fireCooldown = 0;
+    state.armament.mortarReadyAt = 0;
     sim.fireActiveWeapon();
     steps(sim, 0.3);
     count.push(state.groundEffects.length);

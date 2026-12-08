@@ -1,7 +1,7 @@
 # Roguecaster V3 — Plan
 
 Written 2026-12-08. Status: **approved by the owner on 2026-12-08, with the decisions in section 11 as listed. Nothing is built yet.**
-**Progress: M0 to M5 are built on the `v3` branch (2026-12-08). M0's results are in section 8.1. The owner said "keep building; get me v3", so the milestones are being built in order without stopping at the gates; the death sounds, the storyboard and each look still need the owner's eye and ear when they play it.**
+**Progress: M0 to M9 are built on the `v3` branch (2026-12-08); section 8.2 holds the balance results. Nothing is published: the live site is still V2. M0's results are in section 8.1. The owner said "keep building; get me v3", so the milestones are being built in order without stopping at the gates; the death sounds, the storyboard and each look still need the owner's eye and ear when they play it.**
 Revised 2026-12-08: districts open at their wave in every run, with no unlock (owner's decision). Added the death sequence (6.8) and a section on menus, HUD and the Archive (6.9).
 Every number below is a starting value to be tuned by measurement (section 7), not a promise.
 
@@ -323,6 +323,49 @@ Built: the balance harness (`tools/balance.js`, scripted player in `tools/balanc
 - The world rebuild and wave placement both grow, and both happen while a menu is up. Wave placement re-sorts every floor cell for every hostile; M4 should do that once per wave.
 - **Found:** opening a large area at once overflows the "sinking walls" effect and stops the game. Today's stages are too small to hit it; a district is not. M4 has to cap it.
 - Not yet measured on the phone: `dev/shot.html?run=bigmap` needs publishing first.
+
+### 8.2 M9 results (2026-12-08)
+
+Measured with `tools/balance.js` (80 seeded runs per setup, the scripted player; reports in `balance/v3-m9-*.md`). It is a yardstick, not a person.
+
+| Guardrail | Result |
+|---|---|
+| The start stays oppressive | Met. On a new save, waves 1 to 4 are V2's to the number on the same seeds; runs end at wave 6 (middle half 5 to 7) in both. |
+| Threat outruns the frame | Met. With everything owned and the frame kept alive, damage taken rises from 90 at wave 5 to 562 at wave 10, 3,705 at 15 and 9,089 at 20. |
+| No power fantasy | Met. Everything owned, taking every wager and tempering: runs still end at wave 6 (5 to 7). |
+| No dominant pick | Met. Second weapon from wave 1: none 6 (5 to 7), shotgun 5 (4 to 7), lance 5 (4 to 6), mortar 6 (4 to 7). |
+| Twists pay fairly | Met, narrowly. Mortal from wave 7 with a full build: plain runs end at wave 8, twist runs at wave 7, for about the same marks. |
+
+**What the numbers also say**
+
+- **Waves 10 to 17 press less than V2's** for a player who stays away from the newest district (wave 10: 562 against 772; wave 11: 769 against 1,261). Hostiles now arrive in the newest district and walk. It still rises steeply and is far past what the frame can take, but whether sitting back feels too safe needs playing.
+- **The lance is the weakest pick in the scripted player's hands** (41 of 80 runs reach wave 5, against 61 with the rifle alone). It winds up while being chased. A person chooses the moment; judge it by play before changing its numbers.
+- **Seals** as first written paid too well: more threat is already more hostiles to strip marks from. The bonus per kill is now 10%, 20% and 35% (was 20, 45, 80). Marks per run for the scripted player: unsealed 119; Seal I 118; Seal II 145; Seal III 189, with fewer runs reaching wave 5 (62, 52, 43, 46 of 80).
+- **Prices.** A run pays about 120 to 130 marks for this player. Set to: each directive 150, wagers 180, tempering 220, lance 250, mortar 250 (1,650 in all, against 114 for the whole V2 Foundry).
+- **The mortar's wait is its own.** After a shell the frame can fire again in 0.35 s with whatever it draws; the 2.4 s is only before the next shell. Sharing the wait would have locked the rifle out and made the mortar a trap.
+
+**Modules against the new weapons.** The rifle is always carried, so every drawback always bites it; no module's drawback is free while a new weapon is held, and no module is withheld.
+
+| Module | Lance | Slag mortar |
+|---|---|---|
+| Glass Chamber | Each hostile on the line takes 35% more | The patch burns 35% harder |
+| Burst Chamber | Shorter cycle, never under the wind-up; double spread is felt at range | Shorter wait between shells; spread does not apply to it |
+| Reverb Chamber | Every hostile hit echoes | No echo (burning is not a hit) |
+| Execution Circuit | Strong: an opening shot at full health is 3.9 rifle shots' worth per hostile. Watch in play | Does not apply to the burn |
+| Piercing Chamber | The bonus does nothing: the lance already pierces | Does nothing |
+| Sunder Array | Applies | Does not apply to the burn |
+| Kiting Protocol | Nearly always up between shots; -10% damage applies | -10% damage applies to the burn |
+| Disruptor | Every hostile hit is slowed | The patch has its own slow; -15% damage applies |
+| Slipstream Baffles | Spread is felt at range | Spread does not apply to it |
+| Mag Clamp | Widens the line's hit window | Does nothing for it; the longer cooldown applies |
+| Scavenger, Threat Reader | Unchanged | Unchanged |
+| Survival modules with a cooldown cost | Longer cycle | Longer wait between shells |
+
+**Not done, and why**
+
+- **Publishing.** Promotion to the live site and the `v3.0` tag wait for the owner's say-so.
+- **Phone checks.** Frame rate with the full 85 x 56 map, the pause when a district opens, the music wind-down and every new sound need the owner's phone and ear.
+- **Sketch-first for weapon animation.** The lance and mortar animations were built without the sketch step, on "keep building"; both are the owner's to redo.
 
 ## 9. Verification
 

@@ -4,6 +4,12 @@
 // happened wave by wave, so one set of rules can be compared with another.
 //
 //   node tools/balance.js [--seeds 60] [--first-seed 1] [--max-wave 30] [--label v2-baseline] [--mortal-from 1]
+//                         [--own none|all|<licence ids, comma separated>] [--seal 0] [--second none|shotgun|lance|mortar]
+//                         [--wagers 0|1] [--temper 0|1] [--districts 1|0]
+//
+// --own is what the save holds (V3 licences). --second puts that weapon in the frame's second
+// slot from the first wave. --wagers and --temper are habits of the scripted player.
+// --districts 0 with nothing owned is V2 as it was.
 //
 // --mortal-from W keeps the frame at full health until wave W. The scripted player rarely gets
 // past wave 6 on its own, so this is how later waves are measured: with a large W every run
@@ -22,7 +28,10 @@ const RC = loadV2([...CORE_AND_DATA, ...SIM]);
 const { getWaveThreatBudget } = RC.data.waves;
 
 function readArguments() {
-  const options = { seeds: 60, "first-seed": 1, "max-wave": 30, label: "v2-baseline", "mortal-from": 1 };
+  const options = {
+    seeds: 60, "first-seed": 1, "max-wave": 30, label: "v2-baseline", "mortal-from": 1,
+    own: "none", seal: 0, second: "none", wagers: 0, temper: 0, districts: 1,
+  };
   const given = process.argv.slice(2);
   for (let i = 0; i < given.length; i += 2) {
     const name = given[i].replace(/^--/, "");
@@ -35,10 +44,19 @@ function readArguments() {
 }
 
 // One run. Returns a record per wave entered: how long it took, what it cost, what it paid.
-function playRun(seed, maxWave, mortalFrom) {
+function playRun(seed, options) {
+  const maxWave = options["max-wave"];
+  const mortalFrom = options["mortal-from"];
   const sim = RC.sim.createSim({ seed, storage: createStorage() });
   const state = sim.state;
-  const pilot = createPilot(sim, RC);
+  const owned = options.own === "all" ? Object.keys(RC.data.v3.LICENCES) : options.own === "none" ? [] : options.own.split(",");
+  for (const id of owned) {
+    sim.hasLicence(id);
+    sim.v3.save.licences[id] = true;
+  }
+  sim.v3.save.seal = options.seal;
+  sim.v3.districts = Boolean(options.districts);
+  const pilot = createPilot(sim, RC, { wagers: Boolean(options.wagers), temper: Boolean(options.temper) });
   const waves = [];
   let current = null;
 
@@ -74,6 +92,9 @@ function playRun(seed, maxWave, mortalFrom) {
   }
 
   sim.beginRun();
+  if (options.second !== "none" && !sim.rigArmament(options.second)) {
+    throw new Error(`Could not rig "${options.second}".`);
+  }
   for (let tick = 0; state.running; tick += 1) {
     if (state.awaitingBuffPick) {
       close(false);
@@ -154,7 +175,7 @@ function report(label, options, summary) {
   const lines = [
     `# Balance report: ${label}`,
     "",
-    `${summary.runs} seeded runs (seeds ${options["first-seed"]} to ${options["first-seed"] + summary.runs - 1}), stopped at wave ${options["max-wave"]} if still alive. Scripted player: tools/balance/pilot.js.${options["mortal-from"] > 1 ? ` The frame is kept at full health until wave ${options["mortal-from"]}: before that, damage taken is pressure, not survival.` : ""}`,
+    `${summary.runs} seeded runs (seeds ${options["first-seed"]} to ${options["first-seed"] + summary.runs - 1}), stopped at wave ${options["max-wave"]} if still alive. Scripted player: tools/balance/pilot.js. Save owns: ${options.own}. Seal: ${options.seal}. Second weapon from the start: ${options.second}. Takes wagers: ${options.wagers ? "yes" : "no"}. Tempers: ${options.temper ? "yes" : "no"}. Districts: ${options.districts ? "on" : "off"}.${options["mortal-from"] > 1 ? ` The frame is kept at full health until wave ${options["mortal-from"]}: before that, damage taken is pressure, not survival.` : ""}`,
     "",
     `- Runs ended in wave: median ${fixed(summary.lastWave.median, 0)}, middle half ${fixed(summary.lastWave.quartiles[0], 0)} to ${fixed(summary.lastWave.quartiles[1], 0)}, range ${summary.lastWave.least} to ${summary.lastWave.most}.`,
     `- Runs that reached wave 5: ${summary.reached[5]}; wave 10: ${summary.reached[10]}; wave 15: ${summary.reached[15]}; wave 20: ${summary.reached[20]}. Still alive at the cap: ${summary.reachedCap}.`,
@@ -179,7 +200,7 @@ const options = readArguments();
 const started = Date.now();
 const runs = [];
 for (let i = 0; i < options.seeds; i += 1) {
-  runs.push(playRun(options["first-seed"] + i, options["max-wave"], options["mortal-from"]));
+  runs.push(playRun(options["first-seed"] + i, options));
 }
 const summary = summarise(runs, options["max-wave"]);
 const folder = path.join(__dirname, "..", "balance");

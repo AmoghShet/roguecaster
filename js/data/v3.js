@@ -133,20 +133,20 @@
       label: "Blackout",
       change: "Site lights are cut. Fight by muzzle flash and the glow on hostiles.",
       pay: 0.25,
-      cost: 90,
+      cost: 150,
     },
     ventCycle: {
       label: "Vent Cycle",
       change: "Marked floor grates fire on a rhythm. They burn the frame and hostiles alike.",
       pay: 0,
-      cost: 90,
+      cost: 150,
       vents: { least: 6, most: 10, radius: 0.62, period: 5, warn: 1, burn: 0.8, frameDamage: 14, hostileDamage: 30, clearOfFrame: 3, spacing: 3, color: "#ff8a3a" },
     },
     killbox: {
       label: "Killbox",
       change: "One room is marked. Kills made while you stand in it pay double.",
       pay: 0,
-      cost: 90,
+      cost: 150,
       radius: 3,
       clearOfFrame: 5,
       color: "#ffd166",
@@ -155,7 +155,7 @@
       label: "Hunter",
       change: "One hostile carries two elite marks and hunts you. A scout joins it every few seconds until it dies.",
       pay: 0.3,
-      cost: 90,
+      cost: 150,
       every: 6,
       accent: "#fff1c9",
     },
@@ -163,7 +163,7 @@
       label: "Dry Cycle",
       change: "Passive regen is off. Each kill returns a little health.",
       pay: 0.15,
-      cost: 90,
+      cost: 150,
       killHeal: 2,
     },
   };
@@ -205,7 +205,7 @@
   LICENCES.wagers = {
     label: "Wager Protocol",
     description: "At some refits the Relay offers a wager: a harder next wave for a better return.",
-    cost: 140,
+    cost: 180,
   };
 
   // Tempering: at the refits after these waves, one seated module can be made stronger, in what
@@ -272,7 +272,10 @@
     label: "Slag Mortar",
     family: "armament",
     color: "#ffb02e",
+    // Seconds between shells. The wait is the mortar's own: after `recover` seconds the frame can
+    // fire again with whatever else it draws, so a shell is followed up with the rifle.
     fireRate: 2.4,
+    recover: 0.35,
     spread: 0,
     swapTime: 0.22,
     // The shell lands this far ahead, or short of the first wall. Its flight takes `flightBase`
@@ -306,12 +309,12 @@
   LICENCES.mortar = {
     label: "Slag Mortar License",
     description: "Lets the Relay surface the Slag Mortar: a lobbed shell that leaves burning ground.",
-    cost: 260,
+    cost: 250,
   };
   LICENCES.lance = {
     label: "Lance License",
     description: "Lets the Relay surface the Lance: a wound-up shot that runs a whole lane.",
-    cost: 260,
+    cost: 250,
   };
 
   // Seals: a harder descent, chosen in the Foundry before it begins. A seal raises the threat every
@@ -319,9 +322,10 @@
   // SEAL_RULES.openWave; each one after opens when a run under the one before reaches it.
   const SEAL_RULES = { openWave: 8 };
   const SEALS = [
-    { label: "Seal I", threat: 0.15, marks: 0.2 },
-    { label: "Seal II", threat: 0.3, marks: 0.45 },
-    { label: "Seal III", threat: 0.5, marks: 0.8 },
+    // More threat is already more hostiles to strip marks from, so the bonus per kill is small.
+    { label: "Seal I", threat: 0.15, marks: 0.1 },
+    { label: "Seal II", threat: 0.3, marks: 0.2 },
+    { label: "Seal III", threat: 0.5, marks: 0.35 },
   ];
   const SEAL_COPY = {
     none: "Unsealed",

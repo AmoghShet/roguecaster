@@ -15,8 +15,9 @@
   //   shells    mortar shells in flight: { id, fromX, fromY, x, y, age, flight, burn }
   //             (x, y is where it lands; burn is the hostile damage per second its patch will do)
   //   patches   the mortar's live ground effects, oldest first
+  //   mortarReadyAt   the game time the mortar can next fire
   function createArmamentState() {
-    return { windUp: null, shells: [], patches: [] };
+    return { windUp: null, shells: [], patches: [], mortarReadyAt: 0 };
   }
 
   // Puts an armament in the frame's second slot, in place of whatever was there.
@@ -73,8 +74,12 @@
     const state = sim.state;
     const { player } = state;
     const weapon = ARMAMENTS.mortar;
+    if (state.time < state.armament.mortarReadyAt) {
+      return;
+    }
     sim.playSfx("mortarShot");
-    player.fireCooldown = sim.getWeaponCycleTime("mortar");
+    state.armament.mortarReadyAt = state.time + sim.getWeaponCycleTime("mortar");
+    player.fireCooldown = weapon.recover;
     player.lastShotAt = state.time;
     sim.emit("shotFired", { weaponId: "mortar" });
     // It lands short of a wall, which against a wall means at the frame's own feet.
@@ -196,6 +201,12 @@
       weaponId: "lance",
     });
   }
+
+  // How far through its own cycle the mortar is since its last shell, 0..1 (1: ready).
+  proto.getMortarReadiness = function () {
+    const left = this.state.armament.mortarReadyAt - this.state.time;
+    return left <= 0 ? 1 : 1 - Math.min(1, left / this.getWeaponCycleTime("mortar"));
+  };
 
   // The frame drags while an armament winds up.
   proto.getArmamentSlowMultiplier = function () {

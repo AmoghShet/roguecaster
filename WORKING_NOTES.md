@@ -569,3 +569,13 @@ Not done in M4 and still owed: making wave placement cheaper on big maps (findSp
 - tests/seals.test.js: 39 checks. Eleven suites pass.
 - dev/runs/ui.js: &shelf=, &seals=, &seal=, &met=all, &records=.
 - Owed for M9: licence prices from fresh measurements; the module-by-weapon review; a last read-through of every screen at phone size; README.
+
+## 2026-12-08 22:45 — V3 M9 (balance pass) done; V3 is built, not published
+
+- tools/balance.js gained --own, --seal, --second, --wagers, --temper, --districts; the pilot knows the lance and mortar and can take wagers and temper. Reports: balance/v3-m9-*.md. Results and the module-by-weapon table are in V3_PLAN.md section 8.2.
+- All five guardrails met (new save = V2 through wave 4 on the same seeds; everything owned still ends at wave 6; no weapon beats the field).
+- Changes made from the numbers: seal pay per kill 10/20/35% (was 20/45/80); licence prices directives 150, wagers 180, tempering 220, lance 250, mortar 250; the mortar has its own reload (state.armament.mortarReadyAt, getMortarReadiness(); the shared cooldown after a shell is recover 0.35 s).
+- Findings to tell the owner: waves 10-17 press less than V2's for a player who stays away from the newest district; the lance is the weakest pick for the bot; Execution Circuit + lance is strong.
+- dev/runs/loop.js takes &own=all and acknowledges directives; it played to wave 11 through the real page with everything owned without an error (the bot then died in the slag).
+- Eleven suites pass: sim 66705, arena 22283, data-parity 238135, traffic 1632, v3 22, ground 25, twists 34, refit 45, districts 48, weapons 64, seals 39.
+- NOT published. main is untouched (live site is V2). Publishing = merge v3 into main and push, plus tag v3.0; needs the owner's yes. The owner passed over a next/ preview earlier; do not re-ask that.

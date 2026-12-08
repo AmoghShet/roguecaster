@@ -6,13 +6,22 @@
 // What it does: faces the nearest hostile it can see and fires when on target, backs away from
 // whatever is close towards ground that is far from hostiles by foot, sidesteps shots, steps out
 // of hazard pods, uses the shotgun up close when it has one, knifes what touches it, and walks
-// towards hostiles it cannot see. At a refit it fills empty lanes first, takes any armament, and
-// afterwards only swaps for a stronger roll.
+// towards hostiles it cannot see. At a refit it fills empty lanes first, takes an armament if it
+// holds none, and afterwards only swaps for a stronger roll.
+//
+// V3: with a lance it fires down a line of two or more, or at one tough hostile, from three
+// cells out; with a mortar it shells a pair or more standing together and goes back to the
+// rifle. Told to (`habits`), it takes every wager and tempers its strongest module when it can.
 
 const TURN_RATE = 7;
 const AIM_SLACK = 0.07;
 const MELEE_RANGE = 1.05;
 const SHOTGUN_RANGE = 2.4;
+const LANCE_RANGE = 3;
+const LANCE_LINE = 0.12;
+const MORTAR_NEAR = 2.2;
+const MORTAR_FAR = 6.5;
+const MORTAR_CLUSTER = 1.5;
 const THREAT_RANGE = 5.5;
 const ADVANCE_RANGE = 6.5;
 const PROBE = 0.5;
@@ -37,7 +46,8 @@ const RANGED = new Set(["ranged_strafer", "hazard_thrower"]);
 const MOVES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CARDINALS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-function createPilot(sim, RC) {
+// habits: { wagers, temper }
+function createPilot(sim, RC, habits = {}) {
   const state = sim.state;
   const { PLAYER_RADIUS } = RC.data.constants;
   if (!(PLAYER_RADIUS > 0)) {
@@ -256,14 +266,35 @@ function createPilot(sim, RC) {
       sim.performMelee();
     }
     if (off <= AIM_SLACK + Math.atan2(target.size, nearest)) {
-      if (sim.hasWeapon("shotgun")) {
-        const want = nearest < SHOTGUN_RANGE ? "shotgun" : "rifle";
-        if (state.activeWeaponId !== want) {
-          sim.switchWeapon(want);
-        }
+      const want = chooseWeapon(target, nearest, threats);
+      if (state.activeWeaponId !== want) {
+        sim.switchWeapon(want);
       }
       sim.fireActiveWeapon();
     }
+  }
+
+  // Which of the two weapons held suits this shot.
+  function chooseWeapon(target, nearest, threats) {
+    const { player } = state;
+    const second = state.weaponInventory[1];
+    if (second === "shotgun") {
+      return nearest < SHOTGUN_RANGE ? "shotgun" : "rifle";
+    }
+    if (second === "lance") {
+      const aim = Math.atan2(target.y - player.y, target.x - player.x);
+      const inLine = threats.filter((enemy) => {
+        const gap = Math.atan2(enemy.y - player.y, enemy.x - player.x) - aim;
+        return Math.abs(Math.atan2(Math.sin(gap), Math.cos(gap))) < LANCE_LINE;
+      }).length;
+      return nearest >= LANCE_RANGE && (inLine >= 2 || target.health > player.damage * 1.5) ? "lance" : "rifle";
+    }
+    if (second === "mortar") {
+      const together = threats.filter((enemy) => Math.hypot(enemy.x - target.x, enemy.y - target.y) < MORTAR_CLUSTER).length;
+      const ready = sim.getMortarReadiness() === 1;
+      return ready && nearest > MORTAR_NEAR && nearest < MORTAR_FAR && together >= 2 ? "mortar" : "rifle";
+    }
+    return "rifle";
   }
 
   function seat(offer, lane) {
@@ -273,16 +304,32 @@ function createPilot(sim, RC) {
 
   function refit() {
     const offers = state.intermissionChoices;
+    if (habits.wagers && state.refit.offer && !state.refit.accepted) {
+      sim.toggleWager();
+    }
     const armament = offers.find((offer) => offer.kind === "armament");
-    if (armament) {
+    if (armament && state.weaponInventory.length < 2) {
       sim.chooseOfferedBuff(armament.offerId, "button");
       return;
     }
-    const modules = offers.map((offer) => ({ offer, lane: sim.getRunBuff(offer.id).lane }));
+    const modules = offers
+      .filter((offer) => offer.kind === "module")
+      .map((offer) => ({ offer, lane: sim.getRunBuff(offer.id).lane }));
     const open = modules.find(({ lane }) => !state.runBuffs[lane]);
     if (open) {
       seat(open.offer, open.lane);
       return;
+    }
+    if (habits.temper && state.refit.temperOpen) {
+      const [strongest] = Object.keys(state.runBuffs)
+        .filter((lane) => state.runBuffs[lane] && (state.runBuffs[lane].temper || 0) < 2)
+        .sort((a, b) => state.runBuffs[b].powerScale - state.runBuffs[a].powerScale);
+      if (strongest) {
+        sim.temperModule(strongest);
+        if (!state.awaitingBuffPick) {
+          return;
+        }
+      }
     }
     let best = null;
     let gain = 0;

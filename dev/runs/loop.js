@@ -1,7 +1,7 @@
 "use strict";
 
 // A bot plays the whole loop through the real interface: fight, refit, arena growth, death, menu.
-//   ?run=loop[&waves=6][&columns=4]
+//   ?run=loop[&waves=6][&columns=4][&own=all]   own=all: the save holds every V3 licence
 RCDEV.runs.loop = async function (api, params) {
   const { sim, state } = api;
   const waves = Number(params.waves || 6);
@@ -11,13 +11,27 @@ RCDEV.runs.loop = async function (api, params) {
   let shownWave = 0;
   let refits = 0;
 
+  if (params.own === "all") {
+    for (const id of Object.keys(api.RC.data.v3.LICENCES)) {
+      sim.v3.save.licences[id] = true;
+    }
+  }
   api.click('button[data-action="start-run"]');
   api.pump(5);
-  while (state.running && state.wave <= waves && frames < 60 * 400) {
+  while (state.running && state.wave <= waves && frames < 60 * 100 * waves) {
     frames += 1;
+    if (state.overlayMode === "directive") {
+      api.pump(6);
+      api.click('button[data-action="acknowledge-directive"]');
+      api.pump(4);
+      continue;
+    }
     if (state.overlayMode === "intermission") {
       refits += 1;
       api.pump(10);
+      if (document.querySelector("[data-wager]")) {
+        api.click("[data-wager]");
+      }
       api.click("[data-offer-id]");
       api.pump(4);
       if (state.overlayMode === "intermission") {
@@ -59,7 +73,10 @@ RCDEV.runs.loop = async function (api, params) {
     api.pump(1);
     if (state.wave !== shownWave && state.enemies.length) {
       shownWave = state.wave;
-      api.pump(50);
+      for (let i = 0; i < 50; i += 1) {
+        player.health = player.maxHealth;
+        api.pump(1);
+      }
       api.capture(`wave ${state.wave}, ${state.mapWidth}x${state.mapHeight}, ${state.enemies.length} hostiles`);
     }
   }

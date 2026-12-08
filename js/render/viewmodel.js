@@ -336,11 +336,11 @@
         anim.stow = stow;
         anim.pump = pump;
         anim.wind = wind;
-        anim.cycled = cycled;
+        anim.cycled = shown.id === "mortar" ? sim.getMortarReadiness() : cycled;
         shown.model.animate(shown.instance, anim);
         updateRig(shown.instance, renderer.cameraWorld);
         shown.style.channels.heat = heat * heat * 1.4;
-        shown.style.channels.charge = cooldown > 0 ? 0.15 + 0.6 * cycled : 1;
+        shown.style.channels.charge = anim.cycled < 1 ? 0.15 + 0.6 * anim.cycled : 1;
         shown.style.channels.wind = 0.05 + wind * wind * 1.6;
         shown.style.tags.grip = swipeTimer < 0;
         emitRig(shown.instance, renderer.viewBatch, shown.style);
