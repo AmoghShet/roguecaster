@@ -931,3 +931,14 @@ There was no README at the root (only DOCS/README.md), so the GitHub page showed
 Left out on purpose: the list of test codes, which the licence "42" exists to reveal; the README says where they are defined.
 Checked by script: every relative link and every path it names exists; the test counts it quotes are what the suites print today (594 across V3's twelve). Facts read from the code: the sim's update order (core.js), the frame loop (main.js), the threat formula (data/waves.js), 15 texture layers, 5 bloom levels, the save keys and version.
 DOCS/README.md now points at it.
+
+## 2026-12-09 05:05 — Hostiles: brainstorm, measurements and a plan
+
+User opened a brainstorm on the existing hostiles and on adding one or two; then agreed three small changes and two elite modifiers, rejected Shrouded, asked how a Shunt works in a one-cell T hallway and from which wave (wants it late), liked the Arrestor as rethought (it holds the frame in a ring; it no longer locks a weapon), and asked for a plan. Written as ENEMY_PLAN.md. Nothing is built.
+
+Measured (four seeds): the roster is 31 hostiles from wave 15 on, every type at its cap (10 Scouts, 8 Brutes, 4 Spitters, 3 Skulkers, 2 each Relay, Bulwark, Seeder), with the threat budget unspent after that (52 of 65 at wave 20, of 123 at wave 40). Past 15 only health (+16% of base a wave), damage (+11%), speed (+2%) and the elite count (1 + floor((wave - 5) / 2)) grow; there are three elite modifiers.
+
+Agreed: Seeder's pod slows hostiles; a Spitter killed in its wind-up bursts and staggers its neighbours; a dazed Bulwark cannot brace (today isBulwarkBraceBlocking ignores a daze); Siegebound and Splitfeed elites. Dropped: Shrouded.
+Proposed and awaiting a yes: Shunt (wave 17; recasts through a wall onto a mark behind the frame; soft for a second after landing; cannot recast into a dead end) and Arrestor (wave 22; a ring that follows the frame while it closes, then holds it for 4 s; stopped by breaking line of sight, hurting, dazing or killing it; killed while holding, it dazes what is inside). One is strong among walls, the other on open floor.
+Code facts for the build: v1's roster and elite tables are pinned, so new chassis are added after the roster is drawn, by schedule; behaviours are a switch on enemy.behavior in runEnemyBehavior; state.arriving is one batch for a whole wave, so a single hostile's recast needs its own entry; the path field gives walking distance for the Shunt's trigger.
+Standing rule applies: sketches of both chassis before any rig.
