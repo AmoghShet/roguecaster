@@ -14,6 +14,10 @@
   const TRAIL_SPACING = 0.05;
   const TRAIL_COLOR = [1.0, 0.5, 0.2];
   const FLARE_FALLOFF = 2.5;
+  // The katana's streak: the blade as it stood at this many earlier moments of the cut, each this
+  // share of the cut apart, drawn fading. It reads as a fan swept through the air.
+  const KATANA_TRAIL_STEPS = 9;
+  const KATANA_TRAIL_SPACING = 0.022;
 
   // Per weapon: gun springs (kick, climb, twist), camera (pitch, shake), muzzle flash, flare and
   // puff, spent cell [width, length, width] (null: it spends none).
@@ -30,7 +34,7 @@
       kick: 4.4, climb: 3.1, twist: 1.3, pitch: 1.9, shake: 0.05, shakeCap: 0.3, flash: 0.16,
       light: [2.0, 4.4, 5.6], heat: 1, flare: [0.034, 0.2], puff: 0.1, cell: null,
     },
-    // The katana fires nothing: these are never read. Its look is a stand-in (rigs/katana.js).
+    // The katana fires nothing, so none of this is read; it is here so the katana is a weapon in hand.
     katana: {
       kick: 0, climb: 0, twist: 0, pitch: 0, shake: 0, shakeCap: 0, flash: 0.1, light: [0, 0, 0], heat: 0, flare: [0, 0], puff: 0, cell: null,
     },
@@ -56,7 +60,7 @@
       dark: [0.095, 0.105, 0.125], steel: [0.44, 0.48, 0.52], paint: [0.2, 0.3, 0.36], vent: [0.1, 0.3, 0.46],
       glow: rgb(RC.data.v3.ARMAMENTS.lance.color),
     },
-    katana: { dark: [0.07, 0.068, 0.08], steel: [0.5, 0.48, 0.5], paint: [0.2, 0.1, 0.1], vent: [1.0, 0.3, 0.1], glow: [1.0, 0.42, 0.29] },
+    katana: { dark: [0.07, 0.068, 0.08], steel: [0.5, 0.48, 0.5], blade: [0.36, 0.36, 0.4], hot: EMBER, glow: [1.0, 0.42, 0.29] },
     mortar: {
       dark: [0.115, 0.105, 0.1], steel: [0.42, 0.4, 0.38], paint: [0.42, 0.29, 0.1], vent: [1.0, 0.46, 0.08],
       glow: rgb(RC.data.v3.ARMAMENTS.mortar.color),
@@ -67,7 +71,7 @@
   function createWeaponStyle(id, tags) {
     return {
       colors: { ...SHARED_COLORS, ...WEAPON_COLORS[id] },
-      channels: { base: 1, heat: 0, charge: 1, wind: 0 },
+      channels: { base: 1, heat: 0, charge: 1, wind: 0, edge: 0.1 },
       tags,
       flash: 0,
       rim: 0.1,
@@ -78,7 +82,8 @@
   // Common weapon animation contract, passed to a weapon rig's animate(instance, anim):
   //   time, bobPhase, bobAmount, swayX, swayY, kick, climb, twist (springs), lower 0..1 (swap),
   //   stow 0..1 (rolled aside while the left hand cuts), pump 0..1 (shotgun fore-grip),
-  //   wind 0..1 (lance wound up), cycled 0..1 (how far through its cycle since the shot).
+  //   wind 0..1 (lance wound up), cycled 0..1 (how far through its cycle since the shot),
+  //   cut { number, t } while a katana cut plays (t 0..1 through it), else null.
 
   // The player's frame as seen from inside it: the weapon in hand, the blade, the muzzle.
   function createViewmodel(renderer, sim, draw) {
@@ -114,7 +119,15 @@
     const point = new Float32Array(3);
     const flare = mat4.create();
     const gun = { kick: { x: 0, v: 0 }, climb: { x: 0, v: 0 }, twist: { x: 0, v: 0 }, swayX: 0 };
-    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1 };
+    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1, cut: null };
+    const katana = RC.render.rigs.katana;
+    const katanaBlade = katana.rig.index.get(katana.blade);
+    const katanaTip = new Float32Array((KATANA_TRAIL_STEPS + 1) * 3);
+    const katanaRoot = new Float32Array((KATANA_TRAIL_STEPS + 1) * 3);
+    // What is left of a katana that broke on its last cut.
+    const shards = createDebrisField();
+    // The cut being played: { number, age, broke }, or null.
+    let katanaCut = null;
 
     let wind = 0;
     let shown = weapons.rifle;
@@ -176,6 +189,69 @@
     sim.on("meleeSwing", () => {
       swipeTimer = 0;
     });
+
+    sim.on("katanaCut", ({ number, broke }) => {
+      katanaCut = { number, age: 0, broke };
+    });
+
+    function katanaPoint(out, index, offset) {
+      mat4.transformPoint(point, weapons.katana.instance.world[katanaBlade], offset[0], offset[1], offset[2]);
+      out.set(point, index * 3);
+    }
+
+    // Advances the cut being played and poses the katana for it, leaving the streak its edge has
+    // drawn. Returns whether the katana is still to be shown.
+    function playKatanaCut(dt) {
+      const { number, broke } = katanaCut;
+      katanaCut.age += dt;
+      const t = katanaCut.age / katana.cutTime(number);
+      const from = katana.sweepFrom(number);
+      const to = katana.sweepTo(number);
+      const { instance, style } = weapons.katana;
+      // A blade that broke on this cut comes apart as the sweep ends; one that did not is carried
+      // back to rest.
+      if (t >= (broke ? to : 1)) {
+        if (broke) {
+          anim.cut = { number, t: to };
+          katana.animate(instance, anim);
+          updateRig(instance, renderer.cameraWorld);
+          const { x, y, angle } = sim.state.player;
+          shards.shatter(instance, style, wreckRng, { x, z: y, pushX: -Math.sin(angle) * -0.9, pushZ: Math.cos(angle) * -0.9, force: 0.5 });
+        }
+        katanaCut = null;
+        anim.cut = null;
+        return !broke;
+      }
+      anim.cut = { number, t };
+      if (t > from && t < to + 0.12) {
+        // Oldest first, so the rig is left standing at the present moment for the draw.
+        for (let i = KATANA_TRAIL_STEPS; i >= 0; i -= 1) {
+          anim.cut.t = Math.max(from, t - i * KATANA_TRAIL_SPACING);
+          katana.animate(instance, anim);
+          updateRig(instance, renderer.cameraWorld);
+          katanaPoint(katanaTip, i, katana.tip);
+          katanaPoint(katanaRoot, i, katana.root);
+        }
+        anim.cut.t = t;
+        const heat = Math.sin(Math.PI * clamp((t - from) / (to + 0.12 - from), 0, 1));
+        for (let i = 1; i <= KATANA_TRAIL_STEPS; i += 1) {
+          const fade = (1 - i / (KATANA_TRAIL_STEPS + 1)) * heat;
+          if (fade < 0.03) {
+            continue;
+          }
+          // The blade where it was, and the path its point has drawn.
+          const a = i * 3;
+          draw.beam(
+            katanaRoot[a], katanaRoot[a + 1], katanaRoot[a + 2], katanaTip[a], katanaTip[a + 1], katanaTip[a + 2],
+            0.003 + 0.006 * fade, TRAIL_COLOR, 0.7 * fade * fade, renderer.viewBatch,
+          );
+          trailBeam(katanaTip, i - 1, 0.002 + 0.004 * fade, 1.1 * fade * fade);
+        }
+        const at = renderer.viewmodelToScene(point, katanaTip[0], katanaTip[1], katanaTip[2]);
+        renderer.addLight(at[0], at[1], at[2], scaled(EMBER, 0.15 + heat * 0.45), 2.4);
+      }
+      return true;
+    }
 
     sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
       if (reason === "stage") {
@@ -259,6 +335,8 @@
         swipeTimer = -1;
         pumpPending = false;
         cells.clear();
+        shards.clear();
+        katanaCut = null;
         wreck.clear();
         wrecked = false;
         shown = weapons[sim.state.activeWeaponId];
@@ -308,6 +386,16 @@
         if (swap >= 1) {
           swapFrom = shown;
         }
+        // A cut carries on to its end, even when the blade broke on it and the other weapon is
+        // already the one in hand.
+        anim.cut = null;
+        if (katanaCut) {
+          if (playKatanaCut(dt)) {
+            shown = weapons.katana;
+          } else if (shown === weapons.katana) {
+            shown = weapons[weapon.id];
+          }
+        }
         const lower = swap >= 1 ? 0 : 1 - Math.abs(swap * 2 - 1);
 
         const cycle = sim.getWeaponCycleTime();
@@ -347,6 +435,7 @@
         shown.style.channels.heat = heat * heat * 1.4;
         shown.style.channels.charge = anim.cycled < 1 ? 0.15 + 0.6 * anim.cycled : 1;
         shown.style.channels.wind = 0.05 + wind * wind * 1.6;
+        shown.style.channels.edge = anim.cut ? 0.5 : 0.1;
         shown.style.tags.grip = swipeTimer < 0;
         emitRig(shown.instance, renderer.viewBatch, shown.style);
 
@@ -375,6 +464,8 @@
 
         cells.update(dt);
         cells.emit(renderer.worldBatch);
+        shards.update(dt);
+        shards.emit(renderer.viewBatch);
       },
     };
   }

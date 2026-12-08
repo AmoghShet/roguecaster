@@ -27,6 +27,8 @@
   // The mark of a blade hit is drawn this far in front of the target's centre, clear of its body.
   const SLASH_STANDOFF = 0.38;
   const CUT_HALF_WIDTH = 0.34;
+  // Cut 1 rises right to left, 2 runs flat left to right, 3 comes straight down, 4 runs wide right to left.
+  const KATANA_MARKS = [null, [1, -0.9, -1, 0.9], [-1.1, 0.1, 1.1, -0.1], [0.05, 1.3, -0.05, -1.3], [1.7, 0.25, -1.7, -0.25]];
   const MAX_DECALS = 48;
   const DECAL_LIFE = 9;
   const FACES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -87,6 +89,22 @@
       const back = Math.atan2(player.y - y, player.x - x);
       draw.flash(x, height, y, scaled(impact, 3.2), 2.6, 0.14);
 
+      if (options.weaponId === "katana") {
+        // The mark each cut leaves across its target, the way that cut travels:
+        // [from across, from up, to across, to up] in cut-widths, as the frame sees it.
+        const [fromAcross, fromUp, toAcross, toUp] = KATANA_MARKS[options.cut];
+        const rightX = -Math.sin(player.angle);
+        const rightZ = Math.cos(player.angle);
+        const nearX = x + Math.cos(back) * SLASH_STANDOFF;
+        const nearZ = y + Math.sin(back) * SLASH_STANDOFF;
+        draw.sparks(renderer.worldParticles, nearX, height, nearZ, EMBER, 10 + options.cut * 4, 3.4, rightX * (toAcross - fromAcross), toUp - fromUp, rightZ * (toAcross - fromAcross));
+        tracers.push({
+          ax: nearX + rightX * CUT_HALF_WIDTH * fromAcross, ay: height + CUT_HALF_WIDTH * fromUp, az: nearZ + rightZ * CUT_HALF_WIDTH * fromAcross,
+          bx: nearX + rightX * CUT_HALF_WIDTH * toAcross, by: height + CUT_HALF_WIDTH * toUp, bz: nearZ + rightZ * CUT_HALF_WIDTH * toAcross,
+          age: 0, life: 0.13 + options.cut * 0.02, width: 0.005 + options.cut * 0.0015, color: SLASH,
+        });
+        return;
+      }
       if (options.weaponId === "melee") {
         // The cut crosses the target from the player's left to their right, as the hook carries it.
         const rightX = -Math.sin(player.angle);

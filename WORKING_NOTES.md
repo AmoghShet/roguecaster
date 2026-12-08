@@ -670,3 +670,13 @@ Built:
 - The cut "looks weak". They want several different cut animations so that "one, two, three" is satisfying and a player who gets carried away hits the fourth "and then bam".
 - Proposed back, as a second sketch awaiting their yes: four cuts chosen by the edge left (so the animation is also the gauge): 1 rising diagonal from rest, 2 flat backhand left to right, 3 overhead straight down, 4 a full-width slash right to left on which the blade shatters. Plus a trail, a short hit-stop on the kill, and the view rolling with each cut.
 - Still do NOT build the katana animation until they approve.
+
+## 2026-12-09 01:29 — Katana: real rig and cut playback built, but the CUT PATHS ARE WRONG (owner, mid-build); awaiting a yes on a third sketch
+
+Owner ruled before the build: edge regenerates only while put away (fine); in hand the frame moves 10-20% faster (built as 15%, ARMAMENTS.katana.handSpeed, getArmamentSpeedMultiplier replaces getArmamentSlowMultiplier); which cut plays follows the edge left (yes); "Now build".
+Built and kept:
+- rigs/katana.js: a real rig (hand joint named "gun", blade child, arm aimed at an elbow off-frame), rest pose approved by the owner (right hand low at lower right, blade up and to the left), animate(instance, anim) with anim.cut { number, t }, cutTime/sweepFrom/sweepTo, tip/root points.
+- Sim emits katanaCut { number, hit, broke } (number = edge spent so far + 1); no longer emits meleeSwing for the katana. Shot trace weaponId "katana" with cut number.
+- viewmodel: playKatanaCut (plays the cut to its end even if the blade broke and the other weapon is in hand), a fan of afterimages (KATANA_TRAIL_STEPS 9), shards debris when it breaks; scene.js rolls/pitches/shakes the view per cut (KATANA_VIEW); main.js holds the world a few frames as a cut lands (KATANA_STOP); impacts.js draws a slash mark per cut (KATANA_MARKS); showcase fit for the Archive. dev/runs/katana.js (&air=1).
+- tests: weapons 109.
+WRONG, to redo after approval: the CUTS table (the four motion paths). Owner, having seen the second sketch properly: "Nobody stabs with a katana ... It's always the edge ... my first slash is going to be me turning and slicing at the opponent. And then next slice is going to come from the other direction again. Yours looks like knife jabs." What they want (my reading, sketched back to them): the blade points away from the body like a clock hand and the whole arm turns about the body, edge leading, as the knife's hook does; cut 1 right to left from the rest side, cut 2 back left to right, alternating. KATANA_VIEW and KATANA_MARKS directions must follow whatever is agreed.

@@ -28,6 +28,7 @@
     shotgun: { center: [0.118, -0.134, -0.41], length: 0.62 },
     lance: { center: [0.116, -0.12, -0.44], length: 0.74 },
     mortar: { center: [0.12, -0.13, -0.36], length: 0.6 },
+    katana: { center: [0.04, 0.05, -0.375], length: 0.8 },
   };
   const WEAPON_CYCLE = 2.6;
   const LANCE_WIND = RC.data.v3.ARMAMENTS.lance.windUp;
@@ -58,7 +59,7 @@
       }
       const style = createWeaponStyle(id, {});
       const anim = {
-        time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1,
+        time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1, cut: null,
       };
       return { kind: "weapon", id, model, fit, style, anim, instance: createRigInstance(model.rig), clock: 0, glow: style.colors.glow };
     }

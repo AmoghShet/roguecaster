@@ -81,6 +81,15 @@
       camera.pitch.v += feel.pitch;
     });
 
+    // The view goes with each katana cut: [roll, pitch, shake]. The fourth is the one that breaks it.
+    const KATANA_VIEW = [null, [-0.55, -0.25, 0.014], [0.7, 0, 0.018], [0, 0.75, 0.03], [-1.25, 0.2, 0.06]];
+    sim.on("katanaCut", ({ number }) => {
+      const [roll, pitch, shake] = KATANA_VIEW[number];
+      camera.jolt.v += roll;
+      camera.pitch.v += pitch;
+      draw.shake(shake, 0.34);
+    });
+
     // The view rolls with the hook.
     sim.on("meleeSwing", () => {
       draw.shake(0.012, 0.24);

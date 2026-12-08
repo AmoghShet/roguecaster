@@ -202,6 +202,16 @@
     }
   });
 
+  // A katana cut that lands holds the world still for a moment as the blade arrives:
+  // [frames until the blade is there, frames held], by cut number.
+  const KATANA_STOP = [null, [1, 2], [3, 2], [4, 3], [6, 5]];
+  let hitStop = { wait: 0, hold: 0 };
+  sim.on("katanaCut", ({ number, hit }) => {
+    if (hit) {
+      hitStop = { wait: KATANA_STOP[number][0], hold: KATANA_STOP[number][1] };
+    }
+  });
+
   let last = 0;
   let accumulator = 0;
   let smoothedMs = 16.7;
@@ -222,7 +232,14 @@
       sim.fireActiveWeapon();
     }
 
-    accumulator += frameDt;
+    if (hitStop.wait > 0) {
+      hitStop.wait -= 1;
+      accumulator += frameDt;
+    } else if (hitStop.hold > 0) {
+      hitStop.hold -= 1;
+    } else {
+      accumulator += frameDt;
+    }
     while (accumulator >= STEP) {
       scene.beforeStep();
       if (!sim.step()) {

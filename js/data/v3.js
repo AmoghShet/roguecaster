@@ -367,8 +367,7 @@
   // The katana: a weapon for the few things that must die now. Each cut that lands destroys what
   // it lands on and spends one of `edge`; a cut at nothing spends none. Edge comes back one cut
   // every `regen` seconds, and only while the katana is put away. Spend the last of it and the
-  // blade breaks, leaving its slot empty. `starter: false` keeps it off the Kit shelf, and
-  // `model: false` out of the Archive's turntable until it has a model.
+  // blade breaks, leaving its slot empty. `starter: false` keeps it off the Kit shelf.
   ARMAMENTS.katana = {
     id: "katana",
     label: "Katana",
@@ -380,14 +379,15 @@
     edge: 4,
     regen: 10,
     range: 1.4,
+    // The frame's speed while the katana is the weapon in hand.
+    handSpeed: 1.15,
     fromWave: 8,
     starter: false,
-    model: false,
-    summary: "Forge katana. Each cut that lands destroys what it lands on.",
+    summary: "Forge katana. Each cut that lands destroys what it lands on, and the frame runs 15% faster with it in hand.",
     drawback: "Four cuts of edge. It comes back slowly, only while sheathed. Spend the last and the blade breaks.",
     description: "A blade for the few hostiles that must die now. The gun beside it does the rest.",
     role: "Executioner.",
-    note: "Three cuts, then sheathe it and let the edge come back: ten seconds a cut. The fourth cut in a row is its last.",
+    note: "Three cuts, then put it away and let the edge come back: ten seconds a cut. The fourth cut in a row is its last. In hand it is also the fastest way across a room.",
   };
   LICENCES.katana = {
     label: "Katana License",

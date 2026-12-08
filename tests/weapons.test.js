@@ -224,8 +224,15 @@ function lanceRun(seed = 5) {
   };
   const victim = (health = 5000, type = "brute") => park(sim, type, ...at(0.9), health);
   check("a new katana has its full edge", state.armament.katana.edge === KATANA.edge && KATANA.edge === 4 && KATANA.regen === 10);
+  check("in hand, the frame runs 15% faster", KATANA.handSpeed === 1.15 && sim.getPlayerHazardSlowMultiplier() === KATANA.handSpeed);
+  state.activeWeaponId = "rifle";
+  check("put away, it does not", sim.getPlayerHazardSlowMultiplier() === 1);
+  state.activeWeaponId = "katana";
+  const cuts = [];
+  sim.on("katanaCut", (event) => cuts.push(event));
   cut();
   check("a cut at nothing spends no edge", state.armament.katana.edge === 4);
+  check("and is the first cut, missing", cuts.length === 1 && cuts[0].number === 1 && cuts[0].hit === false && cuts[0].broke === false);
   const big = victim(5000);
   big.isElite = true;
   big.eliteAccent = "#ffffff";
@@ -275,6 +282,9 @@ function lanceRun(seed = 5) {
     cut();
   }
   check("the fourth cut still kills", last.health <= 0);
+  const chain = cuts.slice(-4);
+  check("the four in a row are cuts one to four", chain.map((event) => event.number).join() === "1,2,3,4" && chain.every((event) => event.hit));
+  check("and only the fourth is told as the one that breaks it", chain.map((event) => event.broke).join() === "false,false,false,true");
   check("and breaks the blade", broken.length === 1 && !sim.hasWeapon("katana") && state.weaponInventory.join() === "rifle");
   check("the other weapon comes to hand", state.activeWeaponId === "rifle");
   steps(sim, KATANA.regen * 2);

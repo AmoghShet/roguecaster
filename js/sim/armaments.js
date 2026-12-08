@@ -201,8 +201,10 @@
     const { katana } = state.armament;
     player.fireCooldown = sim.getWeaponCycleTime("katana");
     sim.playSfx("meleeSwing");
-    sim.emit("meleeSwing", { weaponId: "katana" });
+    // Which of its four cuts this is: the first on a full edge, the fourth on the last of it.
+    const number = weapon.edge - katana.edge + 1;
     const [hit] = sim.findFrontArcTargets(weapon.range, MELEE_ARC);
+    sim.emit("katanaCut", { number, hit: Boolean(hit), broke: Boolean(hit) && katana.edge === 1 });
     // A cut at nothing spends no edge.
     if (!hit) {
       return;
@@ -214,7 +216,7 @@
     const tint = enemy.isElite ? enemy.eliteAccent : weapon.color;
     sim.createBurst(enemy.x, enemy.y, tint, 10);
     sim.addDamageNumber(enemy.x, enemy.y, damage, { color: tint, kill: true, weaponId: "katana" });
-    sim.addShotTrace(enemy.x, enemy.y, { color: weapon.color, impactColor: tint, hit: true, kill: true, life: 0.08, width: 4.4, weaponId: "melee" });
+    sim.addShotTrace(enemy.x, enemy.y, { color: weapon.color, impactColor: tint, hit: true, kill: true, weaponId: "katana", cut: number });
     sim.emit("enemyHit", { enemy, damage, weaponId: "katana", braced: false });
     sim.removeEnemy(enemy);
     katana.edge -= 1;
@@ -295,9 +297,12 @@
     return left <= 0 ? 1 : 1 - Math.min(1, left / this.getWeaponCycleTime("mortar"));
   };
 
-  // The frame drags while an armament winds up.
-  proto.getArmamentSlowMultiplier = function () {
-    return this.state.armament.windUp === null ? 1 : ARMAMENTS.lance.windUpSpeed;
+  // What the weapon in hand does to the frame's speed: it drags while the lance winds up, and
+  // runs lighter with the katana out.
+  proto.getArmamentSpeedMultiplier = function () {
+    const state = this.state;
+    const winding = state.armament.windUp === null ? 1 : ARMAMENTS.lance.windUpSpeed;
+    return winding * (state.activeWeaponId === "katana" ? ARMAMENTS.katana.handSpeed : 1);
   };
 
   RC.sim.wiring.push((sim) => {

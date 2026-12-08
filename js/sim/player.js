@@ -274,7 +274,7 @@
         multiplier = Math.min(multiplier, hazard.slowFactor);
       }
     }
-    return Math.min(multiplier, this.getGroundSlowMultiplier()) * this.getArmamentSlowMultiplier();
+    return Math.min(multiplier, this.getGroundSlowMultiplier()) * this.getArmamentSpeedMultiplier();
   };
 
   // Mouse turn that has not reached a step yet. The picture already shows it, so an action taken
