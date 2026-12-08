@@ -103,8 +103,10 @@
         canvas.height = pixelHeight;
         canvas.style.width = `${boxWidth * V1_PIXEL_EM}em`;
         canvas.style.height = `${boxHeight * V1_PIXEL_EM}em`;
-        // The plot's height follows the arena, and the touch layout hangs the rig under it.
+        // The plot's size follows the arena: the touch layout hangs the rig under it, and the
+        // HUD's top row stops short of it.
         frame.parentNode.style.setProperty("--plot-height", boxHeight * V1_PIXEL_EM);
+        frame.parentNode.style.setProperty("--plot-width", boxWidth * V1_PIXEL_EM);
         gridDirty = true;
       }
       const scaleX = pixelWidth / boxWidth;

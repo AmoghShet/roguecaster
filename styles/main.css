@@ -250,13 +250,17 @@ body {
   display: none;
 }
 
+/* The row stops short of the plot in the other corner (its canvas, 0.3em of padding twice, 0.9em
+   from the edge, and a gap), and what does not fit goes to a second row. */
 .hud-top {
   position: absolute;
   left: 0.9em;
   top: 0.9em;
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: 0.5em;
+  max-width: calc(100% - 0.9em - (var(--plot-width, 0) + 2.1) * var(--stage-em) - var(--safe-r));
 }
 
 .hud-strip {
@@ -1151,23 +1155,23 @@ html[data-input="touch"] .belt-keys {
 }
 
 /* The small "i" on a screen that has guides: it opens them again. */
+/* Placed without a transform: a pressed button is moved by one (button:active), and a second
+   would throw it out from under the pointer mid-click. */
 .overlay .guide-toggle {
   --c-br: 0.3em;
   position: absolute;
-  top: 50%;
+  top: calc(50% - 1.05em);
   right: 0.9em;
   justify-content: center;
   width: 2.1em;
   height: 2.1em;
   padding: 0;
-  transform: translateY(-50%);
   font: 700 0.95em/1 var(--font-read);
   text-transform: none;
 }
 
 .overlay[data-layout="compact"] .guide-toggle {
   top: 1.25em;
-  transform: none;
 }
 
 .overlay[data-layout="wide"] .console-head:has(.guide-toggle:not(.hidden)) {
@@ -2571,15 +2575,26 @@ html[data-input="touch"] .ground-tag.slag {
   top: 15.95em;
 }
 
-/* With the top row full, what the Relay says goes to the one clear stretch: low, between the thumbs. */
+/* With the top row full, what the Relay says goes to the one clear stretch: low, between the
+   thumbs. The banner sits lowest, without its glyph strips, so that it stops short of Knife; the
+   status line sits above it and grows upward, since a first-time note runs to several lines. */
 html[data-input="touch"] .wave-banner {
   top: auto;
-  bottom: 4.4em;
+  bottom: 1.2em;
+}
+
+html[data-input="touch"] .banner-plate .glyphs {
+  display: none;
+}
+
+html[data-input="touch"] .banner-plate p {
+  font-size: 1.1em;
+  letter-spacing: 0.16em;
 }
 
 html[data-input="touch"] .callout {
   top: auto;
-  bottom: 1.2em;
+  bottom: 4em;
   max-width: 24em;
 }
 

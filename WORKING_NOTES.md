@@ -865,3 +865,20 @@ User: "make calibrations switchable too".
 - dev/runs/ui.js: &levels=id:n sets calibration levels; &toggle= now also finds a calibration.
 
 Tests: v3 58. All sixteen suites pass. Photos at 1400x875 and 844x477.
+
+## 2026-12-09 04:20 — The "i" that would not close; an interface audit
+
+User: the Foundry's "i" is finicky (opened on one tab, it would not always close on another); "Do a full through test for tiny rounds of polish like this, before pushing to github".
+
+Cause (found with real pointer events in the browser pane; scripted .click() never showed it): .guide-toggle was centred with transform: translateY(-50%), and .overlay button:active sets transform: translateY(1px). While pressed the button dropped half its height, so a press in its upper half released over the header and the click went there. Fixed by placing it with top: calc(50% - 1.05em), no transform. Confirmed with real clicks at its top and bottom edge.
+
+New: dev/audit.sh + dev/runs/audit.js + dev/audit-report.py. Puts up 53 screen states (menus on a new save and an established one, six Foundry shelves, every Archive tab, pause, the refit in each state, directive, game over, the HUD at wave 1 and at wave 11 with everything on) at 1400x788, 1100x633, 844x390 touch and 667x375 touch, and reports: buttons placed with a transform, controls covered by something else, overlapping controls, controls beyond the screen, clipped text, controls the arrow keys never reach, guide toggles that do not toggle, a screen whose outer size changes between tabs, and HUD blocks lying on one another. &fault=1 plants known faults (it reports them: 26 transform, 15 overlap, 61 clipped).
+
+It found, and these are fixed:
+- Desktop: with a directive, learned ground and slag tags all showing, the HUD's top row ran under the minimap. .hud-top now wraps and stops short of the plot (--plot-width set by minimap.js).
+- Phones: the status line (now often two or three lines) grew up into the wave banner. On touch the banner sits lowest and the status line above it, growing upward.
+- Small phones (667x375): the banner reached the Knife button. On touch the banner drops its glyph strips and is a size smaller.
+- Phones: on the refit, choosing which weapon to replace with a wager on the table overflowed and Skip Refit lay over the wager. The wager row now shows only before a card is chosen.
+
+After the fixes the audit reports 0 issues at all four sizes. All sixteen suites pass.
+Not covered by the audit: real touch on a real phone, sound, motion.

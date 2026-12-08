@@ -662,8 +662,10 @@
         pendingOffer?.kind === "armament"
           ? state.weaponInventory.map((id, index) => weaponSlotMarkup(id, index, pendingOffer)).join("")
           : RUN_BUFF_LANES.map((lane) => socketMarkup(lane, pendingOffer, pendingBuff)).join("");
+      // The wager is a matter for before a card is chosen. Once one is, the screen is about where
+      // it goes, and on a phone there is no room for both.
       const { offer, accepted } = state.refit;
-      wagerRow.classList.toggle("hidden", !offer);
+      wagerRow.classList.toggle("hidden", !offer || Boolean(pendingOffer));
       wagerRow.innerHTML = offer
         ? `<button type="button" class="wager-card plate inset" data-wager="${escapeHtml(offer)}" aria-pressed="${accepted}">
             <span class="offer-tag">${escapeHtml(REFIT_COPY.wagerTag)}</span>
