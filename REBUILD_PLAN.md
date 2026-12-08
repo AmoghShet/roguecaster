@@ -1,6 +1,6 @@
 # Roguecaster v2 — Rebuild Plan
 
-Written 2026-12-08. Status: **approved. M0, M1, M2 done (look gate and "plays like v1" gate passed 2026-12-08). User (2026-12-08): build M3 through M8 in order without intermediate gates; promotion to root and the v2.0 tag wait for sign-off. M3 to M7 done and committed; M8 performance pass and checklist audit done, promotion pending sign-off.** Progress log: `WORKING_NOTES.md`. Audit list: `PARITY_CHECKLIST.md`.
+Written 2026-12-08. Status: **approved. M0, M1, M2 done (look gate and "plays like v1" gate passed 2026-12-08). User (2026-12-08): build M3 through M8 in order without intermediate gates; promotion to root and the v2.0 tag wait for sign-off. M3 to M8 done. Signed off and promoted to the root 2026-12-08, tagged `v2.0`.** Progress log: `WORKING_NOTES.md`. Audit list: `PARITY_CHECKLIST.md`.
 
 ## 1. Goal and boundary
 
@@ -50,10 +50,10 @@ Chunky-texel surfaces, hard-edged machine silhouettes, darkness cut by hot emiss
 
 ## 4. Layout
 
-v2 is built in `v2/` next to v1. v1 at the root keeps working the whole time, so the two can be played side by side. When v2 passes the final audit it is promoted to the root.
+v2 was built in `v2/` next to v1 and promoted to the root on 2026-12-08. v1 now lives in `v1/` (`v1/index.html` still plays; `v1/game.js` is what the tests compare against).
 
 ```
-v2/
+(project root)
   index.html  styles/
   js/core/     namespace, math, rng, events
   js/data/     weapons, enemies, elites, powerups, modules, upgrades, waves, archive text
@@ -71,7 +71,7 @@ Each milestone ends in a git commit. Three of them are gates where you play it b
 
 | # | Milestone | Done when |
 |---|---|---|
-| M0 ✅ | **Parity checklist.** Read all of v1, list every mechanic and edge rule, transcribe data tables into `js/data/`. | Checklist in `PARITY_CHECKLIST.md`; data files load and pass `v2/tests/data-parity.test.js`. |
+| M0 ✅ | **Parity checklist.** Read all of v1, list every mechanic and edge rule, transcribe data tables into `js/data/`. | Checklist in `PARITY_CHECKLIST.md`; data files load and pass `tests/data-parity.test.js`. |
 | M1 ✅ | **Look slice.** WebGL2 engine, textured lit room, fog, bloom, one enemy rig animating, rifle viewmodel. No gameplay. | **Gate: you approve the look.** |
 | M2 ✅ | **Sim port.** Full rules running on greybox visuals with plain menus: map gen, waves, all 7 behaviours, weapons, modules, pickups, hazards, Foundry, saves. Headless tests for budget, damage and module maths. | **Gate: it plays like v1.** |
 | M3 ✅ | **Enemies.** 7 rigs, elite trims, spawn-in, walk/windup/attack/flinch/death animation, projectiles, hazard pods, relay beams. | All telegraphs readable at v1 timings. |
@@ -79,7 +79,7 @@ Each milestone ends in a git commit. Three of them are gates where you play it b
 | M5 ✅ | **World.** Surface variants, light placement, animated arena expansion (walls sink as cast-space widens), secret gates, pickup props. | Expansion and secrets work at all stage sizes. |
 | M6 ✅ | **Interface.** HUD, banners, start/pause/game-over, Foundry, Live Refit, Archive with live rotating enemy models, minimap. Copy follows `DOCS/04`. | Full loop playable with final UI. |
 | M7 ✅ | **Audio.** Same files. Positional SFX, pitch variance, music logic as v1. | Works from `file://`. |
-| M8 ⏳ | **Finish.** Performance pass, full checklist audit against v1, promote to root, tag `v2.0`. | **Gate: your sign-off.** |
+| M8 ✅ | **Finish.** Performance pass, full checklist audit against v1, promote to root, tag `v2.0`. | **Gate: your sign-off.** |
 
 ## 6. Verification
 
@@ -100,11 +100,7 @@ Each milestone ends in a git commit. Three of them are gates where you play it b
 
 ## 8. Restore point
 
-v1 is committed and tagged `v1-original`. To put v1 back at any time, from the project folder:
-
-```bash
-git checkout v1-original -- .
-```
+v1 plays from `v1/index.html`. The tree as it was before the rebuild is tagged `v1-original`; the first promoted v2 is tagged `v2.0`.
 
 ## 9. Assumptions (say so if wrong)
 

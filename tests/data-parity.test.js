@@ -1,16 +1,16 @@
 "use strict";
 
-// Data parity test: v2/js/data/* against the v1 game.js it was transcribed from.
-// Run: node v2/tests/data-parity.test.js   (no dependencies; exits non-zero on any mismatch)
+// Data parity test: js/data/* against v1/game.js, which it was transcribed from.
+// Run: node tests/data-parity.test.js   (no dependencies; exits non-zero on any mismatch)
 
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const ROOT = path.resolve(__dirname, "..", "..");
-const V2_JS = path.join(ROOT, "v2", "js");
-const V1_SOURCE = fs.readFileSync(path.join(ROOT, "game.js"), "utf8");
-const V1_HTML = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+const ROOT = path.resolve(__dirname, "..");
+const V2_JS = path.join(ROOT, "js");
+const V1_SOURCE = fs.readFileSync(path.join(ROOT, "v1", "game.js"), "utf8");
+const V1_HTML = fs.readFileSync(path.join(ROOT, "v1", "index.html"), "utf8");
 
 const DATA_LOAD_ORDER = [
   "core/namespace.js",

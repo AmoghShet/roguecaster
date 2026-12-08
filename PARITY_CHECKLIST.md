@@ -2,9 +2,9 @@
 
 Written 2026-12-08 (M0). Source of truth: v1 `game.js` at git tag `v1-original`. Line refs are `L<n>` in that file unless marked `html`.
 
-**Audit, 2026-12-08 (M8):** every item was checked against the v2 code by two independent read-only passes (sections 1-15 against `v2/js/sim` and the tests; 16-22 against interface, audio and render). All items are ticked; an item that v2 changes on purpose carries a **v2** note saying how. Evidence limits: `sim.test.js` compares every field each tick against v1 but with enemies at 400x health, so kills inside a fight, wave flow, refit and input were verified by reading; rendering and sound were not observed by the auditors (they were checked separately with headless contact sheets and a full-loop bot run).
+**Audit, 2026-12-08 (M8):** every item was checked against the v2 code by two independent read-only passes (sections 1-15 against `js/sim` and the tests; 16-22 against interface, audio and render). All items are ticked; an item that v2 changes on purpose carries a **v2** note saying how. Evidence limits: `sim.test.js` compares every field each tick against v1 but with enemies at 400x health, so kills inside a fight, wave flow, refit and input were verified by reading; rendering and sound were not observed by the auditors (they were checked separately with headless contact sheets and a full-loop bot run).
 
-How to use: every `- [ ]` is one rule v2 must reproduce (M2) or give an equivalent for (M3–M7). Tick it when the v2 behaviour has been checked against v1. Items tagged **[data]** are already transcribed into `v2/js/data/*` and covered by `node v2/tests/data-parity.test.js`; they still need ticking once the sim actually uses them. Angles are radians, distances are map cells, times are seconds.
+How to use: every `- [ ]` is one rule v2 must reproduce (M2) or give an equivalent for (M3–M7). Tick it when the v2 behaviour has been checked against v1. Items tagged **[data]** are already transcribed into `js/data/*` and covered by `node tests/data-parity.test.js`; they still need ticking once the sim actually uses them. Angles are radians, distances are map cells, times are seconds.
 
 Notation: `rand(a,b)` uniform float; `randInt(a,b)` inclusive integer; `pick(list)` uniform element; `clamp(v,lo,hi)`.
 
@@ -431,7 +431,7 @@ Minimap (L6182-6286)
 
 ## Sim API the data hooks expect
 
-Module hooks in `v2/js/data/modules.js` and the cheat in `cheats.js` receive `sim` as their first argument. Every `RUN_BUFF_DEFS` hook takes it, including the 15 `apply` functions that do not need it, so the caller has one convention (v1's were `apply(stats, scale)` etc. reading globals).
+Module hooks in `js/data/modules.js` and the cheat in `cheats.js` receive `sim` as their first argument. Every `RUN_BUFF_DEFS` hook takes it, including the 15 `apply` functions that do not need it, so the caller has one convention (v1's were `apply(stats, scale)` etc. reading globals).
 
 | Member | Signature | Used by |
 |---|---|---|

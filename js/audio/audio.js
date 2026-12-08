@@ -4,8 +4,6 @@
   const { AUDIO_LIBRARY, ALT_MUSIC_TRACK_IDS, MUSIC_FADES, SFX_PITCH_VARIANCE, SFX_SPATIAL } = RC.data.audio;
   const { clamp, lerp } = RC.core.math;
 
-  // The music files stay where v1 keeps them; v2 runs from v2/ until it is promoted (M8).
-  const ASSET_ROOT = "../";
   const STEAL_FADE = 0.012;
 
   function bytesFromDataUrl(dataUrl) {
@@ -150,7 +148,7 @@
       const track = AUDIO_LIBRARY.music[trackId];
       const startTrack = () => {
         music.pause();
-        music.src = ASSET_ROOT + track.src;
+        music.src = track.src;
         music.currentTime = 0;
         music.volume = 0;
         currentMusicId = trackId;

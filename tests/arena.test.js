@@ -1,7 +1,7 @@
 "use strict";
 
-// Arena test: v2/js/sim/arena.js against v1 game.js and PARITY_CHECKLIST.md section 8.
-// Run: node v2/tests/arena.test.js   (no dependencies; exits non-zero on any failure)
+// Arena test: js/sim/arena.js against v1/game.js and PARITY_CHECKLIST.md section 8.
+// Run: node tests/arena.test.js   (no dependencies; exits non-zero on any failure)
 //
 // v1 runs in a vm context with its Math.random replaced by the same seeded stream the v2 sim
 // uses, so a faithful transcription must produce the same arena cell for cell.
@@ -10,9 +10,9 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const ROOT = path.resolve(__dirname, "..", "..");
-const V2_JS = path.join(ROOT, "v2", "js");
-const V1_SOURCE = fs.readFileSync(path.join(ROOT, "game.js"), "utf8");
+const ROOT = path.resolve(__dirname, "..");
+const V2_JS = path.join(ROOT, "js");
+const V1_SOURCE = fs.readFileSync(path.join(ROOT, "v1", "game.js"), "utf8");
 
 const LOAD_ORDER = [
   "core/namespace.js",

@@ -166,3 +166,11 @@ data-parity: 238186 checks passed, 0 failed
 - **Not verified by me:** Safari, real frame rate on the display (JS side is ~1-5 ms), how the audio sounds, hover/active states of the interface.
 - **Still open for the user:** promote v2 to root + tag v2.0 (sign-off); v1 never generates a secret cache (v2 matches) — keep or make caches real; my earlier bot play wrote to the save on `localhost:8766` (the `file://` save is separate).
 - Tests: sim 66703, arena 22283, data-parity 238186, all pass.
+
+## 2026-12-08 12:29 — v2 promoted to the root, tagged v2.0 (user sign-off: "great for now. Promote it")
+
+- **Layout now:** game at the root (`index.html`, `js/`, `styles/`), dev harness `dev/`, tests `tests/`, sfx tool `tools/`. v1 moved to `v1/` (`index.html`, `styles.css`, `game.js`); `v1/index.html` got a `<base href="../">` so its asset paths still resolve, `game.js` is byte-identical (the tests compare against `v1/game.js`). Paths in older entries of this file that start with `v2/` now start at the root.
+- Commands: `node tests/sim.test.js`, `node tests/arena.test.js`, `node tests/data-parity.test.js`, `node tools/build-sfx.js`, `dev/shot.sh "<query>" /abs/out.png` (URL is now `/dev/shot.html`).
+- `audio.js` lost its `ASSET_ROOT` shim. Checked after the move: three test suites pass (66703 / 22283 / 238186), `run=loop&waves=1` clean over http, start screen renders from `file://…/index.html`, v1 start screen renders from `file://…/v1/index.html`.
+- The user plays in real Chrome from `file://`; the old `v2/index.html` URL is gone, the game is at the root `index.html`.
+- **Next (user notes, plan requested, not built yet):** keyboard-usable menus (Space = Enter), declutter above the health bar, declutter the Field Refit screen, melee as a knife swipe (the SFX is a blade), enemies jamming at passage mouths.

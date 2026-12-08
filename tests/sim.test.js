@@ -1,7 +1,7 @@
 "use strict";
 
-// Sim test: v2/js/sim/* against v1 game.js, plus v2's own invariants.
-// Run: node v2/tests/sim.test.js   (no dependencies; exits non-zero on any failure)
+// Sim test: js/sim/* against v1/game.js, plus v2's own invariants.
+// Run: node tests/sim.test.js   (no dependencies; exits non-zero on any failure)
 //
 // Parity sections run v1 in a vm context beside v2 with the same inputs. Where a rule draws random
 // numbers, both sides get the same constant, so every draw agrees however many each side makes

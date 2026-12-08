@@ -7,8 +7,8 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const ROOT = path.resolve(__dirname, "..", "..");
-const V2_JS = path.join(ROOT, "v2", "js");
+const ROOT = path.resolve(__dirname, "..");
+const V2_JS = path.join(ROOT, "js");
 
 const CORE_AND_DATA = [
   "core/namespace.js",
@@ -116,7 +116,7 @@ function loadV1() {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  const source = fs.readFileSync(path.join(ROOT, "game.js"), "utf8");
+  const source = fs.readFileSync(path.join(ROOT, "v1", "game.js"), "utf8");
   vm.runInContext(`${source}\n;globalThis.__state = state;`, sandbox, { filename: "game.js" });
   sandbox.setRandom = (fn) => {
     sandbox.__random = fn;
