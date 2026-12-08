@@ -454,3 +454,19 @@ V3_PLAN.md now has 6.8 Death sequence (hit, derez, collapse, about 1.6 s, skippa
 User: "Approve the plan". V3_PLAN.md status line and section 11 updated: all nine decisions stand as recommended (rifle always plus one second weapon; districts open at 5/10/15 in every run with no unlock; slag walkable and burning; hostiles immune to slag floors; tempering is a licence; I synthesise working sounds and the user approves or replaces; v3 branch with previews in next/ on Pages; a wager sits beside the module pick; death sequence about 1.6 s, skippable after 0.5 s).
 Next is M0 Foundations (balance harness and V2 baseline, V3 tables, second random stream, save entry, unlock rules, ground effects, phone measurements of map size and the lighting pause). Not started: approval of the plan was not an instruction to build. Asked whether to start M0.
 Still uncommitted: V3_PLAN.md, dev/runs/palette.js, dev/shot.js fix, WORKING_NOTES.md.
+
+## 2026-12-08 21:11 — V3 M0 built on branch v3 (awaiting the user's review)
+
+User: "Yes, start it". Branch v3 created from main; commits f8df8ce (plan, palette run, shot.js fix), e24ddb2 (harness, baselines, V3 save and stream), then the ground-effects commit below.
+
+Built:
+- tools/balance.js + tools/balance/pilot.js. CLI: --seeds, --first-seed, --max-wave, --label, --mortal-from W (frame kept at full health until wave W). Writes balance/<label>.json and .md. Same seeds give the same report (checked). The pilot dithered in doorways and stood off against half-hidden hostiles until it got: a cost for stepping out of sight of its target, a memory of where the target was, and "after 240 ticks without hurting anything, walk at the nearest hostile for 150 ticks". A wave over 600 s throws.
+- Baselines: balance/v2-baseline (400 runs), v2-pressure (150 runs, --mortal-from 99, cap 20; took 7 minutes), v2-from-wave-7 (300 runs).
+- js/data/v3.js (V3_SAVE_KEY "roguecaster-v3", LICENCES empty until features add entries), js/sim/v3.js (sim.v3 = { rng, save, nextId }; hasLicence, buyLicence, hasRecord, record, saveV3). createSim sets sim.v3. tests/harness.js and tests/arena.test.js load the two files.
+- js/sim/ground.js: state.groundEffects; spawnGroundEffect(spec), removeGroundEffect, updateGroundEffects (called after updateHazards), getGroundSlowMultiplier (folded into getPlayerHazardSlowMultiplier). Hostile hits go through applyAuxDamage, so kills pay; corpses are filtered in the same tick. Own ids from sim.v3.nextId. Drawn in js/render/props.js with the pod's disc, ring, motes and a light.
+- tests/v3.test.js (22), tests/ground.test.js (25). All six suites pass; touch run and bot loop pass.
+- dev runs: ground.js (patch with hostiles walking through), bigmap.js (rebuild, path field, wave placement and frame cost at 39/55/71 cells).
+
+Results are written into V3_PLAN.md section 8.1. Headlines: scripted player's runs end at wave 5 (4-6), wall at waves 7-9, pressure at wave 10 is 772 damage against 90 health, kill rate flat, 119 marks per run against a 114-mark Foundry; on this Mac a 71-cell map costs 165 ms to rebuild and 107 ms to place wave 15, frames unchanged; opening a big area at once overflows the sinking-walls batch ("Primitive batch capacity exceeded") and must be capped in M4.
+
+Not done: the phone measurement (needs a publish to next/ on main, which needs the user's OK). How next/ would be published: a git worktree of main, a copy of the branch's index.html, js, styles, dev, icons, manifest and favicon into next/, music paths in next/js/data/audio.js pointed at ../assets/audio/, commit, push.

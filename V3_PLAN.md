@@ -1,6 +1,7 @@
 # Roguecaster V3 — Plan
 
 Written 2026-12-08. Status: **approved by the owner on 2026-12-08, with the decisions in section 11 as listed. Nothing is built yet.**
+**M0 is built (2026-12-08) and waits for the owner's review of the baseline; its results are in section 8.1.**
 Revised 2026-12-08: districts open at their wave in every run, with no unlock (owner's decision). Added the death sequence (6.8) and a section on menus, HUD and the Archive (6.9).
 Every number below is a starting value to be tuned by measurement (section 7), not a promise.
 
@@ -290,6 +291,38 @@ Built in this order. Each ends with the existing four test suites passing, new t
 | **M9 Balance and release** | Full guardrail pass, fixes, promote to the live site, tag `v3.0` | Medium | Final sign-off |
 
 The death sequence comes first because it is small, improves every run at once, and proves the route for new sounds before the weapons need it. Twists come next because they need the least art and change every wave after 6. The first district comes before the weapons because weapons should be tuned against the ground they will be used on.
+
+### 8.1 M0 results (2026-12-08)
+
+Built: the balance harness (`tools/balance.js`, scripted player in `tools/balance/pilot.js`), three V2 baselines in `balance/`, V3's save entry with licences and records, the second random stream, and ground effects in the sim and the world. Tests: `tests/v3.test.js` and `tests/ground.test.js`; the four older suites still pass.
+
+**What the baseline says** (scripted player, a plain player and not a person):
+
+| Measure | Result |
+|---|---|
+| Where runs end (400 runs) | Wave 5; middle half 4 to 6; best 10 |
+| Damage taken per wave, waves 1 to 7 | 0, 12, 29, 39, 85, 87, 111 (the frame has 90 health) |
+| Pressure with the frame kept alive (150 runs) | Wave 7: 224 damage; wave 10: 772; wave 15: 4,208; wave 20: 7,475 |
+| Kill rate | Flat at about 0.25 to 0.35 a second from wave 1 to 20, while hostiles go from 6 to 31 |
+| Mortal again from wave 7 with a full build | 69% of runs end in wave 7; none passes wave 9 |
+| Marks per run | 119 (middle half 69 to 164); about 190 to 230 for runs that reach wave 7 |
+
+- **The wall is at waves 7 to 9.** Twists (from 7) and the later districts (10, 15) sit at or beyond where this player can go. A person goes deeper, and V3 itself adds reach, but the waves for Slag Deep and Synod Vault should be checked against real play before M7.
+- **One plain run pays for the whole Foundry today** (114 marks). Licence prices of roughly 150 to 250 marks would give something new every two or three runs.
+- **The scripted player cannot judge depth on its own.** Later waves are measured with `--mortal-from`.
+
+**Bigger maps** (this Mac, Chrome; an open pillar hall, the heaviest case):
+
+| Map | World rebuild | Path field | Placing wave 15 | Frame |
+|---|---|---|---|---|
+| 39 x 39 | 65 ms | 0.2 ms | 25 ms | 3.4 to 4.6 ms |
+| 55 x 55 | 106 ms | 0.2 ms | 57 ms | 4.4 to 4.6 ms |
+| 71 x 71 | 165 ms | 0.35 ms | 107 ms | 4.3 to 4.6 ms |
+
+- Frame cost and pathfinding do not care about map size.
+- The world rebuild and wave placement both grow, and both happen while a menu is up. Wave placement re-sorts every floor cell for every hostile; M4 should do that once per wave.
+- **Found:** opening a large area at once overflows the "sinking walls" effect and stops the game. Today's stages are too small to hit it; a district is not. M4 has to cap it.
+- Not yet measured on the phone: `dev/shot.html?run=bigmap` needs publishing first.
 
 ## 9. Verification
 

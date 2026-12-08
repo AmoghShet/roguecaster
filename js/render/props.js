@@ -150,6 +150,19 @@
           lobs.delete(id);
         }
       }
+      for (const effect of sim.state.groundEffects) {
+        const tint = rgb(effect.color);
+        const opening = clamp(effect.age / 0.25, 0, 1);
+        const closing = Number.isFinite(effect.life) ? clamp(effect.life / 0.5, 0, 1) : 1;
+        const size = effect.radius * opening * closing;
+        const pulse = 0.6 + 0.25 * Math.sin(time * 7 + effect.id);
+        draw.floorDisc(effect.x, effect.y, size, tint, pulse * 0.7);
+        draw.floorRing(effect.x, effect.y, size, tint, 1 + pulse, time * 0.6 + effect.id, 14, 0.035);
+        renderer.addLight(effect.x, 0.3, effect.y, scaled(tint, 1.2 * closing), effect.radius * 3);
+        if (dt > 0 && Math.random() < dt * 12) {
+          draw.motes(effect.x, 0.03, effect.y, effect.radius * 0.8, tint, 1, 0.9);
+        }
+      }
     }
 
     function part(shapeId, ox, oy, oz, rx, rz, sx, sy, sz, color, emissive) {

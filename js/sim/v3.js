@@ -25,11 +25,11 @@
     return { version: V3_SAVE_VERSION, licences: { ...parsed.licences }, records: { ...parsed.records } };
   }
 
-  // Everything V3 keeps beside v1's state: what the player owns and has met (saved), and a second
-  // random stream. V3 draws only from this stream, so the main one stays in step with v1 and a
+  // Everything V3 keeps beside v1's state: what the player owns and has met (saved), ids for V3's
+  // own things (so v1's id counter never moves on their account), and a second random stream. V3 draws only from this stream, so the main one stays in step with v1 and a
   // seeded run's base events do not move when V3 content is added.
   function createV3(seed, storage) {
-    return { rng: RC.core.createRng((seed ^ STREAM_SALT) >>> 0), save: readSave(storage) };
+    return { rng: RC.core.createRng((seed ^ STREAM_SALT) >>> 0), save: readSave(storage), nextId: 1 };
   }
 
   function licence(id) {

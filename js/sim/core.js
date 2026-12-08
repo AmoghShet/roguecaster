@@ -64,6 +64,7 @@
       pickups: [],
       projectiles: [],
       hazards: [],
+      groundEffects: [],
       relayLinks: [],
       waveDelay: 0,
       runBuffs: emptyRunBuffLoadout(),
@@ -226,6 +227,7 @@
     state.pickups = [];
     state.projectiles = [];
     state.hazards = [];
+    state.groundEffects = [];
     state.relayLinks = [];
     state.waveDelay = 0;
     state.player.fireCooldown = 0;
@@ -372,6 +374,7 @@
     }
     this.updateEnemies(dt);
     this.updateHazards(dt);
+    this.updateGroundEffects(dt);
     this.updateProjectiles(dt);
     this.updatePickups(dt);
     this.emit("tick", { dt });
