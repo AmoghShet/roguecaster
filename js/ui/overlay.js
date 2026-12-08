@@ -267,7 +267,7 @@
       const head = `<i class="socket-pip"></i>
         <span class="label">${escapeHtml(REFIT.slotLabel(RUN_BUFF_LANE_LABELS[lane]))}</span>
         <span class="socket-name">${escapeHtml(seated ? getRunBuffDisplayName(seated) : REFIT.openSocket)}</span>`;
-      const classes = `socket plate inset${seated ? " seated" : ""}`;
+      const classes = `refit-socket plate inset${seated ? " seated" : ""}`;
       const style = `style="--lane-accent:${laneColor};${fill}"`;
 
       if (!primedBuff) {
