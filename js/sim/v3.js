@@ -10,7 +10,7 @@
   const GROWTH_SALT = 0x85ebca6b;
 
   function emptySave() {
-    return { version: V3_SAVE_VERSION, licences: {}, disabled: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle" };
+    return { version: V3_SAVE_VERSION, licences: {}, disabled: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle", musicOff: false };
   }
 
   // A save that cannot be read is treated as a new one, as v1 does with its own entries.
@@ -32,6 +32,7 @@
       told: { ...parsed.told },
       seal: parsed.seal || 0,
       startWeapon: parsed.startWeapon || "rifle",
+      musicOff: parsed.musicOff === true,
     };
   }
 
@@ -64,6 +65,21 @@
 
   proto.saveV3 = function () {
     this.storage.setItem(V3_SAVE_KEY, JSON.stringify(this.v3.save));
+  };
+
+  // The player's choice of music or none. Sounds are not touched by it.
+  proto.isMusicOn = function () {
+    return !this.v3.save.musicOff;
+  };
+
+  proto.setMusicOn = function (on) {
+    if (this.isMusicOn() === on) {
+      return false;
+    }
+    this.v3.save.musicOff = !on;
+    this.saveV3();
+    this.emit("musicSetting", { on });
+    return true;
   };
 
   // Whether the save has bought the licence.
@@ -241,6 +257,7 @@
     this.storage.setItem(STORAGE_KEYS.best, "0");
     this.storage.setItem(STORAGE_KEYS.deepestWave, "0");
     this.v3.save = emptySave();
+    this.emit("musicSetting", { on: true });
     state.newRecords = [];
     this.saveMetaProgress();
     this.saveV3();

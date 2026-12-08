@@ -165,6 +165,14 @@
       node.start(context.currentTime + (options.delay || 0));
     }
 
+    // The one place the music is set playing: with music switched off (the save's choice) it is
+    // never started, and everything else here carries on as if it were playing unheard.
+    function playElement() {
+      if (sim.isMusicOn()) {
+        music.play().catch(() => {});
+      }
+    }
+
     function fadeMusicTo(targetVolume, duration, onComplete = null) {
       fade = { from: musicLevel, to: clamp(targetVolume, 0, 1), duration, elapsed: 0, onComplete };
     }
@@ -181,7 +189,7 @@
         setMusicLevel(0);
         currentMusicId = trackId;
         musicPaused = false;
-        music.play().catch(() => {});
+        playElement();
         fadeMusicTo(track.volume, MUSIC_FADES.trackIn);
       };
       if (currentMusicId && !music.paused) {
@@ -204,7 +212,7 @@
         return;
       }
       musicPaused = false;
-      music.play().catch(() => {});
+      playElement();
       fadeMusicTo(AUDIO_LIBRARY.music[currentMusicId].volume, MUSIC_FADES.resumeIn);
     }
 
@@ -247,6 +255,13 @@
       playSfx("frameDerez", { delay: DEATH_SOUND.derezDelay });
       windMusicDown();
     });
+    sim.on("musicSetting", ({ on }) => {
+      if (!on) {
+        music.pause();
+      } else if (unlocked && currentMusicId && !musicPaused && !windDown) {
+        playElement();
+      }
+    });
     sim.on("music", ({ action }) => {
       if (action === "pause") {
         pauseMusic();
@@ -272,7 +287,7 @@
             context.resume();
           }
           if (currentMusicId && !musicPaused && music.paused) {
-            music.play().catch(() => {});
+            playElement();
           }
           return;
         }

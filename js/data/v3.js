@@ -950,10 +950,17 @@
 
   // What V3 adds to v1's menu screens, by screen. v1's own lists are compared with the old game
   // by the tests, so additions are kept here and joined on when a screen is drawn.
-  // `buttons` go in after the screen's first.
+  // `buttons` go in after the screen's first, `beforeLast` before its last.
+  // A button whose action is "toggle-music" is worded by MUSIC_COPY, for the setting as it stands.
   const SCREEN_ADDITIONS = {
+    start: { beforeLast: [{ action: "toggle-music" }] },
     gameover: { stats: ["Marks"] },
-    pause: { buttons: [{ text: "Archive", action: "open-wiki" }] },
+    pause: { buttons: [{ text: "Archive", action: "open-wiki" }, { action: "toggle-music" }] },
+  };
+  const MUSIC_COPY = {
+    label(on) {
+      return on ? "Music: On" : "Music: Off";
+    },
   };
   // The Archive opened from the pause screen leads back to it.
   const PAUSE_ARCHIVE = {
@@ -965,6 +972,6 @@
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();

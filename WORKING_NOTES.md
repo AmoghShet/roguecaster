@@ -882,3 +882,16 @@ It found, and these are fixed:
 
 After the fixes the audit reports 0 issues at all four sizes. All sixteen suites pass.
 Not covered by the audit: real touch on a real phone, sound, motion.
+
+## 2026-12-09 04:26 — Music on/off; v3 pushed as a branch
+
+User: "Also, maybe I toggle the music on and off, and then push".
+
+- Save gains musicOff. sim.isMusicOn(), sim.setMusicOn(on) (saves; event musicSetting { on }). resetall puts it back on.
+- audio.js: every start of the music element goes through playElement(), which does nothing while music is off; musicSetting off pauses it, on resumes it if a track should be playing. Sounds are untouched.
+- A "Music: On / Off" button on the start menu (before Quit) and the pause screen (SCREEN_ADDITIONS start.beforeLast, pause.buttons; action toggle-music; worded by MUSIC_COPY). No key for it: M is a letter of three test codes.
+- Checked with real clicks in the browser pane on freshly loaded code (dev/shot.html busts the cache; a plain reload of index.html had served a stale audio.js): off pauses, nothing restarts it through run, pause, resume and menu; on plays.
+
+Tests: v3 63. All sixteen suites pass; dev/audit.sh reports 0 issues at all four sizes with the new button on both screens.
+
+Pushed: branch v3 to origin (the user said "then push"; my earlier question, branch only or publish to the live site, was not answered, so only the branch went). main and the live site are untouched and still V2.

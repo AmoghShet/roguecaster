@@ -6,7 +6,7 @@
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, LEARNED_GROUND, LEARNED_COPY,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, LEARNED_GROUND, LEARNED_COPY,
     GRENADES, DISTRICT_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
@@ -399,7 +399,7 @@
         .map(
           (button, index) =>
             `<button type="button"${index === home ? " data-cursor-home" : ""}${button.due ? ' class="due"' : ""} data-action="${escapeHtml(button.action)}">
-              <i class="lamp"></i><span>${escapeHtml(button.text)}</span>
+              <i class="lamp"></i><span>${escapeHtml(button.action === "toggle-music" ? MUSIC_COPY.label(sim.isMusicOn()) : button.text)}</span>
             </button>`,
         )
         .join("");
@@ -744,7 +744,9 @@
         ...(mode === "pause" && sim.state.seal.level ? [SEAL_COPY.statLabel] : []),
       ]);
       const [firstButton, ...otherButtons] = view.buttons;
-      renderButtons([firstButton, ...(SCREEN_ADDITIONS[mode]?.buttons || []), ...otherButtons]);
+      const added = SCREEN_ADDITIONS[mode] || {};
+      const ending = added.beforeLast ? [...otherButtons.slice(0, -1), ...added.beforeLast, ...otherButtons.slice(-1)] : otherButtons;
+      renderButtons([firstButton, ...(added.buttons || []), ...ending]);
       PANEL_RENDERERS[mode]?.();
       if (mode !== shownMode) {
         shownMode = mode;
@@ -764,6 +766,10 @@
     const ACTIONS = {
       "start-run": () => sim.beginRun(),
       "restart-run": () => sim.beginRun(),
+      "toggle-music": () => {
+        sim.setMusicOn(!sim.isMusicOn());
+        render(shownMode);
+      },
       "open-foundry": () => sim.showOverlay("foundry"),
       "foundry-after-run": () => {
         sim.returnToMainMenu();

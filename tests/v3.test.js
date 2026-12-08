@@ -190,6 +190,21 @@ LICENCES.sample = { label: "Sample", cost: 30 };
   check("classic: a calibration bought always counts", classic.getUpgradeLevelInForce("aggressionLicense") === 1);
 }
 
+// 4d. Music on or off
+{
+  const storage = createStorage();
+  const sim = createSim(9, storage);
+  const heard = [];
+  sim.on("musicSetting", ({ on }) => heard.push(on));
+  check("music is on in a new save", sim.isMusicOn() === true);
+  check("switching it off is told and kept", sim.setMusicOn(false) === true && heard.join() === "false" && createSim(10, storage).isMusicOn() === false);
+  check("switching it off twice changes nothing", sim.setMusicOn(false) === false && heard.length === 1);
+  check("and it switches back on", sim.setMusicOn(true) === true && sim.isMusicOn() && heard.join() === "false,true");
+  sim.setMusicOn(false);
+  sim.resetEverything();
+  check("a wiped save has its music back", sim.isMusicOn() && heard[heard.length - 1] === true);
+}
+
 // 5. The introduction to the Foundry
 {
   const { INTRO_RULES, INTRO_COPY } = RC.data.v3;
