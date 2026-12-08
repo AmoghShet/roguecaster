@@ -9,6 +9,9 @@
 //                  offer; &second=shotgun holds one already
 //   foundry:  &marks=<banked points>  &buy=<upgrade id> (purchase once, shows the refresh hint)
 //             &shelf=directives|licences|seals
+//   foundry:  &licence=<id> buys it  &toggle=<id> switches a bought one off or on
+//   foundry, refit, socket, directive: &guide=<n> presses the screen's "i" n times (a screen
+//             explaining itself for the first time closes on the first press and opens in full on the second)
 //   any:      &seals=<how many are broken open>  &seal=<level set>  &met=all (every record met)
 //   archive:  &cat=world|enemies|systems  &entry=<entry id, e.g. enemy:brute, module:glassChamber>
 RCDEV.runs.ui = async function (api, params) {
@@ -77,6 +80,12 @@ RCDEV.runs.ui = async function (api, params) {
     }
     if (screen === "foundry" && params.licence) {
       api.click(`[data-licence-id="${params.licence}"]`);
+    }
+    if (screen === "foundry" && params.toggle) {
+      api.click(`[data-licence-toggle="${params.toggle}"]`);
+    }
+    for (let press = 0; press < Number(params.guide || 0); press += 1) {
+      api.click('[data-action="toggle-guide"]');
     }
     if (screen === "archive") {
       if (params.cat) {
@@ -203,6 +212,9 @@ RCDEV.runs.ui = async function (api, params) {
     if (screen === "socket") {
       api.click(`[data-offer-id][data-kind="${params.prime || "module"}"]`);
     }
+    for (let press = 0; press < Number(params.guide || 0); press += 1) {
+      api.click('[data-action="toggle-guide"]');
+    }
     api.pump(20);
   } else if (screen === "directive") {
     state.enemies = [];
@@ -210,6 +222,9 @@ RCDEV.runs.ui = async function (api, params) {
     state.twists.next = twists.length ? twists : ["blackout"];
     sim.settleScreenNotes();
     sim.showOverlay("directive");
+    for (let press = 0; press < Number(params.guide || 0); press += 1) {
+      api.click('[data-action="toggle-guide"]');
+    }
     api.pump(20);
   } else if (screen === "gameover") {
     state.score = 4744;

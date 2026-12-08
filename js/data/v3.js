@@ -318,7 +318,46 @@
   // FIRST_GUIDES are shown on the screens that hold the game, in a plate of their own under the
   // screen's title. A refit's guide has two steps: `pick` before a card is chosen, `seat` once a
   // module is waiting for its socket (left out when there is nothing more to say).
-  const FIRST_GUIDE_COPY = { tag: "How this works" };
+  // `again`: the small button that opens a screen's guides once more.
+  const FIRST_GUIDE_COPY = { tag: "How this works", again: "i", againLabel: "How this works" };
+  // What the Foundry's guide says when asked: the Foundry itself, then the shelf in view.
+  const FOUNDRY_GUIDES = {
+    foundry: "Marks are the points you earn for kills, and you keep them when a run ends. Spend them here on upgrades that stay for every future run. Anything bought on the Directives, Licenses and Armaments tabs can be switched off and on again.",
+    calibrations: "Calibrations make you stronger in every run, a little more with each level. The three at the bottom unlock better modules of one colour.",
+    directives: "A directive is a rule change the game may apply to a wave, from wave 7 on. That wave is harder and pays more marks. Buying one adds it to those that can come up.",
+    licences: "These add extra systems to your runs, such as wagers and grenades. Each row says what it adds.",
+    armaments: "These are new weapons. Buying one means it can be offered to you between waves; you do not start a run with it.",
+    kit: "This is the weapon you start each run with. You always carry two; the second is found during a run.",
+    seals: "A seal is a harder difficulty you choose before a run: every wave is bigger, and every kill pays more marks. The first opens when you reach wave 8.",
+  };
+  // The Archive's file of everything above, for reading again: its headings, and each entry's.
+  const FIRST_ARCHIVE = {
+    title: "How To Play",
+    note: "Everything the game explains the first time you meet it.",
+    groups: [
+      { title: "Between waves", ids: ["sockets", "variants", "armamentOffer", "wager", "directive"] },
+      { title: "In a run", ids: ["fieldTool", "district", "slag", "grenade", "annex", "recast"] },
+      { title: "Weapons", ids: ["weapon:lance", "weapon:mortar", "weapon:katana"] },
+      { title: "Between runs", ids: ["foundry"] },
+    ],
+    titles: {
+      sockets: "Modules and sockets",
+      variants: "Module strength",
+      armamentOffer: "A weapon on offer",
+      wager: "Wagers",
+      directive: "Directives",
+      fieldTool: "Field tools",
+      district: "New areas",
+      slag: "Slag",
+      grenade: "Grenades",
+      annex: "The growing map",
+      recast: "Rebuilt rooms",
+      "weapon:lance": "Lance",
+      "weapon:mortar": "Slag Mortar",
+      "weapon:katana": "Katana",
+      foundry: "Marks and the Foundry",
+    },
+  };
   const FIRST_GUIDES = {
     sockets: {
       pick: "After each wave you may add one upgrade, called a module. Each card shows what it gives you (+) and what it costs you (−). Choose a card to pick it up, or press Skip Refit to take nothing.",
@@ -354,8 +393,8 @@
     due: "You have enough marks to buy a permanent upgrade. Open the Foundry.",
     button: "Foundry",
     // In the Foundry's guide plate on that first visit, and once the row has been bought.
-    guide(label) {
-      return `Marks are the points you earn for kills, and you keep them when a run ends. Spend them here on upgrades that stay for every future run. Try it now: buy the ${label} below.`;
+    guide(label, tab) {
+      return `Marks are the points you earn for kills, and you keep them when a run ends. Spend them here on upgrades that stay for every future run. Try it now: buy the ${label}, on the ${tab} tab.`;
     },
     done(label) {
       return `Bought. The ${label} is yours in every run from now on. The other tabs above sell more: stronger stats, new weapons, and new rules for the game.`;
@@ -583,9 +622,16 @@
     needs: "grenades",
   };
   // A licence with `needs` cannot be bought until that licence is held.
+  // A bought licence can be switched off and on again in the Foundry, between descents.
   const LICENCE_COPY = {
     needs(label) {
       return `Needs ${label}.`;
+    },
+    owned: "Owned",
+    on: "On",
+    off: "Off",
+    switched(label, on) {
+      return on ? `${label} is on.` : `${label} is off. It stays out of your runs until you switch it back on.`;
     },
   };
   // Learned ground: fight two waves running in one district and the Relay learns it. From then a
@@ -918,6 +964,6 @@
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FIRST_NOTE_RULES, FIRST_PROMPTS,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();

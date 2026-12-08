@@ -109,6 +109,56 @@ LICENCES.sample = { label: "Sample", cost: 30 };
   check("the run went somewhere", plain.state.enemies.length > 0 && plain.state.time > 9);
 }
 
+// 4b. A bought licence can be switched off and on
+{
+  const storage = createStorage();
+  const sim = createSim(3, storage);
+  sim.state.bankedPoints = 100;
+  check("a licence not bought cannot be switched", sim.setLicenceEnabled("sample", false) === false);
+  sim.buyLicence("sample");
+  check("bought, it is owned and in force", sim.ownsLicence("sample") && sim.hasLicence("sample"));
+  check("switching it off takes it out of force, not out of the save", sim.setLicenceEnabled("sample", false) === true && sim.ownsLicence("sample") && !sim.hasLicence("sample"));
+  check("switching it off twice changes nothing", sim.setLicenceEnabled("sample", false) === false);
+  check("it cannot be bought again while off", sim.buyLicence("sample") === false && sim.state.bankedPoints === 100 - LICENCES.sample.cost);
+  const later = createSim(4, storage);
+  check("off is kept in the save", later.ownsLicence("sample") && !later.hasLicence("sample"));
+  check("and it can be switched back on", later.setLicenceEnabled("sample", true) === true && later.hasLicence("sample") && Object.keys(later.v3.save.disabled).length === 0);
+  later.setLicenceEnabled("sample", false);
+  later.beginRun();
+  check("not during a descent", later.setLicenceEnabled("sample", true) === false && !later.hasLicence("sample"));
+  later.unlockEverything();
+  check("unlockall switches everything on", later.hasLicence("sample"));
+
+  // What a licence gives is gone while it is off.
+  const { TWISTS } = RC.data.v3;
+  const run = createSim(5);
+  for (const id of ["grenades", "unbreakableEdge", "katana", "openRack", ...Object.keys(TWISTS).map((twist) => `twist:${twist}`)]) {
+    run.v3.save.licences[id] = true;
+  }
+  check("the belt is there while its licence is on", run.hasGrenadeBelt());
+  run.setLicenceEnabled("grenades", false);
+  run.setLicenceEnabled("openRack", false);
+  for (const twist of Object.keys(TWISTS)) {
+    run.setLicenceEnabled(`twist:${twist}`, false);
+  }
+  check("and gone while it is off", !run.hasGrenadeBelt());
+  check("a starting weapon needs the Open Rack switched on", run.getStartWeaponNeed("shotgun") === "openRack");
+  run.beginRun();
+  let directives = 0;
+  for (let wave = 1; wave < 12; wave += 1) {
+    for (let guard = 0; guard < 400 && !run.state.awaitingBuffPick; guard += 1) {
+      for (const enemy of [...run.state.enemies]) {
+        run.applyAuxDamage(enemy, 1e6);
+      }
+      run.state.player.health = run.state.player.maxHealth;
+      run.step();
+    }
+    directives += run.state.twists.next.length;
+    run.skipBuffDraft();
+  }
+  check("directives switched off are never issued", directives === 0);
+}
+
 // 5. The introduction to the Foundry
 {
   const { INTRO_RULES, INTRO_COPY } = RC.data.v3;

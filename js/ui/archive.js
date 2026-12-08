@@ -8,7 +8,7 @@
   const { WEAPON_DEFS, WEAPON_WIKI } = RC.data.weapons;
   const { POWERUP_DEFS, FIELD_TOOL_WIKI } = RC.data.powerups;
   const { RUN_BUFF_DEFS } = RC.data.modules;
-  const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY, CHEATS, CHEAT_COPY } = RC.data.v3;
+  const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY, CHEATS, CHEAT_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_ARCHIVE, FOUNDRY_GUIDES } = RC.data.v3;
   const { CHEAT_CODES } = RC.data.cheats;
   const { requireElement, escapeHtml } = RC.ui.dom;
 
@@ -22,6 +22,33 @@
   // with `hint` in place of its file. An entry with an `image` shows that picture in the window
   // where a model would stand (the districts' are taken by tools/archive-pictures.sh).
   // A category with a `licence` is left off the rail until the save holds that licence.
+
+  // Everything the game explains the first time it is met, for reading again. A note with
+  // different words for keys and for touch is kept whole, and the right words chosen when shown.
+  function basicsGroups() {
+    const lines = (id) => {
+      if (id === "foundry") {
+        return [FOUNDRY_GUIDES.foundry];
+      }
+      const guide = FIRST_GUIDES[id];
+      if (guide) {
+        return typeof guide === "string" ? [guide] : [guide.pick, guide.seat].filter(Boolean);
+      }
+      if (!FIRST_NOTES[id]) {
+        throw new Error(`The Archive lists a note "${id}" that does not exist.`);
+      }
+      return [FIRST_NOTES[id]];
+    };
+    return FIRST_ARCHIVE.groups.map((group) => ({
+      title: group.title,
+      entries: group.ids.map((id) => ({
+        id: `basics:${id}`,
+        title: FIRST_ARCHIVE.titles[id],
+        meta: "",
+        lines: lines(id).map((text) => ["lead", text]),
+      })),
+    }));
+  }
 
   // V3's cards for World & Terms: the districts, the Relay's directives, wagers and seals.
   function worldGroups() {
@@ -120,6 +147,7 @@
     });
 
     return [
+      { id: "basics", section: { title: FIRST_ARCHIVE.title, note: FIRST_ARCHIVE.note }, groups: basicsGroups() },
       {
         id: "world",
         section: ARCHIVE_SECTIONS.world,
@@ -365,7 +393,7 @@
           ${chips}
         </header>
         <div class="glyphs"></div>
-        ${entry.lines.map(([kind, text]) => `<p class="file-line ${kind}">${escapeHtml(text)}</p>`).join("")}`;
+        ${entry.lines.map(([kind, text]) => `<p class="file-line ${kind}">${escapeHtml(typeof text === "string" ? text : text[document.documentElement.dataset.input === "touch" ? "touch" : "keys"])}</p>`).join("")}`;
     }
 
     // Points the scrim's cut-out and the renderer's showcase at the model window, or clears both.

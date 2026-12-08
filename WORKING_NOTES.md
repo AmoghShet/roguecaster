@@ -841,3 +841,16 @@ Changed:
 - New code "tutorial": forgets everything explained (save.told = {}), so every note, guide and prompt shows again without wiping the save. The wave-1 prompts are now gated on told "prompts" (set on reaching wave 2) instead of deepestWave, so the code replays them too. Side effect: a veteran save sees the three prompts once in its next first wave.
 
 Tests: notes 38, cheats 53; all sixteen suites pass. Photos checked at 1400x875 and 844x477: refit pick and seat, directive, Foundry guide and its "bought" follow-up, district note on the status line.
+
+## 2026-12-09 04:03 — Foundry polish: fixed size, licences off and on, the "i" for guides
+
+User: a coat of polish on the UI (example: the Foundry changes size between tabs; it must be constant, also for phone use); bought licences should be switchable off and on to tailor a run; a small "i" to view tutorial text again on screens like the refit and the Foundry (not for movement and key prompts).
+
+Built:
+- Foundry is the full height of the overlay like the Archive (styles: .overlay:is([data-mode="wiki"],[data-mode="foundry"]) .console { height: 100% }); the shelf list scrolls inside.
+- Licences off and on: save gains `disabled`. sim.ownsLicence(id) = bought; sim.hasLicence(id) = bought and not switched off (what the game asks everywhere); sim.setLicenceEnabled(id, on), refused during a run. Buying and `needs` ask ownsLicence. unlockall clears `disabled`. In the Foundry a bought row's button is an On/Off switch (data-licence-toggle; nav KEY_FIELDS gains licenceToggle) and the row dims when off. Unbought single licences no longer show "Lv 0 / 1". Applies to the Directives, Licenses and Armaments shelves. Calibrations (v1's levelled upgrades) are not switchable.
+- The "i": #overlayGuideToggle in the screen's header (data-action="toggle-guide"), on the refit, directive and Foundry. Overlay state `help`: "auto" (the first-time line, if any), "open" (all the screen's guides: view.help), "closed". The Foundry's guides are FOUNDRY_GUIDES (the Foundry, then the shelf in view). On the refit, opened in full, the guides lie over the cards as a sheet (data-guide="sheet", bay inert and hidden) because four of them overflowed a phone; nav skips inert controls.
+- Archive tab "How To Play" (first on the rail): every first-time note and guide under four headings, from the same data (FIRST_ARCHIVE). A note with keys and touch words is resolved when shown.
+- Found in the pass and fixed: during the first Foundry visit every row on the other shelves was dimmed and the guide said "below" for a row not on that shelf. Now only the Licenses shelf is dimmed around its row, and the guide names the tab.
+
+Tests: v3 48 (licence switching, and that a switched-off belt, Open Rack and directives are out of force). All sixteen suites pass. Photos at 1400x875 and 844x477: all six shelves, guide open, sheet on the refit, directive, How To Play.

@@ -13,7 +13,7 @@
     KeyD: [1, 0],
   };
   const CONFIRM = new Set(["Enter", "NumpadEnter", "Space"]);
-  const KEY_FIELDS = ["action", "offerId", "slotKey", "upgradeId", "licenceId", "seal", "startWeapon", "weaponSlot", "shelf", "wager", "temperLane", "category", "entry"];
+  const KEY_FIELDS = ["action", "offerId", "slotKey", "upgradeId", "licenceId", "licenceToggle", "seal", "startWeapon", "weaponSlot", "shelf", "wager", "temperLane", "category", "entry"];
   // Lists that show what an item holds as soon as the cursor lands on it.
   const PREVIEW_ON_MOVE = ".codex-tab, .codex-entry";
   // A screen that cuts into play ignores confirms this long: Space and Mouse 1 are also fire, and a
@@ -46,7 +46,7 @@
     }
 
     function controls() {
-      return [...root.querySelectorAll("button:not(:disabled)")].filter((node) => node.offsetParent !== null);
+      return [...root.querySelectorAll("button:not(:disabled)")].filter((node) => node.offsetParent !== null && !node.closest("[inert]"));
     }
 
     // The look hangs on the attribute, not on :focus, which stops matching whenever the window

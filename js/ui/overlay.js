@@ -6,7 +6,7 @@
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, LEARNED_GROUND, LEARNED_COPY,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, LEARNED_GROUND, LEARNED_COPY,
     GRENADES, DISTRICT_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
@@ -116,8 +116,9 @@
           <h1 id="overlayTitle"></h1>
         </div>
         <p class="lede" id="overlayBody"></p>
+        <button type="button" class="guide-toggle hidden" id="overlayGuideToggle" data-action="toggle-guide" aria-pressed="false" aria-label="${escapeHtml(FIRST_GUIDE_COPY.againLabel)}"><span>${escapeHtml(FIRST_GUIDE_COPY.again)}</span></button>
       </header>
-      <p class="console-guide plate hidden" id="overlayGuide"><span class="label">${escapeHtml(FIRST_GUIDE_COPY.tag)}</span><span id="overlayGuideText"></span></p>
+      <div class="console-guide plate hidden" id="overlayGuide"><span class="label">${escapeHtml(FIRST_GUIDE_COPY.tag)}</span><div class="guide-lines" id="overlayGuideText"></div></div>
       <div class="console-bay" id="overlayContent">
         <section class="bay-section plate riveted hidden" id="controlsSection">
           <div class="bay-scroll">
@@ -211,6 +212,7 @@
     const hintNode = requireElement("overlayHint");
     const guideNode = requireElement("overlayGuide");
     const guideText = requireElement("overlayGuideText");
+    const guideToggle = requireElement("overlayGuideToggle");
     const codeNode = requireElement("overlayCode");
     const run = { marksAtStart: sim.state.bankedPoints };
     sim.on("runReset", () => {
@@ -237,7 +239,15 @@
     // The Foundry's first visit: "on" while one row is being pointed out, "done" once it has been
     // bought, "off" otherwise.
     let guided = "off";
+    // A screen's guide plate: "auto" shows what the screen is explaining for the first time, if
+    // anything; "open" shows all of the screen's guides because the player asked; "closed" none.
+    let help = "auto";
     let lastPrimedOffer = null;
+
+    // The shelf that holds the licence the Foundry is introduced with.
+    function introShelf() {
+      return LICENCES[INTRO_RULES.licence].shelf || "licences";
+    }
 
     function refitContext() {
       const state = sim.state;
@@ -256,6 +266,20 @@
       const guide = FIRST_GUIDES[sim.state.notes.refit];
       const { pendingOffer } = refitContext();
       return (guide && pendingOffer?.kind !== "armament" && guide[step]) || "";
+    }
+
+    // Every guide that bears on the refit as it stands, for when the player asks to read them.
+    function refitHelp(step) {
+      const { refit, intermissionChoices } = sim.state;
+      if (step === "seat") {
+        return [FIRST_GUIDES.sockets.seat];
+      }
+      return [
+        FIRST_GUIDES.sockets.pick,
+        ...(intermissionChoices.some((offer) => offer.kind === "armament") ? [FIRST_GUIDES.armamentOffer.pick] : []),
+        ...(refit.offer ? [FIRST_GUIDES.wager.pick] : []),
+        FIRST_GUIDES.variants.pick,
+      ];
     }
 
     function refitNews() {
@@ -300,7 +324,7 @@
     function describeMode(mode) {
       if (mode === "directive") {
         const note = sim.state.notes.directive;
-        return { ...describeDirective(sim.state.twists.next), guide: note ? FIRST_GUIDES[note] : "" };
+        return { ...describeDirective(sim.state.twists.next), guide: note ? FIRST_GUIDES[note] : "", help: [FIRST_GUIDES.directive] };
       }
       const definition = OVERLAY_MODES[mode];
       if (!definition) {
@@ -318,8 +342,9 @@
       if (mode === "start" && sim.isFoundryDue()) {
         return { ...definition, hint: INTRO_COPY.due, buttons: definition.buttons.map((button) => (button.action === "open-foundry" ? { ...button, due: true } : button)) };
       }
-      if (mode === "foundry" && guided !== "off") {
-        return { ...definition, guide: INTRO_COPY[guided === "on" ? "guide" : "done"](LICENCES[INTRO_RULES.licence].label) };
+      if (mode === "foundry") {
+        const said = guided === "off" ? "" : INTRO_COPY[guided === "on" ? "guide" : "done"](LICENCES[INTRO_RULES.licence].label, FOUNDRY_SHELVES.find(({ id }) => id === introShelf()).label);
+        return { ...definition, guide: said, help: [FOUNDRY_GUIDES.foundry, FOUNDRY_GUIDES[shelf]] };
       }
       if (mode === "gameover" && sim.state.newRecords.length) {
         const met = ARCHIVE_COPY.firstMet(sim.state.newRecords.map(recordLabel));
@@ -348,6 +373,7 @@
         )}${!pendingOffer && sim.state.refit.temperOpen ? ` ${REFIT_COPY.temperBody}` : ""}`,
         hint: pendingOffer ? "" : refitNews(),
         guide: refitGuide(pendingOffer ? "seat" : "pick"),
+        help: refitHelp(pendingOffer ? "seat" : "pick"),
         stats: definition.stats,
         buttons: definition.buttons,
       };
@@ -433,18 +459,24 @@
     // Licences are spread over three shelves; a licence names its own, and the rest are on Licenses.
     function licenceRows(home, onShelf) {
       return Object.entries(LICENCES).filter(([, licence]) => (licence.shelf || "licences") === onShelf).map(([id, licence]) => {
-        const owned = sim.hasLicence(id);
+        const owned = sim.ownsLicence(id);
+        const on = sim.hasLicence(id);
         const need = sim.getLicenceNeed(id);
         const canAfford = !owned && !need && sim.state.bankedPoints >= licence.cost;
         return shopRow({
-          pips: `<i${owned ? ' class="on"' : ""}></i>`,
+          pips: `<i${on ? ' class="on"' : ""}></i>`,
           name: licence.label,
           description: need ? `${licence.description} ${LICENCE_COPY.needs(LICENCES[need].label)}` : licence.description,
-          level: need ? SEAL_COPY.sealed : FOUNDRY.level(owned ? 1 : 0, 1),
-          classes: `${owned ? " maxed" : ""}${need ? " sealed" : ""}${guided === "on" && id === INTRO_RULES.licence ? " guided" : ""}`,
-          button: `<button type="button" class="shop-buy" data-licence-id="${escapeHtml(id)}"${home(canAfford)} ${canAfford ? "" : "disabled"}>
-            <span>${escapeHtml(owned ? FOUNDRY.maxed : FOUNDRY.buy(licence.cost))}</span>${owned ? "" : '<b class="mark"></b>'}
-          </button>`,
+          level: need ? SEAL_COPY.sealed : owned ? LICENCE_COPY.owned : "",
+          classes: `${on ? " maxed" : ""}${owned && !on ? " switched-off" : ""}${need ? " sealed" : ""}${guided === "on" && id === INTRO_RULES.licence ? " guided" : ""}`,
+          // Bought, the row's button switches the licence off and on.
+          button: owned
+            ? `<button type="button" class="shop-buy shop-switch" data-licence-toggle="${escapeHtml(id)}" aria-pressed="${on}">
+                <i class="lamp"></i><span>${escapeHtml(on ? LICENCE_COPY.on : LICENCE_COPY.off)}</span>
+              </button>`
+            : `<button type="button" class="shop-buy" data-licence-id="${escapeHtml(id)}"${home(canAfford)} ${canAfford ? "" : "disabled"}>
+                <span>${escapeHtml(FOUNDRY.buy(licence.cost))}</span><b class="mark"></b>
+              </button>`,
         });
       });
     }
@@ -515,7 +547,8 @@
       // A shelf not yet opened keeps its lamp blinking until it is; not while one row is being
       // pointed out, when nothing else should ask to be looked at.
       sim.tell(`shelf:${shelf}`);
-      shopList.dataset.guided = guided === "on" ? "on" : "";
+      // The row being pointed out is on one shelf; the others are as they always are.
+      shopList.dataset.guided = guided === "on" && shelf === introShelf() ? "on" : "";
       const tabs = FOUNDRY_SHELVES.map(
         ({ id, label }) =>
           `<button type="button" class="shop-tab${guided === "on" || sim.isTold(`shelf:${id}`) ? "" : " unseen"}" data-shelf="${id}" aria-pressed="${id === shelf}"><i class="lamp"></i><span>${escapeHtml(label)}</span></button>`,
@@ -646,12 +679,15 @@
       if (mode !== "wiki") {
         archive.close();
       }
+      if (mode !== shownMode) {
+        help = "auto";
+      }
       if (mode !== "foundry") {
         shopLevels = null;
         guided = "off";
       } else if (shownMode !== "foundry" && sim.isFoundryDue()) {
         guided = "on";
-        shelf = LICENCES[INTRO_RULES.licence].shelf || "licences";
+        shelf = introShelf();
         sim.tell("foundry");
       }
       if (mode === "hidden") {
@@ -675,10 +711,19 @@
       bodyNode.textContent = view.body;
       hintNode.textContent = view.hint;
       hintNode.classList.toggle("hidden", !view.hint);
-      // A screen met for the first time explains itself, under its title.
-      guideText.textContent = view.guide || "";
-      guideNode.classList.toggle("hidden", !view.guide);
-      root.dataset.guide = view.guide ? "on" : "";
+      // A screen met for the first time explains itself, under its title; after that it does so
+      // when its small "i" is pressed.
+      const guides = view.help || [];
+      const lines = help === "open" ? guides : help === "auto" && view.guide ? [view.guide] : [];
+      guideText.innerHTML = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
+      guideNode.classList.toggle("hidden", lines.length === 0);
+      // The refit has no room to spare, so its guides, opened in full, lie over its cards until
+      // they are closed; the cards cannot be chosen meanwhile.
+      const sheet = help === "open" && mode === "intermission";
+      root.dataset.guide = lines.length ? (sheet ? "sheet" : "on") : "";
+      contentNode.inert = sheet;
+      guideToggle.classList.toggle("hidden", guides.length === 0);
+      guideToggle.setAttribute("aria-pressed", String(lines.length > 0));
       codeNode.placeholder = TOUCH.code;
       renderStats([
         ...view.stats,
@@ -736,6 +781,12 @@
       action();
     });
 
+    guideToggle.addEventListener("click", () => {
+      help = guideNode.classList.contains("hidden") ? "open" : "closed";
+      sim.playSfx("moduleSelect", { volumeScale: 0.55 });
+      render(shownMode);
+    });
+
     function shopHint(text) {
       render("foundry");
       hintNode.textContent = text;
@@ -766,6 +817,16 @@
         if (sim.setSeal(level)) {
           sim.playSfx("moduleSelect");
           shopHint(level ? SEAL_COPY.chosen(SEALS[level - 1].label) : SEAL_COPY.cleared);
+        }
+        return;
+      }
+      const toggle = event.target.closest("[data-licence-toggle]");
+      if (toggle) {
+        const id = toggle.dataset.licenceToggle;
+        const on = !sim.hasLicence(id);
+        if (sim.setLicenceEnabled(id, on)) {
+          sim.playSfx("moduleSelect");
+          shopHint(LICENCE_COPY.switched(LICENCES[id].label, on));
         }
         return;
       }

@@ -10,7 +10,7 @@
   const GROWTH_SALT = 0x85ebca6b;
 
   function emptySave() {
-    return { version: V3_SAVE_VERSION, licences: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle" };
+    return { version: V3_SAVE_VERSION, licences: {}, disabled: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle" };
   }
 
   // A save that cannot be read is treated as a new one, as v1 does with its own entries.
@@ -27,6 +27,7 @@
     return {
       version: V3_SAVE_VERSION,
       licences: { ...parsed.licences },
+      disabled: { ...parsed.disabled },
       records: { ...parsed.records },
       told: { ...parsed.told },
       seal: parsed.seal || 0,
@@ -65,22 +66,43 @@
     this.storage.setItem(V3_SAVE_KEY, JSON.stringify(this.v3.save));
   };
 
-  proto.hasLicence = function (id) {
+  // Whether the save has bought the licence.
+  proto.ownsLicence = function (id) {
     licence(id);
     return this.v3.save.licences[id] === true;
+  };
+
+  // Whether the licence is in force: bought, and not switched off in the Foundry. This is what
+  // the game asks; only buying asks ownsLicence.
+  proto.hasLicence = function (id) {
+    return this.ownsLicence(id) && this.v3.save.disabled[id] !== true;
+  };
+
+  // Switches a bought licence off or on, between descents. Returns whether anything changed.
+  proto.setLicenceEnabled = function (id, enabled) {
+    if (this.state.running || !this.ownsLicence(id) || this.hasLicence(id) === enabled) {
+      return false;
+    }
+    if (enabled) {
+      delete this.v3.save.disabled[id];
+    } else {
+      this.v3.save.disabled[id] = true;
+    }
+    this.saveV3();
+    return true;
   };
 
   // The licence this one cannot be bought without and the save does not hold, or null.
   proto.getLicenceNeed = function (id) {
     const { needs } = licence(id);
-    return needs && !this.hasLicence(needs) ? needs : null;
+    return needs && !this.ownsLicence(needs) ? needs : null;
   };
 
   // Returns whether the licence was bought.
   proto.buyLicence = function (id) {
     const { cost } = licence(id);
     const state = this.state;
-    if (this.hasLicence(id) || this.getLicenceNeed(id) || state.bankedPoints < cost) {
+    if (this.ownsLicence(id) || this.getLicenceNeed(id) || state.bankedPoints < cost) {
       return false;
     }
     state.bankedPoints -= cost;
@@ -157,6 +179,7 @@
     for (const id of Object.keys(LICENCES)) {
       this.v3.save.licences[id] = true;
     }
+    this.v3.save.disabled = {};
     for (const id of allRecords()) {
       this.v3.save.records[id] = true;
     }

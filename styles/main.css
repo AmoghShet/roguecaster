@@ -1145,6 +1145,35 @@ html[data-input="touch"] .belt-keys {
   color: var(--ember-hot);
 }
 
+.guide-lines {
+  display: grid;
+  gap: 0.45em;
+}
+
+/* The small "i" on a screen that has guides: it opens them again. */
+.overlay .guide-toggle {
+  --c-br: 0.3em;
+  position: absolute;
+  top: 50%;
+  right: 0.9em;
+  justify-content: center;
+  width: 2.1em;
+  height: 2.1em;
+  padding: 0;
+  transform: translateY(-50%);
+  font: 700 0.95em/1 var(--font-read);
+  text-transform: none;
+}
+
+.overlay[data-layout="compact"] .guide-toggle {
+  top: 1.25em;
+  transform: none;
+}
+
+.overlay[data-layout="wide"] .console-head:has(.guide-toggle:not(.hidden)) {
+  padding-right: 4em;
+}
+
 .overlay[data-guide="on"][data-layout="compact"] .console {
   grid-template: "head" auto "guide" auto "rail" auto / minmax(0, 1fr);
 }
@@ -1156,6 +1185,20 @@ html[data-input="touch"] .belt-keys {
 .overlay[data-layout="compact"] .console-guide {
   grid-template-columns: minmax(0, 1fr);
   row-gap: 0.3em;
+}
+
+/* Opened in full on a screen with no room to spare: the guides take the place of its content. */
+.overlay[data-guide="sheet"] .console-guide {
+  grid-area: bay;
+  align-content: start;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding-top: 0.9em;
+  padding-bottom: 0.9em;
+}
+
+.overlay[data-guide="sheet"] .console-bay {
+  visibility: hidden;
 }
 
 .eyebrow {
@@ -1457,7 +1500,8 @@ html[data-input="touch"] .belt-keys {
   grid-template: "head" auto "bay" minmax(0, 1fr) "rail" auto / minmax(0, 1fr);
 }
 
-.overlay[data-mode="wiki"] .console {
+/* The Archive and the Foundry keep one size whatever list is in view. */
+.overlay:is([data-mode="wiki"], [data-mode="foundry"]) .console {
   height: 100%;
 }
 
@@ -1710,6 +1754,17 @@ html[data-input="touch"] .belt-keys {
 
 .shop-row.maxed .shop-level {
   color: var(--accent, var(--ember-hot));
+}
+
+/* A bought licence that has been switched off. */
+.shop-row.switched-off .shop-name,
+.shop-row.switched-off .shop-desc,
+.shop-row.switched-off .pips {
+  opacity: 0.5;
+}
+
+.overlay .shop-switch {
+  gap: 0.6em;
 }
 
 .overlay .shop-buy {
