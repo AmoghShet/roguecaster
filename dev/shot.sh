@@ -3,6 +3,8 @@
 #   dev/shot.sh "<query>" <out.png> [width] [height]
 #   dev/shot.sh "run=ui&screen=start" /tmp/start.png
 # Needs the project served at http://localhost:8766 (python3 -m http.server 8766 from the project root).
+# The page runs 87 px shorter than the window asked for, and the picture is then taken at the full
+# window: ask for height + 87 when a run measures or places things by the page's size.
 set -e
 query="$1"
 out="$2"

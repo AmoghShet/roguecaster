@@ -74,7 +74,7 @@
       </div>`,
     ).join("");
 
-    return `<div class="hud-strip plate">${strip}</div>
+    return `<div class="hud-strip plate">${strip}<div class="strip-cell strip-pause" data-touch="pause"><i></i><i></i></div></div>
       <div class="wave-banner hidden" id="banner">
         <div class="banner-plate"><span class="glyphs"></span><p id="bannerText"></p><span class="glyphs"></span></div>
       </div>
@@ -98,7 +98,7 @@
         <p class="label rig-tab">${escapeHtml(HUD.powerupsLabel)}</p>
         <div class="tool-list" id="powerups"></div>
         <p class="empty-copy" id="noFieldTools">${escapeHtml(HUD.noFieldTools)}</p>
-        <div class="weapon-rack" id="weaponReadout"></div>
+        <div class="weapon-rack" id="weaponReadout" data-touch="swap"></div>
         <div class="socket-list" id="sockets">${sockets}</div>
       </section>`;
   }

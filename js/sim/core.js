@@ -39,6 +39,7 @@
       overlayMode: "start",
       keys: new Set(),
       mouseDelta: 0,
+      stick: { move: 0, strafe: 0 },
       time: 0,
       wave: 0,
       score: 0,

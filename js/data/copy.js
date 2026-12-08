@@ -101,6 +101,21 @@
       { label: "Menus", keys: "Arrows or WASD, then Enter or Space" },
     ],
     note: "Click the frame to lock view control. Press Esc to release it and open the pause hold.",
+    touchBindings: [
+      { label: "Move", keys: "left thumb, anywhere" },
+      { label: "Aim", keys: "drag with the right thumb" },
+      { label: "Fire", keys: "hold Fire" },
+      { label: "Melee", keys: "Knife" },
+      { label: "Swap Weapon", keys: "tap the weapon plate" },
+      { label: "Pause", keys: "Pause, top left" },
+    ],
+    touchNote: "The move stick appears where the left thumb lands. A drag that starts on Fire turns the view too.",
+  };
+
+  const TOUCH = {
+    fire: "Fire",
+    melee: "Knife",
+    rotate: "Turn the phone on its side",
   };
 
   // index.html 187-198, renderShop 2507-2533, purchaseUpgrade 3106-3109, attemptQuit 3272-3279.
@@ -244,5 +259,5 @@
     },
   };
 
-  RC.data.copy = { OVERLAY_MODES, CONTROLS, FOUNDRY, QUIT, REFIT, HUD, BANNERS, STATUS };
+  RC.data.copy = { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD, BANNERS, STATUS };
 })();

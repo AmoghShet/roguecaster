@@ -290,8 +290,10 @@
     player.meleeCooldown = Math.max(0, player.meleeCooldown - dt);
     state.weaponSwapTimer = Math.max(0, state.weaponSwapTimer - dt);
 
-    const move = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0);
-    const strafe = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
+    const move = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0) + state.stick.move;
+    const strafe = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0) + state.stick.strafe;
+    // A stick pushed part way walks. Keys, and a stick at full tilt, run: for them this is exactly 1.
+    const throttle = Math.min(1, Math.hypot(move, strafe));
     const turn =
       (keys.has("KeyE") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyQ") || keys.has("ArrowLeft") ? 1 : 0);
 
@@ -306,7 +308,7 @@
     const dx = forwardX * move + rightX * strafe;
     const dy = forwardY * move + rightY * strafe;
     const magnitude = Math.hypot(dx, dy) || 1;
-    const speed = player.moveSpeed * this.getPlayerHazardSlowMultiplier();
+    const speed = player.moveSpeed * this.getPlayerHazardSlowMultiplier() * throttle;
     const travelled = this.moveWithCollision(
       player,
       (dx / magnitude) * speed,

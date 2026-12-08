@@ -851,7 +851,17 @@ compare("overlay mode list", Object.keys(COPY.OVERLAY_MODES).sort(), ["controls"
 }
 
 // Strings v2 wrote itself, for things v1 did not have.
-const V2_OWN_COPY = new Set(["Menus", "Arrows or WASD, then Enter or Space"]);
+const V2_OWN_COPY = new Set([
+  "Menus",
+  "Arrows or WASD, then Enter or Space",
+  "left thumb, anywhere",
+  "drag with the right thumb",
+  "hold Fire",
+  "Knife",
+  "tap the weapon plate",
+  "Pause, top left",
+  "The move stick appears where the left thumb lands. A drag that starts on Fire turns the view too.",
+]);
 
 // Remaining copy: every literal fragment must exist in game.js or index.html. Template functions
 // are called with marker arguments and split on them.

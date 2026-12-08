@@ -37,6 +37,20 @@
     let currentMusicId = null;
     let musicPaused = false;
     let fade = null;
+    let musicLevel = 0;
+    // Set on iOS only, where an element's own volume cannot be changed: the music is levelled
+    // through WebAudio there. Elsewhere it is not, because a page opened from file:// may not
+    // route its media through WebAudio at all.
+    let musicGain = null;
+
+    function setMusicLevel(level) {
+      musicLevel = level;
+      if (musicGain) {
+        musicGain.gain.value = level;
+      } else {
+        music.volume = level;
+      }
+    }
 
     // Decoding needs a context but no gesture: an offline one does it at load, so the very first
     // click already has its sound.
@@ -138,7 +152,7 @@
     }
 
     function fadeMusicTo(targetVolume, duration, onComplete = null) {
-      fade = { from: music.volume, to: clamp(targetVolume, 0, 1), duration, elapsed: 0, onComplete };
+      fade = { from: musicLevel, to: clamp(targetVolume, 0, 1), duration, elapsed: 0, onComplete };
     }
 
     function playMusicTrack(trackId) {
@@ -150,7 +164,7 @@
         music.pause();
         music.src = track.src;
         music.currentTime = 0;
-        music.volume = 0;
+        setMusicLevel(0);
         currentMusicId = trackId;
         musicPaused = false;
         music.play().catch(() => {});
@@ -215,10 +229,15 @@
       ready,
       // Called on every pointer or key press: browsers only allow sound after a gesture, and
       // can suspend the context again later (Safari does when the page loses the audio device).
+      // A finger going down is not yet a gesture, so the first call from one is refused its music;
+      // the call as it lifts starts it.
       unlock() {
         if (unlocked) {
           if (context.state !== "running") {
             context.resume();
+          }
+          if (currentMusicId && !musicPaused && music.paused) {
+            music.play().catch(() => {});
           }
           return;
         }
@@ -226,6 +245,11 @@
         context = new AudioContext();
         master = context.createGain();
         master.connect(context.destination);
+        music.volume = 0;
+        if (music.volume !== 0) {
+          musicGain = context.createGain();
+          context.createMediaElementSource(music).connect(musicGain).connect(context.destination);
+        }
         settleReady(decoded.then(() => ({ context, master, decoded: buffers.size })));
         playMusicTrack("main");
       },
@@ -235,7 +259,7 @@
         }
         fade.elapsed += dt;
         const progress = clamp(fade.elapsed / fade.duration, 0, 1);
-        music.volume = lerp(fade.from, fade.to, 1 - (1 - progress) * (1 - progress));
+        setMusicLevel(lerp(fade.from, fade.to, 1 - (1 - progress) * (1 - progress)));
         if (progress >= 1) {
           const { onComplete } = fade;
           fade = null;

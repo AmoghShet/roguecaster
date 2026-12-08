@@ -23,10 +23,15 @@
   const scene = RC.render.createScene(renderer, sim, feedback);
   const audio = RC.audio.createAudio(sim);
   const ui = RC.ui.createInterface(sim, { showcase: scene.showcase });
+  const touch = RC.ui.createTouch(sim);
   const state = sim.state;
   let pointerLocked = false;
 
   sim.on("pointer", ({ lock }) => {
+    // The lock is how a mouse turns the view; phones have no such thing to ask for.
+    if (touch.active) {
+      return;
+    }
     if (!lock) {
       document.exitPointerLock();
       return;
@@ -103,9 +108,17 @@
 
   window.addEventListener("keydown", handleKeyDown);
   window.addEventListener("keyup", (event) => state.keys.delete(event.code));
+  // A mouse press counts as the gesture sound needs; a finger only counts once it lifts.
   window.addEventListener("pointerdown", () => audio.unlock(), { passive: true });
+  window.addEventListener("pointerup", () => audio.unlock(), { passive: true });
   window.addEventListener("keydown", () => audio.unlock(), { capture: true });
   window.addEventListener("blur", () => sim.pauseRun("pointerlock"));
+  // A phone sent to its home screen hides the page without ever blurring the window.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      sim.pauseRun("pointerlock");
+    }
+  });
 
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
@@ -160,6 +173,7 @@
     const frameDt = Math.min(elapsed / 1000, TUNING.player.frameDtCap);
 
     audio.update(frameDt);
+    touch.update();
 
     accumulator += frameDt;
     while (accumulator >= STEP) {

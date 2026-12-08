@@ -67,8 +67,9 @@
     <div class="glyphs"></div>`;
   }
 
-  function shellMarkup() {
-    const bindings = CONTROLS.bindings
+  // The Controls screen carries both sets; the stylesheet shows the one for the input in use.
+  function bindingsMarkup(input, bindings, note) {
+    const cells = bindings
       .map(
         (binding) => `<div class="binding plate inset">
           <p class="label">${escapeHtml(binding.label)}</p>
@@ -76,7 +77,11 @@
         </div>`,
       )
       .join("");
+    return `<div class="instruction-grid" data-for="${input}">${cells}</div>
+      <p class="controls-notes console-line" data-for="${input}">${escapeHtml(note)}</p>`;
+  }
 
+  function shellMarkup() {
     return `<div class="console" id="overlayCard">
       <header class="console-head plate riveted">
         <div class="head-band"></div>
@@ -89,8 +94,8 @@
       <div class="console-bay" id="overlayContent">
         <section class="bay-section plate riveted hidden" id="controlsSection">
           <div class="bay-scroll">
-            <div class="instruction-grid">${bindings}</div>
-            <p class="controls-notes console-line">${escapeHtml(CONTROLS.note)}</p>
+            ${bindingsMarkup("keys", CONTROLS.bindings, CONTROLS.note)}
+            ${bindingsMarkup("touch", CONTROLS.touchBindings, CONTROLS.touchNote)}
           </div>
         </section>
         <section class="bay-section plate riveted hidden" id="shopSection">

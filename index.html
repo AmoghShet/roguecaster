@@ -2,13 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Roguecaster</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles/main.css" />
   </head>
   <body>
-    <main class="frame">
+    <main class="frame" id="frame">
       <div class="stage" id="stage">
         <canvas id="game" tabindex="0" aria-label="Roguecaster game canvas"></canvas>
         <div id="feedback"></div>
@@ -19,6 +19,8 @@
         <pre class="debug hidden" id="debug"></pre>
         <p class="fatal hidden" id="fatal"></p>
       </div>
+      <div class="touch hidden" id="touch" aria-hidden="true"></div>
+      <p class="rotate-notice" id="rotateNotice"></p>
     </main>
 
     <script src="js/core/namespace.js"></script>
@@ -86,6 +88,7 @@
     <script src="js/ui/hud.js"></script>
     <script src="js/ui/minimap.js"></script>
     <script src="js/ui/feedback.js"></script>
+    <script src="js/ui/touch.js"></script>
     <script src="js/ui/interface.js"></script>
 
     <script src="js/main.js"></script>

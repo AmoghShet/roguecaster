@@ -20,6 +20,11 @@ RCDEV.runs.ui = async function (api, params) {
     sim.recomputePlayerStats();
   }
 
+  // &touch=1: the screen as a phone shows it, after the first touch has switched touch play on.
+  if (params.touch) {
+    document.getElementById("frame").dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
+  }
+
   if (params.marks) {
     state.bankedPoints = Number(params.marks);
   }

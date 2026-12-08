@@ -294,3 +294,58 @@ User: "in the older version of the shotgun, I could actually see the different b
 - Also: headless plain-page screenshots often miss the menu buttons (the `arriving` animation's delayed children are caught at opacity 0); use the dev `ui` run for menu shots.
 - **Numbers:** 161 MB tracked (Pages limit 1 GB), largest file 50.6 MB (limit 100 MB); first load 5.2 MB raw across 62 scripts; music is four WAVs of 26-51 MB, streamed by an `Audio` element (Pages sends `accept-ranges: bytes`). Save keys are prefixed `roguecaster-`; on Pages the origin is shared by all of the account's project sites.
 - **Recommendations given:** add `.nojekyll` when enabling; compress the music (needs the user's OK: it changes the files).
+
+## 2026-12-08 14:22 — GitHub Pages enabled and verified live
+
+User said yes to enabling Pages.
+- Added an empty `.nojekyll`, committed and pushed (`3ca5a08`). Enabled with `gh api -X POST repos/AmoghShet/roguecaster/pages -f "source[branch]=main" -f "source[path]=/"` (legacy build, HTTPS enforced). First build took about 48 s.
+- **Live at** https://amoghshet.github.io/roguecaster/ (v1 at `/v1/`). Every push to `main` redeploys; pages are cached for 10 minutes (`max-age=600`).
+- **Verified on the live site:** all 64 files named in `index.html` and all 16 audio files answer 200; `RC_Main.wav` is `audio/wav` with `accept-ranges: bytes` and a range request returns 206; `sfx-data.js` transfers as 2.1 MB gzipped; headless Chrome on the plain page logs no errors; `dev/shot.html?run=loop&waves=1` on the live site plays wave 1 into 2, dies, returns to the menu, no errors.
+- Not verified: music by ear, real frame rate, Safari, a slow connection.
+- Still open as a recommendation (user has not asked for it): compress the four WAV tracks.
+
+## 2026-12-08 18:10 — Mobile: findings and touch plan drafted (awaiting user's yes on the layout sketch)
+
+User asked "Is it playable on mobile?" (no) then "Yes" to a plan for touch controls. Nothing built yet.
+
+Findings from the code and from four screens shot at 844x390 (dev/shot.sh "run=ui&screen=..." out.png 844 390):
+- Input is keyboard + mouse only. sim reads state.keys (KeyW/S/A/D, Q/E, arrows) and state.mouseDelta in js/sim/player.js updatePlayer; fire/melee/swap/pause are calls from js/main.js key and mouse handlers. Fire is one call per press (no hold).
+- Layout scales cleanly: .stage is a 16:9 box, font-size = stage height * 0.026, everything in em. Nothing clips at phone size. I had told the user "cramped or clipped"; that was wrong. Real problem is size: base type about 10 px, Archive rows about 12 px tall.
+- On a 19.5:9 phone the 16:9 stage leaves about 75 px bars left and right.
+- Health plate (bottom left) and rig plate (bottom right) sit where thumbs rest.
+- main.js calls canvas.requestPointerLock() on run start; iPhone Safari has no pointer lock (inferred, untested) so Start likely throws into the fatal handler.
+- audio.unlock() hangs on pointerdown; for touch the browser counts pointerup/touchend/click as the gesture (inferred). Music is an <audio> element faded with music.volume, which iOS ignores (inferred).
+- Render height is capped at 900 (renderer look.maxRenderHeight); phone at dpr 3 hits the cap.
+- CSS uses 100vh; iOS Safari needs dvh or the stage can sit under the browser bars.
+- No Xcode on this Mac (Command Line Tools only), so no iOS Simulator. Checks: synthetic pointer events in the headless harness at phone size; the user's phone over the LAN before any push (a push publishes).
+
+Plan as proposed:
+1. Touch layer in the stage: floating move stick (left), drag to turn (right), Fire, Knife, Pause. Stick is analog and reaches the sim as a second movement source added to the keyboard's and clamped; drag feeds state.mouseDelta. Existing tests untouched.
+2. Touch mode turns on at the first touch pointer: no pointer lock, pause button, pause on tab hidden.
+3. HUD in touch mode: health under the wave strip, weapon + powerup under the map (tap to swap), module slots off the fight HUD.
+4. Page fit: dvh, no page scroll/zoom/long-press, rotate notice in portrait.
+5. iPhone sound: unlock on tap release, music volume through a Web Audio gain.
+6. Phone-size menus: bigger rows in Archive, Foundry, Controls; Controls lists touch controls.
+7. New dev run with synthetic touches + phone-size shots of all nine screens.
+Recommended choices put to the user: hold-to-fire on touch, landscape only. Left out of the first pass: portrait play, gamepad, wider-than-16:9 view, home-screen install, cheat codes.
+
+## 2026-12-08 18:32 — Touch play built (user: "Build it so I can test on my iPhone via GitHub pages")
+
+User accepted the sketch layout, hold-to-fire and landscape only by saying build it. All seven plan steps done.
+
+What was built:
+- js/ui/touch.js (new): RC.ui.createTouch(sim) -> { active, update() }. Pointer events on #frame (the whole screen). Left 40% of the screen = floating move stick (dead zone 16%, analog), elsewhere = drag to turn (3.6 rad per stage width, fed into state.mouseDelta). [data-touch] controls: fire and melee in #touch, pause in the HUD strip, swap on the weapon rack. Touch mode starts at the first pointerType "touch" and sets html[data-input="touch"]. touchstart is preventDefault-ed during play only (stops scroll, zoom and the late mouse click the canvas would take for a shot). Releases everything on any overlay event. Portrait while active -> pauseRun.
+- Sim: state.stick { move, strafe } (core.js createState), read in player.js updatePlayer: added to the keys, throttle = min(1, hypot). With the stick at rest it is bit-identical (sim.test.js 66703 still pass).
+- main.js: touch created after ui; pointer-lock handler returns early when touch.active (iPhone has no requestPointerLock/exitPointerLock); touch.update() each frame (held Fire); audio.unlock also on pointerup; pause on visibilitychange hidden.
+- audio.js: setMusicLevel(); on the first unlock, if music.volume cannot be set (iOS), music goes through createMediaElementSource -> gain. Not done elsewhere because file:// media cannot be routed through WebAudio. unlock() retries music.play() when a first non-gesture call was refused.
+- CSS: --stage-width/--stage-height now dvh/dvw; --stage-em; --read-em = max(stage em, 11.5px) on .hud and .overlay (text floor on small stages); .frame touch-action none, scrollers pan-y; Touch section (buttons, stick, HUD moves, banner and callout low, rotate notice under (pointer: coarse) and (orientation: portrait)); touch tap targets min 2.9 read-em; short-stage start screen (max-height 442px or max-width 786px); Controls console width min(54em, 100%); .strip-cell:nth-last-child(2) carries the old last-cell padding now that the pause key is last.
+- minimap.js publishes --plot-height (stage em count) so the touch rig hangs under the map whatever the arena's size.
+- copy.js: CONTROLS.touchBindings/touchNote, TOUCH { fire, melee, rotate }; overlay renders both binding sets, CSS shows one ([data-for]). New strings added to V2_OWN_COPY in tests/data-parity.test.js.
+- index.html: viewport-fit=cover, #frame id, #touch layer and #rotateNotice after the stage, touch.js script.
+- dev/runs/touch.js (new): 39 checks through the real handlers with synthetic touch pointers, including no pointer lock, iOS volume and refused first play. &show=1 leaves a fight with stick and Fire held. dev/runs/ui.js takes &touch=1.
+
+Verified: touch run all passed at page sizes 844x913, 844x390, 740x813, 667x331. Screens looked at in touch mode at 740x340 and 667x331: start, hud, pause, refit, socket, foundry, archive, controls, gameover. Desktop HUD and Controls at 1280x720 unchanged. node tests: sim 66703, arena 22283, data-parity 238138, traffic 1632, all pass. Desktop bot loop clean.
+
+Harness gotcha found: headless Chrome runs the page 87 px shorter than --window-size and takes the picture at the full window. Proportional layouts hid this; with the text floor the Archive model looked missing in small shots (hole measured at the short size). Not a game bug. Noted in dev/shot.sh.
+
+Not verifiable here (no iPhone, no simulator): real Safari behaviour (EXT_color_buffer_float is required by gl.js and would show the fatal box if missing), sound with the silent switch on, frame rate, feel of stick and turn speed, safe-area placement. dev/runs/ui-probe.js request capture is stale (prints undefined), left alone.
