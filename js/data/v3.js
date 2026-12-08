@@ -8,8 +8,8 @@
   const V3_SAVE_KEY = "roguecaster-v3";
   const V3_SAVE_VERSION = 1;
 
-  // What marks can unlock in the Foundry: id -> { label, cost }. Each V3 feature adds its entries
-  // with the milestone that builds it.
+  // What marks can unlock in the Foundry: id -> { label, description, cost }. Each V3 feature adds
+  // its entries with the milestone that builds it.
   const LICENCES = {};
 
   // Wave twists: from TWIST_RULES.firstWave the Relay changes one rule per wave, drawn from the
@@ -70,8 +70,16 @@
     statLabel: "Directive",
   };
   for (const [id, twist] of Object.entries(TWISTS)) {
-    LICENCES[`twist:${id}`] = { label: TWIST_COPY.licence(twist.label), cost: twist.cost };
+    LICENCES[`twist:${id}`] = { label: TWIST_COPY.licence(twist.label), description: twist.change, cost: twist.cost };
   }
+
+  const FOUNDRY_COPY = {
+    licences: "Relay Licenses",
+    licencesNote: "What the Relay may put in front of the frame on later descents.",
+    bought(label) {
+      return `${label} stamped. The Relay may issue it on later descents.`;
+    },
+  };
 
   // V3's sound effects, in the shape of v1's library plus `pitch`: the random spread per play, as
   // a fraction either side of the file's own pitch. The files are made by tools/synth-sfx.js.
@@ -96,6 +104,6 @@
   };
 
   RC.data.v3 = {
-    V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, TWIST_RULES, TWISTS, TWIST_COPY, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
+    V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, TWIST_RULES, TWISTS, TWIST_COPY, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
   };
 })();

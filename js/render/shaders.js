@@ -26,6 +26,9 @@ uniform vec3 uCamPos;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
 uniform int uDynCount;
+// How much of the site's own fixed lighting is on: 1 normally, near 0 in a blackout. Live lights
+// (muzzle flashes, shots, pods) are not touched by it.
+uniform float uSiteLight;
 uniform vec4 uDynPos[${MAX_DYNAMIC_LIGHTS}];
 uniform vec3 uDynColor[${MAX_DYNAMIC_LIGHTS}];
 
@@ -33,6 +36,7 @@ vec3 shadeSurface(vec3 P, vec3 N, vec3 Ng, vec3 albedo, float specMask, float ao
   vec3 V = normalize(uCamPos - P);
   vec2 gridUv = (P.xz + Ng.xz * 0.3) * uLightGridInvSize;
   vec4 baked = texture(uLightColorTex, gridUv);
+  baked.rgb *= uSiteLight;
   vec2 bakedDir = texture(uLightDirTex, gridUv).rg;
 
   vec3 toLight = vec3(bakedDir.x, (baked.a - P.y) * 0.9, bakedDir.y);
@@ -56,7 +60,7 @@ vec3 shadeSurface(vec3 P, vec3 N, vec3 Ng, vec3 albedo, float specMask, float ao
     specular += uDynColor[i] * atten * pow(max(dot(N, Hd), 0.0), 28.0) * specMask;
   }
 
-  return albedo * (uAmbient + diffuse) * ao + specular * ao;
+  return albedo * (uAmbient * mix(0.4, 1.0, uSiteLight) + diffuse) * ao + specular * ao;
 }
 
 // Contact darkening from the baked distance-to-wall field (0..1 = 0..0.5 world units), plus the
@@ -136,7 +140,8 @@ void main() {
   vec3 tn = normalSample.xyz * 2.0 - 1.0;
   vec3 N = normalize(T * tn.x + B * tn.y + Ng * tn.z);
   vec3 color = shadeSurface(vPos, N, Ng, albedo.rgb, normalSample.a, surfaceAo(vPos, Ng));
-  color += albedo.rgb * albedo.a * uEmissiveBoost;
+  // The site's own lamps, vents and grates dim with it; what hostiles carry does not.
+  color += albedo.rgb * albedo.a * uEmissiveBoost * mix(0.22, 1.0, uSiteLight);
   outColor = vec4(applyFog(color, vPos), 1.0);
 }
 `;

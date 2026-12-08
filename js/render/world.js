@@ -158,7 +158,8 @@
         }
         const flicker =
           0.55 + 0.25 * Math.sin(time * 9.1 + furnace.x * 3.7) + 0.2 * Math.sin(time * 23.3 + furnace.y * 5.1);
-        renderer.addLight(furnace.x, furnace.height, furnace.y, [1.5 * flicker, 0.5 * flicker, 0.12 * flicker], 2.6);
+        const lit = flicker * renderer.look.siteLight;
+        renderer.addLight(furnace.x, furnace.height, furnace.y, [1.5 * lit, 0.5 * lit, 0.12 * lit], 2.6);
         if (Math.random() < dt * 5) {
           renderer.worldParticles.spawn({
             x: furnace.x + fx(-0.25, 0.25),

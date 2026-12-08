@@ -487,3 +487,18 @@ M1 as built:
 - dev/runs/death.js photographs the sequence and watches the sounds and music speed; ui.js and loop.js now pump through the sequence; dev/shot.js ui=off stubs createDeath.
 Verified: death run shows hit, blocks falling, slump, stepped loss of detail, black, then the game-over screen; 14 sounds decode; frameDeath starts at 0 and frameDerez after 0.12 s; music speed 0.96 -> 0.40 then stopped and reset; all six node suites pass; bot loop passes.
 Not verifiable here: how any of it sounds; playbackRate wind-down on iOS through the MediaElementSource path.
+
+## 2026-12-08 21:38 — V3 M2 (wave twists) built
+
+Sim (commit 61c166c, then this one): js/sim/twists.js + data in js/data/v3.js (TWIST_RULES firstWave 7, stackFromWave 15; TWISTS blackout/ventCycle/killbox/hunter/dryCycle with pay and cost 90 each; licence ids "twist:<id>"). state.twists = { active, next, marksAt, paid, vents, killbox, hunter, reinforceAt }.
+- Hooks into v1 code are three lines: createSim runs RC.sim.wiring (V3 files subscribe to sim events there); openIntermission shows "directive" when planDirective() returns true; recomputePlayerStats calls applyTwistStats.
+- planDirective(): settles the wave's twists (pay = round(marks earned in the wave x summed pay)), draws the next from owned twists with the V3 stream, never what just ran. acknowledgeDirective() moves on to the refit.
+- Vents are ground effects with a cycle (ground.js now takes cycle { period, warn, burn, offset } and has effect.phase); two groups half a period apart; passage cells first.
+- Killbox: the most open floor away from the frame; its cells are a flood fill within the radius, and isInKillbox() is by cell. A kill from inside pays the hostile's points again.
+- Hunter: the heaviest chassis gets armored + frenzied, label "Hunter"; a scout every 6 s while it lives (uses findSpawnPoint, so main-stream draws happen in a hunter wave); drops a field tool.
+- Dry cycle: regenRate 0, killHeal +2.
+- tests/twists.test.js: 34 checks. A new save sees none in twelve waves.
+Screens: overlay mode "directive" (compact layout, built from state.twists.next; action acknowledge-directive); refit hint says what the last twists paid; pause gets a "Directive" stat; HUD has a twist tag (beside the strip, under the health plate on touch; the strip now sits in .hud-top); Foundry lists LICENCES under a "Relay Licenses" shelf with Buy buttons (data-licence-id; nav KEY_FIELDS has licenceId). Player-facing spelling follows the game's "License".
+Look: shaders have uSiteLight (baked light and world glow scale; live lights untouched), scene damps renderer.look.siteLight to 0.05 in a blackout; furnace flicker lights scale with it. props.js draws vents by phase and the killbox as dim floor tiles; minimap shows both. Floor tiles are lit prims: emissive adds colour x a x 5.5 before tone mapping, so marks need small numbers (killbox tile colour x0.16, glow 0.06 / 0.2).
+dev/runs/twists.js photographs all of it; dev/runs/ui.js has screen=directive and &twists=.
+Left for M8: Archive cards for the twists; shelves in the Foundry; final licence prices.

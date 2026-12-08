@@ -18,6 +18,8 @@
   const look = {
     maxRenderHeight: 900,
     samples: 4,
+    // 1 with the site's fixed lights on; the scene turns it down for a blackout.
+    siteLight: 1,
     ambient: [0.09, 0.07, 0.12],
     fogColor: [0.034, 0.02, 0.03],
     fogDensity: 0.052,
@@ -162,6 +164,7 @@
       gl.uniform1f(u.uWallHeight, worldmesh.WALL_HEIGHT);
       gl.uniform2fv(u.uLightGridInvSize, world.lightField.invSize);
       gl.uniform3fv(u.uAmbient, look.ambient);
+      gl.uniform1f(u.uSiteLight, look.siteLight);
       gl.uniform3fv(u.uCamPos, camPos);
       gl.uniform3fv(u.uFogColor, look.fogColor);
       gl.uniform1f(u.uFogDensity, look.fogDensity);

@@ -172,7 +172,10 @@ RCDEV.runs.touch = async function (api, params) {
   sim.collectPickup({ type: "overdrive" });
   pump(2);
 
-  const hud = [".hud-strip", ".hud-vitals", ".hud-rig", "#minimapFrame"];
+  const hud = [".hud-strip", ".hud-vitals", ".hud-rig", "#minimapFrame", "#twistTag"];
+  state.twists.active = ["blackout"];
+  pump(1);
+  check("the twist tag sits under the health plate", box("#twistTag").top >= box(".hud-vitals").bottom && box("#twistTag").bottom <= box("#stage").bottom);
   check("health sits under the strip", box(".hud-vitals").top >= box(".hud-strip").bottom);
   check("the rig sits under the map", box(".hud-rig").top >= box("#minimapFrame").bottom);
   check("the rig stays on the stage", box(".hud-rig").bottom <= box("#stage").bottom, `${(box("#stage").bottom - box(".hud-rig").bottom).toFixed(0)} px to spare`);

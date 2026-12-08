@@ -178,8 +178,10 @@ function park(sim, x, y, health = 500, type = "brute") {
   check("a vent goes cold, warns, burns", ["cold", "warn", "burn"].every((phase) => phases.has(phase)), [...phases].join(","));
   check("a hostile standing on one is burnt once a burst", cooked.health === 500 - rules.hostileDamage * 2, String(cooked.health));
   check("the frame is untouched off the vents", hits.length === 0);
-  // The parked hostile would strike the frame once it stands beside it.
-  state.enemies = [];
+  // The parked hostile would strike the frame once it stands beside it, so it is moved off to
+  // where the frame started (it has to stay somewhere, or the wave is called cleared).
+  cooked.x = spawn.x;
+  cooked.y = spawn.y;
   state.player.x = vent.x;
   state.player.y = vent.y;
   for (let i = 0; i < Math.round(rules.period / STEP); i += 1) {
@@ -197,6 +199,7 @@ function park(sim, x, y, health = 500, type = "brute") {
   const state = sim.state;
   const { killbox } = state.twists;
   check("a room is marked on floor, away from the frame", Boolean(killbox) && sim.isFloorCell(Math.floor(killbox.x), Math.floor(killbox.y)) && Math.hypot(killbox.x - state.player.x, killbox.y - state.player.y) >= TWISTS.killbox.clearOfFrame - 0.71);
+  check("its floor is all floor, in one piece, within the radius", killbox.cells.length >= 4 && killbox.cells.every((cell) => sim.isFloorCell(cell.x, cell.y) && Math.hypot(cell.x + 0.5 - killbox.x, cell.y + 0.5 - killbox.y) <= killbox.radius));
   check("the frame starts outside it", !sim.isInKillbox());
   state.enemies = [];
   const outside = park(sim, state.player.x, state.player.y, 5);

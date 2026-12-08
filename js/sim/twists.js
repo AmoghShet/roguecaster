@@ -15,7 +15,8 @@
   //   marksAt    banked marks when the wave started, to work out its pay
   //   paid       marks the last cleared wave's twists added
   //   vents      the ground effects a vent cycle placed
-  //   killbox    { x, y, radius } or null
+  //   killbox    { x, y, radius, cells, inside } or null: cells is the marked floor, inside a
+  //              Set of their "x,y" keys
   //   hunter     the hunted-by hostile or null; reinforceAt is when its next scout arrives
   function createTwistState() {
     return { active: [], next: [], marksAt: 0, paid: 0, vents: [], killbox: null, hunter: null, reinforceAt: 0 };
@@ -96,7 +97,21 @@
       return;
     }
     const pick = sim.v3.rng.pick(scored.slice(0, 6)).cell;
-    sim.state.twists.killbox = { x: pick.x + 0.5, y: pick.y + 0.5, radius: rules.radius };
+    // The marked floor is what can be walked to from the middle without leaving the radius, so
+    // the far side of a wall is not part of the room.
+    const cells = [pick];
+    const inside = new Set([`${pick.x},${pick.y}`]);
+    for (let at = 0; at < cells.length; at += 1) {
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const next = { x: cells[at].x + dx, y: cells[at].y + dy };
+        const key = `${next.x},${next.y}`;
+        if (!inside.has(key) && floorAt(sim, next.x, next.y) && distance(next.x, next.y, pick.x, pick.y) <= rules.radius) {
+          inside.add(key);
+          cells.push(next);
+        }
+      }
+    }
+    sim.state.twists.killbox = { x: pick.x + 0.5, y: pick.y + 0.5, radius: rules.radius, cells, inside };
   }
 
   function startHunter(sim) {
@@ -206,7 +221,7 @@
   proto.isInKillbox = function () {
     const { killbox } = this.state.twists;
     const { player } = this.state;
-    return Boolean(killbox) && distance(killbox.x, killbox.y, player.x, player.y) <= killbox.radius;
+    return Boolean(killbox) && killbox.inside.has(`${Math.floor(player.x)},${Math.floor(player.y)}`);
   };
 
   RC.sim.wiring.push((sim) => {

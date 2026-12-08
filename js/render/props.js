@@ -5,6 +5,7 @@
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, fx } = RC.render.draw;
   const { POWERUP_DEFS } = RC.data.powerups;
+  const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
 
   const FRAME = [0.1, 0.095, 0.115];
   const STEEL = [0.36, 0.35, 0.38];
@@ -150,8 +151,26 @@
           lobs.delete(id);
         }
       }
+      const { killbox } = sim.state.twists;
+      if (killbox) {
+        // The marked floor itself is lit, cell by cell, and burns brighter while the frame holds it.
+        const held = sim.isInKillbox();
+        const tint = rgb(KILLBOX_COLOR);
+        // A dark tile with a low glow: the tile itself is lit by the site, and a pale one would
+        // read as bright floor, not as a mark.
+        const tile = scaled(tint, 0.16);
+        const glow = (held ? 0.2 : 0.06) * (1 + 0.2 * Math.sin(time * 3));
+        for (const cell of killbox.cells) {
+          draw.floorDisc(cell.x + 0.5, cell.y + 0.5, 0.56, tile, glow);
+        }
+        draw.floorRing(killbox.x, killbox.y, 0.42, tint, held ? 1.6 : 0.8, time * 0.6, 12, 0.04);
+      }
       for (const effect of sim.state.groundEffects) {
         const tint = rgb(effect.color);
+        if (effect.kind === "vent") {
+          drawVent(effect, tint, time, dt);
+          continue;
+        }
         const opening = clamp(effect.age / 0.25, 0, 1);
         const closing = Number.isFinite(effect.life) ? clamp(effect.life / 0.5, 0, 1) : 1;
         const size = effect.radius * opening * closing;
@@ -162,6 +181,29 @@
         if (dt > 0 && Math.random() < dt * 12) {
           draw.motes(effect.x, 0.03, effect.y, effect.radius * 0.8, tint, 1, 0.9);
         }
+      }
+    }
+
+    // A vent shows its grate while cold, swells and flickers as it warns, and burns for its burst.
+    function drawVent(effect, tint, time, dt) {
+      const { period, warn, burn, offset } = effect.cycle;
+      if (effect.phase === "cold") {
+        draw.floorRing(effect.x, effect.y, effect.radius, tint, 0.3, 0, 8, 0.03);
+        return;
+      }
+      if (effect.phase === "warn") {
+        const k = clamp((((effect.age + offset) % period) - (period - burn - warn)) / warn, 0, 1);
+        const flicker = 0.6 + 0.4 * Math.sin(time * (14 + k * 22));
+        draw.floorDisc(effect.x, effect.y, effect.radius * (0.35 + 0.65 * k), tint, (0.25 + 0.9 * k) * flicker);
+        draw.floorRing(effect.x, effect.y, effect.radius, tint, 1 + k, time * 2, 8, 0.035);
+        renderer.addLight(effect.x, 0.25, effect.y, scaled(tint, 0.5 * k), effect.radius * 3);
+        return;
+      }
+      draw.floorDisc(effect.x, effect.y, effect.radius, tint, 2.4);
+      draw.floorRing(effect.x, effect.y, effect.radius * 1.1, tint, 2.8, time * 3, 8, 0.05);
+      renderer.addLight(effect.x, 0.4, effect.y, scaled(tint, 2.2), effect.radius * 5);
+      if (dt > 0) {
+        draw.sparks(renderer.worldParticles, effect.x, 0.05, effect.y, tint, 3, 3.2, 0, 1, 0);
       }
     }
 

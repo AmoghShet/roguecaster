@@ -250,13 +250,34 @@ body {
   display: none;
 }
 
-.hud-strip {
-  --c-br: 0.7em;
+.hud-top {
   position: absolute;
   left: 0.9em;
   top: 0.9em;
   display: flex;
+  align-items: stretch;
+  gap: 0.5em;
+}
+
+.hud-strip {
+  --c-br: 0.7em;
+  display: flex;
   padding: var(--bw);
+}
+
+/* The wave's twist, while one is in force. */
+.twist-tag {
+  --c-br: 0.7em;
+  padding: 0.5em 1.1em 0.42em 0.8em;
+}
+
+.twist-name {
+  margin-top: 0.34em;
+  font: 700 0.92em/1 var(--font-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ember-hot);
 }
 
 .strip-cell {
@@ -1403,6 +1424,11 @@ body {
   gap: 0.4em;
 }
 
+.shop-shelf {
+  margin-top: 0.9em;
+  padding: 0 0.2em;
+}
+
 .shop-row {
   --c-br: 0.6em;
   display: grid;
@@ -2101,6 +2127,13 @@ html[data-input="touch"] .hud-vitals {
   bottom: auto;
 }
 
+/* Beside the strip it would run under the map on a phone, so it goes under the health plate. */
+html[data-input="touch"] .twist-tag {
+  position: absolute;
+  left: 0;
+  top: 9.05em;
+}
+
 /* With the top row full, what the Relay says goes to the one clear stretch: low, between the thumbs. */
 html[data-input="touch"] .wave-banner {
   top: auto;
@@ -2197,7 +2230,7 @@ html[data-input="touch"] .button-column {
   }
 
   .overlay[data-layout="menu"] .fine-print,
-  .overlay[data-layout="compact"] .lede {
+  .overlay:is([data-mode="pause"], [data-mode="gameover"]) .lede {
     display: none;
   }
 

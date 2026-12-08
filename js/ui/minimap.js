@@ -3,6 +3,7 @@
   const RC = globalThis.RC;
   const { VIEW_HEIGHT } = RC.data.constants;
   const { POWERUP_DEFS } = RC.data.powerups;
+  const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
   const { isFloorCell } = RC.core.grid;
   const { clamp } = RC.core.math;
   const { requireElement, trackStage, V1_PIXEL_EM } = RC.ui.dom;
@@ -128,6 +129,26 @@
         ctx.beginPath();
         ctx.arc(px(hazard.x), py(hazard.y), Math.max(3.2, hazard.radius * cellSize), 0, TAU);
         ctx.stroke();
+      }
+
+      // V3: the wave's killbox, and its vents (filled while they burn).
+      const { killbox } = state.twists;
+      if (killbox) {
+        ctx.fillStyle = `${KILLBOX_COLOR}66`;
+        for (const cell of killbox.cells) {
+          ctx.fillRect(px(cell.x), py(cell.y), cellSize, cellSize);
+        }
+      }
+      for (const effect of state.groundEffects) {
+        ctx.strokeStyle = effect.color;
+        ctx.fillStyle = effect.color;
+        ctx.lineWidth = 1;
+        diamond(px(effect.x), py(effect.y), Math.max(2.2, effect.radius * cellSize));
+        if (effect.phase === "burn") {
+          ctx.fill();
+        } else {
+          ctx.stroke();
+        }
       }
 
       for (const enemy of state.enemies) {

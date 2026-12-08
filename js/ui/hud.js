@@ -3,6 +3,7 @@
   const RC = globalThis.RC;
   const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, TUNING } = RC.data.constants;
   const { HUD } = RC.data.copy;
+  const { TWISTS, TWIST_COPY } = RC.data.v3;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { getRunBuffOutputScale, formatPercent } = RC.data.modules;
   const { clamp } = RC.core.math;
@@ -74,7 +75,13 @@
       </div>`,
     ).join("");
 
-    return `<div class="hud-strip plate">${strip}<div class="strip-cell strip-pause" data-touch="pause"><i></i><i></i></div></div>
+    return `<div class="hud-top">
+        <div class="hud-strip plate">${strip}<div class="strip-cell strip-pause" data-touch="pause"><i></i><i></i></div></div>
+        <div class="twist-tag plate hidden" id="twistTag">
+          <p class="label">${escapeHtml(TWIST_COPY.statLabel)}</p>
+          <p class="twist-name" id="twistName"></p>
+        </div>
+      </div>
       <div class="wave-banner hidden" id="banner">
         <div class="banner-plate"><span class="glyphs"></span><p id="bannerText"></p><span class="glyphs"></span></div>
       </div>
@@ -121,6 +128,8 @@
     const toolsNode = requireElement("powerups");
     const noToolsNode = requireElement("noFieldTools");
     const bannerNode = requireElement("banner");
+    const twistTag = requireElement("twistTag");
+    const twistName = requireElement("twistName");
     const bannerText = requireElement("bannerText");
     const sockets = RUN_BUFF_LANES.map((lane) => {
       const row = root.querySelector(`[data-socket="${lane}"]`);
@@ -255,6 +264,8 @@
       setReadout(enemyNode, state.enemies.length, STRIP_CELLS[1].digits);
       setReadout(scoreNode, state.score, STRIP_CELLS[2].digits);
       setReadout(bestNode, Math.max(state.bestScore, state.score), STRIP_CELLS[3].digits);
+      write.flag(twistTag, "hidden", state.twists.active.length === 0);
+      write.text(twistName, state.twists.active.map((id) => TWISTS[id].label).join(" + "));
       updateGauge(player);
       updateRegen(state, player);
       updateWeaponRack(state);

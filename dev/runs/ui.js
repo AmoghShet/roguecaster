@@ -1,6 +1,7 @@
 "use strict";
 
-// Interface screens. ?run=ui&screen=start|hud|pause|refit|socket|foundry|archive|controls|gameover
+// Interface screens. ?run=ui&screen=start|hud|pause|refit|socket|foundry|archive|controls|gameover|directive
+//   &twists=blackout,hunter   the wave's twists, for hud, pause and directive (and "paid" marks on refit)
 //   hud:      &hp=<health>  &tools=<count 0-3>  &seat=1 (seat modules)  &banner=0  &hit=1 (combat feedback)
 //   refit, socket: &seat=1 starts with modules already seated; &armament=1 puts the shotgun on offer
 //   foundry:  &marks=<banked points>  &buy=<upgrade id> (purchase once, shows the refresh hint)
@@ -74,6 +75,10 @@ RCDEV.runs.ui = async function (api, params) {
   if (params.seat) {
     seatModules();
   }
+  const twists = params.twists ? params.twists.split(",") : [];
+  if (screen === "hud" || screen === "pause") {
+    state.twists.active = twists;
+  }
   if (screen === "hud") {
     const tools = ["overdrive", "barrier", "coolantCapsule"].slice(0, Number(params.tools ?? 1));
     for (const type of tools) {
@@ -115,6 +120,10 @@ RCDEV.runs.ui = async function (api, params) {
       state.wave = 3;
     }
     sim.openIntermission();
+    if (twists.length) {
+      state.twists.paid = 12;
+      sim.showOverlay("intermission");
+    }
     if (params.armament && !state.intermissionChoices.some((offer) => offer.kind === "armament")) {
       state.intermissionChoices[2] = sim.createArmamentOffer("shotgun");
       sim.showOverlay("intermission");
@@ -122,6 +131,12 @@ RCDEV.runs.ui = async function (api, params) {
     if (screen === "socket") {
       api.click("[data-offer-id]");
     }
+    api.pump(20);
+  } else if (screen === "directive") {
+    state.enemies = [];
+    sim.openIntermission();
+    state.twists.next = twists.length ? twists : ["blackout"];
+    sim.showOverlay("directive");
     api.pump(20);
   } else if (screen === "gameover") {
     state.score = 4744;

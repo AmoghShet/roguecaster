@@ -4,7 +4,7 @@
   const { RUN_BUFF_LANES, RUN_BUFF_SLOT_LIMIT, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, ARMAMENT_FAMILY } =
     RC.data.constants;
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
-  const { SCREEN_ADDITIONS } = RC.data.v3;
+  const { SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, TWISTS, TWIST_COPY } = RC.data.v3;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
   const { getRunBuffDisplayName, getRunBuffScale, getSlotPowerLabel, formatPercent } = RC.data.modules;
   const { requireElement, escapeHtml, replay } = RC.ui.dom;
@@ -19,6 +19,7 @@
     wiki: "wide",
     controls: "wide",
     intermission: "wide",
+    directive: "compact",
   };
   const SECTION_BY_MODE = {
     controls: "controlsSection",
@@ -34,7 +35,22 @@
     Health: (state) => Math.ceil(state.player.health),
     Kills: (state) => state.kills,
     Marks: (state, run) => state.bankedPoints - run.marksAtStart,
+    [TWIST_COPY.statLabel]: (state) => state.twists.active.map((id) => TWISTS[id].label).join(" + "),
   };
+
+  // The screen before the refit that says what the next wave's twists change and pay.
+  function describeDirective(ids) {
+    const twists = ids.map((id) => TWISTS[id]);
+    const pay = twists.reduce((sum, twist) => sum + twist.pay, 0);
+    return {
+      eyebrow: TWIST_COPY.eyebrow,
+      title: twists.length === 1 ? twists[0].label : TWIST_COPY.two,
+      body: twists.length === 1 ? twists[0].change : twists.map((twist) => `${twist.label}: ${twist.change}`).join(" "),
+      hint: TWIST_COPY.pays(pay),
+      stats: [],
+      buttons: [{ text: TWIST_COPY.acknowledge, action: "acknowledge-directive" }],
+    };
+  }
 
   // A binding reads as key caps joined by its small words: capitalised words and digits are
   // keys ("Mouse 1" is one key), a run of capitals is one key per letter.
@@ -218,6 +234,9 @@
     }
 
     function describeMode(mode) {
+      if (mode === "directive") {
+        return describeDirective(sim.state.twists.next);
+      }
       const definition = OVERLAY_MODES[mode];
       if (!definition) {
         throw new Error(`Unknown overlay mode "${mode}".`);
@@ -233,7 +252,7 @@
           pendingOffer && pendingBuff ? getRunBuffDisplayName(pendingOffer) : null,
           hasArmamentOffer,
         ),
-        hint: "",
+        hint: !pendingOffer && sim.state.twists.paid > 0 ? TWIST_COPY.paid(sim.state.twists.paid) : "",
         stats: definition.stats,
         buttons: definition.buttons,
       };
@@ -304,6 +323,29 @@
         })
         .join("");
       shopLevels = levels;
+      // V3's licences: one row each, on a shelf of their own under v1's upgrades.
+      shopList.innerHTML += `<div class="shop-shelf">
+          <p class="label">${escapeHtml(FOUNDRY_COPY.licences)}</p>
+          <p class="shop-desc">${escapeHtml(FOUNDRY_COPY.licencesNote)}</p>
+        </div>${Object.entries(LICENCES)
+          .map(([id, licence]) => {
+            const owned = sim.hasLicence(id);
+            const canAfford = !owned && state.bankedPoints >= licence.cost;
+            const home = canAfford && !homeGiven ? " data-cursor-home" : "";
+            homeGiven = homeGiven || canAfford;
+            return `<article class="shop-row plate inset spined${owned ? " maxed" : ""}">
+              <div class="pips"><i${owned ? ' class="on"' : ""}></i></div>
+              <div class="shop-copy">
+                <p class="shop-name">${escapeHtml(licence.label)}</p>
+                <p class="shop-desc">${escapeHtml(licence.description)}</p>
+              </div>
+              <p class="shop-level">${escapeHtml(FOUNDRY.level(owned ? 1 : 0, 1))}</p>
+              <button type="button" class="shop-buy" data-licence-id="${escapeHtml(id)}"${home} ${canAfford ? "" : "disabled"}>
+                <span>${escapeHtml(owned ? FOUNDRY.maxed : FOUNDRY.buy(licence.cost))}</span>${owned ? "" : '<b class="mark"></b>'}
+              </button>
+            </article>`;
+          })
+          .join("")}`;
     }
 
     // A socket is a control only while a module is primed; until then the rail just reports the frame.
@@ -407,7 +449,11 @@
       hintNode.textContent = view.hint;
       hintNode.classList.toggle("hidden", !view.hint);
       codeNode.placeholder = TOUCH.code;
-      renderStats([...view.stats, ...(SCREEN_ADDITIONS[mode]?.stats || [])]);
+      renderStats([
+        ...view.stats,
+        ...(SCREEN_ADDITIONS[mode]?.stats || []),
+        ...(mode === "pause" && sim.state.twists.active.length ? [TWIST_COPY.statLabel] : []),
+      ]);
       renderButtons(view.buttons);
       PANEL_RENDERERS[mode]?.();
       if (mode !== shownMode) {
@@ -436,6 +482,7 @@
       "main-menu": () => sim.returnToMainMenu(),
       quit: attemptQuit,
       "skip-buff": () => sim.skipBuffDraft(),
+      "acknowledge-directive": () => sim.acknowledgeDirective(),
     };
 
     actionsNode.addEventListener("click", (event) => {
@@ -452,6 +499,16 @@
     });
 
     shopList.addEventListener("click", (event) => {
+      const licence = event.target.closest("[data-licence-id]");
+      if (licence) {
+        if (sim.buyLicence(licence.dataset.licenceId)) {
+          sim.playSfx("moduleSelect");
+          render("foundry");
+          hintNode.textContent = FOUNDRY_COPY.bought(LICENCES[licence.dataset.licenceId].label);
+          hintNode.classList.remove("hidden");
+        }
+        return;
+      }
       const button = event.target.closest("[data-upgrade-id]");
       if (!button) {
         return;

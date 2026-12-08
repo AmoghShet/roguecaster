@@ -16,6 +16,8 @@
   const SLUMP_DROP = 0.34;
   const SLUMP_PITCH = 0.2;
   const SLUMP_ROLL = 0.38;
+  // What is left of the site's fixed lighting in a blackout.
+  const BLACKOUT_LIGHT = 0.05;
 
   // death: the death sequence's clock (js/ui/death.js): { active, fall, derez, black }.
   function createScene(renderer, sim, feedback, death) {
@@ -186,6 +188,9 @@
       if (showcase.active) {
         showcase.draw(frameDt);
       }
+      // A blackout takes the site's lights down over a moment, and gives them back the same way.
+      const blackout = state.running && state.twists.active.includes("blackout");
+      renderer.look.siteLight = damp(renderer.look.siteLight, blackout ? BLACKOUT_LIGHT : 1, 3.2, frameDt);
       world.draw(dt, frameDt, time);
       renderer.worldParticles.update(hasArena ? dt : frameDt);
       renderer.viewParticles.update(dt);
