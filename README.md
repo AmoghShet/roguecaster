@@ -219,6 +219,7 @@ All of these are for development only; the game does not need them.
   ```
 
 - **Sounds** (`tools/synth-sfx.js`, `tools/build-sfx.js`): synthesise V3's sound effects and rebuild the embedded sound data.
+- **Icons** (`tools/icons.js`): paints the icon as a 32 x 32 tile in the interface's own style and writes the tab and home-screen sizes into `icons/`. `favicon.svg` at the root is the first game's icon, kept for `v1/`.
 
 ## Versions
 
