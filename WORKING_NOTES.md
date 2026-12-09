@@ -1070,3 +1070,7 @@ What was built:
 Seen and left alone: on the start screen the hint line under the menu is half covered by the record strip at 1280x720; it was so before this work (checked against the commit before).
 
 Not verified, for the owner: how it plays by hand (the scripted player reads the whole floor, so it measures nothing here); reach 4 and near 5; the prices; three refits against wave 10 and 15; a real phone. Not built: a sound for the mark.
+
+## 2026-12-09 14:54 — Published: codes, larger damage edges, charted map, edge marks, entries
+
+User: "Yes, push it". origin/v3 and origin/main fast-forwarded 8e63ef0..e148150. Pages rebuilt; all 19 game files the publish changed (index.html, styles, js) were fetched from the live site and are byte-identical to the local ones. No tag was made: none was asked for (v3.1 still marks the hostiles publish). This note's commit is local only and goes up with the next push.
