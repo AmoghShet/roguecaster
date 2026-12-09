@@ -1002,3 +1002,7 @@ Open for the owner: is the ring fair by hand (type `arrestor` at wave 1, then pl
 ## 2026-12-09 06:04 — Hostiles pushed to v3
 
 Commit a700d34 pushed to origin/v3 (097e97e..a700d34). main and the live site are untouched at 097e97e: publishing was not asked for.
+
+## 2026-12-09 06:42 — Hostiles published to the live site
+
+User: "Push everything and make sure github pages are updated so I can test". main fast-forwarded to v3 (097e97e..b1fe7e1) and pushed. Pages built from b1fe7e1; all 32 game files the publish changed (index.html, styles, js, assets) were fetched from the live site and are byte-identical to the local ones, and index.html there loads hostiles.js and arrestor.js. A first pass showed 10 files as failed downloads (curl status 000, a connection hiccup, not a difference); with retries all 32 matched. No tag was made: none was asked for (v3.0 still marks the first publish).
