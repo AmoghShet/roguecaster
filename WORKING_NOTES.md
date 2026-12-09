@@ -1006,3 +1006,7 @@ Commit a700d34 pushed to origin/v3 (097e97e..a700d34). main and the live site ar
 ## 2026-12-09 06:42 — Hostiles published to the live site
 
 User: "Push everything and make sure github pages are updated so I can test". main fast-forwarded to v3 (097e97e..b1fe7e1) and pushed. Pages built from b1fe7e1; all 32 game files the publish changed (index.html, styles, js, assets) were fetched from the live site and are byte-identical to the local ones, and index.html there loads hostiles.js and arrestor.js. A first pass showed 10 files as failed downloads (curl status 000, a connection hiccup, not a difference); with retries all 32 matched. No tag was made: none was asked for (v3.0 still marks the first publish).
+
+## 2026-12-09 06:49 — Tagged v3.1
+
+User: "Tag this release as like 3.1 because it's a major overhaul." Annotated tag v3.1 on 8e63ef0 (what main, v3 and the live site are at), pushed. Annotated like v3.0. This note's commit is local only: it goes up with the next push.
