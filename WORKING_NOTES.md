@@ -998,3 +998,7 @@ Docs: ENEMY_PLAN.md (status, section 10 as built + measurements), V3_PLAN.md sec
 
 Open for the owner: is the ring fair by hand (type `arrestor` at wave 1, then play wave 12 and wave 20); the Arrestor's look (no sketch came first); seven sounds; a phone. Not built: the crawl-at-the-edge fallback.
 - Growth suite, run last: 48 checks passed. All seventeen pass.
+
+## 2026-12-09 06:04 — Hostiles pushed to v3
+
+Commit a700d34 pushed to origin/v3 (097e97e..a700d34). main and the live site are untouched at 097e97e: publishing was not asked for.
