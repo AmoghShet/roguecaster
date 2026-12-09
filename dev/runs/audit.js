@@ -332,6 +332,29 @@ RCDEV.runs.audit = async function (api, params) {
   sameSize("archive", tabSizes);
   api.click('button[data-action="back-menu"]');
 
+  // 2b. The Entry shelf with a row in each state (set, open to buy, sealed), the menu with an
+  // entry set, and the refit a descent begun at one opens with.
+  established();
+  state.deepestWave = 15;
+  state.bankedPoints = 900;
+  sim.v3.save.licences["start:quenchHall"] = true;
+  sim.v3.save.startWave = 5;
+  sim.showOverlay("foundry");
+  api.click('[data-shelf="entry"]');
+  check("foundry, entry: one set, one open, one sealed");
+  api.click('[data-start-buy="10"]');
+  check("foundry, entry: one bought");
+  api.click('[data-start-wave="10"]');
+  check("foundry, entry: another set");
+  api.click('button[data-action="back-menu"]');
+  check("start, with an entry set");
+  sim.v3.castIn = 0;
+  sim.beginRun();
+  api.pump(5);
+  check("refit, arriving");
+  api.click('[data-offer-id][data-kind="module"]');
+  check("refit, arriving, module primed");
+
   // 3. In a run.
   established();
   sim.v3.castIn = 0;

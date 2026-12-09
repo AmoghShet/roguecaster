@@ -147,6 +147,19 @@
   // of the frame, in whatever district that is. The Relay takes `castIn` seconds to cast a wave
   // in, and where each hostile will stand is marked on the floor while it does.
   const ARRIVAL_RULES = { reach: 22, castIn: 3 };
+  // The plot (the map). Ground is charted once the frame has walked within `reach` steps of it,
+  // and stays charted for the descent; a recast annex is uncharted again. The plot draws only
+  // charted ground, and hostiles, landing outlines and hazards only where they stand on it. What
+  // invites the frame somewhere shows through: field tools, a killbox, doors just opened, the
+  // line to a Hunter. With `stragglers` hostiles or fewer left, they show wherever they are.
+  const PLOT_RULES = { reach: 4, stragglers: 3 };
+  // The view's edge: a white mark at the left, right or bottom for a hostile out of view on that
+  // side that is within `near` steps of the frame by the way it would walk (a wave being cast in
+  // counts), or is winding up a strike with nothing between it and the frame. The mark is where
+  // the hostile will come into view, which is not always where it stands. `cone`: how far off the
+  // line of sight still counts as in view, in radians; past `behind` it is the bottom edge.
+  // `faint`: how strong the mark is at `near` steps; at one step it is 1.
+  const EDGE_RULES = { near: 5, cone: 0.61, behind: 2.2, faint: 0.4 };
   // Ground that has just opened is pointed out for `newGround` seconds: on the map, and by a
   // beacon at each door of a district that has just opened, until the frame comes within
   // `beaconReach` cells of it.
@@ -302,6 +315,9 @@
   // FIRST_NOTES are said on the HUD's status line, which they keep to themselves while they
   // show. Each is a string, or { keys, touch } where the controls change the words.
   const FIRST_NOTES = {
+    plot: "The map only draws places you have walked through, and only shows enemies while they are in those places. Power-ups show everywhere. Walk more of the map to see more of it.",
+    edge: "A white line at the left, right or bottom edge of the screen means an enemy you cannot see is close on that side, or about to attack from there. Bottom means behind you. Turn to face it.",
+    entry: "You have come far enough to skip the early waves. When this run ends, open the Foundry: its Entry tab now sells a later starting wave.",
     fieldTool: "A field tool (a power-up) is lying nearby. Walk over it and it switches on by itself.",
     district: "A new area has opened: follow the arrow on the map to its doors. From now on, enemies killed in the starting area drop no power-ups. Enemies killed in the new areas do.",
     slag: "You are standing in slag, the glowing floor. It hurts you and slows you for as long as you stand in it. It slows enemies even more.",
@@ -332,6 +348,7 @@
     licences: "These add extra systems to your runs, such as wagers and grenades. Each row says what it adds.",
     armaments: "These are new weapons. Buying one means it can be offered to you between waves; you do not start a run with it.",
     kit: "This is the weapon you start each run with. You always carry two; the second is found during a run.",
+    entry: "This is the wave your runs start at. A later start skips the waves before it: they pay no marks, and you get three upgrade picks in a row before the first fight in place of the ones you missed. Each start opens once you have reached five waves past it.",
     seals: "A seal is a harder difficulty you choose before a run: every wave is bigger, and every kill pays more marks. The first opens when you reach wave 8.",
   };
   // The Archive's file of everything above, for reading again: its headings, and each entry's.
@@ -340,10 +357,10 @@
     note: "Everything the game explains the first time you meet it.",
     groups: [
       { title: "Between waves", ids: ["sockets", "variants", "armamentOffer", "wager", "directive"] },
-      { title: "In a run", ids: ["fieldTool", "district", "slag", "grenade", "annex", "recast"] },
+      { title: "In a run", ids: ["plot", "edge", "fieldTool", "district", "slag", "grenade", "annex", "recast"] },
       { title: "Weapons", ids: ["weapon:lance", "weapon:mortar", "weapon:katana"] },
       { title: "Enemies", ids: ["arrestor", "ring", "elite:siegebound", "elite:splitfeed"] },
-      { title: "Between runs", ids: ["foundry"] },
+      { title: "Between runs", ids: ["foundry", "entry"] },
     ],
     titles: {
       sockets: "Modules and sockets",
@@ -351,6 +368,9 @@
       armamentOffer: "A weapon on offer",
       wager: "Wagers",
       directive: "Directives",
+      plot: "The map",
+      edge: "White lines at the screen's edge",
+      entry: "A later start",
       fieldTool: "Field tools",
       district: "New areas",
       slag: "Slag",
@@ -837,6 +857,53 @@
     statLabel: "Seal",
   };
 
+  // Entries: a descent may begin at the wave a district opens instead of at wave 1. An entry can
+  // be bought once the save has reached `lead` waves past it (by then that district is open to
+  // its last cell). A descent begun at one passes the waves before it unfought and unpaid, and
+  // opens with `refits` refits, one after another: the first ones carry no wager or directive,
+  // the last is the refit before its first wave.
+  const START_RULES = { lead: 5, refits: 3 };
+  const START_COSTS = { quenchHall: 400, slagDeep: 800, synodVault: 1400 };
+  const ENTRY_COPY = {
+    first: "Wave 1. Every wave fought, every refit earned.",
+    terms(wave, refits) {
+      return `Wave ${wave}. The waves before it are passed unfought and unpaid. ${refits} refits stand in for theirs.`;
+    },
+    locked(wave) {
+      return `Reach wave ${wave} to open it.`;
+    },
+    set: "Set",
+    active: "Active",
+    bought(label) {
+      return `${label} stamped. Set it to begin there.`;
+    },
+    chosen(label, wave) {
+      return `${label} set. The next descent begins at wave ${wave}.`;
+    },
+    // On the refit screen, while a descent begun deep is still arriving.
+    refit(number, of, wave) {
+      return `Arrival refit ${number} of ${of}. Wave ${wave} follows the last.`;
+    },
+    statLabel: "Entry",
+    statValue(wave) {
+      return `Wave ${wave}`;
+    },
+  };
+  const STARTS = DISTRICTS.filter((district) => district.wave).map((district) => {
+    if (!START_COSTS[district.id]) {
+      throw new Error(`The entry at ${district.label} has no cost.`);
+    }
+    return { wave: district.wave, label: district.label, licence: `start:${district.id}` };
+  });
+  for (const start of STARTS) {
+    LICENCES[start.licence] = {
+      shelf: "entry",
+      label: `${start.label} Entry`,
+      description: ENTRY_COPY.terms(start.wave, START_RULES.refits),
+      cost: START_COSTS[start.licence.slice("start:".length)],
+    };
+  }
+
   // The Foundry's shelves, in order. One is in view at a time.
   const FOUNDRY_SHELVES = [
     { id: "calibrations", label: "Calibrations", note: "What the frame is before a descent begins." },
@@ -844,6 +911,7 @@
     { id: "licences", label: "Licenses", note: "What the Relay may put in front of the frame on later descents." },
     { id: "armaments", label: "Armaments", note: "Weapons the Relay may surface at a refit, and what makes them better." },
     { id: "kit", label: "Kit", note: "The weapon a descent begins with. The frame holds two; the second is found at a refit." },
+    { id: "entry", label: "Entry", note: "The wave a descent begins at. Deeper is sooner, and poorer." },
     { id: "seals", label: "Seals", note: "A harder descent, chosen before it begins. The Relay sends more and pays more." },
   ];
   const FOUNDRY_COPY = {
@@ -1111,7 +1179,7 @@
       // The run under way is given up, and with it every code typed into it.
       sequence: "wave",
       digits: 2,
-      note: "Typed with two digits, as in wave07 or wave12: begins a new descent at that wave, with the frame as any descent starts.",
+      note: "Typed with two digits, as in wave07 or wave12: begins a new descent at that wave. Past wave 1 it opens with three refits, as a bought entry does.",
       apply(sim, wave) {
         if (wave < 1) {
           sim.emit("status", { text: CHEAT_COPY.noWave });
@@ -1178,7 +1246,7 @@
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
-    SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
+    SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
     MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };

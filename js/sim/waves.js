@@ -262,6 +262,10 @@
     state.paused = false;
     state.waveDelay = 0;
     this.hideOverlay();
+    // V3: a descent begun past wave 1 has more than one refit before its first wave.
+    if (this.openNextArrivalRefit()) {
+      return;
+    }
     this.nextWave();
     this.updateStatus(statusText);
     this.requestGameplayFocus();

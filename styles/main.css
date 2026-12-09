@@ -1051,6 +1051,67 @@ html[data-input="touch"] .belt-keys {
   clip-path: polygon(0 22%, 100% 0, 100% 100%, 0 78%);
 }
 
+/* A hostile out of view on that side, close or winding up: thin and pale, where a hit is a red
+   slab. They sit in the middle of each edge, clear of the HUD's plates. */
+.edge-mark {
+  --warn: rgba(240, 230, 216, 0.96);
+  --warn-low: rgba(240, 230, 216, 0.3);
+  --bands: var(--warn) 0 40%, var(--warn-low) 40% 100%;
+  position: absolute;
+  opacity: 0;
+  filter: drop-shadow(0 0 0.22em rgba(9, 7, 11, 0.95));
+}
+
+.edge-mark.left,
+.edge-mark.right {
+  top: 33%;
+  bottom: 33%;
+  width: 1.5%;
+}
+
+.edge-mark.left {
+  left: 0;
+  background: linear-gradient(to right, var(--bands));
+  clip-path: polygon(0 0, 100% 14%, 100% 86%, 0 100%);
+  transform-origin: left center;
+}
+
+.edge-mark.right {
+  right: 0;
+  background: linear-gradient(to left, var(--bands));
+  clip-path: polygon(0 14%, 100% 0, 100% 100%, 0 86%);
+  transform-origin: right center;
+}
+
+.edge-mark.bottom {
+  left: 36%;
+  right: 36%;
+  bottom: 0;
+  height: 2.6%;
+  background: linear-gradient(to top, var(--bands));
+  clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+  transform-origin: center bottom;
+}
+
+.edge-mark.urgent.left,
+.edge-mark.urgent.right {
+  animation: edge-urgent-side 0.3s steps(2, jump-none) infinite;
+}
+
+.edge-mark.urgent.bottom {
+  animation: edge-urgent-low 0.3s steps(2, jump-none) infinite;
+}
+
+@keyframes edge-urgent-side {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(2.2); }
+}
+
+@keyframes edge-urgent-low {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(2.2); }
+}
+
 /* ---------------------------------------------------------------- Overlay shell */
 
 .overlay {

@@ -10,7 +10,7 @@
   const GROWTH_SALT = 0x85ebca6b;
 
   function emptySave() {
-    return { version: V3_SAVE_VERSION, licences: {}, disabled: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle", musicOff: false };
+    return { version: V3_SAVE_VERSION, licences: {}, disabled: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle", startWave: 1, musicOff: false };
   }
 
   // A save that cannot be read is treated as a new one, as v1 does with its own entries.
@@ -32,6 +32,7 @@
       told: { ...parsed.told },
       seal: parsed.seal || 0,
       startWeapon: parsed.startWeapon || "rifle",
+      startWave: parsed.startWave || 1,
       musicOff: parsed.musicOff === true,
     };
   }
@@ -52,8 +53,6 @@
       classic: false,
       // Seconds the Relay takes to cast a wave in. Tests of other things set it to 0.
       castIn: RC.data.v3.ARRIVAL_RULES.castIn,
-      // The wave the descent being begun starts at (beginRunAt).
-      startWave: 1,
     };
   }
 
@@ -271,6 +270,11 @@
   // Called by openIntermission once a wave is cleared and v1's three offers are drawn: wagers and
   // twists settle and plan for the next wave. Returns the screen to show.
   proto.v3WaveCleared = function () {
+    // An arrival's refits before its last have no wave between them: no wager, no directive.
+    if (this.state.arrival.refits > 1) {
+      this.offerArmament();
+      return "intermission";
+    }
     this.settleLearnedGround();
     this.settleRefit();
     this.applyGroundToOffers();
@@ -291,39 +295,21 @@
     }
   };
 
-  // Begins a descent at `wave` (the "wave" test code). The waves before it are passed unfought.
-  proto.beginRunAt = function (wave) {
-    if (!Number.isInteger(wave) || wave < 1) {
-      throw new Error(`A descent cannot begin at wave "${wave}".`);
-    }
-    this.v3.startWave = wave;
-    this.beginRun();
-    this.v3.startWave = 1;
-  };
-
-  // Called by beginRun before its first wave is drawn up: the ground takes the stage of each
-  // wave passed, in turn, as it would have had they been fought.
-  proto.passEarlierWaves = function () {
-    const state = this.state;
-    while (state.wave + 1 < this.v3.startWave) {
-      state.wave += 1;
-      if (state.wave > 1) {
-        this.expandArena();
-      }
-    }
-  };
-
   // state.newRecords: what the run under way has met for the first time, in order.
   // state.invincible: the "ironframe" test code is on; damagePlayer does nothing while it is.
   // state.rapidFire: the "rapidfire" test code is on.
+  // state.overridden: a test code has been typed into this descent, or began it. Such a descent
+  // sets no best score and no deepest wave, so codes cannot open what those open.
   RC.sim.wiring.push((sim) => {
     sim.state.newRecords = [];
     sim.state.invincible = false;
     sim.state.rapidFire = false;
+    sim.state.overridden = false;
     sim.on("runReset", () => {
       sim.state.newRecords = [];
       sim.state.invincible = false;
       sim.state.rapidFire = false;
+      sim.state.overridden = false;
     });
     // The first time a save that has bought nothing holds the marks for a licence, it is told so.
     sim.on("enemyKilled", () => {

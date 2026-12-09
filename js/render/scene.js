@@ -233,6 +233,7 @@
         playerAngle: state.player.angle,
         spread: viewmodel.spread,
         visible: live,
+        edges: state.edges,
       });
 
       return renderer.render({

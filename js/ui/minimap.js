@@ -14,6 +14,7 @@
   const { requireElement, trackStage, V1_PIXEL_EM } = RC.ui.dom;
 
   const PADDING = 6;
+  const CARDINALS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const TAU = Math.PI * 2;
   const BACKING = "#0a080c";
   const WALL = "#2b1810";
@@ -38,6 +39,24 @@
     sim.on("runReset", () => {
       gridDirty = true;
     });
+    sim.on("charted", () => {
+      gridDirty = true;
+    });
+
+    // Ground that has just opened is pointed out by its mouths, the cells it is entered by: its
+    // doors, or where it meets floor that was there before. Its shape stays uncharted.
+    let mouthsOf = null;
+    let mouths = [];
+    function groundMouths(state, ground) {
+      if (ground !== mouthsOf) {
+        mouthsOf = ground;
+        const own = new Set(ground.cells.map((cell) => cell.y * state.mapWidth + cell.x));
+        const meetsOld = (cell) =>
+          CARDINALS.some(([dx, dy]) => isFloorCell(state.map, cell.x + dx, cell.y + dy) && !own.has((cell.y + dy) * state.mapWidth + cell.x + dx));
+        mouths = ground.doors.length ? ground.doors : ground.cells.filter(meetsOld);
+      }
+      return mouths;
+    }
 
     function setShown(on) {
       if (on !== shown) {
@@ -46,7 +65,20 @@
       }
     }
 
-    // The whole map, without the plot's margin: draw() blits the part in view.
+    // A wall is drawn where it stands against charted floor, corners included.
+    function bordersCharted(state, x, y) {
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (isFloorCell(state.map, x + dx, y + dy) && sim.isCharted(x + dx, y + dy)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // The whole map, without the plot's margin: draw() blits the part in view. Ground the frame
+    // has not charted is left as backing.
     function paintGrid(state, cellSize, scaleX, scaleY) {
       gridLayer.width = Math.max(1, Math.round(state.mapWidth * cellSize * scaleX));
       gridLayer.height = Math.max(1, Math.round(state.mapHeight * cellSize * scaleY));
@@ -59,7 +91,11 @@
           const left = Math.round(x * cellSize * scaleX);
           const right = Math.round(((x + 1) * cellSize - 1) * scaleX);
           const cell = y * state.mapWidth + x;
-          gridCtx.fillStyle = !isFloorCell(state.map, x, y) ? WALL : state.slag[cell] ? SLAG_FLOOR.plot : DISTRICTS[state.zones[cell]].look.plot;
+          const floor = isFloorCell(state.map, x, y);
+          if (floor ? !sim.isCharted(x, y) : !bordersCharted(state, x, y)) {
+            continue;
+          }
+          gridCtx.fillStyle = !floor ? WALL : state.slag[cell] ? SLAG_FLOOR.plot : DISTRICTS[state.zones[cell]].look.plot;
           gridCtx.fillRect(left, top, Math.max(1, right - left), Math.max(1, bottom - top));
         }
       }
@@ -145,6 +181,9 @@
       }
 
       for (const hazard of state.hazards) {
+        if (!sim.isCharted(Math.floor(hazard.x), Math.floor(hazard.y))) {
+          continue;
+        }
         ctx.fillStyle = `${hazard.color}44`;
         ctx.beginPath();
         ctx.arc(px(hazard.x), py(hazard.y), Math.max(2.6, hazard.radius * cellSize * 0.9), 0, TAU);
@@ -165,6 +204,9 @@
         }
       }
       for (const effect of state.groundEffects) {
+        if (!sim.isCharted(Math.floor(effect.x), Math.floor(effect.y))) {
+          continue;
+        }
         ctx.strokeStyle = effect.color;
         ctx.fillStyle = effect.color;
         ctx.lineWidth = 1;
@@ -176,23 +218,24 @@
         }
       }
 
-      // Ground that has just opened flashes; if its doors (or it) are off the plot, an arrow on
-      // the plot's edge points the way.
+      // The mouths of ground that has just opened flash; if the nearest is off the plot, an arrow
+      // on the plot's edge points the way.
       const ground = state.newGround;
-      if (ground && ground.cells.length) {
-        ctx.globalAlpha = 0.3 + 0.3 * Math.sin(state.time * 9);
+      const entries = ground ? groundMouths(state, ground) : [];
+      if (entries.length) {
+        // Each is a cell or two, so it is ringed as well as filled.
+        ctx.globalAlpha = 0.45 + 0.4 * Math.sin(state.time * 9);
         ctx.fillStyle = "#ffffff";
-        let sumX = 0;
-        let sumY = 0;
-        for (const cell of ground.cells) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1;
+        for (const cell of entries) {
           ctx.fillRect(px(cell.x), py(cell.y), cellSize, cellSize);
-          sumX += cell.x + 0.5;
-          sumY += cell.y + 0.5;
+          ctx.strokeRect(px(cell.x) - cellSize + 0.5, py(cell.y) - cellSize + 0.5, cellSize * 3 - 1, cellSize * 3 - 1);
         }
         ctx.globalAlpha = 1;
-        const goal = ground.doors.length
-          ? ground.doors.reduce((best, door) => (Math.hypot(door.x - state.player.x, door.y - state.player.y) < Math.hypot(best.x - state.player.x, best.y - state.player.y) ? door : best))
-          : { x: sumX / ground.cells.length, y: sumY / ground.cells.length };
+        const away = (cell) => Math.hypot(cell.x + 0.5 - state.player.x, cell.y + 0.5 - state.player.y);
+        const nearest = entries.reduce((best, cell) => (away(cell) < away(best) ? cell : best));
+        const goal = { x: nearest.x + 0.5, y: nearest.y + 0.5 };
         const offPlot = goal.x < originX || goal.x > originX + viewWidth || goal.y < originY || goal.y > originY + viewHeight;
         if (offPlot) {
           const bearing = Math.atan2(goal.y - state.player.y, goal.x - state.player.x);
@@ -234,15 +277,22 @@
         ctx.setLineDash([]);
       }
 
-      // A wave being cast in shows as outlines where it will stand.
+      // A wave being cast in shows as outlines where it will stand, on charted ground.
       ctx.lineWidth = 1;
       for (const hostile of state.arriving.hostiles) {
+        if (!sim.plotsHostileAt(hostile.x, hostile.y)) {
+          continue;
+        }
         ctx.strokeStyle = hostile.color;
         square(px(hostile.x), py(hostile.y), 2.2);
         ctx.stroke();
       }
 
       for (const enemy of state.enemies) {
+        // The Hunter is always shown: its line ends on it.
+        if (enemy !== hunter && !sim.plotsHostileAt(enemy.x, enemy.y)) {
+          continue;
+        }
         const x = px(enemy.x);
         const y = py(enemy.y);
         ctx.fillStyle = enemy.color;

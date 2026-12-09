@@ -7,7 +7,7 @@
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
     SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, LEARNED_GROUND, LEARNED_COPY,
-    GRENADES, DISTRICT_COPY,
+    GRENADES, DISTRICT_COPY, STARTS, START_RULES, ENTRY_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
   const { TEMPER_STEP } = RC.data.modules;
@@ -283,8 +283,11 @@
     }
 
     function refitNews() {
-      const { twists, refit } = sim.state;
+      const { twists, refit, arrival, wave } = sim.state;
       const lines = [];
+      if (arrival.refits > 0) {
+        lines.push(ENTRY_COPY.refit(arrival.of - arrival.refits + 1, arrival.of, wave + 1));
+      }
       if (refit.result?.id === "overpressure") {
         lines.push(REFIT_COPY.overclocked);
       } else if (refit.result) {
@@ -413,6 +416,7 @@
           <p class="label">${escapeHtml(FOUNDRY.pointsLabel)}</p>
           <p class="readout"><b class="mark"></b>${escapeHtml(sim.state.bankedPoints)}</p>
         </div>` +
+        (sim.v3.save.startWave > 1 ? statMarkup(ENTRY_COPY.statLabel, ENTRY_COPY.statValue(sim.v3.save.startWave)) : "") +
         (sim.v3.save.seal ? statMarkup(SEAL_COPY.statLabel, SEALS[sim.v3.save.seal - 1].label) : "");
     }
 
@@ -534,12 +538,50 @@
       });
     }
 
+    // The wave a descent begins at: wave 1, then each entry. One not yet bought says what it
+    // costs, and while the save has not come far enough for it, how far that is.
+    function entryRows(home) {
+      const set = sim.v3.save.startWave;
+      const setButton = (wave, active) =>
+        `<button type="button" class="shop-buy" data-start-wave="${wave}"${home(!active)} ${active ? "disabled" : ""}>
+          <span>${escapeHtml(active ? ENTRY_COPY.active : ENTRY_COPY.set)}</span>
+        </button>`;
+      const first = shopRow({
+        pips: `<i${set === 1 ? ' class="on"' : ""}></i>`,
+        name: DISTRICTS[0].label,
+        description: ENTRY_COPY.first,
+        level: set === 1 ? ENTRY_COPY.active : "",
+        classes: set === 1 ? " maxed" : "",
+        button: setButton(1, set === 1),
+      });
+      return [first, ...STARTS.map((start) => {
+        const licence = LICENCES[start.licence];
+        const owned = sim.ownsStart(start.wave);
+        const open = owned || sim.isStartOpen(start.wave);
+        const active = owned && set === start.wave;
+        const canAfford = open && sim.state.bankedPoints >= licence.cost;
+        return shopRow({
+          pips: `<i${active ? ' class="on"' : ""}></i>`,
+          name: start.label,
+          description: open ? licence.description : `${licence.description} ${ENTRY_COPY.locked(start.wave + START_RULES.lead)}`,
+          level: active ? ENTRY_COPY.active : owned ? LICENCE_COPY.owned : open ? "" : SEAL_COPY.sealed,
+          classes: `${active ? " maxed" : ""}${open ? "" : " sealed"}`,
+          button: owned
+            ? setButton(start.wave, active)
+            : `<button type="button" class="shop-buy" data-start-buy="${start.wave}"${home(canAfford)} ${canAfford ? "" : "disabled"}>
+                <span>${escapeHtml(FOUNDRY.buy(licence.cost))}</span><b class="mark"></b>
+              </button>`,
+        });
+      })];
+    }
+
     const SHELF_ROWS = {
       calibrations: calibrationRows,
       directives: (home) => licenceRows(home, "directives"),
       licences: (home) => licenceRows(home, "licences"),
       armaments: (home) => licenceRows(home, "armaments"),
       kit: kitRows,
+      entry: entryRows,
       seals: sealRows,
     };
 
@@ -826,6 +868,24 @@
         if (sim.setStartWeapon(start.dataset.startWeapon)) {
           sim.playSfx("moduleSelect");
           shopHint(KIT_COPY.chosen(sim.getWeapon(start.dataset.startWeapon).label));
+        }
+        return;
+      }
+      const entryBuy = event.target.closest("[data-start-buy]");
+      if (entryBuy) {
+        const wave = Number(entryBuy.dataset.startBuy);
+        if (sim.buyStart(wave)) {
+          sim.playSfx("moduleSelect");
+          shopHint(ENTRY_COPY.bought(LICENCES[STARTS.find((each) => each.wave === wave).licence].label));
+        }
+        return;
+      }
+      const entrySet = event.target.closest("[data-start-wave]");
+      if (entrySet) {
+        const wave = Number(entrySet.dataset.startWave);
+        if (sim.setStartWave(wave)) {
+          sim.playSfx("moduleSelect");
+          shopHint(ENTRY_COPY.chosen(wave === 1 ? DISTRICTS[0].label : STARTS.find((each) => each.wave === wave).label, wave));
         }
         return;
       }

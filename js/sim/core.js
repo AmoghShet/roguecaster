@@ -211,6 +211,10 @@
   // v1 only wrote the best score on death, so leaving through the menu or restarting lost it.
   proto.saveBestScore = function () {
     const state = this.state;
+    // V3: a descent a test code has touched sets no record.
+    if (state.overridden) {
+      return;
+    }
     state.bestScore = Math.max(state.bestScore, state.score);
     this.storage.setItem(STORAGE_KEYS.best, String(state.bestScore));
   };
@@ -261,8 +265,10 @@
     state.player.health = state.player.maxHealth;
     this.emit("music", { action: "runStart" });
     this.hideOverlay();
-    // V3: a descent may begin past wave 1 (beginRunAt).
-    this.passEarlierWaves();
+    // V3: a descent begun past wave 1 opens with refits, not with a wave (sim/starts.js).
+    if (this.beginDeep()) {
+      return;
+    }
     this.nextWave();
     this.requestGameplayFocus();
   };
@@ -270,7 +276,8 @@
   proto.nextWave = function () {
     const state = this.state;
     state.wave += 1;
-    if (state.wave > state.deepestWave) {
+    // V3: a descent a test code has touched sets no record.
+    if (state.wave > state.deepestWave && !state.overridden) {
       state.deepestWave = state.wave;
       this.storage.setItem(STORAGE_KEYS.deepestWave, String(state.deepestWave));
     }

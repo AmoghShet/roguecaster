@@ -774,9 +774,14 @@ function ringRun(seed = 12, wave = 12) {
 {
   const run = ringRun();
   const { sim, state } = run;
+  // The ring's own notes: others (the map's, the view's edge) may be said in the same moments.
   const said = [];
   const statuses = [];
-  sim.on("firstNote", ({ id }) => said.push(id));
+  sim.on("firstNote", ({ id }) => {
+    if (id === "arrestor" || id === "ring") {
+      said.push(id);
+    }
+  });
   sim.on("status", ({ text }) => statuses.push(text));
   sim.step();
   check("the first ring thrown is explained", said.join() === "arrestor");

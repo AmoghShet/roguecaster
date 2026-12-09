@@ -22,8 +22,9 @@ Current version: **v3.0** (2026-12-09). About 20,000 lines of JavaScript, 2,700 
 4. **Modules**: after every wave the game offers three modules. Each has an upside and a drawback. One may be seated in one of three sockets, at full strength in the socket of its own colour and at half strength in another. There are 18 modules in three strengths.
 5. **The map grows**: a run starts on a small maze of halls. Three districts open at waves 5, 10 and 15, each with its own generator, look and rules (an open pillar hall, a lake of burning slag crossed by causeways, a ring with spokes). From wave 8 smaller annexes are built onto ground that is already open, and past 24 of them one annex is rebuilt each wave, so the ground never stops changing.
 6. **Directives and wagers**: from wave 7 a wave may carry a rule change (lights out, burning floor grates, a hunter that stalks the player, and others). Between some waves an optional bet is offered: a harder next wave for a better reward.
-7. **The Foundry**: kills pay marks, which are kept when a run ends. They buy permanent upgrades, and licences that let weapons, directives, wagers and grenades appear in later runs. Anything bought can be switched off again before a run. Seals are optional harder difficulties that pay more.
-8. **Teaching**: each mechanic is explained once, in plain words, the first time it appears. The Archive holds all of it, along with every enemy, weapon and module.
+7. **The Foundry**: kills pay marks, which are kept when a run ends. They buy permanent upgrades, and licences that let weapons, directives, wagers and grenades appear in later runs. Anything bought can be switched off again before a run. Seals are optional harder difficulties that pay more. Entries let a run begin at wave 5, 10 or 15: each can be bought once the save has reached five waves past it, and a run begun there skips the waves before it (and their marks) and opens with three refits in a row.
+8. **The map and the view's edge**: the map draws only ground the frame has walked within four steps of, and shows hostiles, their landing outlines and hazards only on that ground; field tools, a killbox and newly opened doors show through. A rebuilt annex goes blank again, and the last three hostiles of a wave always show. A thin white mark at the left, right or bottom of the view warns of a hostile out of sight on that side that is within five steps or winding up a strike; it points to where the hostile will appear.
+9. **Teaching**: each mechanic is explained once, in plain words, the first time it appears. The Archive holds all of it, along with every enemy, weapon and module.
 
 ## Controls
 
@@ -134,15 +135,16 @@ index.html            the page: script order, static markup
 styles/main.css       all styling
 js/core/              namespace, math, grid helpers, seeded RNG
 js/data/              tables only: weapons, enemies, modules, waves, copy, and v3.js for everything V3 added
-js/sim/               the rules (19 files): arena, player, combat, enemies, waves, and V3's
-                      districts, annexes, armaments, grenades, twists, refit, seals, arrivals, hostiles, notes
+js/sim/               the rules (22 files): arena, player, combat, enemies, waves, and V3's
+                      districts, annexes, armaments, grenades, twists, refit, seals, arrivals, hostiles,
+                      chart (what the map may draw), edges (the view's edge marks), starts (entries), notes
 js/render/            the WebGL2 engine (17 files) and rigs/ (15 rigs)
 js/audio/             the audio engine and the generated sound data
 js/ui/                HUD, menus, refit, Archive, minimap, touch
 js/main.js            the frame loop and input
 assets/audio/         music and source sound effects
 assets/archive/       the four district pictures above
-tests/                17 headless test suites (Node)
+tests/                19 headless test suites (Node)
 dev/                  photo harness and interface audit (headless Chrome)
 tools/                balance harness, sound synthesis, build scripts
 balance/              reports written by the balance harness

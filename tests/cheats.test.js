@@ -171,17 +171,21 @@ function type(sim, word) {
   check("the letters alone are not the code", type(sim, "wave") === false && state.wave === 1);
   check("nor with one digit", type(sim, "1") === false && state.wave === 1);
   check("with two, it is", type(sim, "2") === true);
-  check("a descent is under way at that wave", state.running && !state.paused && state.wave === 12 && state.time === 0);
+  check("a new descent is under way, at the refit before that wave", state.running && state.wave === 11 && state.time === 0 && state.awaitingBuffPick && state.arrival.refits === 3);
   check("and says so", statuses[statuses.length - 1] === COPY.waveStatus(12));
-  check("its wave is drawn up", state.enemies.length + state.arriving.hostiles.length > 8, `${state.enemies.length + state.arriving.hostiles.length} hostiles`);
+  check("the frame is as any descent starts", state.weaponInventory.join() === "rifle" && Object.values(state.runBuffs).every((entry) => entry === null) && state.score === 0 && state.kills === 0);
+  sim.skipBuffDraft();
+  sim.skipBuffDraft();
+  sim.acknowledgeDirective();
+  sim.skipBuffDraft();
+  check("three refits later its wave is drawn up", state.wave === 12 && !state.awaitingBuffPick && state.enemies.length + state.arriving.hostiles.length > 8, `${state.enemies.length + state.arriving.hostiles.length} hostiles`);
   check("with what wave 12 schedules", state.enemies.some((enemy) => enemy.type === "arrestor"));
   const open = DISTRICTS.filter((district) => district.wave && district.wave <= 12);
   const zonesOpen = new Set(state.zones);
   check("the ground is as deep as the wave: every district due by then is open", open.length === 2 && open.every((district) => zonesOpen.has(DISTRICTS.indexOf(district))));
   check("and the annexes due by then are cast", state.growth.blocks.length > 0, `${state.growth.blocks.length} annexes`);
   check("the frame stands on floor", sim.canOccupyPoint(state.player.x, state.player.y, RC.data.constants.PLAYER_RADIUS));
-  check("the frame is as any descent starts", state.weaponInventory.join() === "rifle" && Object.values(state.runBuffs).every((entry) => entry === null) && state.score === 0 && state.kills === 0);
-  check("the save's deepest wave follows", state.deepestWave === 12);
+  check("the save's deepest wave does not follow a code", state.deepestWave === 1);
 
   // The same ground as a descent that fought its way there.
   const fought = startRun(7);
@@ -204,19 +208,28 @@ function type(sim, word) {
   type(sim, "ironframe");
   type(sim, "payday");
   const marks = state.bankedPoints;
-  check("typed in a descent, it gives that one up", type(sim, "wave03") === true && state.wave === 3 && state.invincible === false);
+  check("typed in a descent, it gives that one up", type(sim, "wave03") === true && state.wave === 2 && state.awaitingBuffPick && state.invincible === false);
   check("keeping the save", state.bankedPoints === marks);
+  sim.skipBuffDraft();
+  sim.skipBuffDraft();
+  sim.acknowledgeDirective();
+  sim.skipBuffDraft();
   for (let i = 0; i < 60 * 8; i += 1) {
     state.invincible = true;
     sim.step();
   }
   check("the wave plays", state.running && state.wave === 3 && state.enemies.length > 0);
   check("wave00 is not a wave: it is turned down in words", type(sim, "wave00") === true && state.wave === 3 && statuses[statuses.length - 1] === COPY.noWave);
-  check("wave01 is the start", type(sim, "wave01") === true && state.wave === 1 && state.arenaStageIndex === 0);
+  check("wave01 is the start: wave 1 on the floor, no refits first", type(sim, "wave01") === true && state.wave === 1 && state.arenaStageIndex === 0 && !state.awaitingBuffPick);
   type(sim, "wave09");
   sim.beginRun();
-  check("a descent begun the usual way afterwards starts at wave 1", state.wave === 1 && state.arenaStageIndex === 0 && sim.v3.startWave === 1);
-  check("the deepest a code reaches is wave 99", type(sim, "wave99") === true && state.wave === 99 && state.enemies.length + state.arriving.hostiles.length > 0);
+  check("a descent begun the usual way afterwards starts at wave 1", state.wave === 1 && state.arenaStageIndex === 0 && sim.v3.startAt === null && !state.awaitingBuffPick);
+  check("the deepest a code reaches is wave 99", type(sim, "wave99") === true && state.wave === 98 && state.awaitingBuffPick);
+  sim.skipBuffDraft();
+  sim.skipBuffDraft();
+  sim.acknowledgeDirective();
+  sim.skipBuffDraft();
+  check("which is drawn up like any other", state.wave === 99 && state.enemies.length + state.arriving.hostiles.length > 0);
   check("a wave that is not a whole number at least 1 is an error", [0, 1.5, -2, NaN].every((wave) => { try { sim.beginRunAt(wave); } catch { return true; } return false; }));
   check("digits typed through other codes do not break them", type(sim, "12lance") === true && type(sim, "iron1frame") === false && state.invincible === false);
 }

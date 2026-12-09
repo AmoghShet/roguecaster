@@ -68,6 +68,8 @@
       if (match) {
         state.cheatBuffer = "";
         entry.apply(this, ...match.slice(1).map(Number));
+        // V3: after apply, since a code may begin a new descent.
+        this.state.overridden = !this.v3.classic;
         return true;
       }
     }

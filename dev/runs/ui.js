@@ -14,7 +14,7 @@
 //   foundry, refit, socket, directive: &guide=<n> presses the screen's "i" n times (a screen
 //             explaining itself for the first time closes on the first press and opens in full on the second)
 //   any:      &seals=<how many are broken open>  &seal=<level set>  &met=all (every record met)
-//             &own=fortyTwo,grenades (licences owned without buying them)
+//             &deepest=<the save's deepest wave>  &start=<wave> (that entry owned and set)
 //   archive:  &cat=world|enemies|systems  &entry=<entry id, e.g. enemy:brute, module:glassChamber>
 RCDEV.runs.ui = async function (api, params) {
   const { sim, state, RC } = api;
@@ -57,14 +57,18 @@ RCDEV.runs.ui = async function (api, params) {
   for (const id of (params.own || "").split(",").filter(Boolean)) {
     sim.v3.save.licences[id] = true;
   }
+  if (params.deepest) {
+    state.deepestWave = Number(params.deepest);
+  }
+  if (params.start) {
+    sim.v3.save.licences[RC.data.v3.STARTS.find((start) => start.wave === Number(params.start)).licence] = true;
+    sim.v3.save.startWave = Number(params.start);
+  }
   for (let level = 1; level <= Number(params.seals || 0); level += 1) {
     sim.v3.save.records[`seal:${level}`] = true;
   }
   if (params.seal) {
     sim.v3.save.seal = Number(params.seal);
-  }
-  for (const id of (params.own || "").split(",").filter(Boolean)) {
-    sim.v3.save.licences[id] = true;
   }
   if (params.met === "all") {
     const { DISTRICTS, TWISTS, WAGERS, ARMAMENTS, HOSTILES, ELITES } = RC.data.v3;

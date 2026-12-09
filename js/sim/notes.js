@@ -83,6 +83,12 @@
     });
     sim.on("ringThrown", () => say("arrestor"));
     sim.on("ringClosed", () => say("ring"));
+    sim.on("charted", ({ by }) => {
+      if (by === "walk") {
+        say("plot");
+      }
+    });
+    sim.on("edgeLit", () => say("edge"));
     sim.on("districtOpened", () => say("district"));
     sim.on("grenadeEarned", () => say("grenade"));
     sim.on("groundAnnexed", () => say("annex"));

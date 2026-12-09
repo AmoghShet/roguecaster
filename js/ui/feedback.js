@@ -9,6 +9,11 @@
   const INDICATOR_LIFE = 0.68;
   const NUMBER_HEIGHT = 0.95;
   const EDGES = ["top", "bottom", "left", "right"];
+  // The sim's edges (sim/edges.js), and the side of the view each is marked on.
+  const MARK_SIDES = { left: "left", right: "right", behind: "bottom" };
+  // A mark comes up at once and goes down over a moment, so it does not flicker as a hostile
+  // crosses a line. Per second.
+  const MARK_FADE = 3.5;
 
   // Screen-space combat feedback over the view: damage numbers, hit confirm, damage direction.
   function createFeedback() {
@@ -32,6 +37,7 @@
       return node;
     }
     const edges = Object.fromEntries(EDGES.map((side) => [side, element(`damage-edge ${side}`)]));
+    const marks = Object.entries(MARK_SIDES).map(([side, at]) => ({ side, node: element(`edge-mark ${at}`), shown: 0 }));
     const confirm = element("hit-confirm");
     confirm.innerHTML = "<i></i><i></i><i></i><i></i>";
     const numberLayer = element("damage-numbers");
@@ -83,9 +89,12 @@
         }
         indicators.length = 0;
         confirmTimer = 0;
+        for (const mark of marks) {
+          mark.shown = 0;
+        }
       },
 
-      // view: { project(out, x, y, z) -> [ndcX, ndcY, w], playerAngle, spread, visible }
+      // view: { project(out, x, y, z) -> [ndcX, ndcY, w], playerAngle, spread, visible, edges }
       update(dt, view) {
         const emPixels = stage.height / VIEW_HEIGHT / V1_PIXEL_EM;
         for (let i = numbers.length - 1; i >= 0; i -= 1) {
@@ -130,6 +139,13 @@
         }
         for (const side of EDGES) {
           write.style(edges[side], "opacity", clamp(strength[side], 0, 1).toFixed(2));
+        }
+
+        for (const mark of marks) {
+          const { level, urgent } = view.edges[mark.side];
+          mark.shown = Math.max(level, mark.shown - dt * MARK_FADE);
+          write.style(mark.node, "opacity", (view.visible ? mark.shown : 0).toFixed(2));
+          write.flag(mark.node, "urgent", urgent);
         }
 
         confirmTimer = Math.max(0, confirmTimer - dt * 1.8);
