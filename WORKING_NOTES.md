@@ -1010,3 +1010,25 @@ User: "Push everything and make sure github pages are updated so I can test". ma
 ## 2026-12-09 06:49 — Tagged v3.1
 
 User: "Tag this release as like 3.1 because it's a major overhaul." Annotated tag v3.1 on 8e63ef0 (what main, v3 and the live site are at), pushed. Annotated like v3.0. This note's commit is local only: it goes up with the next push.
+
+## 2026-12-09 13:59 — Three test codes, bigger damage edges; two design questions answered (nothing built for those)
+
+User asked four things: (1) codes to start from a wave, for unlimited grenades, for "fully unlocked fire rate"; (2) damage indicators slightly bigger; (3) the minimap is being stared at, think about a fix, DO NOT BUILD; (4) how to make the first waves fun for veterans, maybe a start-wave unlock (top wave minus 5).
+
+Built (1) and (2):
+- `wave` + two digits (`wave07`, `wave12`, up to `wave99`): begins a NEW descent at that wave (the run under way and its codes are given up). sim.beginRunAt(wave) sets sim.v3.startWave and calls beginRun; a one-line V3 hook in beginRun (passEarlierWaves) walks state.wave up to the wave before, calling expandArena for each, so districts and annexes are as deep as the wave. Frame is bare (rifle, no modules). `wave00` is turned down in the status line. Codes may now end in digits: CHEATS entries take `digits: n`, processCheatKey keeps 0-9 in the buffer and matches by a pattern per code, apply(sim, number). Archive shows it as `wave##`.
+- `grenades` CHANGED: it was "fill the belt, then fills by kills"; now the belt is full and a throw spends nothing (state.grenades.endless, was `forced`). One code, not two. The 0.5 s gap between throws stands.
+- `rapidfire`: every weapon's cycle x0.25 (CHEAT_CYCLE, applied in applyV3Stats), typed again lifts it, ends with the run, shows in the HUD's override tag ("Unbreakable + Rapid Fire"). ASSUMPTION: "fully unlocked fire rate" was read as a rapid-fire override, not "own every fire-rate upgrade" (the game's own best is only about 30% faster). Flagged to the user.
+- Damage edges: bands 12% -> 16% thick (top/bottom), 7.5% -> 10% (sides), reach 72% -> 80% of the edge. CSS only.
+- dev/runs/ui.js: &own=<licence ids> owns licences on any screen (was only buyable on the foundry screen).
+- Checks: all seventeen suites pass (cheats 81, grenades 54; comparison suites unchanged: sim 66703, arena 22283, data-parity 238131, traffic 1632). dev/audit.sh 57 scenes x 4 sizes, 0 issues. Photos: wave12 typed in the real game (25 hostiles arriving, tag, full belt), Archive file, edges before/after at desk and phone size.
+- Seen in the edge photos: the right-hand band is mostly hidden behind the plot and the powerups plate (HUD plates sit above the feedback layer). Matters for any future edge indicator.
+
+Proposed for (3), awaiting the user's call (nothing built):
+- Diagnosis: the plot is a perfect radar (every hostile, live, plus windups and the whole wave's arrival points), so it always knows more than the view. Fog over the layout alone would not fix that: by wave 3 the Foundry is explored and the radar is back. The thing to take off the plot is hostiles, not walls.
+- Recommended, in order: (a) the plot shows a hostile only while the frame sees it, then a fading mark where it was last seen; arrival outlines stay for the 3 s cast-in (it is the Relay's plot); Hunter line, ring line stay; when 3 or fewer hostiles are left they are all plotted (the user rejected Shrouded for "pain to hunt"). (b) white view-edge mark, thin, left/right/bottom only: a hostile that is close by path (the flow field already has the step count) and out of view, or winding up at the frame from out of view; points to where it will come into view, not through a wall. White already means "about to hurt" on the plot (windup outline). (c) fog by exploration is optional and last: it is tone, not the fix; pickups and arrivals would show through it; a recast annex goes blank again. (d) Threat Reader module could become "elites stay plotted when unseen".
+- Risks named: harder at every wave (balance pilot cannot measure it, it must be felt by hand); side marks are hidden behind HUD plates on the right; noise at 25+ hostiles (cap one mark a side).
+
+Proposed for (4), awaiting the user's call (nothing built):
+- Skip, do not dress up: early waves are dull because threat is low, and seals/twists scale a tiny number. Start points at the district waves (5, 10, 15), each opened by reaching five waves past it (the user's "top minus 5", made discrete: the district is fully open by then), bought on a Foundry shelf like the Kit. Arrive with three refits back to back (lanes filled, none of the tempering or luck of a fought run), so the deeper the start the poorer the frame: oppressive, on pillar. beginRunAt is already the mechanism.
+- To settle when built: runs touched by an override should not write bests (cheats would open the start points).

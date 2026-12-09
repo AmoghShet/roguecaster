@@ -314,13 +314,16 @@
       setReadout(scoreNode, state.score, STRIP_CELLS[2].digits);
       setReadout(bestNode, Math.max(state.bestScore, state.score), STRIP_CELLS[3].digits);
       // One tag for what rides on the wave: its twists, a wager if one was taken, and the
-      // invincibility test code while it is on.
+      // test codes that can be lifted, while they are on.
       const riding = state.twists.active.map((id) => TWISTS[id].label);
       if (state.refit.live) {
         riding.push(WAGERS[state.refit.live].label);
       }
       if (state.invincible) {
         riding.push(CHEAT_COPY.tag);
+      }
+      if (state.rapidFire) {
+        riding.push(CHEAT_COPY.rapidTag);
       }
       // The ground under the frame has plates of its own: learned ground, and slag while it wades.
       write.flag(groundTag, "hidden", !state.learned.live);

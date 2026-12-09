@@ -291,11 +291,11 @@
         section: { title: CHEAT_COPY.archiveTitle, note: CHEAT_COPY.archiveNote },
         groups: [
           {
-            entries: [...CHEAT_CODES.map(({ sequence }) => ({ sequence, note: CHEAT_COPY[sequence] })), ...CHEATS].map(({ sequence, note }) => {
+            entries: [...CHEAT_CODES.map(({ sequence }) => ({ sequence, note: CHEAT_COPY[sequence] })), ...CHEATS].map(({ sequence, digits = 0, note }) => {
               if (!note) {
                 throw new Error(`The code "${sequence}" has no note for the Archive.`);
               }
-              return { id: `code:${sequence}`, title: sequence, meta: CHEAT_COPY.archiveMeta, lines: [["lead", note]] };
+              return { id: `code:${sequence}`, title: `${sequence}${"#".repeat(digits)}`, meta: CHEAT_COPY.archiveMeta, lines: [["lead", note]] };
             }),
           },
         ],

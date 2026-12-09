@@ -10,15 +10,16 @@
   //   kills     kills counted toward the next one
   //   flying    grenades in the air: { id, type, fromX, fromY, x, y, age, flight } (x, y: where it lands)
   //   readyAt   the game time the next can be thrown
-  //   forced    the "grenades" test code: the belt works whatever the save or the wave
+  //   endless   the "grenades" test code: the belt works whatever the save or the wave, and a
+  //             throw spends nothing
   //   bursting  a blast is being worked out: what it kills does not count toward the belt
   function createGrenadeState() {
-    return { belt: 0, kills: 0, flying: [], readyAt: 0, forced: false, bursting: false };
+    return { belt: 0, kills: 0, flying: [], readyAt: 0, endless: false, bursting: false };
   }
 
   // Whether this descent has a belt at all.
   proto.hasGrenadeBelt = function () {
-    return !this.v3.classic && (this.state.grenades.forced || this.hasLicence("grenades"));
+    return !this.v3.classic && (this.state.grenades.endless || this.hasLicence("grenades"));
   };
 
   // The first wave whose kills count toward the belt.
@@ -36,7 +37,7 @@
     if (!state.running || state.paused || !this.hasGrenadeBelt() || grenades.belt < 1 || state.time < grenades.readyAt) {
       return false;
     }
-    grenades.belt -= 1;
+    grenades.belt -= grenades.endless ? 0 : 1;
     grenades.readyAt = state.time + GRENADE_RULES.gap;
     const reach = Math.max(0, Math.min(GRENADE_RULES.range, this.castRay(player.angle).distance - GRENADE_RULES.wallInset));
     const grenade = {
@@ -140,7 +141,7 @@
     sim.on("enemyKilled", () => {
       const state = sim.state;
       const { grenades } = state;
-      const counting = sim.hasGrenadeBelt() && (grenades.forced || state.wave >= sim.getGrenadeFirstWave());
+      const counting = sim.hasGrenadeBelt() && state.wave >= sim.getGrenadeFirstWave();
       if (!counting || grenades.bursting || grenades.belt >= GRENADE_RULES.belt) {
         return;
       }

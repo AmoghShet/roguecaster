@@ -1015,16 +1015,16 @@ html[data-input="touch"] .belt-keys {
 
 .damage-edge.top,
 .damage-edge.bottom {
-  left: 14%;
-  right: 14%;
-  height: 12%;
+  left: 10%;
+  right: 10%;
+  height: 16%;
 }
 
 .damage-edge.left,
 .damage-edge.right {
-  top: 14%;
-  bottom: 14%;
-  width: 7.5%;
+  top: 10%;
+  bottom: 10%;
+  width: 10%;
 }
 
 .damage-edge.top {

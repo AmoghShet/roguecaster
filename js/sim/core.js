@@ -261,6 +261,8 @@
     state.player.health = state.player.maxHealth;
     this.emit("music", { action: "runStart" });
     this.hideOverlay();
+    // V3: a descent may begin past wave 1 (beginRunAt).
+    this.passEarlierWaves();
     this.nextWave();
     this.requestGameplayFocus();
   };

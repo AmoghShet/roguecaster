@@ -111,9 +111,19 @@ function beltRun(seed = 5) {
   for (const letter of "grenades") {
     sim.processCheatKey(letter);
   }
-  check("the code fills the belt on any save, in any wave", sim.hasGrenadeBelt() && sim.state.grenades.belt === GRENADE_RULES.belt && sim.throwGrenade("shock") === true);
+  const { grenades } = sim.state;
+  check("the code fills the belt on any save, in any wave", sim.hasGrenadeBelt() && grenades.belt === GRENADE_RULES.belt && sim.throwGrenade("shock") === true);
+  check("a throw spends nothing", grenades.belt === GRENADE_RULES.belt && grenades.flying.length === 1);
+  check("but the gap between throws stands", sim.throwGrenade("frag") === false);
+  let thrown = 1;
+  for (let i = 0; i < 60 * 20; i += 1) {
+    sim.state.invincible = true;
+    sim.step();
+    thrown += sim.throwGrenade(i % 2 ? "frag" : "shock") ? 1 : 0;
+  }
+  check("the belt never empties", thrown > GRENADE_RULES.belt * 3 && sim.state.grenades.belt === GRENADE_RULES.belt, `${thrown} thrown`);
   sim.beginRun();
-  check("and ends with the run", !sim.hasGrenadeBelt() && sim.state.grenades.belt === 0);
+  check("and ends with the run", !sim.hasGrenadeBelt() && sim.state.grenades.belt === 0 && sim.state.grenades.endless === false);
 }
 
 // 2. Earning the belt

@@ -33,8 +33,8 @@ function type(sim, word) {
 // 1. The table
 {
   const all = [...CHEAT_CODES, ...CHEATS].map((entry) => entry.sequence);
-  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,grenades,arrestor,purge,unlockall,tutorial,resetall");
-  check("none is longer than the typed buffer", CHEATS.every((entry) => entry.sequence.length <= MAX_CHEAT_SEQUENCE_LENGTH));
+  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,rapidfire,grenades,arrestor,purge,wave,unlockall,tutorial,resetall");
+  check("none is longer than the typed buffer, digits and all", CHEATS.every((entry) => entry.sequence.length + (entry.digits || 0) <= MAX_CHEAT_SEQUENCE_LENGTH));
   check("no code is the tail of another", all.every((a) => all.every((b) => a === b || !b.endsWith(a))));
 }
 
@@ -127,6 +127,98 @@ function type(sim, word) {
     sim.step();
   }
   check("and the wave ends as it would", state.awaitingBuffPick && state.wave === 1);
+}
+
+// 4c. Rapid fire
+{
+  const { CHEAT_CYCLE } = RC.data.v3;
+  const sim = startRun();
+  const state = sim.state;
+  const built = { rifle: sim.getWeaponCycleTime("rifle"), shotgun: sim.getWeaponCycleTime("shotgun"), lance: sim.getWeaponCycleTime("lance") };
+  check("the code is taken", type(sim, "rapidfire") === true && state.rapidFire === true);
+  check(
+    "every weapon cycles four times as fast",
+    CHEAT_CYCLE === 0.25 && ["rifle", "shotgun", "lance"].every((id) => Math.abs(sim.getWeaponCycleTime(id) - built[id] * CHEAT_CYCLE) < 1e-9),
+  );
+  let shots = 0;
+  sim.on("shotFired", () => {
+    shots += 1;
+  });
+  state.invincible = true;
+  for (let i = 0; i < 60; i += 1) {
+    state.player.fireCooldown = Math.max(0, state.player.fireCooldown);
+    sim.fireActiveWeapon();
+    sim.step();
+  }
+  check("and does: the rifle fires ten times or more in a second", shots >= 10, `${shots} shots`);
+  for (let i = 0; i < 30; i += 1) {
+    sim.step();
+  }
+  check("it lasts: the frame's stats are worked out again every tick", Math.abs(state.player.fireRate - built.rifle * CHEAT_CYCLE) < 1e-9);
+  check("typed again, it is lifted", type(sim, "rapidfire") === true && state.rapidFire === false && Math.abs(sim.getWeaponCycleTime("rifle") - built.rifle) < 1e-9);
+  type(sim, "rapidfire");
+  sim.beginRun();
+  check("it ends with the run", sim.state.rapidFire === false && Math.abs(sim.getWeaponCycleTime("rifle") - built.rifle) < 1e-9);
+}
+
+// 4d. Beginning at a wave
+{
+  const { DISTRICTS, CHEAT_COPY: COPY } = RC.data.v3;
+  const sim = startRun(7);
+  const state = sim.state;
+  const statuses = [];
+  sim.on("status", ({ text }) => statuses.push(text));
+  check("the letters alone are not the code", type(sim, "wave") === false && state.wave === 1);
+  check("nor with one digit", type(sim, "1") === false && state.wave === 1);
+  check("with two, it is", type(sim, "2") === true);
+  check("a descent is under way at that wave", state.running && !state.paused && state.wave === 12 && state.time === 0);
+  check("and says so", statuses[statuses.length - 1] === COPY.waveStatus(12));
+  check("its wave is drawn up", state.enemies.length + state.arriving.hostiles.length > 8, `${state.enemies.length + state.arriving.hostiles.length} hostiles`);
+  check("with what wave 12 schedules", state.enemies.some((enemy) => enemy.type === "arrestor"));
+  const open = DISTRICTS.filter((district) => district.wave && district.wave <= 12);
+  const zonesOpen = new Set(state.zones);
+  check("the ground is as deep as the wave: every district due by then is open", open.length === 2 && open.every((district) => zonesOpen.has(DISTRICTS.indexOf(district))));
+  check("and the annexes due by then are cast", state.growth.blocks.length > 0, `${state.growth.blocks.length} annexes`);
+  check("the frame stands on floor", sim.canOccupyPoint(state.player.x, state.player.y, RC.data.constants.PLAYER_RADIUS));
+  check("the frame is as any descent starts", state.weaponInventory.join() === "rifle" && Object.values(state.runBuffs).every((entry) => entry === null) && state.score === 0 && state.kills === 0);
+  check("the save's deepest wave follows", state.deepestWave === 12);
+
+  // The same ground as a descent that fought its way there.
+  const fought = startRun(7);
+  fought.state.invincible = true;
+  for (let i = 0; i < 60 * 600 && fought.state.wave < 12; i += 1) {
+    fought.state.invincible = true;
+    type(fought, "purge");
+    for (let n = 0; n < 200 && !fought.state.awaitingBuffPick; n += 1) {
+      fought.step();
+    }
+    fought.skipBuffDraft();
+  }
+  check(
+    "the same districts and as many annexes as a descent that fought its way to that wave",
+    fought.state.wave === 12 && fought.state.arenaStages[fought.state.arenaStageIndex].district === state.arenaStages[state.arenaStageIndex].district &&
+      fought.state.growth.blocks.length === state.growth.blocks.length,
+    `fought ${fought.state.growth.blocks.length} annexes, begun ${state.growth.blocks.length}`,
+  );
+
+  type(sim, "ironframe");
+  type(sim, "payday");
+  const marks = state.bankedPoints;
+  check("typed in a descent, it gives that one up", type(sim, "wave03") === true && state.wave === 3 && state.invincible === false);
+  check("keeping the save", state.bankedPoints === marks);
+  for (let i = 0; i < 60 * 8; i += 1) {
+    state.invincible = true;
+    sim.step();
+  }
+  check("the wave plays", state.running && state.wave === 3 && state.enemies.length > 0);
+  check("wave00 is not a wave: it is turned down in words", type(sim, "wave00") === true && state.wave === 3 && statuses[statuses.length - 1] === COPY.noWave);
+  check("wave01 is the start", type(sim, "wave01") === true && state.wave === 1 && state.arenaStageIndex === 0);
+  type(sim, "wave09");
+  sim.beginRun();
+  check("a descent begun the usual way afterwards starts at wave 1", state.wave === 1 && state.arenaStageIndex === 0 && sim.v3.startWave === 1);
+  check("the deepest a code reaches is wave 99", type(sim, "wave99") === true && state.wave === 99 && state.enemies.length + state.arriving.hostiles.length > 0);
+  check("a wave that is not a whole number at least 1 is an error", [0, 1.5, -2, NaN].every((wave) => { try { sim.beginRunAt(wave); } catch { return true; } return false; }));
+  check("digits typed through other codes do not break them", type(sim, "12lance") === true && type(sim, "iron1frame") === false && state.invincible === false);
 }
 
 // 5. Unlocking and wiping the save

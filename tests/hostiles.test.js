@@ -311,7 +311,7 @@ const dazed = (sim, hostile) => hostile.dazedUntil > sim.state.time;
 // 7. Siegebound
 {
   const { sim, state, at } = laneRun(8);
-  state.grenades.forced = true;
+  state.grenades.endless = true;
   state.grenades.belt = 2;
   const make = (type, x, y) => {
     const enemy = park(sim, type, x, y);
@@ -337,7 +337,7 @@ const dazed = (sim, hostile) => hostile.dazedUntil > sim.state.time;
 
   // A shock grenade and a frag, each with one of either kind in reach.
   const run = laneRun(8);
-  run.state.grenades.forced = true;
+  run.state.grenades.endless = true;
   run.state.grenades.belt = 2;
   check("a shock is thrown", run.sim.throwGrenade("shock") === true);
   const [shock] = run.state.grenades.flying;

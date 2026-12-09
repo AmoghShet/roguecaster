@@ -985,7 +985,18 @@
     unlocked: "Foundry override",
     unlockedStatus: "Every calibration, license, seal and record is open.",
     belt: "Belt override",
-    beltStatus: "The belt is full and fills by kills for this descent.",
+    beltStatus: "The belt is full and does not empty for this descent.",
+    rapid: "Rapid fire",
+    rapidStatus(times) {
+      return `Every weapon cycles ${times} times as fast. Type the code again to lift it.`;
+    },
+    rapidLifted: "Chamber as built",
+    rapidLiftedStatus: "Every weapon cycles as it was built to.",
+    rapidTag: "Rapid fire",
+    waveStatus(wave) {
+      return `A new descent, begun at wave ${wave}.`;
+    },
+    noWave: "A descent begins at wave 01 or deeper.",
     purged: "Wave purged",
     purgedStatus: "Every hostile in the wave is down.",
     wiped: "Save wiped",
@@ -1011,8 +1022,11 @@
     });
   }
 
-  // `note` is what the Archive's file of codes says of each.
+  // `note` is what the Archive's file of codes says of each. A code with `digits` is typed as its
+  // letters and then that many digits ("wave07"), which apply() is given as a number.
   const CHEAT_MARKS = 99999;
+  // What the "rapidfire" code does to every weapon's cycle time.
+  const CHEAT_CYCLE = 0.25;
   const CHEATS = [
     { sequence: "lance", note: "Rigs the Lance in the second slot.", apply: (sim) => forceArmament(sim, "lance") },
     { sequence: "mortar", note: "Rigs the Slag Mortar in the second slot.", apply: (sim) => forceArmament(sim, "mortar") },
@@ -1041,11 +1055,24 @@
       },
     },
     {
-      // A full belt now, and the belt works for the rest of the run whatever the save or wave.
-      sequence: "grenades",
-      note: "Fills the belt, which then fills by kills for the rest of the descent.",
+      // Typed again, it is lifted. It ends with the run.
+      sequence: "rapidfire",
+      note: `Every weapon cycles ${1 / CHEAT_CYCLE} times as fast. Typed again, it is lifted. It ends with the descent.`,
       apply(sim) {
-        sim.state.grenades.forced = true;
+        const { state } = sim;
+        state.rapidFire = !state.rapidFire;
+        sim.recomputePlayerStats();
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: state.rapidFire ? CHEAT_COPY.rapid : CHEAT_COPY.rapidLifted });
+        sim.emit("status", { text: state.rapidFire ? CHEAT_COPY.rapidStatus(1 / CHEAT_CYCLE) : CHEAT_COPY.rapidLiftedStatus });
+      },
+    },
+    {
+      // The belt works for the rest of the run whatever the save or wave, and a throw spends nothing.
+      sequence: "grenades",
+      note: "Fills the belt, which does not empty for the rest of the descent.",
+      apply(sim) {
+        sim.state.grenades.endless = true;
         sim.state.grenades.belt = GRENADE_RULES.belt;
         sim.emit("sfx", { soundId: "pickupCollect" });
         sim.emit("banner", { text: CHEAT_COPY.belt });
@@ -1078,6 +1105,21 @@
         sim.emit("sfx", { soundId: "pickupCollect" });
         sim.emit("banner", { text: CHEAT_COPY.purged });
         sim.emit("status", { text: CHEAT_COPY.purgedStatus });
+      },
+    },
+    {
+      // The run under way is given up, and with it every code typed into it.
+      sequence: "wave",
+      digits: 2,
+      note: "Typed with two digits, as in wave07 or wave12: begins a new descent at that wave, with the frame as any descent starts.",
+      apply(sim, wave) {
+        if (wave < 1) {
+          sim.emit("status", { text: CHEAT_COPY.noWave });
+          return;
+        }
+        sim.beginRunAt(wave);
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("status", { text: CHEAT_COPY.waveStatus(wave) });
       },
     },
     {
@@ -1136,7 +1178,7 @@
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
-    SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
+    SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
     MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };

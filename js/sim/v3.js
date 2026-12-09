@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, DISTRICTS, TWISTS, WAGERS, ARMAMENTS, SEALS, INTRO_COPY, INTRO_RULES } = RC.data.v3;
+  const { V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, DISTRICTS, TWISTS, WAGERS, ARMAMENTS, SEALS, INTRO_COPY, INTRO_RULES, CHEAT_CYCLE } = RC.data.v3;
   const { STORAGE_KEYS } = RC.data.constants;
 
   // Mixed into the run's seed so V3's stream is not the main one a few draws along.
@@ -52,6 +52,8 @@
       classic: false,
       // Seconds the Relay takes to cast a wave in. Tests of other things set it to 0.
       castIn: RC.data.v3.ARRIVAL_RULES.castIn,
+      // The wave the descent being begun starts at (beginRunAt).
+      startWave: 1,
     };
   }
 
@@ -284,16 +286,44 @@
     this.applyWagerStats(stats);
     this.applySealStats(stats);
     this.applyLearnedStats(stats);
+    if (this.state.rapidFire) {
+      stats.fireRate *= CHEAT_CYCLE;
+    }
+  };
+
+  // Begins a descent at `wave` (the "wave" test code). The waves before it are passed unfought.
+  proto.beginRunAt = function (wave) {
+    if (!Number.isInteger(wave) || wave < 1) {
+      throw new Error(`A descent cannot begin at wave "${wave}".`);
+    }
+    this.v3.startWave = wave;
+    this.beginRun();
+    this.v3.startWave = 1;
+  };
+
+  // Called by beginRun before its first wave is drawn up: the ground takes the stage of each
+  // wave passed, in turn, as it would have had they been fought.
+  proto.passEarlierWaves = function () {
+    const state = this.state;
+    while (state.wave + 1 < this.v3.startWave) {
+      state.wave += 1;
+      if (state.wave > 1) {
+        this.expandArena();
+      }
+    }
   };
 
   // state.newRecords: what the run under way has met for the first time, in order.
   // state.invincible: the "ironframe" test code is on; damagePlayer does nothing while it is.
+  // state.rapidFire: the "rapidfire" test code is on.
   RC.sim.wiring.push((sim) => {
     sim.state.newRecords = [];
     sim.state.invincible = false;
+    sim.state.rapidFire = false;
     sim.on("runReset", () => {
       sim.state.newRecords = [];
       sim.state.invincible = false;
+      sim.state.rapidFire = false;
     });
     // The first time a save that has bought nothing holds the marks for a licence, it is told so.
     sim.on("enemyKilled", () => {
