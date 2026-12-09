@@ -314,6 +314,10 @@
     "weapon:lance": "Lance: when you fire, it charges for a moment first, and you move slowly while it does. The shot passes through up to five enemies in a line and kills each one.",
     "weapon:mortar": "Slag Mortar: it lobs a slow shell that leaves a burning patch on the floor for a few seconds. The patch hurts and slows enemies. It hurts you too.",
     "weapon:katana": "Katana: every hit kills. You get four hits, and they come back slowly, faster while the katana is put away. Use all four in a row and it breaks.",
+    arrestor: "A ring of light is closing around you. It comes from the Arrestor, the tall enemy with a glowing hoop on top. Shoot it, or get behind a wall where it cannot see you, and the ring fails.",
+    ring: "You are held inside the ring for four seconds. You can move and fight inside it but not walk out, and it does not hurt you. Kill the Arrestor to end it early: every enemy inside the ring is then stunned.",
+    "elite:siegebound": "A Siegebound elite is in this wave: an enemy trimmed in pale white, with spikes at its feet. It cannot be stunned or knocked back. It is a little slower than others of its kind.",
+    "elite:splitfeed": "A Splitfeed elite is in this wave: an enemy trimmed in green, carrying a glowing drum. When it dies, a Scout appears where it stood a moment later, so watch the spot.",
   };
   // FIRST_GUIDES are shown on the screens that hold the game, in a plate of their own under the
   // screen's title. A refit's guide has two steps: `pick` before a card is chosen, `seat` once a
@@ -338,6 +342,7 @@
       { title: "Between waves", ids: ["sockets", "variants", "armamentOffer", "wager", "directive"] },
       { title: "In a run", ids: ["fieldTool", "district", "slag", "grenade", "annex", "recast"] },
       { title: "Weapons", ids: ["weapon:lance", "weapon:mortar", "weapon:katana"] },
+      { title: "Enemies", ids: ["arrestor", "ring", "elite:siegebound", "elite:splitfeed"] },
       { title: "Between runs", ids: ["foundry"] },
     ],
     titles: {
@@ -355,6 +360,10 @@
       "weapon:lance": "Lance",
       "weapon:mortar": "Slag Mortar",
       "weapon:katana": "Katana",
+      arrestor: "The Arrestor",
+      ring: "Inside its ring",
+      "elite:siegebound": "Siegebound elites",
+      "elite:splitfeed": "Splitfeed elites",
       foundry: "Marks and the Foundry",
     },
   };
@@ -639,6 +648,135 @@
   // wave cast on the frame while it stands there is `threat` heavier, until a wave is fought
   // elsewhere. Walking through learned ground costs nothing.
   const LEARNED_GROUND = { threat: 0.1, maxLevel: 1 };
+  // Hostiles (sim/hostiles.js). None of it exists with sim.v3.classic on.
+  //
+  // Three chassis of v1's behave a little differently. A Seeder's pod slows a hostile standing in
+  // it as it slows the frame (`podWake` is how long the slow outlasts its last step in one). A
+  // Spitter killed while it winds up bursts: hostiles within `cookOff.radius` of it are dazed. And
+  // a dazed Bulwark cannot brace, which needs no number.
+  const HOSTILE_RULES = {
+    podWake: 0.1,
+    cookOff: { radius: 1.3, seconds: 1.6, stagger: 1, slow: 0.3 },
+  };
+  // Elite modifiers beside v1's three, shaped as v1's are (data/enemies.js). From `fromWave`, an
+  // elite whose chassis is one of `carriers` takes the modifier in place of the one it drew, with
+  // ELITE_RULES.chance; a wave has no more elites than v1 gives it. What they set on a hostile:
+  //   steady   it cannot be dazed, staggered or knocked back
+  //   splits   the chassis cast in where it stood when it dies, ELITE_RULES.splitCastIn later
+  const ELITE_RULES = { chance: 0.3, splitCastIn: 0.8 };
+  const ELITES = {
+    siegebound: {
+      label: "Siegebound",
+      accent: "#f1ead8",
+      fromWave: 9,
+      carriers: ["brute", "bulwark", "seeder"],
+      apply(enemy) {
+        enemy.steady = true;
+        enemy.speed *= 0.88;
+      },
+    },
+    splitfeed: {
+      label: "Splitfeed",
+      accent: "#b9ff5a",
+      fromWave: 17,
+      carriers: ["brute", "spitter", "skulker"],
+      apply(enemy) {
+        enemy.splits = "scout";
+      },
+    },
+  };
+  // Chassis beside v1's seven, shaped as v1's archetypes are (data/enemies.js) so that the same
+  // code builds them. They join a wave by `schedule`, after v1 has drawn its roster: [from wave,
+  // how many], the last that applies.
+  const HOSTILES = {
+    arrestor: {
+      label: "Arrestor",
+      role: "control",
+      behavior: "ring_thrower",
+      color: "#5470ff",
+      health: 58,
+      speed: 1.5,
+      damage: 0,
+      // Read as the wind-up of its throw, and as the pause before a ranged chassis may strike again.
+      attackRange: 6,
+      attackWindup: 1.2,
+      attackRecovery: 6,
+      projectileTelegraph: 1.2,
+      size: 0.26,
+      threatCost: 2.6,
+      reward: 70,
+      points: 4,
+      ranged: true,
+      introWave: 12,
+      specialist: true,
+      eliteMods: [],
+      schedule: [[12, 1], [20, 2]],
+    },
+  };
+  // The Arrestor holds the frame in a ring. It keeps between `near` and `far` cells off with a
+  // line of sight. Its throw (the archetype's wind-up) closes a ring from `throwRadius` to
+  // `radius` around the frame, following it. The throw fails if the frame is out of its sight for
+  // `sightGrace`, if it is hurt for `stopShare` of its health, or if it is dazed or killed; it
+  // then waits out its recovery. A ring that closes holds the frame inside it for `hold` seconds,
+  // and the frame cannot be ringed again for `immunity` after any ring ends. Killed while it
+  // holds, the Arrestor's ring dazes the hostiles inside it (`discharge`).
+  const ARRESTOR_RULES = {
+    near: 5, far: 7, throwRadius: 3, radius: 2, hold: 4, immunity: 3, stopShare: 0.25, sightGrace: 0.2,
+    // The wall is heard no oftener than this while the frame leans on it.
+    pressEvery: 0.3,
+    discharge: { seconds: 2.5, stagger: 0.8, slow: 0.3 },
+  };
+  // The Archive's file on each chassis of V3's, as v1's ENEMY_WIKI has them, and the line V3 adds
+  // to the file of a chassis it changed.
+  const HOSTILE_WIKI = {
+    arrestor: {
+      summary: "Control unit. It strikes nothing. It throws a ring of light round the frame and holds it there for the rest.",
+      counter: "Break its line of sight or hurt it while the ring closes. Kill it while it holds and the ring turns on whatever followed you in.",
+    },
+  };
+  const HOSTILE_NOTES = {
+    spitter: "Killed while it winds up, its cast goes off in the lance and dazes whatever stands beside it.",
+    bulwark: "Dazed, it cannot hold its brace. A shock, or its Relay's death, opens the front.",
+    seeder: "Its pod slows whatever stands in it, its own side included. A pack can be led through one.",
+  };
+  const HOSTILE_COPY = {
+    neverElite: "Never elite.",
+    hint(wave) {
+      return `Not yet met. It is first cast at wave ${wave}.`;
+    },
+    elitesTitle: "Elite Modifiers",
+    elitesNote(wave) {
+      return `From wave ${wave} the Relay marks some of a wave as elite. Each elite carries one of these.`;
+    },
+    eliteMeta(wave, carriers) {
+      return `From wave ${wave} • ${carriers.join(", ")}`;
+    },
+    elites: {
+      frenzied: "Winds up and recovers faster, and moves a little quicker.",
+      armored: "A fifth more integrity, on a larger body.",
+      burstfire: "Looses two casts in a volley, each a little slower, and rests longer after.",
+      siegebound: "Cannot be dazed, staggered or thrown back. It pays for that in pace.",
+      splitfeed: "Carries a Scout. When it dies the Scout is cast in where it stood, a moment later.",
+    },
+    eliteHint: "The Relay has not yet marked a hostile with this.",
+    ringClosed: "The ring has closed. You are held.",
+    ringFailed: "The throw is broken.",
+    ringDischarged(count) {
+      return `Ring discharged. ${count} ${count === 1 ? "hostile" : "hostiles"} dazed.`;
+    },
+    cookOff(count) {
+      return `Cast cooked off. ${count} ${count === 1 ? "hostile" : "hostiles"} dazed.`;
+    },
+  };
+  // Any chassis, v1's or V3's.
+  function getChassis(type) {
+    const chassis = RC.data.enemies.ENEMY_ARCHETYPES[type] || HOSTILES[type];
+    if (!chassis) {
+      throw new Error(`There is no chassis "${type}".`);
+    }
+    return chassis;
+  }
+
   const LEARNED_COPY = {
     plate: "Learned ground",
     value(label, percent) {
@@ -785,6 +923,13 @@
     katanaBreak: { src: "assets/audio/v3/katana_break.wav", volume: 0.7, poolSize: 1, pitch: 0.02 },
     hunterAlert: { src: "assets/audio/v3/hunter_alert.wav", volume: 0.6, poolSize: 1, pitch: 0 },
     relayBreak: { src: "assets/audio/v3/relay_break.wav", volume: 0.55, poolSize: 2, pitch: 0.04 },
+    ringThrow: { src: "assets/audio/v3/ring_throw.wav", volume: 0.5, poolSize: 2, pitch: 0 },
+    ringClose: { src: "assets/audio/v3/ring_close.wav", volume: 0.65, poolSize: 1, pitch: 0 },
+    ringEnd: { src: "assets/audio/v3/ring_end.wav", volume: 0.5, poolSize: 1, pitch: 0 },
+    ringFail: { src: "assets/audio/v3/ring_fail.wav", volume: 0.5, poolSize: 2, pitch: 0.03 },
+    ringDischarge: { src: "assets/audio/v3/ring_discharge.wav", volume: 0.65, poolSize: 1, pitch: 0 },
+    ringPress: { src: "assets/audio/v3/ring_press.wav", volume: 0.3, poolSize: 2, pitch: 0.05 },
+    cookOff: { src: "assets/audio/v3/cook_off.wav", volume: 0.55, poolSize: 2, pitch: 0.05 },
   };
 
   // The frame's death as it is heard, in seconds from the killing hit. The picture's side of the
@@ -812,6 +957,12 @@
     },
     rigged(label) {
       return `${label} rigged in the second slot.`;
+    },
+    hostile(label) {
+      return `${label} cast in`;
+    },
+    hostileStatus(label) {
+      return `One ${label} joins the wave.`;
     },
     tutorial: "Tutorial reset",
     tutorialStatus: "Every first-time note and prompt will show again.",
@@ -902,13 +1053,27 @@
       },
     },
     {
+      sequence: "arrestor",
+      note: "Casts an Arrestor into the wave, whatever the wave.",
+      apply(sim) {
+        const { label } = HOSTILES.arrestor;
+        sim.castHostileIn("arrestor");
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: CHEAT_COPY.hostile(label) });
+        sim.emit("status", { text: CHEAT_COPY.hostileStatus(label) });
+      },
+    },
+    {
       // Every hostile standing dies, paying as any kill does, and the wave ends as it would.
       sequence: "purge",
       note: "Every hostile in the wave dies, paying as any kill does.",
       apply(sim) {
-        sim.landArrivals();
-        for (const enemy of [...sim.state.enemies]) {
-          sim.applyAuxDamage(enemy, enemy.health + 1);
+        // Twice: what a Splitfeed casts in as it dies goes with it.
+        for (let pass = 0; pass < 2; pass += 1) {
+          sim.landArrivals();
+          for (const enemy of [...sim.state.enemies]) {
+            sim.applyAuxDamage(enemy, enemy.health + 1);
+          }
         }
         sim.emit("sfx", { soundId: "pickupCollect" });
         sim.emit("banner", { text: CHEAT_COPY.purged });
@@ -972,6 +1137,7 @@
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
+    MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();

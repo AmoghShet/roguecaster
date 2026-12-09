@@ -169,7 +169,11 @@ Besides sending more, the Relay has four procedures. A pilot can steal the licen
 - **Learned ground.** Fight two waves running in one district and the Relay has learned it; waves cast on the frame there are heavier until a wave is fought elsewhere.
 - **Seals.** A descent can be made against a heavier Relay from its first wave. A seal is chosen in the Foundry before the descent; the Relay sends more and pays more. Each is broken open by reaching wave 8 under the one before.
 
-One counter the site gives away: a Relay chassis feeds the hostiles near it, and when it dies, what it was feeding is dazed.
+One counter the site gives away: a Relay chassis feeds the hostiles near it, and when it dies, what it was feeding is dazed. There are three more of the same kind. A Spitter killed while it winds up has its cast go off in the lance, and whatever stands beside it is dazed. A dazed Bulwark cannot hold its brace. A Seeder's pod slows its own side as it slows the frame.
+
+From wave 12 the Relay also casts the **Arrestor**, a chassis that strikes nothing. It throws a ring of light round the frame and holds it in place for the rest of the wave to reach. The ring is the site's answer to an intruder that will not stand still; it takes no weapon away, and it turns on the hostiles inside it if its Arrestor is killed while it holds.
+
+Late in a descent some elites are cast **Siegebound** (they cannot be dazed, staggered or thrown back) or **Splitfeed** (they carry a Scout, cast in where they die).
 
 ## Story Arc Potential
 

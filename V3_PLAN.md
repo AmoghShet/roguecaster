@@ -481,3 +481,15 @@ None of this was in the plan. All of it is said once per save; the save's `told`
 - **Sketch-first for the lance and mortar animations**, which were built without it and are the owner's to redo. (The katana's were sketched four times before they were right.)
 - **"Slot 2 empty" on the weapon plate** after a katana breaks. The break has its banner and sound; the plate does not say it.
 - **V2 on the live site.** It is in history as `v2.0` but is no longer playable there.
+
+## 14. Hostiles, after v3.0 (2026-12-09)
+
+Built on the `v3` branch after v3.0 was published; not yet on the live site. The plan, the measurements behind it and what was built are in `ENEMY_PLAN.md`. In short:
+
+- **Why.** The roster stops growing at wave 15 (31 hostiles, every type at its cap) and from there only health, damage, speed and the number of elites rise. That is where V3's content begins.
+- **Three chassis changed,** each a cause the player can read and use, as the Relay's daze is: a Seeder's pod slows hostiles as it slows the frame; a Spitter killed while it winds up bursts and dazes its neighbours; a dazed Bulwark cannot brace.
+- **Two elite modifiers,** dealt three times in ten in place of the one an elite drew, never adding to the count: Siegebound from wave 9 (Brute, Bulwark, Seeder: cannot be dazed, staggered or thrown back; 12% slower) and Splitfeed from wave 17 (Brute, Spitter, Skulker: a Scout is cast in where it dies).
+- **One chassis, the Arrestor,** by schedule and not by budget: one from wave 12, two from wave 20, never elite. It does no damage. It throws a ring that follows the frame while it closes and then holds it in a two-cell circle for four seconds; the frame keeps every weapon and all its movement inside. Breaking its line of sight, hurting it for a quarter of its health, or dazing it stops the throw; killing it while it holds dazes every hostile inside the ring.
+- **Dropped by the owner:** Shrouded (an elite hidden from the map) and the Shunt (a chassis that recast itself behind the frame).
+- **How it is kept apart.** `js/sim/hostiles.js`, with one-line hooks into the code transcribed from the first game; the Arrestor's archetype and both modifiers live in `js/data/v3.js`; none of it exists with `sim.v3.classic` on. The four comparison suites pass unchanged, and `tests/hostiles.test.js` (the seventeenth suite) checks each line of the plan.
+- **Not verified:** whether the ring is fair, the Arrestor's look (built without a sketch first), seven synthesised sounds, a real phone. The code `arrestor` casts one in at any wave so it can be tried at wave 1.

@@ -5,6 +5,7 @@
   const { POWERUP_DEFS } = RC.data.powerups;
   const { DISTRICTS, SLAG_FLOOR, TWISTS } = RC.data.v3;
   const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
+  const RING_COLOR = RC.data.v3.HOSTILES.arrestor.color;
   // The most cells the plot shows across or down: the largest Foundry, which v1's plot was made
   // for. A bigger map (V3's districts) is shown as a window of this size that follows the frame.
   const MOST_CELLS = 39;
@@ -217,6 +218,20 @@
         ctx.lineTo(px(hunter.x), py(hunter.y));
         ctx.stroke();
         ctx.globalAlpha = 1;
+      }
+
+      // An Arrestor's ring, and the line to it: broken while it closes, whole once it holds.
+      const { ring } = state;
+      if (ring.phase !== "none") {
+        ctx.strokeStyle = RING_COLOR;
+        ctx.lineWidth = ring.phase === "holding" ? 1.6 : 1;
+        ctx.setLineDash(ring.phase === "holding" ? [] : [3, 2]);
+        ctx.beginPath();
+        ctx.arc(px(ring.x), py(ring.y), ring.radius * cellSize, 0, TAU);
+        ctx.moveTo(px(ring.thrower.x), py(ring.thrower.y));
+        ctx.lineTo(px(ring.x), py(ring.y));
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
 
       // A wave being cast in shows as outlines where it will stand.

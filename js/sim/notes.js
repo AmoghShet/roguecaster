@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { FIRST_PROMPTS, FIRST_NOTE_RULES, ARMAMENTS } = RC.data.v3;
+  const { FIRST_PROMPTS, FIRST_NOTE_RULES, ARMAMENTS, ELITES } = RC.data.v3;
 
   // First-time notes (V3): each thing a new player could miss is explained once per save, at
   // the moment it first appears. What has been said is kept in the save's `told`, as "note:<id>"
@@ -73,7 +73,16 @@
       if (held) {
         say(`weapon:${held}`);
       }
+      // One elite modifier of V3's a wave, as with the armaments.
+      const marked = [...state.enemies, ...state.arriving.hostiles].find(
+        (hostile) => ELITES[hostile.eliteMod] && !sim.isTold(`note:elite:${hostile.eliteMod}`),
+      );
+      if (marked) {
+        say(`elite:${marked.eliteMod}`);
+      }
     });
+    sim.on("ringThrown", () => say("arrestor"));
+    sim.on("ringClosed", () => say("ring"));
     sim.on("districtOpened", () => say("district"));
     sim.on("grenadeEarned", () => say("grenade"));
     sim.on("groundAnnexed", () => say("annex"));

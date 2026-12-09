@@ -61,6 +61,8 @@
       { joint: "hull", shape: "spike", size: [0.035, 0.14, 0.035], offset: [-0.02, 0.38, 0], rot: [0, 0, 0.5], color: "accent", emissive: 0.8, when: "frenzied" },
       { joint: "hull", shape: "cube", size: [0.3, 0.16, 0.3], offset: [0.02, 0.17, 0], color: "steel", when: "armored" },
       { joint: "lance", shape: "hex", size: [0.06, 0.34, 0.06], offset: [0.17, -0.085, 0], rot: [0, 0, -HALF_PI], color: "steel", when: "burstfire" },
+      { joint: "hull", shape: "hex", size: [0.17, 0.17, 0.17], offset: [-0.1, 0.4, 0], rot: [0, 0, HALF_PI], color: "accent", emissive: 0.55, when: "splitfeed" },
+      { joint: "hull", shape: "hex", size: [0.2, 0.035, 0.2], offset: [-0.18, 0.4, 0], rot: [0, 0, HALF_PI], color: "steel", when: "splitfeed" },
       { joint: "lance", shape: "cube", size: [0.012, 0.045, 0.045], offset: [0.345, -0.085, 0], color: "accent", emissive: 1.4, channel: "muzzle", when: "burstfire" },
     ],
   });

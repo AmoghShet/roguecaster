@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { clamp, lerp, mat4 } = RC.core.math;
+  const { clamp, lerp, mat4, normalizeAngle } = RC.core.math;
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, fx } = RC.render.draw;
   const { POWERUP_DEFS } = RC.data.powerups;
@@ -27,6 +27,16 @@
   const HUNTER_EMBER = rgb(RC.data.v3.TWISTS.hunter.accent);
   const HUNTER_LIGHT = scaled(HUNTER_EMBER, 1.1);
   const BEACON_REACH = RC.data.v3.DISTRICT_RULES.beaconReach;
+  const ARRESTOR = RC.data.v3.ARRESTOR_RULES;
+  const RING_TINT = rgb(RC.data.v3.HOSTILES.arrestor.color);
+  // The wall of a ring that holds: this many posts, this high when it closes, sinking to
+  // RING_LOW of that as the hold runs out. A post flares within RING_FLARE radians of where the
+  // frame pushes, for RING_FLARE_TIME.
+  const RING_POSTS = 32;
+  const RING_WALL = 0.46;
+  const RING_LOW = 0.25;
+  const RING_FLARE = 0.7;
+  const RING_FLARE_TIME = 0.3;
 
   const FRAME = [0.1, 0.095, 0.115];
   const STEEL = [0.36, 0.35, 0.38];
@@ -82,6 +92,53 @@
         arcs.push({ ax: relay.x, ay: 0.6, az: relay.y, bx: hostile.x, by: 0.55, bz: hostile.y, tint, age: 0 });
         draw.sparks(renderer.worldParticles, hostile.x, 0.5, hostile.y, tint, 18, 3.4, 0, 1, 0);
         draw.flash(hostile.x, 0.5, hostile.y, scaled(tint, 5), 2.8, 0.3);
+      }
+    });
+
+    function ringSparks(x, z, radius, count) {
+      for (let i = 0; i < count; i += 1) {
+        const angle = (i / count) * Math.PI * 2;
+        draw.sparks(renderer.worldParticles, x + Math.cos(angle) * radius, 0.3, z + Math.sin(angle) * radius, RING_TINT, 4, 2.2, 0, 1, 0);
+      }
+    }
+
+    sim.on("ringClosed", () => {
+      const { ring } = sim.state;
+      ringSparks(ring.x, ring.y, ring.radius, 20);
+      draw.flash(ring.x, 0.5, ring.y, scaled(RING_TINT, 6), ring.radius * 3, 0.25);
+    });
+
+    sim.on("ringFailed", ({ thrower }) => {
+      actors.muzzlePoint(from, thrower);
+      draw.sparks(renderer.worldParticles, from[0], from[1], from[2], RING_TINT, 22, 3, 0, 1, 0);
+      draw.flash(from[0], from[1], from[2], scaled(RING_TINT, 4), 2.4, 0.2);
+    });
+
+    sim.on("ringEnded", ({ x, y, radius }) => {
+      ringSparks(x, y, radius, 14);
+    });
+
+    // Killed while it held, the ring's charge runs inward to every hostile it dazes.
+    sim.on("ringDischarged", ({ x, y, radius, dazed }) => {
+      draw.flash(x, 0.6, y, scaled(RING_TINT, 10), radius * 3.5, 0.4);
+      bursts.push({ x, z: y, tint: RING_TINT, radius, age: 0 }, { x, z: y, tint: RING_TINT, radius: radius * 0.5, age: -0.08 });
+      for (const hostile of dazed) {
+        const bearing = Math.atan2(hostile.y - y, hostile.x - x);
+        arcs.push({ ax: x + Math.cos(bearing) * radius, ay: 0.5, az: y + Math.sin(bearing) * radius, bx: hostile.x, by: 0.55, bz: hostile.y, tint: RING_TINT, age: 0 });
+        draw.sparks(renderer.worldParticles, hostile.x, 0.5, hostile.y, RING_TINT, 18, 3.4, 0, 1, 0);
+        draw.flash(hostile.x, 0.5, hostile.y, scaled(RING_TINT, 5), 2.8, 0.3);
+      }
+    });
+
+    // A Spitter's cast going off in its lance.
+    sim.on("castCookedOff", ({ spitter, radius, dazed }) => {
+      const tint = rgb(spitter.isElite ? spitter.eliteAccent : spitter.color);
+      draw.flash(spitter.x, 0.55, spitter.y, scaled(tint, 9), radius * 3.2, 0.3);
+      draw.sparks(renderer.worldParticles, spitter.x, 0.55, spitter.y, tint, 40, 4.6, 0, 0.6, 0);
+      bursts.push({ x: spitter.x, z: spitter.y, tint, radius, age: 0 });
+      for (const hostile of dazed) {
+        arcs.push({ ax: spitter.x, ay: 0.55, az: spitter.y, bx: hostile.x, by: 0.55, bz: hostile.y, tint, age: 0 });
+        draw.sparks(renderer.worldParticles, hostile.x, 0.5, hostile.y, tint, 14, 3, 0, 1, 0);
       }
     });
 
@@ -251,6 +308,52 @@
       }
     }
 
+    // An Arrestor's ring. Thrown, it is a ring on the floor closing on the mark where it will
+    // stop, with a line to it from the Arrestor's hoop. Holding, it is a wall of posts with a rim,
+    // which sinks as the hold runs out and flares where the frame leans on it.
+    function drawRing(time) {
+      const state = sim.state;
+      const { ring } = state;
+      if (ring.phase === "none") {
+        return;
+      }
+      const { thrower } = ring;
+      actors.muzzlePoint(from, thrower);
+      const bearing = Math.atan2(thrower.y - ring.y, thrower.x - ring.x);
+      const reach = Math.min(ring.radius, Math.hypot(thrower.x - ring.x, thrower.y - ring.y));
+      const ex = ring.x + Math.cos(bearing) * reach;
+      const ez = ring.y + Math.sin(bearing) * reach;
+      const flicker = 0.85 + 0.3 * Math.sin(time * 22);
+      if (ring.phase === "closing") {
+        const k = clamp((ARRESTOR.throwRadius - ring.radius) / (ARRESTOR.throwRadius - ARRESTOR.radius), 0, 1);
+        draw.floorRing(ring.x, ring.y, ring.radius, RING_TINT, 0.5 + k * 0.8, time * 1.5, RING_POSTS, 0.05);
+        draw.floorRing(ring.x, ring.y, ARRESTOR.radius, RING_TINT, 0.25, -time, 16, 0.02);
+        draw.taper(ex, 0.03, ez, from[0], from[1], from[2], 0.02 + 0.015 * k, RING_TINT, (0.5 + k * 0.5) * flicker);
+        renderer.addLight(ring.x, 0.3, ring.y, scaled(RING_TINT, 0.2 + k * 0.4), ring.radius * 2);
+        return;
+      }
+      const height = RING_WALL * lerp(RING_LOW, 1, clamp(ring.timer / ARRESTOR.hold, 0, 1));
+      const pressed = clamp(1 - (state.time - ring.pressedAt) / RING_FLARE_TIME, 0, 1);
+      const step = (Math.PI * 2) / RING_POSTS;
+      for (let i = 0; i < RING_POSTS; i += 1) {
+        const angle = i * step;
+        const px = ring.x + Math.cos(angle) * ring.radius;
+        const pz = ring.y + Math.sin(angle) * ring.radius;
+        const flare = pressed * Math.max(0, 1 - Math.abs(normalizeAngle(angle - ring.pressAngle)) / RING_FLARE);
+        draw.beam(px, 0.02, pz, px, height, pz, 0.02, RING_TINT, 0.7 + 0.15 * Math.sin(time * 6 + i) + flare * 2.2);
+        draw.beam(
+          px, height, pz,
+          ring.x + Math.cos(angle + step) * ring.radius, height, ring.y + Math.sin(angle + step) * ring.radius,
+          0.014, RING_TINT, 0.6 + flare * 1.6,
+        );
+      }
+      draw.floorRing(ring.x, ring.y, ring.radius, RING_TINT, 0.8, time * 0.6, RING_POSTS, 0.05);
+      // Tapered to a point at the foot of the wall: a frame standing there has the line's end
+      // at its feet, where a box of any width would fill the view.
+      draw.taper(ex, 0.03, ez, from[0], from[1], from[2], 0.035, RING_TINT, 0.8 * flicker);
+      renderer.addLight(ring.x, 0.4, ring.y, scaled(RING_TINT, 0.35), ring.radius * 2.5);
+    }
+
     // A grenade on its arc, and the ring each burst leaves for a moment.
     function drawGrenades(dt, time) {
       for (const grenade of sim.state.grenades.flying) {
@@ -319,11 +422,11 @@
     // A wave being cast in: a ring on the floor where each hostile will stand, closing as the
     // cast runs out, in the hostile's own colour.
     function drawArrivals(time) {
-      const { hostiles, timer } = sim.state.arriving;
+      const { hostiles, timer, seconds } = sim.state.arriving;
       if (!hostiles.length) {
         return;
       }
-      const left = clamp(timer / sim.v3.castIn, 0, 1);
+      const left = clamp(timer / seconds, 0, 1);
       for (const hostile of hostiles) {
         const tint = rgb(hostile.isElite ? hostile.eliteAccent : hostile.color);
         draw.floorRing(hostile.x, hostile.y, hostile.size * (0.9 + left * 1.4), tint, 0.2 + (1 - left) * 0.5, time * 2 + hostile.id, 10, 0.03);
@@ -398,6 +501,12 @@
         draw.floorDisc(hazard.x, hazard.y, hazard.radius * ending, tint, pulse * (0.3 + 0.5 * fade));
         draw.floorRing(hazard.x, hazard.y, hazard.radius * ending, tint, 1 + pulse, time * 0.8 + hazard.id, 12, 0.035);
         drawPod(hazard.x, 0, hazard.y, tint, 1.6 + pulse * 2, time, hazard.id);
+        // What the pod slows drags its light along.
+        for (const enemy of sim.state.enemies) {
+          if (dt > 0 && Math.hypot(enemy.x - hazard.x, enemy.y - hazard.y) <= hazard.radius && Math.random() < dt * 22) {
+            draw.sparks(renderer.worldParticles, enemy.x + fx(-0.15, 0.15), 0.06, enemy.y + fx(-0.15, 0.15), tint, 2, 1, 0, 1, 0);
+          }
+        }
         renderer.addLight(hazard.x, 0.3, hazard.y, scaled(tint, 1.3 * fade), hazard.radius * 3.2);
         if (dt > 0 && Math.random() < dt * 9) {
           draw.motes(hazard.x, 0.03, hazard.y, hazard.radius * 0.7, tint, 1, 0.8);
@@ -582,6 +691,7 @@
         drawProjectiles(dt, alpha, time);
         drawShells(dt, time);
         drawArrivals(time);
+        drawRing(time);
         drawGrenades(dt, time);
         drawAftermath(dt, time);
         drawHazards(dt, time);

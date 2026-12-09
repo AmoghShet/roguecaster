@@ -41,6 +41,18 @@ Enemy names should feel like production-role designations or the blunt field sho
 
 These work as field-callout names. They arrive in that order: Scout and Brute from the first wave, then one more each wave, to the Seeder at wave 6. The order is deliberate: a known order of threats lets a pilot plan.
 
+- Arrestor
+
+The eighth, from wave 12. It is named for what it does to the frame, as the others are named for what they are: it strikes nothing and holds the frame in a ring for the rest. Its ring is "the ring"; it is "thrown", it "closes", it "holds", and killed while it holds it "discharges".
+
+### Elite Modifiers
+
+- Frenzied, Armored, Burstfire (from wave 5)
+- Siegebound (from wave 9): cannot be dazed, staggered or thrown back
+- Splitfeed (from wave 17): carries a Scout, cast in where it dies
+
+One word, an adjective or a compound that reads as one, placed before the chassis: "Siegebound Bulwark".
+
 `Hunter` is not a chassis. It is a directive (below) that sets one hostile of the wave to stalk the frame.
 
 ### Lore-Expanded Examples

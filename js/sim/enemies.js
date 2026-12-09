@@ -22,7 +22,8 @@
   const WANDER_RATIO = 0.35;
 
   proto.applyEliteMod = function (enemy, modId) {
-    const mod = ELITE_MODS[modId];
+    // V3: its own modifiers are dealt through here too.
+    const mod = ELITE_MODS[modId] || RC.data.v3.ELITES[modId];
     if (!mod) {
       return;
     }
@@ -57,7 +58,8 @@
 
   proto.createEnemy = function (type, x, y, wave) {
     const state = this.state;
-    const base = ENEMY_ARCHETYPES[type];
+    // V3: its own chassis are built here too.
+    const base = RC.data.v3.getChassis(type);
     const variance = this.rand(T.healthVariance[0], T.healthVariance[1]);
     const waveScale = Math.max(0, wave - 1);
     const earlyPressureBonus = wave <= T.earlyPressureLastWave && !base.ranged ? T.earlyPressureBonus : 1;
@@ -570,6 +572,11 @@
   proto.resolveEnemyAttack = function (enemy, distToPlayer, clearPath) {
     const player = this.state.player;
     const kind = enemy.attackKind;
+    // V3: an Arrestor's throw is not a strike.
+    if (kind === "ring") {
+      this.resolveRingThrow(enemy);
+      return;
+    }
     if (kind === "seed") {
       this.spawnHazardPod(enemy, enemy.attackTargetX, enemy.attackTargetY);
       enemy.attackState = "recover";
@@ -827,6 +834,9 @@
         return this.runHazardThrowerBehavior(enemy, context);
       case "melee_chaser":
         return this.runMeleeChaserBehavior(enemy, context);
+      // V3: the Arrestor.
+      case "ring_thrower":
+        return this.runRingThrowerBehavior(enemy, context);
       default:
         throw new Error(`Unknown enemy behaviour "${enemy.behavior}".`);
     }
@@ -877,7 +887,8 @@
         flowDirection,
       });
 
-      enemy.shielded = behaviorState.shielded;
+      // V3: a dazed Bulwark cannot brace.
+      enemy.shielded = behaviorState.shielded && !this.isDazed(enemy);
       enemy.braceStrength = lerp(enemy.braceStrength || 0, enemy.shielded ? 1 : 0, clamp(dt * 7, 0, 1));
       let moveX = behaviorState.moveX;
       let moveY = behaviorState.moveY;

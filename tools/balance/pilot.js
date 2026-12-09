@@ -41,7 +41,7 @@ const MEMORY_TICKS = 40;
 // long without hurting anything it stops shooting and walks at the nearest hostile for a while.
 const STALL_TICKS = 240;
 const CLOSE_IN_TICKS = 150;
-const RANGED = new Set(["ranged_strafer", "hazard_thrower"]);
+const RANGED = new Set(["ranged_strafer", "hazard_thrower", "ring_thrower"]);
 // [forward, right] in the pilot's own frame.
 const MOVES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CARDINALS = [[1, 0], [-1, 0], [0, 1], [0, -1]];

@@ -78,6 +78,10 @@
       { joint: "shield", shape: "spike", size: [0.05, 0.16, 0.05], offset: [0.05, 0.3, 0.18], rot: [0, 0, -HALF_PI], color: "accent", emissive: 0.8, when: "frenzied" },
       { joint: "shield", shape: "cube", size: [0.03, 0.5, 0.36], offset: [0.035, -0.06, 0], color: "steel", when: "armored" },
       { joint: "torso", shape: "cube", size: [0.34, 0.06, 0.6], offset: [0, 0.37, 0], color: "steel", when: "armored" },
+      { joint: "pelvis", shape: "cube", size: [0.34, 0.07, 0.54], offset: [0, -0.02, 0], color: "steel", when: "siegebound" },
+      { joint: "footL", shape: "spike", size: [0.075, 0.17, 0.075], offset: [-0.07, 0.03, 0], rot: [0, 0, 2.6], color: "accent", emissive: 0.7, when: "siegebound" },
+      { joint: "footR", shape: "spike", size: [0.075, 0.17, 0.075], offset: [-0.07, 0.03, 0], rot: [0, 0, 2.6], color: "accent", emissive: 0.7, when: "siegebound" },
+      { joint: "shield", shape: "spike", size: [0.06, 0.2, 0.06], offset: [0.02, -0.42, 0], rot: [0, 0, Math.PI], color: "accent", emissive: 0.7, when: "siegebound" },
     ],
   });
 

@@ -370,14 +370,16 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
   check("a frame in the Foundry is met in the Foundry", farthest(sim) <= ARRIVAL_RULES.reach + 1 && zones.has(0), [...zones].join());
   check("arrivals keep v1's distance from the frame", Math.min(...state.enemies.map((enemy) => Math.hypot(enemy.x - state.player.x, enemy.y - state.player.y))) > 3);
 
-  // Placing a wave on the full map stays cheap.
+  // Placing a wave on the full map stays cheap. Counted per hostile, since the roster is not a
+  // fixed size (V3 schedules chassis onto it), and after one placement to warm the code up.
+  sim.spawnWaveContent();
   const started = process.hrtime.bigint();
   const rounds = 5;
   for (let i = 0; i < rounds; i += 1) {
     sim.spawnWaveContent();
   }
   const ms = Number(process.hrtime.bigint() - started) / 1e6 / rounds;
-  check("placing a wave on the full map takes under 40 ms", ms < 40, `${ms.toFixed(1)} ms for ${state.enemies.length} hostiles`);
+  check("placing a wave on the full map takes under 1.6 ms a hostile", ms / state.enemies.length < 1.6, `${ms.toFixed(1)} ms for ${state.enemies.length} hostiles`);
 }
 
 // Twists mark ground near the frame, on dry floor

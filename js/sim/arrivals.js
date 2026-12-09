@@ -11,9 +11,23 @@
   //   hostiles   the wave being cast in (empty when none is)
   //   links      its Relay links, held with it
   //   timer      seconds until it lands
+  //   seconds    how long the cast is, for whoever draws it running out
   function createArrivingState() {
-    return { hostiles: [], links: [], timer: 0 };
+    return { hostiles: [], links: [], timer: 0, seconds: 0 };
   }
+
+  // Casts one hostile in at a place mid-wave. It joins whatever else is being cast, and the
+  // batch lands together, no sooner than `seconds` from now.
+  proto.castHostile = function (type, x, y, seconds) {
+    const state = this.state;
+    const { arriving } = state;
+    const hostile = this.createEnemy(type, x, y, state.wave);
+    arriving.timer = arriving.hostiles.length ? Math.max(arriving.timer, seconds) : seconds;
+    arriving.seconds = Math.max(arriving.seconds, arriving.timer);
+    arriving.hostiles.push(hostile);
+    this.emit("arrivalsCast", { hostiles: [hostile], seconds });
+    return hostile;
+  };
 
   // Puts the wave being cast in on the floor now.
   proto.landArrivals = function () {
@@ -34,8 +48,12 @@
   // Dazes a hostile for `seconds`: it stands still for the first `stagger` of them and crawls at
   // `slow` for the rest, and a strike it was winding up is lost. hostile.dazedUntil and
   // hostile.staggerUntil are when each ends; the crawl is put on as the stagger runs out (below).
+  // A steady hostile (a Siegebound elite) is not dazed; the answer is whether this one was.
   proto.dazeEnemy = function (hostile, { seconds, stagger, slow }) {
     const state = this.state;
+    if (hostile.steady) {
+      return false;
+    }
     hostile.dazedUntil = Math.max(hostile.dazedUntil || 0, state.time + seconds);
     hostile.staggerUntil = Math.max(hostile.staggerUntil || 0, state.time + stagger);
     hostile.dazeSlow = slow;
@@ -47,6 +65,11 @@
       hostile.attackTimer = seconds;
     }
     hostile.flash = 0.3;
+    return true;
+  };
+
+  proto.isDazed = function (hostile) {
+    return hostile.dazedUntil > this.state.time;
   };
 
   RC.sim.wiring.push((sim) => {
@@ -61,7 +84,7 @@
       if (seconds <= 0 || !state.enemies.length) {
         return;
       }
-      state.arriving = { hostiles: state.enemies, links: state.relayLinks, timer: seconds };
+      state.arriving = { hostiles: state.enemies, links: state.relayLinks, timer: seconds, seconds };
       state.enemies = [];
       state.relayLinks = [];
       sim.emit("arrivalsCast", { hostiles: state.arriving.hostiles, seconds });
@@ -96,10 +119,10 @@
         return;
       }
       const state = sim.state;
-      const dazed = state.relayLinks.filter((link) => link.from === enemy && link.to.health > 0).map((link) => link.to);
-      for (const hostile of dazed) {
-        sim.dazeEnemy(hostile, RELAY_BREAK);
-      }
+      const dazed = state.relayLinks
+        .filter((link) => link.from === enemy && link.to.health > 0)
+        .map((link) => link.to)
+        .filter((hostile) => sim.dazeEnemy(hostile, RELAY_BREAK));
       if (dazed.length) {
         sim.playSfx("relayBreak", {}, enemy);
         sim.emit("relayBroken", { relay: enemy, dazed });

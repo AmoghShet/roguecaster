@@ -4,7 +4,7 @@
   const proto = RC.sim.proto;
   const { distance } = RC.core.math;
   const { SPAWN_SECTOR_COUNT, TUNING } = RC.data.constants;
-  const { ENEMY_ARCHETYPES } = RC.data.enemies;
+  const { getChassis } = RC.data.v3;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { TWIST_RULES, TWISTS } = RC.data.v3;
   const W = RC.data.waves;
@@ -120,7 +120,12 @@
     const state = sim.state;
     let hunter = null;
     for (const enemy of state.enemies) {
-      if (!hunter || ENEMY_ARCHETYPES[enemy.type].threatCost > ENEMY_ARCHETYPES[hunter.type].threatCost) {
+      const chassis = getChassis(enemy.type);
+      // The Hunter is an elite: a chassis that is never elite is never the Hunter.
+      if (!chassis.eliteMods.length) {
+        continue;
+      }
+      if (!hunter || chassis.threatCost > getChassis(hunter.type).threatCost) {
         hunter = enemy;
       }
     }

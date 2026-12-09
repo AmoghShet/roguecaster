@@ -5,7 +5,7 @@
   const { createRigInstance, updateRig, emitRig, createDebrisField } = RC.render.rig;
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, mix, fx } = RC.render.draw;
-  const { ENEMY_ARCHETYPES } = RC.data.enemies;
+  const { getChassis } = RC.data.v3;
 
   const CAST_TIME = 0.75;
   const CAST_DEPTH = 0.35;
@@ -15,7 +15,7 @@
   const STEEL = [0.36, 0.35, 0.38];
   const BONE = [0.9, 0.87, 0.82];
   const BRACE = rgb("#9ee0ff");
-  const TELEGRAPH = { lunge: rgb("#8effc8"), seed: rgb("#ff9ec2") };
+  const TELEGRAPH = { lunge: rgb("#8effc8"), seed: rgb("#ff9ec2"), ring: rgb(RC.data.v3.HOSTILES.arrestor.color) };
 
   // Common animation contract, passed to every enemy rig's animate(instance, anim, channels):
   //   time, gait (radians, pi per stride), walk 0..1, raise 0..1 (windup pose), strike 0..1 (blow
@@ -201,7 +201,7 @@
       const z = baseZ + visual.slideZ;
       const cast = clamp(visual.age / CAST_TIME, 0, 1);
       const rise = 1 - (1 - cast) * (1 - cast);
-      const scale = enemy.size / ENEMY_ARCHETYPES[enemy.type].size;
+      const scale = enemy.size / getChassis(enemy.type).size;
       visual.x = x;
       visual.z = z;
       visual.scale = scale;

@@ -222,6 +222,8 @@
       ...Object.keys(ARMAMENTS).map((id) => `weapon:${id}`),
       ...SEALS.map((_, index) => `seal:${index + 1}`),
       ...Object.keys(RC.data.v3.GRENADES).map((id) => `grenade:${id}`),
+      ...Object.keys(RC.data.v3.HOSTILES).map((id) => `hostile:${id}`),
+      ...Object.keys(RC.data.v3.ELITES).map((id) => `elite:${id}`),
     ];
   }
 

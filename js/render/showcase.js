@@ -7,7 +7,7 @@
   const { scaled } = RC.render.draw;
   const { createStyle, createAnim, modelOf } = RC.render.actors;
   const { createWeaponStyle } = RC.render.viewmodel;
-  const { ENEMY_ARCHETYPES } = RC.data.enemies;
+  const { getChassis } = RC.data.v3;
 
   const DEPTH = 1.4;
   const FILL = 0.7;
@@ -44,7 +44,7 @@
 
     function createEnemy(id) {
       const model = modelOf(id);
-      const archetype = ENEMY_ARCHETYPES[id];
+      const archetype = getChassis(id);
       const style = createStyle(model, archetype.color, null, {});
       const anim = createAnim();
       anim.kind = ATTACK_KIND[id] || "standard";

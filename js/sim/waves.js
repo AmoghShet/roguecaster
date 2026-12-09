@@ -168,6 +168,9 @@
     }
 
     const elites = this.assignWaveElites(state.enemies, state.wave);
+    // V3: some elites take a modifier of V3's, and the chassis V3 schedules join the wave.
+    this.dealHostileElites(elites);
+    this.addScheduledHostiles(occupied, sectorUsage);
     const pickupCount = W.getWavePickupCount(state.wave);
     for (let i = 0; i < pickupCount; i += 1) {
       const position = this.findSpawnPoint(T.pickupSpawnMinDistance, occupied, T.pickupSpawnRadius, sectorUsage);

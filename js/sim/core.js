@@ -3,7 +3,8 @@
   const RC = globalThis.RC;
   const { STORAGE_KEYS, BASE_PLAYER_STATS, WAVE_HEAL, TUNING } = RC.data.constants;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
-  const { ENEMY_ARCHETYPES } = RC.data.enemies;
+  // V3: a chassis may be one of V3's.
+  const { getChassis } = RC.data.v3;
   const { emptyRunBuffLoadout } = RC.data.modules;
   const { BANNERS, STATUS } = RC.data.copy;
   const { clamp } = RC.core.math;
@@ -291,9 +292,9 @@
     );
     const eliteEntries = elites.map((enemy) => ({
       eliteLabel: enemy.eliteLabel,
-      typeLabel: ENEMY_ARCHETYPES[enemy.type].label,
+      typeLabel: getChassis(enemy.type).label,
     }));
-    const contactLabels = firstContactTypes.map((type) => ENEMY_ARCHETYPES[type].label);
+    const contactLabels = firstContactTypes.map((type) => getChassis(type).label);
     this.updateStatus(
       state.wave === 1
         ? STATUS.firstWave(state.enemies.length, budget, eliteEntries, contactLabels)

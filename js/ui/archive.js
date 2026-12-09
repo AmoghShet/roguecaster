@@ -8,12 +8,18 @@
   const { WEAPON_DEFS, WEAPON_WIKI } = RC.data.weapons;
   const { POWERUP_DEFS, FIELD_TOOL_WIKI } = RC.data.powerups;
   const { RUN_BUFF_DEFS } = RC.data.modules;
-  const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY, CHEATS, CHEAT_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_ARCHIVE, FOUNDRY_GUIDES } = RC.data.v3;
+  const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY, CHEATS, CHEAT_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_ARCHIVE, FOUNDRY_GUIDES, HOSTILES, ELITES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES } = RC.data.v3;
+  const { getEliteCount } = RC.data.waves;
   const { CHEAT_CODES } = RC.data.cheats;
   const { requireElement, escapeHtml } = RC.ui.dom;
 
   const META_SEPARATOR = / • | \/\/ /;
   const OPENING_CATEGORY = "enemies";
+  // The first wave v1 marks an elite in.
+  let ELITE_FROM_WAVE = 1;
+  while (!getEliteCount(ELITE_FROM_WAVE)) {
+    ELITE_FROM_WAVE += 1;
+  }
 
   // The Archive as a codex: category rail, entry list, and a file pane. Enemy and armament files
   // sit under a window cut through the overlay, where the main canvas shows the live model.
@@ -168,18 +174,47 @@
         section: ARCHIVE_SECTIONS.enemies,
         groups: [
           {
-            entries: Object.entries(ENEMY_ARCHETYPES).map(([id, enemy]) => ({
-              id: `enemy:${id}`,
-              title: enemy.label,
-              meta: ARCHIVE_LABELS.enemyMeta(enemy),
-              lines: [
-                ["lead", ENEMY_WIKI[id].summary],
-                ["counter", ENEMY_WIKI[id].counter],
-                ["tags", ARCHIVE_LABELS.enemyEliteTags(enemy.eliteMods.map((modId) => ELITE_MODS[modId].label))],
-              ],
-              accent: enemy.color,
-              model: { kind: "enemy", id },
-            })),
+            // v1's seven, then V3's: a chassis of V3's is an outline until it has been in a wave.
+            entries: [...Object.entries(ENEMY_ARCHETYPES), ...Object.entries(HOSTILES)].map(([id, enemy]) => {
+              const wiki = ENEMY_WIKI[id] ?? HOSTILE_WIKI[id];
+              const elites = [
+                ...enemy.eliteMods.map((modId) => ELITE_MODS[modId].label),
+                ...Object.values(ELITES).filter((mod) => mod.carriers.includes(id)).map((mod) => mod.label),
+              ];
+              return {
+                id: `enemy:${id}`,
+                title: enemy.label,
+                meta: ARCHIVE_LABELS.enemyMeta(enemy),
+                lines: [
+                  ["lead", wiki.summary],
+                  ["counter", wiki.counter],
+                  ...(HOSTILE_NOTES[id] ? [["note", HOSTILE_NOTES[id]]] : []),
+                  ["tags", elites.length ? ARCHIVE_LABELS.enemyEliteTags(elites) : HOSTILE_COPY.neverElite],
+                ],
+                accent: enemy.color,
+                model: { kind: "enemy", id },
+                record: HOSTILES[id] ? `hostile:${id}` : null,
+                hint: HOSTILES[id] ? HOSTILE_COPY.hint(enemy.introWave) : null,
+              };
+            }),
+          },
+          {
+            title: HOSTILE_COPY.elitesTitle,
+            note: HOSTILE_COPY.elitesNote(ELITE_FROM_WAVE),
+            entries: [...Object.entries(ELITE_MODS), ...Object.entries(ELITES)].map(([id, mod]) => {
+              const carriers = Object.entries(ENEMY_ARCHETYPES)
+                .filter(([type, enemy]) => enemy.eliteMods.includes(id) || mod.carriers?.includes(type))
+                .map(([, enemy]) => enemy.label);
+              return {
+                id: `elite:${id}`,
+                title: mod.label,
+                meta: HOSTILE_COPY.eliteMeta(mod.fromWave ?? ELITE_FROM_WAVE, carriers),
+                lines: [["lead", HOSTILE_COPY.elites[id]]],
+                accent: mod.accent,
+                record: ELITES[id] ? `elite:${id}` : null,
+                hint: HOSTILE_COPY.eliteHint,
+              };
+            }),
           },
         ],
       },

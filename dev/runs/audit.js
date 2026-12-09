@@ -435,6 +435,43 @@ RCDEV.runs.audit = async function (api, params) {
   }
   sim.returnToMainMenu();
 
+  // 3d. Held in an Arrestor's ring for the first time: its two notes, one after the other.
+  wipe();
+  sim.tell("prompts");
+  sim.v3.castIn = 0;
+  sim.beginRun();
+  api.pump(3);
+  state.invincible = true;
+  for (const enemy of state.enemies) {
+    enemy.speed = 1e-6;
+    enemy.attackRange = 0;
+    enemy.attackTimer = 99;
+  }
+  {
+    const { player } = state;
+    let view = { distance: 0, angle: 0 };
+    for (let i = 0; i < 32; i += 1) {
+      const angle = (i / 32) * Math.PI * 2;
+      const { distance } = sim.castRay(angle);
+      if (distance > view.distance) {
+        view = { distance, angle };
+      }
+    }
+    const reach = Math.min(5, view.distance - 0.6);
+    const arrestor = sim.createEnemy("arrestor", player.x + Math.cos(view.angle) * reach, player.y + Math.sin(view.angle) * reach, 12);
+    arrestor.speed = 1e-6;
+    arrestor.attackTimer = 0;
+    state.enemies.push(arrestor);
+    for (const frames of [20, 90, 200, 330]) {
+      api.pump(frames);
+      checkHud(`hud, an Arrestor's first ring, after ${frames} more frames (${state.ring.phase})`);
+    }
+    if (!sim.isTold("note:arrestor") || !sim.isTold("note:ring")) {
+      report("ring: the Arrestor's two notes were not both said");
+    }
+  }
+  sim.returnToMainMenu();
+
   // 4. The same screens explaining themselves for the first time.
   wipe();
   sim.v3.castIn = 0;

@@ -80,6 +80,8 @@
       { joint: "spine", shape: "spike", size: [0.035, 0.18, 0.035], offset: [0.2, 0.17, 0], rot: [0, 0, 0.5], color: "accent", emissive: 0.8, when: "frenzied" },
       { joint: "spine", shape: "cube", size: [0.3, 0.05, 0.26], offset: [0.12, 0.09, 0], color: "steel", when: "armored" },
       { joint: "head", shape: "cube", size: [0.12, 0.04, 0.18], offset: [0, 0.05, 0], color: "steel", when: "armored" },
+      { joint: "spine", shape: "hex", size: [0.15, 0.16, 0.15], offset: [0.1, 0.15, 0], rot: [0, 0, HALF_PI], color: "accent", emissive: 0.5, when: "splitfeed" },
+      { joint: "spine", shape: "hex", size: [0.18, 0.03, 0.18], offset: [0.02, 0.15, 0], rot: [0, 0, HALF_PI], color: "steel", when: "splitfeed" },
     ],
   });
 

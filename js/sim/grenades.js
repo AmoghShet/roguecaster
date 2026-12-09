@@ -80,6 +80,9 @@
           continue;
         }
         // What lives is thrown back from the blast, as far as there is floor to be thrown onto.
+        if (enemy.steady) {
+          continue;
+        }
         const bearing = Math.atan2(enemy.y - grenade.y, enemy.x - grenade.x);
         for (const push of [knockback * share, (knockback * share) / 2]) {
           const x = enemy.x + Math.cos(bearing) * push;
@@ -100,10 +103,9 @@
     },
     shock(sim, grenade) {
       // grenade.caught: what it dazed, for whoever shows the burst.
-      grenade.caught = sim.state.enemies.filter((enemy) => enemy.health > 0 && reached(sim, grenade, enemy, GRENADES.shock.radius) !== null);
-      for (const enemy of grenade.caught) {
-        sim.dazeEnemy(enemy, GRENADES.shock);
-      }
+      grenade.caught = sim.state.enemies
+        .filter((enemy) => enemy.health > 0 && reached(sim, grenade, enemy, GRENADES.shock.radius) !== null)
+        .filter((enemy) => sim.dazeEnemy(enemy, GRENADES.shock));
       sim.playSfx("shockBurst", {}, grenade);
     },
   };

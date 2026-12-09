@@ -301,6 +301,99 @@ function relayBreak() {
   });
 }
 
+// An Arrestor's throw: a whine that climbs for as long as the ring takes to close, with a beat
+// in it that quickens.
+function ringThrow() {
+  let phase = 0;
+  let beat = 0;
+  return render(1.2, (t) => {
+    const k = t / 1.2;
+    phase += (2 * Math.PI * (180 + 520 * k * k)) / RATE;
+    beat += (2 * Math.PI * (6 + 22 * k)) / RATE;
+    const whine = Math.sin(phase) + 0.35 * Math.sin(phase * 2.02) + 0.2 * Math.sin(phase * 3.01);
+    const shape = Math.min(1, t / 0.05) * (0.35 + 0.65 * k) * Math.min(1, (1.2 - t) / 0.02);
+    return whine * (0.7 + 0.3 * Math.sin(beat)) * shape;
+  });
+}
+
+// The ring closing: a heavy clamp, then the low hum of the wall standing.
+function ringClose() {
+  const noise = createNoise(131);
+  let phase = 0;
+  let last = 0;
+  return render(0.7, (t) => {
+    const raw = noise();
+    last += (raw - last) * 0.25;
+    phase += (2 * Math.PI * (70 + 160 * Math.exp(-t / 0.03))) / RATE;
+    const clamp = last * Math.exp(-t / 0.035) * 1.6 + Math.sin(phase) * Math.exp(-t / 0.1);
+    const hum = (Math.sin(2 * Math.PI * 96 * t) + 0.4 * Math.sin(2 * Math.PI * 193 * t)) * Math.min(1, t / 0.08) * Math.exp(-t / 0.32);
+    return clamp + hum * 0.5;
+  });
+}
+
+// The ring letting go: its hum runs down.
+function ringEnd() {
+  let phase = 0;
+  return render(0.5, (t) => {
+    phase += (2 * Math.PI * (40 + 260 * Math.exp(-t / 0.14))) / RATE;
+    return (Math.sin(phase) + 0.3 * Math.sin(phase * 2.01)) * Math.min(1, t / 0.01) * Math.exp(-t / 0.16);
+  });
+}
+
+// A throw broken: the whine cut off, and a spit of static.
+function ringFail() {
+  const noise = createNoise(149);
+  let phase = 0;
+  let last = 0;
+  return render(0.32, (t) => {
+    const raw = noise();
+    const bright = raw - last;
+    last += (raw - last) * 0.5;
+    phase += (2 * Math.PI * (700 * Math.exp(-t / 0.05) + 90)) / RATE;
+    return Math.sin(phase) * Math.exp(-t / 0.06) * 0.8 + bright * Math.exp(-t / 0.07) * 0.7;
+  });
+}
+
+// The ring discharging inward: a crack, and a low boom under it.
+function ringDischarge() {
+  const noise = createNoise(167);
+  let phase = 0;
+  let last = 0;
+  return render(0.8, (t) => {
+    const raw = noise();
+    const bright = raw - last;
+    last += (raw - last) * 0.35;
+    phase += (2 * Math.PI * (48 + 110 * Math.exp(-t / 0.06))) / RATE;
+    const boom = Math.sin(phase) * Math.exp(-t / 0.22);
+    const crack = bright * (noise() > 0.7 ? 1 : 0.2) * Math.exp(-t / 0.16);
+    return boom + crack * 0.9;
+  });
+}
+
+// The frame against the wall of a ring: a short, dull buzz.
+function ringPress() {
+  return render(0.16, (t) => {
+    const buzz = Math.tanh(Math.sin(2 * Math.PI * 118 * t) * 3) * (0.7 + 0.3 * Math.sin(2 * Math.PI * 31 * t));
+    return buzz * Math.min(1, t / 0.008) * Math.min(1, (0.16 - t) / 0.05);
+  });
+}
+
+// A Spitter's cast cooking off: a wet pop, and the charge spitting out after it.
+function cookOff() {
+  const noise = createNoise(181);
+  let phase = 0;
+  let last = 0;
+  return render(0.55, (t) => {
+    const raw = noise();
+    const bright = raw - last;
+    last += (raw - last) * 0.3;
+    phase += (2 * Math.PI * (120 + 480 * Math.exp(-t / 0.025))) / RATE;
+    const pop = Math.sin(phase) * Math.exp(-t / 0.05) + last * Math.exp(-t / 0.03);
+    const spit = bright * (noise() > 0.6 ? 1 : 0.1) * Math.exp(-t / 0.15) * Math.min(1, t / 0.03);
+    return pop + spit * 0.8;
+  });
+}
+
 writeWav("frame_death.wav", frameDeath());
 writeWav("frame_derez.wav", frameDerez(), 0.7);
 writeWav("lance_charge.wav", lanceCharge(), 0.6);
@@ -313,3 +406,10 @@ writeWav("shock_burst.wav", shockBurst(), 0.8);
 writeWav("katana_break.wav", katanaBreak(), 0.8);
 writeWav("hunter_alert.wav", hunterAlert(), 0.8);
 writeWav("relay_break.wav", relayBreak(), 0.8);
+writeWav("ring_throw.wav", ringThrow(), 0.6);
+writeWav("ring_close.wav", ringClose());
+writeWav("ring_end.wav", ringEnd(), 0.6);
+writeWav("ring_fail.wav", ringFail(), 0.7);
+writeWav("ring_discharge.wav", ringDischarge());
+writeWav("ring_press.wav", ringPress(), 0.5);
+writeWav("cook_off.wav", cookOff(), 0.8);

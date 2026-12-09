@@ -23,6 +23,8 @@
   const CALLOUT_FADE = 0.4;
   // A first-time note is read, not glanced at: it stays this long, plus the time its length earns.
   const NOTE_BASE = 3.6;
+  // How long the view's edge stays flared after the frame last pushed a ring's wall.
+  const RING_PRESS_SHOWN = 0.25;
   const STRIP_CELLS = [
     { id: "waveLabel", label: HUD.waveLabel, digits: 2, hot: true },
     { id: "enemyLabel", label: HUD.enemyLabel, digits: 2 },
@@ -100,6 +102,7 @@
       </div>
       <div class="slag-heat hidden" id="slagHeat"></div>
       <div class="hunter-edge hidden" id="hunterEdge"></div>
+      <div class="ring-edge hidden" id="ringEdge"></div>
       <div class="hunter-band hidden" id="hunterBand"><span>${escapeHtml(TWIST_COPY.hunterBand)}</span></div>
       <div class="wave-banner hidden" id="banner">
         <div class="banner-plate"><span class="glyphs"></span><p id="bannerText"></p><span class="glyphs"></span></div>
@@ -159,6 +162,7 @@
     const slagTag = requireElement("slagTag");
     const slagHeat = requireElement("slagHeat");
     const hunterEdge = requireElement("hunterEdge");
+    const ringEdge = requireElement("ringEdge");
     const hunterBand = requireElement("hunterBand");
     // Seconds the Hunter's warning band has left on screen.
     let hunterBandLeft = 0;
@@ -328,6 +332,9 @@
       write.flag(slagHeat, "hidden", !wading);
       // The view's edge pulses for as long as a Hunter is on the floor.
       write.flag(hunterEdge, "hidden", !state.twists.hunter || !state.enemies.includes(state.twists.hunter));
+      // Held in a ring, the view's edge shows it, and flares while the frame leans on the wall.
+      write.flag(ringEdge, "hidden", state.ring.phase !== "holding");
+      write.flag(ringEdge, "pressed", state.time - state.ring.pressedAt < RING_PRESS_SHOWN);
       write.flag(twistTag, "hidden", riding.length === 0);
       write.text(
         twistKind,

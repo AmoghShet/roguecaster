@@ -63,8 +63,8 @@ RCDEV.runs.ui = async function (api, params) {
     sim.v3.save.seal = Number(params.seal);
   }
   if (params.met === "all") {
-    const { DISTRICTS, TWISTS, WAGERS, ARMAMENTS } = RC.data.v3;
-    for (const [kind, ids] of [["district", DISTRICTS.map((d) => d.id)], ["twist", Object.keys(TWISTS)], ["wager", Object.keys(WAGERS)], ["weapon", Object.keys(ARMAMENTS)]]) {
+    const { DISTRICTS, TWISTS, WAGERS, ARMAMENTS, HOSTILES, ELITES } = RC.data.v3;
+    for (const [kind, ids] of [["district", DISTRICTS.map((d) => d.id)], ["twist", Object.keys(TWISTS)], ["wager", Object.keys(WAGERS)], ["weapon", Object.keys(ARMAMENTS)], ["hostile", Object.keys(HOSTILES)], ["elite", Object.keys(ELITES)]]) {
       for (const id of ids) {
         sim.v3.save.records[`${kind}:${id}`] = true;
       }

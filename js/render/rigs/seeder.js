@@ -80,6 +80,10 @@
       { joint: "body", shape: "spike", size: [0.04, 0.18, 0.04], offset: [-0.1, 0.18, 0.16], rot: [-0.4, 0, 0.3], color: "accent", emissive: 0.8, when: "frenzied" },
       { joint: "body", shape: "cube", size: [0.1, 0.16, 0.36], offset: [0.24, 0.04, 0], color: "steel", when: "armored" },
       { joint: "tube", shape: "hex", size: [0.2, 0.14, 0.2], offset: [0, 0.12, 0], color: "steel", when: "armored" },
+      { joint: "body", shape: "hex", size: [0.56, 0.05, 0.56], offset: [0, -0.06, 0], color: "steel", when: "siegebound" },
+      { joint: "body", shape: "spike", size: [0.07, 0.2, 0.07], offset: [0.2, -0.16, 0.2], rot: [0, 0, Math.PI], color: "accent", emissive: 0.7, when: "siegebound" },
+      { joint: "body", shape: "spike", size: [0.07, 0.2, 0.07], offset: [0.2, -0.16, -0.2], rot: [0, 0, Math.PI], color: "accent", emissive: 0.7, when: "siegebound" },
+      { joint: "body", shape: "spike", size: [0.07, 0.2, 0.07], offset: [-0.24, -0.16, 0], rot: [0, 0, Math.PI], color: "accent", emissive: 0.7, when: "siegebound" },
     ],
   });
 

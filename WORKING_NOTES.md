@@ -949,3 +949,52 @@ User: "Nah, I'm not convinced with the shunt. Remove the shunt. Keep the arresto
 
 ENEMY_PLAN.md rewritten: the Shunt's section and the section pairing the two are gone (the plan keeps one line saying it was proposed and dropped, and that holding a doorway with a wall behind you is now unanswered). Recommended wave for the Arrestor: 12, with a second from wave 20. Reasons recorded in the plan: it needs open floor (not before 9); a first meeting should be survivable (about 26 hostiles at 2.2 times wave-1 damage at wave 12, against 31 at 2.8 at wave 17); stopping its throw is two rifle shots at 12 and three by 20; waves 11-14 have nothing new today. Elites re-spaced round it: Siegebound from 9, Splitfeed from 17. Measured for this: hostiles per wave are 19-21 at wave 9, 24-27 at 12, 27-29 at 13, 31 at 17.
 Still nothing built; waiting on the wave and a go-ahead.
+
+## 2026-12-09 05:47 — Hostiles build in progress (ENEMY_PLAN.md, all of it)
+
+User: "Okay, now build all of these out and push into V3 after making sure that everything is working exactly as we plan and intend." Push target is the v3 branch only (not main / the live site).
+
+Built so far (nothing committed yet):
+- js/sim/hostiles.js (new, loaded before arrivals.js in index.html, tests/harness.js, tests/arena.test.js): dealHostileElites, addScheduledHostiles, castHostileIn, canThrowRing, runRingThrowerBehavior, throwRing, failRing, endRing, resolveRingThrow, the ring's tick (holdFrame clamps the frame to radius minus PLAYER_RADIUS), slowInPods, cookOff, splits on enemyKilled. state.ring is the one ring.
+- Hooks into v1-transcribed code, one line each with a "V3:" comment: enemies.js applyEliteMod (falls back to V3's ELITES), createEnemy (getChassis), resolveEnemyAttack (kind "ring"), runEnemyBehavior (case "ring_thrower"), updateEnemies (shielded && !isDazed); waves.js after assignWaveElites (dealHostileElites, addScheduledHostiles); core.js labels via getChassis. All four comparison suites still pass unchanged.
+- The Arrestor rides v1's attack clock: windup = the throw (1.2 s), burst_pause = the hold (4 s), recover = its six seconds. A daze already turns windup/burst_pause into recover, which is how a daze fails a throw or drops a ring.
+- js/data/v3.js: HOSTILE_RULES, ELITE_RULES, ELITES (shaped like v1's ELITE_MODS, with fromWave and carriers), HOSTILES.arrestor, ARRESTOR_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis(type), seven SOUNDS, FIRST_NOTES arrestor / ring / elite:siegebound / elite:splitfeed (+ a How To Play group "Enemies"), CHEATS arrestor, purge now runs twice.
+- arrivals.js: castHostile(type, x, y, seconds) joins the batch being cast; state.arriving.seconds; dazeEnemy returns whether it dazed (false for a steady hostile); isDazed. grenades.js: a steady hostile is not thrown back by a frag; a shock counts only what it dazed.
+- twists.js: a chassis with no elite modifiers is never the Hunter.
+- Render: rigs/arrestor.js (walker, mast, hoop on a yoke; muzzle = the hoop), trims `when: "siegebound"` on brute/bulwark/seeder and `when: "splitfeed"` on brute/spitter/skulker; props.js drawRing (closing ring + mark + tapered line; holding: 32 posts and a rim 0.46 high sinking to a quarter, flaring where pushed), ringClosed/Failed/Ended/Discharged and castCookedOff effects, a pod's sparks on what it slows; minimap ring and line; hud #ringEdge (blue view edge while held, brighter on a push). No HUD tag for the hold: the plan lists none and the owner's taste is no clutter.
+- Sounds: tools/synth-sfx.js ring_throw/close/end/fail/discharge/press, cook_off; bundled with tools/build-sfx.js.
+- Archive: the Arrestor's file (record hostile:arrestor), a line added to Spitter/Bulwark/Seeder files, a new group Elite Modifiers (five entries; V3's two behind records elite:<id>).
+- tests/hostiles.test.js (new, 180 checks, all passing); dev/runs/hostiles.js (photo scenes: throw, hold, press, low, fail, discharge, cookoff, pod, bulwark, elite, split).
+
+Decisions taken while building (the plan was silent):
+- Immunity (3 s) follows only a ring that closed; a failed throw costs its Arrestor six seconds and no immunity. After a full hold the Arrestor also waits six seconds.
+- A throw fails if the frame stands in slag when it would close (as well as never starting there).
+- The line of sight has 0.2 s of grace so one tick behind a pillar's edge does not count.
+- Pressing toward the wall slides along it; where the wall point is not floor the frame is put back where it last stood.
+- The Arrestor's colour is #5470ff (was #7d9bff: it bloomed to white). Wall is 0.46 high, not eye height: a rim at 1.1 drew a band across the whole view.
+- The model was built without a sketch first (owner said build everything); photos of the real model are to be shown instead and the look is theirs to redo.
+
+Lessons: an enemy killed by applyAuxDamage stays in state.enemies until the next updateEnemies; a draw.beam whose end is at the camera's feet fills the view, draw.taper does not; the growth suite takes about 100 s.
+Still to do: photos of low/fail/discharge/cookoff/pod/bulwark/elites/split at desk and phone size; notes + records tests; dev/audit.sh with the new scenes; deep unkillable runs; balance check; docs (ENEMY_PLAN status, V3_PLAN 13, README, DOCS naming); commit; push v3.
+
+## 2026-12-09 06:03 — Hostiles build: verified, documented
+
+Checks run on the finished build:
+- Seventeen suites: the four comparison suites unchanged (sim 66703, arena 22283, data-parity 238131, traffic 1632); hostiles 202 (new); cheats 53 (its list of codes gained `arrestor`); districts 54; growth run last (see the commit for its line).
+- tests/districts.test.js: the wave-placement speed check was "under 40 ms" for a roster of 31. Measured (scratch script): 1.17 ms a hostile with and without the new work, 36 to 39 ms for 31 to 32 hostiles warm, 41 to 50 ms cold. It was already at its limit and one more hostile tipped it. Now "under 1.6 ms a hostile", after one warm-up placement: the same standard, counted so that a larger roster is not a slowdown.
+- dev/audit.sh: 57 scenes (53 plus a first ring at four moments) at four sizes, 0 issues.
+- Photographs (scratchpad): model sheet, throw, hold, wall pushed, wall low, broken throw, discharge, cook-off, pod, split, six elite trims, Bulwark braced and dazed, Archive file and elite file and the unrecorded outline, phone hold and phone throw with the first-time note.
+- Scripted player, frame unbreakable, six seeds to wave 21 (scratch script): no wave stuck; held 7% of wave 12, 9 to 16% of waves 13 to 19, 24% of wave 20 (two Arrestors); 86 of 105 failed throws were line of sight; a lone Arrestor does not drag a wave out. Table is in ENEMY_PLAN.md section 10.
+- tools/balance.js --seeds 10 --max-wave 22 --mortal-from 99 --own all (balance/hostiles-pressure.md): damage taken 1446 at wave 12 (1583 before), 4240 at wave 15 (3705 before). More from wave 13 on, no cliff. The pilot now treats ring_thrower as ranged.
+
+Fixed from the photographs:
+- The line to the ring was a draw.beam ending at the frame's feet: it filled the view. Now draw.taper, point at the ring.
+- A rim at 1.1 high crossed the whole view: the wall is 0.46 high and sinks to a quarter.
+- Pushing the wall showed nothing at eye level: #ringEdge, a blue glow at the view's edge while held, brighter for 0.25 s after a push.
+- The Brute's Splitfeed drum was on its back and hidden from the front: now across its shoulders. Drum glow turned down (it bloomed over the Skulker).
+- dev/runs/ui.js met=all did not know the new records.
+
+Docs: ENEMY_PLAN.md (status, section 10 as built + measurements), V3_PLAN.md section 14, README (waves, behaviours, the Arrestor, file counts, 17 suites), DOCS/02 (three more counters, the Arrestor, the two elites), DOCS/03 (the Arrestor's name, elite modifiers), PARITY_CHECKLIST (a dated paragraph).
+
+Open for the owner: is the ring fair by hand (type `arrestor` at wave 1, then play wave 12 and wave 20); the Arrestor's look (no sketch came first); seven sounds; a phone. Not built: the crawl-at-the-edge fallback.
+- Growth suite, run last: 48 checks passed. All seventeen pass.

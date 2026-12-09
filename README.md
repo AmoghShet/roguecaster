@@ -17,7 +17,7 @@ Current version: **v3.0** (2026-12-09). About 20,000 lines of JavaScript, 2,700 
 ## Game Mechanics
 
 1. **A run** is one descent into one generated site. It ends when the frame's health reaches zero. There is no last wave.
-2. **Waves**: each wave is bought from a threat budget of `6.75 + 2.9 × wave` (a little more in the first three), spent on seven enemy types that are introduced in a fixed order from wave 1 to wave 6. Some hostiles arrive as elites carrying one of three modifiers.
+2. **Waves**: each wave is bought from a threat budget of `6.75 + 2.9 × wave` (a little more in the first three), spent on seven enemy types that are introduced in a fixed order from wave 1 to wave 6. Some hostiles arrive as elites carrying one of five modifiers (two of them arrive later: Siegebound from wave 9, Splitfeed from wave 17). An eighth type, the Arrestor, joins by schedule and not by budget: one from wave 12, two from wave 20.
 3. **Weapons**: the frame holds two. It starts with a rifle (hitscan, fires while held). A shotgun, a lance (wound-up shot that destroys the first five hostiles on its line), a slag mortar (lobbed shell that leaves a burning patch) and a katana (four cuts that each kill, and a blade that breaks if all four are spent in a row) are offered between waves. There is also a knife, and a belt of two grenades (frag and shock) refilled by kills.
 4. **Modules**: after every wave the game offers three modules. Each has an upside and a drawback. One may be seated in one of three sockets, at full strength in the socket of its own colour and at half strength in another. There are 18 modules in three strengths.
 5. **The map grows**: a run starts on a small maze of halls. Three districts open at waves 5, 10 and 15, each with its own generator, look and rules (an open pillar hall, a lake of burning slag crossed by causeways, a ring with spokes). From wave 8 smaller annexes are built onto ground that is already open, and past 24 of them one annex is rebuilt each wave, so the ground never stops changing.
@@ -86,6 +86,8 @@ One frame (`tick` in `js/main.js`): update audio and touch input, fire the held 
 - **Arrival**: once the map has grown past the first floor, a wave is cast in within 22 cells of the player, over three seconds, so it can be seen coming.
 - **Pathing**: one breadth-first path field from the player's cell is shared by every enemy. Enemies follow its gradient, with steering to avoid each other and rules for queueing in corridors.
 - **Behaviours**: each of the seven types has its own (a fast slash, a slow lunge with reach, a telegraphed ranged shot, a flank and short lunge, linking nearby hostiles to speed them up, bracing against fire from the front, casting a hazard pod onto where the player just stood), built from the same wind-up, strike and recover timings.
+- **Consequences**: a cause the player can read and then use. A Relay's death dazes what it was feeding; a Spitter killed mid wind-up bursts and dazes its neighbours; a dazed Bulwark cannot brace; a Seeder's pod slows hostiles as it slows the player.
+- **The Arrestor** (`js/sim/hostiles.js`) does no damage. It keeps five to seven cells off and throws a ring that follows the player while it closes (1.2 s), then holds them inside a two-cell circle for four seconds. The throw fails if its line of sight is broken, if it is hurt for a quarter of its health, or if it is dazed. Killed while it holds, the ring dazes every hostile inside it. It runs on the same attack clock as every other type: the wind-up is the throw, the pause between burst shots is the hold.
 
 ### Rendering
 
@@ -132,15 +134,15 @@ index.html            the page: script order, static markup
 styles/main.css       all styling
 js/core/              namespace, math, grid helpers, seeded RNG
 js/data/              tables only: weapons, enemies, modules, waves, copy, and v3.js for everything V3 added
-js/sim/               the rules (18 files): arena, player, combat, enemies, waves, and V3's
-                      districts, annexes, armaments, grenades, twists, refit, seals, arrivals, notes
-js/render/            the WebGL2 engine (17 files) and rigs/ (14 rigs)
+js/sim/               the rules (19 files): arena, player, combat, enemies, waves, and V3's
+                      districts, annexes, armaments, grenades, twists, refit, seals, arrivals, hostiles, notes
+js/render/            the WebGL2 engine (17 files) and rigs/ (15 rigs)
 js/audio/             the audio engine and the generated sound data
 js/ui/                HUD, menus, refit, Archive, minimap, touch
 js/main.js            the frame loop and input
 assets/audio/         music and source sound effects
 assets/archive/       the four district pictures above
-tests/                16 headless test suites (Node)
+tests/                17 headless test suites (Node)
 dev/                  photo harness and interface audit (headless Chrome)
 tools/                balance harness, sound synthesis, build scripts
 balance/              reports written by the balance harness
