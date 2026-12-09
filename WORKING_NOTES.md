@@ -1032,3 +1032,17 @@ Proposed for (3), awaiting the user's call (nothing built):
 Proposed for (4), awaiting the user's call (nothing built):
 - Skip, do not dress up: early waves are dull because threat is low, and seals/twists scale a tiny number. Start points at the district waves (5, 10, 15), each opened by reaching five waves past it (the user's "top minus 5", made discrete: the district is fully open by then), bought on a Foundry shelf like the Kit. Arrive with three refits back to back (lanes filled, none of the tempering or luck of a fought run), so the deeper the start the poorer the frame: oppressive, on pillar. beginRunAt is already the mechanism.
 - To settle when built: runs touched by an override should not write bests (cheats would open the start points).
+
+## 2026-12-09 14:10 — User's calls on the minimap and the veteran start (still nothing built)
+
+User, on the minimap: "once you've discovered an area, it works exactly like how it is. Like you have absolute visibility every single time you are in a discovered area on the map ... I can always see whenever an enemy goes through that part of the map ... because this then encourages full coverage of the map for most strategic advantage." So: fog by discovery; discovered ground is plotted exactly as today for the rest of the descent, wherever the frame is. This overrides my "take hostiles off the plot" recommendation.
+
+User, on the veteran start: "I like; this should be an unlock people have to pay for in the foundry."
+
+Correction to my earlier argument: I said fog runs out by wave 3. Measured (scratch run, seeds 3/7/11, waves 1-22): new floor opens at the start of every wave except wave 4 (40 to 190 cells a wave; the Foundry has 3 stages, then districts widen every wave from 5, then annexes). So there is undiscovered ground all run and the user's version does not run out.
+
+Marks measured on the same runs (unsealed, every hostile killed): about 16 at wave 1 rising to about 100 a wave from wave 15; about 400 by wave 10, 835 by wave 15, 1,340 by wave 20, 1,550 by wave 22.
+
+Defaults I put to the user (not yet confirmed): discovered = floor within a few steps of where the frame has walked (been there, not merely seen), kept for the descent; undiscovered ground is blank (no layout, hostiles, landing outlines or hazards) except pickups; Hunter line, ring line and the arrow to new doors still show; a recast annex goes blank; the last three hostiles are always plotted; a first-time note. White edge marks assumed to stay as sketched. Start points 5/10/15, each needing five waves past it reached AND marks: 400 / 800 / 1,400; three refits on arrival; runs touched by a code write no bests.
+
+Waiting for a go-ahead to build. The user's earlier "Don't build anything yet" has not been lifted.
