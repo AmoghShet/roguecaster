@@ -1118,3 +1118,7 @@ Built (js/ui/minimap.js only; the sim is as committed in 08891c2):
 - dev/runs/plot.js: show=grown walks the floor of &wave first (as a player would have), clears it and photographs the next wave's start; this is the honest picture, since new ground is uncharted when it lights.
 - Photos: wave 2 at a dim and a bright phase, wave 3, wave 6 (district slice off the plot: arrow only).
 - Not re-run: the full suites (the sim did not change; plot 79 passes) and dev/audit.sh (canvas drawing only). Run the audit before a push.
+
+## 2026-12-12 00:12 — Published: new ground lit on the map
+
+User: "Yes, push it". dev/audit.sh first: 70 scenes at four sizes, 0 issues. origin/v3 and origin/main fast-forwarded e92aed0..f49941a. Pages rebuilt; the three game files the publish changed (js/data/v3.js, js/sim/districts.js, js/ui/minimap.js) and index.html fetched from the live site are byte-identical to the local ones. screenshots/ stays untracked. This note's commit is local only.
