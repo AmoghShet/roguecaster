@@ -707,7 +707,11 @@ function ringRun(seed = 12, wave = 12) {
   steps(slag.sim, 1);
   check("no ring is thrown while the frame stands in slag", slag.state.ring.phase === "none" && slag.arrestor.attackState === "ready" && slag.events.length === 0);
   molten = false;
-  slag.sim.step();
+  // Within a moment: while it waited the Arrestor kept moving, and may have a step to take back
+  // into sight of the frame.
+  for (let guard = 0; guard < 90 && slag.state.ring.phase !== "closing"; guard += 1) {
+    slag.sim.step();
+  }
   check("it is thrown once the frame steps out", slag.state.ring.phase === "closing");
   molten = true;
   steps(slag.sim, 1.2 + 2 * STEP);

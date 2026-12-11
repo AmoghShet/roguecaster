@@ -1122,3 +1122,18 @@ Built (js/ui/minimap.js only; the sim is as committed in 08891c2):
 ## 2026-12-12 00:12 — Published: new ground lit on the map
 
 User: "Yes, push it". dev/audit.sh first: 70 scenes at four sizes, 0 issues. origin/v3 and origin/main fast-forwarded e92aed0..f49941a. Pages rebuilt; the three game files the publish changed (js/data/v3.js, js/sim/districts.js, js/ui/minimap.js) and index.html fetched from the live site are byte-identical to the local ones. screenshots/ stays untracked. This note's commit is local only.
+
+## 2026-12-12 00:18 — The Foundry grows evenly; the flash is 3 seconds (in progress: final suite run, then commit)
+
+User, after playing the live build: "Why is the flashing that thick? I don't want it to be that thick ... Are we really expanding it by that much every single round? ... I was under the impression that it would open slash expand uniformly. Why is it only expanding in one area? Also, don't make it 5 seconds, make it 3 seconds."
+
+Found: v1's createArena builds one maze of final size (initial + 8) and three stages of size initial, +4, +8; buildArenaStage cut each as a window centred on the SPAWN cell and clamped to the maze. The spawn is one of the 12% of floor cells nearest the centre, so it is usually a cell or two off, and a window with only 4 cells of slack then hits the edge: over 300 seeds 9% of growths were 2 cells on every side, 78% put all 4 cells of an axis on one side. So yes, the map grows 4 cells per axis at waves 2 and 3 (and only then), and the lit band was 4 to 5 cells thick on one side.
+
+Changed (assumed from "I was under the impression that it would expand uniformly" + "I don't want it to be that thick"; told the user it is a rule change):
+- js/sim/arena.js buildArenaStage: outside classic the stage's origin is (full - size) / 2 on both axes: the middle of the maze, 2 cells more on every side each stage. Classic keeps v1's spawn-centred, clamped window. The spawn cell is always inside the first centred stage (it is near the centre).
+- DISTRICT_RULES.foundryGrown 5 -> 3.
+- What this moved: the stage-building draws are the same count, but the first two stages are different maps, so where waves 1 and 2 land differs from classic, and the main random stream is no longer in step with v1 after wave 1's placement (it was until now, before districts open). Three checks said otherwise and were rewritten to what holds: tests/districts.test.js (the Foundry's last stage is v1's cell for cell, the earlier ones are that maze's middle; building the ground alone draws what v1's does, compared after setupRunArena), tests/arrivals.test.js (a cast wave lands where the same wave would stand with castIn 0, not "where v1 would have put it"). tests/hostiles.test.js: the slag sub-test waited exactly one tick for a throw; on the new first map the Arrestor has strafed into a side opening, so it now waits up to 1.5 s.
+- tests/plot.test.js: block 10 at 3 s; block 11 (60 seeds: three stages, 2,2,2,2 every time, frame on floor inside the first; classic still lopsided).
+- Photos: wave 2 and 3 with the band on all four sides, about half as thick.
+- Docs: README (items 5 and 8), PARITY_CHECKLIST (dated paragraph), V3_PLAN section 16.
+- Final clean run: all nineteen suites pass (plot 83, hostiles 202, districts 54, arrivals 24; comparison suites unchanged: sim 66703, arena 22283, data-parity 238131, traffic 1632). Committed locally; not pushed; dev/audit.sh not re-run since (no interface file changed after the last audit except data and sim).

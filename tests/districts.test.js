@@ -85,9 +85,23 @@ for (let seed = 1; seed <= SEEDS; seed += 1) {
   const stages = sim.state.arenaStages;
   const base = plain.state.arenaStages;
   allStages = allStages && stages.length === base.length + STAGES_ADDED;
-  // The Foundry's own stages, and everything the game drew to make them, are as without districts.
-  foundryStagesSame = foundryStagesSame && base.every((stage, index) => stage.width === stages[index].width && stage.map.cells.every((cell, at) => cell === stages[index].map.cells[at]));
-  streamSame = streamSame && sim.random() === plain.random() && sim.state.enemies.length === plain.state.enemies.length;
+  // The Foundry is the same maze as without districts. Its last stage is all of it, cell for
+  // cell; the ones before are that maze's middle (sim/arena.js), where the first game's follow
+  // the spawn, so every floor cell of one is floor at the same place in the whole.
+  const whole = base[base.length - 1];
+  foundryStagesSame = foundryStagesSame && whole.map.cells.every((cell, at) => cell === stages[base.length - 1].map.cells[at]) && base.every((stage, index) => {
+    const mine = stages[index];
+    const inset = (whole.width - mine.width) / 2;
+    return mine.width === stage.width && mine.originX === inset && mine.originY === inset &&
+      mine.map.cells.every((cell, at) => cell === 0 || whole.map.cells[(Math.floor(at / mine.width) + inset) * whole.width + (at % mine.width) + inset] === 1);
+  });
+  // Building the ground, districts and all, draws from the game's own stream exactly what the
+  // first game's ground does. (Where a wave then lands depends on the map it lands on.)
+  const built = createSim(seed);
+  const builtPlain = createSim(seed, false);
+  built.setupRunArena();
+  builtPlain.setupRunArena();
+  streamSame = streamSame && built.random() === builtPlain.random() && sim.state.enemies.length === plain.state.enemies.length;
 
   let next = base.length;
   for (const district of ADDED) {
@@ -142,8 +156,8 @@ for (let seed = 1; seed <= SEEDS; seed += 1) {
   }
 }
 check("each added district adds its stages", allStages);
-check("the Foundry's own stages are untouched", foundryStagesSame);
-check("the game's own random stream is untouched", streamSame);
+check("the Foundry is the first game's maze: its last stage cell for cell, the earlier ones its middle", foundryStagesSame);
+check("building the ground leaves the game's own random stream where the first game's does", streamSame);
 check("what was there before a district is kept, but for the doors", foundryKept);
 check("a district's cells carry its zone, and its stages their waves", zonesRight);
 check("every floor cell can be walked to, at every stage", allReached);

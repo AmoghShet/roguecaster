@@ -632,8 +632,11 @@
   function buildArenaStage(sim, fullMap, size, spawnCell, secretRoutes) {
     const fullWidth = fullMap[0].length;
     const fullHeight = fullMap.length;
-    const originX = clamp(Math.floor(spawnCell.x - size / 2), 0, fullWidth - size);
-    const originY = clamp(Math.floor(spawnCell.y - size / 2), 0, fullHeight - size);
+    // V3: a stage is the middle of the maze, so each grows by the same on every side. v1 centred
+    // it on the spawn and stopped it at the maze's edge, so most stages grew on one side only.
+    const centred = !sim.v3.classic;
+    const originX = centred ? (fullWidth - size) / 2 : clamp(Math.floor(spawnCell.x - size / 2), 0, fullWidth - size);
+    const originY = centred ? (fullHeight - size) / 2 : clamp(Math.floor(spawnCell.y - size / 2), 0, fullHeight - size);
     const map = Array.from({ length: size }, (_, rowIndex) =>
       fullMap[originY + rowIndex].slice(originX, originX + size),
     );

@@ -35,8 +35,9 @@ function steps(sim, seconds) {
 // 2. Cast in
 {
   const sim = createSim(8);
+  // The same descent with no cast: its wave stands on the floor at once.
   const plain = createSim(8);
-  plain.v3.classic = true;
+  plain.v3.castIn = 0;
   const events = [];
   sim.on("arrivalsCast", (event) => events.push({ name: "cast", ...event }));
   sim.on("arrivalsLanded", (event) => events.push({ name: "landed", time: sim.state.time, ...event }));
@@ -45,7 +46,7 @@ function steps(sim, seconds) {
   const state = sim.state;
   const expected = plain.state.enemies.map((enemy) => `${enemy.type}@${enemy.x},${enemy.y}`).join();
   check("a wave is held aside while it is cast in", state.enemies.length === 0 && state.arriving.hostiles.length === plain.state.enemies.length);
-  check("placed exactly where v1 would have put it", state.arriving.hostiles.map((enemy) => `${enemy.type}@${enemy.x},${enemy.y}`).join() === expected);
+  check("placed exactly where it would have stood with no cast", state.arriving.hostiles.map((enemy) => `${enemy.type}@${enemy.x},${enemy.y}`).join() === expected);
   check("the cast is announced with its length", events.length === 1 && events[0].name === "cast" && events[0].seconds === ARRIVAL_RULES.castIn);
   const held = state.arriving.hostiles[0];
   const from = { x: held.x, y: held.y, health: held.health };

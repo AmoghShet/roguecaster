@@ -363,13 +363,13 @@ const dark = (edges) => edges.left.level === 0 && edges.right.level === 0 && edg
     const fresh = floorCells(sim).filter((cell) => !floorBefore.has(world(cell)));
     check(`wave ${wave}: the Foundry has grown, and its new floor is pointed out`, state.wave === wave && fresh.length > 30 && ground !== null && ground.district === DISTRICTS[0]);
     check(`wave ${wave}: all of the new floor and nothing else`, ground.cells.length === fresh.length && ground.cells.every((cell) => !floorBefore.has(world(cell)) && state.map.cells[cell.y * state.mapWidth + cell.x] === 1));
-    check(`wave ${wave}: for five seconds`, DISTRICT_RULES.foundryGrown === 5 && Math.abs(ground.until - state.time - 5) < 1e-9);
+    check(`wave ${wave}: for three seconds`, DISTRICT_RULES.foundryGrown === 3 && Math.abs(ground.until - state.time - 3) < 1e-9);
     check(`wave ${wave}: it has no doors, only a seam where new floor meets old`, ground.doors.length === 0 && ground.cells.some((cell) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => floorBefore.has(world({ x: cell.x + dx, y: cell.y + dy })))));
     state.invincible = true;
-    for (let tick = 0; tick < 60 * 5 - 2; tick += 1) {
+    for (let tick = 0; tick < 60 * 3 - 2; tick += 1) {
       sim.step();
     }
-    check(`wave ${wave}: it is still pointed out just short of five seconds`, state.newGround === ground);
+    check(`wave ${wave}: it is still pointed out just short of three seconds`, state.newGround === ground);
     for (let tick = 0; tick < 4; tick += 1) {
       sim.step();
     }
@@ -384,6 +384,33 @@ const dark = (edges) => edges.left.level === 0 && edges.right.level === 0 && edg
   clearWave(classic);
   classic.skipBuffDraft();
   check("classic points nothing out", classic.state.wave === 2 && classic.state.newGround === null);
+}
+
+// 11. The Foundry grows by the same on every side
+{
+  // What each of the Foundry's stages adds to the one before, on each side.
+  const growths = (classic) => {
+    const all = [];
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const sim = createSim(seed, classic);
+      sim.beginRun();
+      const stages = sim.state.arenaStages.filter((stage) => !stage.district && !stage.base);
+      const frame = sim.state.player;
+      all.push({ stages: stages.length, inside: frame.x > 1 && frame.y > 1 && frame.x < stages[0].width - 1 && frame.y < stages[0].height - 1 && sim.canOccupyPoint(frame.x, frame.y, 0.2), sides: [] });
+      for (let i = 1; i < stages.length; i += 1) {
+        const left = stages[i - 1].originX - stages[i].originX;
+        const top = stages[i - 1].originY - stages[i].originY;
+        all[all.length - 1].sides.push([left, stages[i].width - stages[i - 1].width - left, top, stages[i].height - stages[i - 1].height - top]);
+      }
+    }
+    return all;
+  };
+  const now = growths(false);
+  check("over sixty seeds the Foundry has three stages", now.every((run) => run.stages === 3));
+  check("each grows by two cells on every side", now.every((run) => run.sides.every((sides) => sides.join() === "2,2,2,2")), now.find((run) => run.sides.some((sides) => sides.join() !== "2,2,2,2"))?.sides.join(" | "));
+  check("the frame starts on floor inside the first of them", now.every((run) => run.inside));
+  const before = growths(true);
+  check("classic keeps the first game's stages, which mostly grew on one side", before.filter((run) => run.sides.some((sides) => sides.includes(4))).length > 30 && before.every((run) => run.sides.every((sides) => sides[0] + sides[1] === 4 && sides[2] + sides[3] === 4)));
 }
 
 report("plot");
