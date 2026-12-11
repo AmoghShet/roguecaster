@@ -1107,3 +1107,14 @@ Built:
 - tests/plot.test.js block 10 (15 checks; suite 79): set at waves 2 and 3 with exactly the new floor, no doors, 5 s, gone after; nothing at wave 4; nothing in classic. All nineteen suites pass (districts alone: its timing check trips when Chrome runs beside it, as before).
 - Photos: wave 2 frame, wave 3 L, wave 7 arrow to a district slice off the plot. dev/runs/plot.js walked takes &frames=.
 - The session was restarted since the last entry; the photo server (python3 -m http.server 8766) is running again as a background task; the scratchpad moved to /private/tmp/claude-501/s/559330325827/scratchpad.
+
+## 2026-12-11 23:41 — New ground is lit as an area on the map, not lines (committed locally, not pushed)
+
+User, on seeing the lines: "this looks BAD brother think a lil it should highlight the areas that grew". Their first ask had been "a white blink around the areas where the expanded happened"; I had narrowed it to a seam (then boxes, then lines) to protect the fog, and that was the mistake: a flat wash shows where ground grew without drawing what is inside it.
+
+Built (js/ui/minimap.js only; the sim is as committed in 08891c2):
+- groundWash(): the new floor cells plus every wall cell touching one (8 neighbours), each filled once in white at one alpha that pulses slowly (0.10 to 0.44, about once a second). No cell outlines, no lines. Used for every newGround: the Foundry growing (5 s), a district opening or widening and an annex (14 s). Doors keep their ringed marks on top; the edge arrow points at the nearest door, or the nearest new cell where there are no doors.
+- Tried and dropped: rectangles from the sim (bands outside the old stage). Measured: a large share of the Foundry's new floor opens INSIDE the old rectangle (pockets that the smaller stage had walled off: 77 of 193 cells on seed 11 at wave 2), so bands light empty wall and miss real ground. A bounding box does fit a district slice or annex well (57 to 100% full), but one rule for all is simpler.
+- dev/runs/plot.js: show=grown walks the floor of &wave first (as a player would have), clears it and photographs the next wave's start; this is the honest picture, since new ground is uncharted when it lights.
+- Photos: wave 2 at a dim and a bright phase, wave 3, wave 6 (district slice off the plot: arrow only).
+- Not re-run: the full suites (the sim did not change; plot 79 passes) and dev/audit.sh (canvas drawing only). Run the audit before a push.

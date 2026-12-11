@@ -1,7 +1,8 @@
 "use strict";
 
 // The plot's chart and the view's edge marks, each moment left live on screen to be photographed.
-//   ?run=plot&show=start|walked|mark|arriving  [&wave=6] [&touch=1]
+//   ?run=plot&show=start|walked|grown|mark|arriving  [&wave=6] [&touch=1]
+//     grown:  the wave after &wave, begun on ground that has just grown  &frames=30 (into it)
 //     walked: &share=0.5 (how much of the reachable floor the frame has walked)  &frames=30 (then waits)
 //     mark:   &side=left|right|behind  &urgent=1 (winding up)  &all=1 (all three at once)
 RCDEV.runs.plot = async function (api, params) {
@@ -59,6 +60,30 @@ RCDEV.runs.plot = async function (api, params) {
     }
     player.x = home.x;
     player.y = home.y;
+    api.pump(Number(params.frames || 30));
+    return;
+  }
+  if (show === "grown") {
+    // The map as a wave begins on ground that has just grown: the floor of the wave reached is
+    // walked first, as a player would have, then that wave is cleared and the next one started.
+    const steps = (cell) => state.flowField[cell.y * state.mapWidth + cell.x];
+    sim.rebuildFlowField();
+    const home = { x: player.x, y: player.y };
+    for (const cell of state.floorCells.filter((each) => Number.isFinite(steps(each))).filter((_, index) => index % 4 === 0)) {
+      player.x = cell.x + 0.5;
+      player.y = cell.y + 0.5;
+      api.pump(1);
+    }
+    player.x = home.x;
+    player.y = home.y;
+    for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
+      for (const enemy of [...state.enemies]) {
+        sim.applyAuxDamage(enemy, 1e6);
+      }
+      api.pump(1);
+    }
+    sim.acknowledgeDirective();
+    sim.skipBuffDraft();
     api.pump(Number(params.frames || 30));
     return;
   }
