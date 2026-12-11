@@ -1137,3 +1137,15 @@ Changed (assumed from "I was under the impression that it would expand uniformly
 - Photos: wave 2 and 3 with the band on all four sides, about half as thick.
 - Docs: README (items 5 and 8), PARITY_CHECKLIST (dated paragraph), V3_PLAN section 16.
 - Final clean run: all nineteen suites pass (plot 83, hostiles 202, districts 54, arrivals 24; comparison suites unchanged: sim 66703, arena 22283, data-parity 238131, traffic 1632). Committed locally; not pushed; dev/audit.sh not re-run since (no interface file changed after the last audit except data and sim).
+
+## 2026-12-12 02:51 — Checked that the map highlight and the even Foundry broke nothing
+
+User: "Now make sure that the changes we did didn't break anything else." Checked, on 8458f55 (not pushed):
+- All nineteen suites, clean run: pass (comparison suites unchanged).
+- Sweep (scratch script): 300 seeds x waves 1-6, non-classic. Frame on open floor, every floor cell walkable, every hostile on floor and able to reach the frame, pickups on floor, Foundry stages centred, hidden routes inside the map (1,625 looked at; 162 opened in wave 1 and carried across stages), newGround cells all floor, no wall charted: 0 problems in 1,800 waves.
+- Difficulty, before (e1069d8) against after (8458f55), in two git worktrees (removed after): mortal, 80 seeds to wave 8: runs end at median wave 5 both, middle half 4 to 6 both, 55 against 56 reach wave 5. Unbreakable, 60 seeds: damage at waves 4-6 came out 12 to 35% higher; on 180 more seeds it did not hold (wave 3: 39 -> 20, wave 4: 43 -> 39, wave 5: 104 -> 102, wave 6: 140 -> 163), so noise. Clear times within a second or two.
+- dev/audit.sh: 70 scenes at four sizes, 0 issues.
+- Soak in the real page with the full interface: to wave 44 (annexes at their cap, a recast under way) at desk size and to wave 22 at phone size; no error, HUD and map as expected.
+- Photos: a district widening seen from inside it (clean strip), a district opening seen from the Foundry (strip plus three ringed doors), the first annex (block plus ringed door).
+- dev/runs/plot.js: show=grown takes &zone=<district id>.
+Not checked: play by hand, a real phone.

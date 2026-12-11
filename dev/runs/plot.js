@@ -2,7 +2,7 @@
 
 // The plot's chart and the view's edge marks, each moment left live on screen to be photographed.
 //   ?run=plot&show=start|walked|grown|mark|arriving  [&wave=6] [&touch=1]
-//     grown:  the wave after &wave, begun on ground that has just grown  &frames=30 (into it)
+//     grown:  the wave after &wave, begun on ground that has just grown  &frames=30 (into it)  &zone=<district id> (stood there)
 //     walked: &share=0.5 (how much of the reachable floor the frame has walked)  &frames=30 (then waits)
 //     mark:   &side=left|right|behind  &urgent=1 (winding up)  &all=1 (all three at once)
 RCDEV.runs.plot = async function (api, params) {
@@ -68,7 +68,11 @@ RCDEV.runs.plot = async function (api, params) {
     // walked first, as a player would have, then that wave is cleared and the next one started.
     const steps = (cell) => state.flowField[cell.y * state.mapWidth + cell.x];
     sim.rebuildFlowField();
-    const home = { x: player.x, y: player.y };
+    // &zone=quenchHall: the frame ends up standing in the middle of that district's open floor.
+    const zone = params.zone ? RC.data.v3.DISTRICTS.findIndex((district) => district.id === params.zone) : -1;
+    const own = state.floorCells.filter((cell) => state.zones[cell.y * state.mapWidth + cell.x] === zone && !sim.isSlagCell(cell.x, cell.y));
+    const stand = own.length ? own[Math.floor(own.length / 2)] : null;
+    const home = stand ? { x: stand.x + 0.5, y: stand.y + 0.5 } : { x: player.x, y: player.y };
     for (const cell of state.floorCells.filter((each) => Number.isFinite(steps(each))).filter((_, index) => index % 4 === 0)) {
       player.x = cell.x + 0.5;
       player.y = cell.y + 0.5;
