@@ -1149,3 +1149,7 @@ User: "Now make sure that the changes we did didn't break anything else." Checke
 - Photos: a district widening seen from inside it (clean strip), a district opening seen from the Foundry (strip plus three ringed doors), the first annex (block plus ringed door).
 - dev/runs/plot.js: show=grown takes &zone=<district id>.
 Not checked: play by hand, a real phone.
+
+## 2026-12-12 02:52 — Published: even Foundry growth, 3-second highlight
+
+User: "push to live". origin/v3 and origin/main fast-forwarded f49941a..1d93c9b. Pages rebuilt; the two game files the publish changed (js/data/v3.js, js/sim/arena.js), plus minimap.js, districts.js and index.html, fetched from the live site are byte-identical to the local ones. The audit had run clean on this code before the push. screenshots/ stays untracked. This note's commit is local only.
