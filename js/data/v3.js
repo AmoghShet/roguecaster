@@ -165,7 +165,9 @@
   // `beaconReach` cells of it.
   // `firstShare`: how much of a district is open when it first appears. The rest opens evenly
   // over its remaining stages.
-  const DISTRICT_RULES = { newGround: 14, beaconReach: 3, firstShare: 0.4 };
+  // The Foundry's own growth, in a descent's first waves, has no doors to be found, only an edge
+  // that has moved out: where the new floor meets the old is pointed out for `foundryGrown` seconds.
+  const DISTRICT_RULES = { newGround: 14, foundryGrown: 5, beaconReach: 3, firstShare: 0.4 };
   // Growth: the ground never stops changing. From `firstWave` the Relay casts an annex every
   // `every` waves, and from `everyWaveFrom` every wave: a block `along` cells along the edge of
   // ground that is fully open and `depth` cells deep, sharing at least `share` cells of that edge

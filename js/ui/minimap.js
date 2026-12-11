@@ -43,19 +43,61 @@
       gridDirty = true;
     });
 
-    // Ground that has just opened is pointed out by its mouths, the cells it is entered by: its
-    // doors, or where it meets floor that was there before. Its shape stays uncharted.
-    let mouthsOf = null;
-    let mouths = [];
-    function groundMouths(state, ground) {
-      if (ground !== mouthsOf) {
-        mouthsOf = ground;
-        const own = new Set(ground.cells.map((cell) => cell.y * state.mapWidth + cell.x));
-        const meetsOld = (cell) =>
-          CARDINALS.some(([dx, dy]) => isFloorCell(state.map, cell.x + dx, cell.y + dy) && !own.has((cell.y + dy) * state.mapWidth + cell.x + dx));
-        mouths = ground.doors.length ? ground.doors : ground.cells.filter(meetsOld);
+    // Ground that has just opened is pointed out, its shape left uncharted. Where it has doors
+    // (a district opening, an annex) they are marked. Where ground has only grown outward it is
+    // marked by its seam: one line along each straight edge where new floor meets floor that was
+    // there before. `entries` are the cells it is entered by, for the arrow that points the way.
+    let marksOf = null;
+    let marks = { entries: [], seam: [] };
+    function groundMarks(state, ground) {
+      if (ground === marksOf) {
+        return marks;
       }
-      return mouths;
+      marksOf = ground;
+      if (ground.doors.length) {
+        marks = { entries: ground.doors, seam: [] };
+        return marks;
+      }
+      const own = new Set(ground.cells.map((cell) => cell.y * state.mapWidth + cell.x));
+      const isOld = (x, y) => isFloorCell(state.map, x, y) && !own.has(y * state.mapWidth + x);
+      const entries = [];
+      // Each line: whether it runs across or down, where it lies, and how far along it reaches.
+      const lines = new Map();
+      for (const cell of ground.cells) {
+        let meets = false;
+        for (const [dx, dy] of CARDINALS) {
+          if (!isOld(cell.x + dx, cell.y + dy)) {
+            continue;
+          }
+          meets = true;
+          const across = dy !== 0;
+          const at = across ? cell.y + (dy > 0 ? 1 : 0) : cell.x + (dx > 0 ? 1 : 0);
+          const along = across ? cell.x : cell.y;
+          const key = `${across}:${at}`;
+          const line = lines.get(key) || { across, at, from: along, to: along + 1 };
+          line.from = Math.min(line.from, along);
+          line.to = Math.max(line.to, along + 1);
+          lines.set(key, line);
+        }
+        if (meets) {
+          entries.push(cell);
+        }
+      }
+      // A side with few passages would be marked by a stub: a line on the outside of the seam
+      // runs the whole of that side, so ground grown all round is framed.
+      const seam = [...lines.values()];
+      const span = (across) => {
+        const ends = seam.flatMap((line) => (line.across === across ? [line.from, line.to] : [line.at]));
+        return [Math.min(...ends), Math.max(...ends)];
+      };
+      for (const line of seam) {
+        const [low, high] = span(!line.across);
+        if (line.at === low || line.at === high) {
+          [line.from, line.to] = span(line.across);
+        }
+      }
+      marks = { entries, seam };
+      return marks;
     }
 
     function setShown(on) {
@@ -218,20 +260,32 @@
         }
       }
 
-      // The mouths of ground that has just opened flash; if the nearest is off the plot, an arrow
-      // on the plot's edge points the way.
+      // Ground that has just opened flashes where it is entered; if the nearest of that is off
+      // the plot, an arrow on the plot's edge points the way.
       const ground = state.newGround;
-      const entries = ground ? groundMouths(state, ground) : [];
+      const { entries, seam } = ground ? groundMarks(state, ground) : { entries: [], seam: [] };
       if (entries.length) {
-        // Each is a cell or two, so it is ringed as well as filled.
         ctx.globalAlpha = 0.45 + 0.4 * Math.sin(state.time * 9);
         ctx.fillStyle = "#ffffff";
         ctx.strokeStyle = "#ffffff";
+        // A door is a cell or two, so it is ringed as well as filled.
         ctx.lineWidth = 1;
-        for (const cell of entries) {
-          ctx.fillRect(px(cell.x), py(cell.y), cellSize, cellSize);
-          ctx.strokeRect(px(cell.x) - cellSize + 0.5, py(cell.y) - cellSize + 0.5, cellSize * 3 - 1, cellSize * 3 - 1);
+        for (const door of ground.doors) {
+          ctx.fillRect(px(door.x), py(door.y), cellSize, cellSize);
+          ctx.strokeRect(px(door.x) - cellSize + 0.5, py(door.y) - cellSize + 0.5, cellSize * 3 - 1, cellSize * 3 - 1);
         }
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (const line of seam) {
+          if (line.across) {
+            ctx.moveTo(px(line.from), py(line.at));
+            ctx.lineTo(px(line.to), py(line.at));
+          } else {
+            ctx.moveTo(px(line.at), py(line.from));
+            ctx.lineTo(px(line.at), py(line.to));
+          }
+        }
+        ctx.stroke();
         ctx.globalAlpha = 1;
         const away = (cell) => Math.hypot(cell.x + 0.5 - state.player.x, cell.y + 0.5 - state.player.y);
         const nearest = entries.reduce((best, cell) => (away(cell) < away(best) ? cell : best));

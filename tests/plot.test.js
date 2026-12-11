@@ -7,7 +7,7 @@ const { CORE_AND_DATA, SIM, loadV2, createStorage, createChecker } = require("./
 
 const RC = loadV2([...CORE_AND_DATA, ...SIM]);
 const { check, report } = createChecker();
-const { PLOT_RULES, EDGE_RULES, FIRST_NOTES, FIRST_ARCHIVE } = RC.data.v3;
+const { PLOT_RULES, EDGE_RULES, FIRST_NOTES, FIRST_ARCHIVE, DISTRICTS, DISTRICT_RULES } = RC.data.v3;
 
 function createSim(seed, classic = false) {
   const sim = RC.sim.createSim({ seed, storage: createStorage() });
@@ -346,6 +346,44 @@ const dark = (edges) => edges.left.level === 0 && edges.right.level === 0 && edg
   const frozen = state.edges;
   sim.step();
   check("classic reads no edges", state.edges === frozen);
+}
+
+// 10. The Foundry's own growth is pointed out where it meets what was there
+{
+  const sim = createSim(6);
+  sim.beginRun();
+  const state = sim.state;
+  const world = (cell) => `${cell.x + state.arenaOriginX},${cell.y + state.arenaOriginY}`;
+  check("nothing is pointed out as a descent begins", state.newGround === null);
+  for (const wave of [2, 3]) {
+    const floorBefore = new Set(floorCells(sim).map(world));
+    clearWave(sim);
+    sim.skipBuffDraft();
+    const ground = state.newGround;
+    const fresh = floorCells(sim).filter((cell) => !floorBefore.has(world(cell)));
+    check(`wave ${wave}: the Foundry has grown, and its new floor is pointed out`, state.wave === wave && fresh.length > 30 && ground !== null && ground.district === DISTRICTS[0]);
+    check(`wave ${wave}: all of the new floor and nothing else`, ground.cells.length === fresh.length && ground.cells.every((cell) => !floorBefore.has(world(cell)) && state.map.cells[cell.y * state.mapWidth + cell.x] === 1));
+    check(`wave ${wave}: for five seconds`, DISTRICT_RULES.foundryGrown === 5 && Math.abs(ground.until - state.time - 5) < 1e-9);
+    check(`wave ${wave}: it has no doors, only a seam where new floor meets old`, ground.doors.length === 0 && ground.cells.some((cell) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => floorBefore.has(world({ x: cell.x + dx, y: cell.y + dy })))));
+    state.invincible = true;
+    for (let tick = 0; tick < 60 * 5 - 2; tick += 1) {
+      sim.step();
+    }
+    check(`wave ${wave}: it is still pointed out just short of five seconds`, state.newGround === ground);
+    for (let tick = 0; tick < 4; tick += 1) {
+      sim.step();
+    }
+    check(`wave ${wave}: and not after`, state.newGround === null);
+  }
+  clearWave(sim);
+  sim.skipBuffDraft();
+  check("a wave that brings no new ground points nothing out", state.wave === 4 && state.newGround === null);
+
+  const classic = createSim(6, true);
+  classic.beginRun();
+  clearWave(classic);
+  classic.skipBuffDraft();
+  check("classic points nothing out", classic.state.wave === 2 && classic.state.newGround === null);
 }
 
 report("plot");

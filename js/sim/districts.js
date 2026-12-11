@@ -540,8 +540,9 @@
         state.learned.kills[zone] = (state.learned.kills[zone] || 0) + 1;
       }
     });
-    // state.newGround: floor that has just opened in a district, pointed out for a while:
-    //   cells, district, until (game time), doors (the cells to make for, when it has just opened)
+    // state.newGround: floor that has just opened, pointed out for a while:
+    //   cells, district, until (game time), doors (the cells to make for, when a district or an
+    //   annex has just opened; none where ground only widened)
     sim.state.newGround = null;
     sim.on("runReset", () => {
       sim.state.newGround = null;
@@ -553,21 +554,27 @@
         state.zones = stage.zones || new Uint8Array(stage.width * stage.height);
         state.slag = stage.slag || new Uint8Array(stage.width * stage.height);
       }
+      // What is new is the floor that the stage before had as wall. The two may be different
+      // grids, so cells are matched by where they lie in the Foundry's frame.
+      const before = state.arenaStages[state.arenaStageIndex - 1];
+      const wasFloor = (cell) => {
+        const x = cell.x + stage.originX - before.originX;
+        const y = cell.y + stage.originY - before.originY;
+        return x >= 0 && y >= 0 && x < before.width && y < before.height && before.map.cells[y * before.width + x] === 1;
+      };
+      // The Foundry growing, as it does in a descent's first waves.
+      if (reason === "stage" && before && !stage.district && !sim.v3.classic) {
+        state.newGround = { cells: state.floorCells.filter((cell) => !wasFloor(cell)), district: DISTRICTS[0], until: state.time + DISTRICT_RULES.foundryGrown, doors: [] };
+      }
       // A stage with annexes on it (sim/annexes.js) says whether the district under it moved on.
       if (reason === "stage" && stage.district && (stage.base ? stage.sliced : true)) {
-        // What is new is the district's floor that the stage before had as wall. The two may be
-        // different grids, so cells are matched by where they lie in the Foundry's frame.
-        const before = state.arenaStages[state.arenaStageIndex - 1];
-        const dx = stage.originX - before.originX;
-        const dy = stage.originY - before.originY;
-        const wasFloor = (x, y) => x >= 0 && y >= 0 && x < before.width && y < before.height && before.map.cells[y * before.width + x] === 1;
         const zone = DISTRICTS.findIndex((entry) => entry.id === stage.district);
         const { rect } = stage;
         const cells = state.floorCells.filter((cell) => {
           const x = cell.x + stage.originX;
           const y = cell.y + stage.originY;
           const inDistrict = x >= rect.x && y >= rect.y && x < rect.x + rect.width && y < rect.y + rect.height;
-          return inDistrict && state.zones[cell.y * state.mapWidth + cell.x] === zone && !wasFloor(cell.x + dx, cell.y + dy);
+          return inDistrict && state.zones[cell.y * state.mapWidth + cell.x] === zone && !wasFloor(cell);
         });
         state.newGround = { cells, district: DISTRICTS[zone], until: state.time + DISTRICT_RULES.newGround, doors: stage.opening ? stage.doors : [] };
         if (!stage.opening && cells.length) {

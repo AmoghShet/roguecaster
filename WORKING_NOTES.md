@@ -1095,3 +1095,15 @@ Map growth, measured (seeds 11 and 3, waves 1 to 24): the Foundry grows waves 1 
 ## 2026-12-09 19:22 — Favicon published
 
 User: "Push new favicon". origin/v3 and origin/main fast-forwarded e148150..e92aed0 (the favicon and the comparison harness went together; they were one commit). Pages rebuilt in about 50 s; index.html, the five PNG icons and favicon.svg (still v1's) fetched from the live site are byte-identical to the local ones. screenshots/ stays untracked. This note's commit is local only.
+
+## 2026-12-11 14:30 — The Foundry's growth is pointed out on the map (a line, 5 s); committed locally, not pushed
+
+User: at waves 1-2 nothing on the map says it grew ("the only indication ... is that I hopefully subtly notice that my mini map is getting smaller"); proposed "a white blink around the areas where the expanded happened for like one or two flashes". I proposed the seam only (not the new area, which would undo the fog) for 3 s; user: "yes; make it 5 seconds tho". First build reused the ringed door marks on every seam cell; user, on seeing it: "too chaotic; if its always going to be a line wise expansion i want it to be just a line not boxes like this".
+
+Built:
+- js/sim/districts.js: on a stage change to one of the Foundry's own stages (no district; not classic; not the first stage), state.newGround = { cells: floor the stage before had as wall, district: DISTRICTS[0], until: time + DISTRICT_RULES.foundryGrown (5), doors: [] }. The wasFloor helper is now shared with the district branch.
+- js/ui/minimap.js: groundMarks() replaces groundMouths(). Ground with doors (district opening, annex): doors filled and ringed, as before. Ground with no doors (the Foundry growing, a district widening): no cells drawn; one 2 px white line per straight edge where new floor meets old, and a line on the outside of the seam's bounding box runs that whole side, so growth all round is a frame and growth on two sides an L (a side with one passage was a stub otherwise). The edge arrow still points at the nearest seam cell when it is off the plot.
+- No banner and no first-time note were added (agreed: "no banner or extra text"); the status line already says "Cast-space widened to WxH".
+- tests/plot.test.js block 10 (15 checks; suite 79): set at waves 2 and 3 with exactly the new floor, no doors, 5 s, gone after; nothing at wave 4; nothing in classic. All nineteen suites pass (districts alone: its timing check trips when Chrome runs beside it, as before).
+- Photos: wave 2 frame, wave 3 L, wave 7 arrow to a district slice off the plot. dev/runs/plot.js walked takes &frames=.
+- The session was restarted since the last entry; the photo server (python3 -m http.server 8766) is running again as a background task; the scratchpad moved to /private/tmp/claude-501/s/559330325827/scratchpad.

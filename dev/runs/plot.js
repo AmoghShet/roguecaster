@@ -2,7 +2,7 @@
 
 // The plot's chart and the view's edge marks, each moment left live on screen to be photographed.
 //   ?run=plot&show=start|walked|mark|arriving  [&wave=6] [&touch=1]
-//     walked: &share=0.5 (how much of the reachable floor the frame has walked)
+//     walked: &share=0.5 (how much of the reachable floor the frame has walked)  &frames=30 (then waits)
 //     mark:   &side=left|right|behind  &urgent=1 (winding up)  &all=1 (all three at once)
 RCDEV.runs.plot = async function (api, params) {
   const { sim, state, RC } = api;
@@ -59,7 +59,7 @@ RCDEV.runs.plot = async function (api, params) {
     }
     player.x = home.x;
     player.y = home.y;
-    api.pump(30);
+    api.pump(Number(params.frames || 30));
     return;
   }
   if (show === "arriving") {
