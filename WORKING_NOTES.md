@@ -1178,3 +1178,17 @@ State at this note: all three have fanned out into their own research threads an
   - Strained: oppressive start vs learning under stress; priced gains vs loss aversion (user's own "feels like punishment"); Foundry stats as a runaway loop and a blurred competence signal; regen + no ammo rewards retreat; three sockets cannot use the genre's stacking variety engine; no defined win.
   - The game is off the evidence map in four ways at once: first person, touch, endless with no win, replace-one sockets. "Median wave 5" is the balance bot's number, not players'.
 - Next: when each addendum lands, read it, present it, say what it changes in the read. Then wait for the user; they say when designing starts.
+
+## 2026-12-14 22:08 — Design research complete: three addenda in, read settled
+- Addenda written, read in full by me, presented to the user: `research/01a-tension-and-teaching-under-pressure.md`, `research/02a-few-slots-and-early-deaths.md`, `research/03a-wave-survival-and-reading-threats.md`. `research/` still untracked. Memory pointer added (`roguecaster-design-research`).
+- My checks: Devil Daggers leaderboard API returns 385,646 players and 51.2M deaths (mean run 85 s), as the addendum says; Zombies health arithmetic and 12-choose-6 = 924 hold. No further research sent back: what is still missing is unpublished anywhere.
+- What the addenda changed in my read:
+  - Dread wears off with mastery (measured). What survives is fear of losing something plus not knowing when/where/what. So "oppressive" has to mean stakes and unpredictability for a veteran. The fixed enemy order (user's own decision, for planning) is also exactly what a veteran predicts: a real fork between learnable and suspenseful.
+  - Stress narrows learning, it does not stop it: lessons about the threat survive pressure, lessons about other systems (modules, wagers, Foundry) need calm. Death teaches when cheap, legible and owned; our runs are minutes, not 85 s, so a replayed opening costs more. Sorath and Derek Yu both eased their openings after launch.
+  - A slot cap sets the stakes; variety and swapping come from pressure outside the cap (enemies outscaling held gear, how items are obtained). No precedent for a whole build in three replace-one slots. Costly items are skipped when the cost hits health; a penalty on a stat you don't use is free. Wagers are taken by a majority only above about 2:1.
+  - No wave mode grows its map on a schedule: we have no precedent. Two leaks recur with no lasting fix: strong fixed spots, and rules that fire on the player's action (last-enemy stall). TO CHECK in our sim: does keeping the last hostile alive let health regenerate for free?
+  - Minimap: a Call of Duty developer said players were "just playing the minimap" (the user's complaint). Shipped cues give direction, not position; arcs fail with many targets. Phone players may have sound off.
+  - No ammo loses the pressure designers most cite for weapon switching; the user's model makes switching the skill.
+  - Arcade survival has no win and uses named thresholds; with Foundry upgrades and paid starts a wave number means different things for two players.
+  - Hard no-carry-over games keep a committed minority (Devil Daggers median: 30 runs, 20 minutes).
+- Recommendation given to the user: measure before designing (the reports' tests), since the remaining unknowns are about our game. Waiting on the user. NO designing until they say.
