@@ -1163,3 +1163,18 @@ User: "Let's now put back our game designer hats. How more can we expand and dee
 Each shares this checkout (no worktree), creates only its own file, commits nothing. Briefs asked for: summary, findings with named sources and links, a closing section of questions (no feature proposals), sources list, 3,500 to 5,500 words; web queries must carry no project or personal detail.
 Standing permission from the user (same day): as reports come in, if an area needs more research, I may ask that session to run another deep research pass, without asking first. Follow-ups go by SendMessage to the session id above.
 State at this note: all three have fanned out into their own research threads and written nothing yet (research/ is empty).
+
+## 2026-12-14 21:22 — Design research: three reports in, three addenda sent back
+- Reports written by the three Opus sessions, read in full by me, presented to the user (SendUserFile). All in `research/` (untracked, like `screenshots/`):
+  - `01-game-design-principles.md` (88 sources), `02-roguelike-design.md` (~120), `03-retro-fps-mechanics.md` (103). Each ends with questions and tests, no designs.
+- Sanity check from my own knowledge: Doom speeds (583 u/s run, demon 175), Wolf3D off-screen accuracy rule, L4D Director phases, Deci 1999 effect sizes, Kao N=3018 all match. No link re-check by me; sessions report they checked.
+- Gaps I found (grep: zero mentions of COD Zombies, Firefight, motion tracker, Mass Effect, Super Hexagon, Downwell, Hyper Demon, survival horror) and sent back, one addendum per session, same session ids as before:
+  - design -> `research/01a-tension-and-teaching-under-pressure.md` (tension/dread as a designed experience and habituation; teaching in games hard from minute one).
+  - roguelike -> `research/02a-few-slots-and-early-deaths.md` (few-slot / replace-one builds; games where most runs end early; what a good run is with no win).
+  - retro FPS -> `research/03a-wave-survival-and-reading-threats.md` (first-person wave modes incl. maps that open during a run and camping/lap strategies; off-screen threat cues and minimap watching; cooldown weapons).
+- My read, given to the user as provisional until the addenda land (NO designing yet, user's instruction):
+  - All three converge: sameness is a context problem, not a content-count problem (Griesemer, Compton, Mega Crit, review pattern).
+  - Backed: never-safe; fixed enemy order; three sockets as a power brake; flat grid loses space, not combat; a death the player owns reads as fair.
+  - Strained: oppressive start vs learning under stress; priced gains vs loss aversion (user's own "feels like punishment"); Foundry stats as a runaway loop and a blurred competence signal; regen + no ammo rewards retreat; three sockets cannot use the genre's stacking variety engine; no defined win.
+  - The game is off the evidence map in four ways at once: first person, touch, endless with no win, replace-one sockets. "Median wave 5" is the balance bot's number, not players'.
+- Next: when each addendum lands, read it, present it, say what it changes in the read. Then wait for the user; they say when designing starts.
