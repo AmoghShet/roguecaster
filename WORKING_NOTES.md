@@ -1153,3 +1153,13 @@ Not checked: play by hand, a real phone.
 ## 2026-12-12 02:52 — Published: even Foundry growth, 3-second highlight
 
 User: "push to live". origin/v3 and origin/main fast-forwarded f49941a..1d93c9b. Pages rebuilt; the two game files the publish changed (js/data/v3.js, js/sim/arena.js), plus minimap.js, districts.js and index.html, fetched from the live site are byte-identical to the local ones. The audit had run clean on this code before the push. screenshots/ stays untracked. This note's commit is local only.
+
+## 2026-12-14 20:36 — Design research under way (three child sessions); no designing yet
+
+User: "Let's now put back our game designer hats. How more can we expand and deepen this game?" Before any design: three parallel child sessions on Opus, each using deep research, each writing one markdown report; present the reports here, then "understand and assimilate all of them. Don't jump to designing yet".
+- research-design (local_023da722-458c-4e0f-856a-d3685ef1834d) -> research/01-game-design-principles.md
+- research-roguelike (local_1fdc2e2d-b8cc-4e8c-bf5e-2efba55d981a) -> research/02-roguelike-design.md
+- research-retro-fps (local_72ce31ed-5d15-4af4-ad4d-29b32f5bffca) -> research/03-retro-fps-mechanics.md
+Each shares this checkout (no worktree), creates only its own file, commits nothing. Briefs asked for: summary, findings with named sources and links, a closing section of questions (no feature proposals), sources list, 3,500 to 5,500 words; web queries must carry no project or personal detail.
+Standing permission from the user (same day): as reports come in, if an area needs more research, I may ask that session to run another deep research pass, without asking first. Follow-ups go by SendMessage to the session id above.
+State at this note: all three have fanned out into their own research threads and written nothing yet (research/ is empty).
