@@ -8,7 +8,7 @@
   const { WEAPON_DEFS, WEAPON_WIKI } = RC.data.weapons;
   const { POWERUP_DEFS, FIELD_TOOL_WIKI } = RC.data.powerups;
   const { RUN_BUFF_DEFS } = RC.data.modules;
-  const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY, CHEATS, CHEAT_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_ARCHIVE, FOUNDRY_GUIDES, HOSTILES, ELITES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES } = RC.data.v3;
+  const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, MODULES, getModule, LICENCES, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY, CHEATS, CHEAT_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_ARCHIVE, FOUNDRY_GUIDES, HOSTILES, ELITES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES } = RC.data.v3;
   const { getEliteCount } = RC.data.waves;
   const { CHEAT_CODES } = RC.data.cheats;
   const { requireElement, escapeHtml } = RC.ui.dom;
@@ -146,16 +146,20 @@
       return {
         title: ARCHIVE_LABELS.moduleSectionTitle(laneLabel),
         note: ARCHIVE_LABELS.moduleSectionNote,
-        entries: Object.entries(RUN_BUFF_DEFS)
+        // v1's, as V3 has them, and then V3's own.
+        entries: [...Object.keys(RUN_BUFF_DEFS), ...Object.keys(MODULES)]
+          .map((id) => [id, getModule(id)])
           .filter(([, buff]) => buff.lane === lane)
           .map(([id, buff]) => ({
             id: `module:${id}`,
             title: buff.label,
             meta: ARCHIVE_LABELS.moduleMeta(
               laneLabel,
-              buff.unlockedBy
-                ? ARCHIVE_LABELS.moduleRequires(PERMANENT_UPGRADES[buff.unlockedBy].label)
-                : ARCHIVE_LABELS.moduleFieldReady,
+              buff.licence
+                ? ARCHIVE_LABELS.moduleRequires(LICENCES[buff.licence].label)
+                : buff.unlockedBy
+                  ? ARCHIVE_LABELS.moduleRequires(PERMANENT_UPGRADES[buff.unlockedBy].label)
+                  : ARCHIVE_LABELS.moduleFieldReady,
             ),
             lines: [
               ["up", buff.summary],

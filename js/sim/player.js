@@ -11,7 +11,11 @@
   const { clamp, lerp, distance, normalizeAngle } = RC.core.math;
 
   proto.getRunBuff = function (id) {
-    return id ? RUN_BUFF_DEFS[id] : null;
+    if (!id) {
+      return null;
+    }
+    // V3: its own modules, and what it adds to two of v1's. With classic on, v1's as they were.
+    return this.v3.classic ? RUN_BUFF_DEFS[id] : RC.data.v3.getModule(id);
   };
 
   proto.eachRunBuffDefinition = function (callback) {
@@ -224,10 +228,14 @@
     if (state.invincible) {
       return;
     }
-    const scaledDamage = amount * (1 - state.player.damageReduction);
+    // V3: a seated module may turn some of it, or let more through (sim/modules.js).
+    const scaledDamage = amount * (1 - state.player.damageReduction) * this.getModuleIncomingScale(source);
     this.playSfx("playerHurt");
     state.player.health -= scaledDamage;
-    state.player.lastDamageAt = state.time;
+    // V3: a hit too small to matter to a Reservoir Mesh does not stop regen.
+    if (scaledDamage >= state.player.regenShrug) {
+      state.player.lastDamageAt = state.time;
+    }
     this.emit("playerDamaged", { amount: scaledDamage, source });
     this.eachRunBuffDefinition((buff, _buffId, slotKey, scale, entry) => {
       buff.onDamage?.(this, source, scaledDamage, scale, slotKey, entry);
@@ -275,7 +283,9 @@
         multiplier = Math.min(multiplier, hazard.slowFactor);
       }
     }
-    return Math.min(multiplier, this.getGroundSlowMultiplier()) * this.getArmamentSpeedMultiplier();
+    // V3: an Anchor Cradle takes part of a slow away.
+    const slowed = Math.min(multiplier, this.getGroundSlowMultiplier());
+    return (1 - (1 - slowed) * (1 - state.player.holdResist)) * this.getArmamentSpeedMultiplier();
   };
 
   // Mouse turn that has not reached a step yet. The picture already shows it, so an action taken
@@ -340,6 +350,9 @@
       player.regenRate > 0
     ) {
       player.health = Math.min(player.maxHealth, player.health + player.regenRate * dt);
+    } else if (player.combatRegen > 0 && player.health < player.maxHealth && player.regenRate > 0) {
+      // V3: a Nanosplice keeps part of it running through the delay.
+      player.health = Math.min(player.maxHealth, player.health + player.regenRate * player.combatRegen * dt);
     }
   };
 })();

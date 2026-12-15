@@ -219,17 +219,19 @@
       this.failRing("slag");
       return;
     }
+    // An Anchor Cradle shortens the hold.
+    const hold = ARRESTOR_RULES.hold * (1 - state.player.holdResist);
     Object.assign(ring, {
       phase: "holding",
       x: state.player.x,
       y: state.player.y,
       radius: ARRESTOR_RULES.radius,
-      timer: ARRESTOR_RULES.hold,
+      timer: hold,
       lastX: state.player.x,
       lastY: state.player.y,
     });
     thrower.attackState = "burst_pause";
-    thrower.attackTimer = ARRESTOR_RULES.hold;
+    thrower.attackTimer = hold;
     this.emit("ringClosed", { thrower });
     this.playSfx("ringClose");
     this.emit("enemyAttackResolved", { enemy: thrower, kind: "ring" });

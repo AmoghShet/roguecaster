@@ -155,6 +155,12 @@
     return true;
   };
 
+  // The wave a descent must first have reached before this licence can be bought, or null.
+  proto.getLicenceWave = function (id) {
+    const { fromWave } = licence(id);
+    return fromWave && this.state.deepestWave < fromWave ? fromWave : null;
+  };
+
   // The licence this one cannot be bought without and the save does not hold, or null.
   proto.getLicenceNeed = function (id) {
     const { needs } = licence(id);
@@ -165,7 +171,7 @@
   proto.buyLicence = function (id) {
     const { cost } = licence(id);
     const state = this.state;
-    if (this.ownsLicence(id) || this.getLicenceNeed(id) || state.bankedPoints < cost) {
+    if (this.ownsLicence(id) || this.getLicenceNeed(id) || this.getLicenceWave(id) || state.bankedPoints < cost) {
       return false;
     }
     state.bankedPoints -= cost;
@@ -297,6 +303,7 @@
     this.applyTwistStats(stats);
     this.applyWagerStats(stats);
     this.applySealStats(stats);
+    this.applyModuleStats(stats);
     if (this.state.rapidFire) {
       stats.fireRate *= CHEAT_CYCLE;
     }

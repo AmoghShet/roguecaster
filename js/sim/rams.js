@@ -85,7 +85,8 @@
     const { player } = sim.state;
     const { angle } = ram.charge;
     sim.damagePlayer(ram.damage, ram);
-    for (let thrown = 0; thrown < RAM_RULES.shove; thrown += RUN_STEP) {
+    // A frame in an Anchor Cradle is struck and stays where it stands.
+    for (let thrown = 0; thrown < RAM_RULES.shove && !(player.holdResist > 0); thrown += RUN_STEP) {
       const x = player.x + Math.cos(angle) * RUN_STEP;
       const y = player.y + Math.sin(angle) * RUN_STEP;
       if (!sim.canOccupyPoint(x, y, PLAYER_RADIUS)) {

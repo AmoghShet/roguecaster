@@ -79,7 +79,8 @@
     const state = this.state;
     const equipped = [];
     this.eachRunBuffDefinition((_buff, id, _slotKey, scale) => equipped.push({ id, scale }));
-    let damage = scaleShotDamage(rawDamage, enemy, equipped);
+    // V3: its own modules scale a shot by where and what it lands on (sim/modules.js).
+    let damage = scaleShotDamage(rawDamage, enemy, equipped) * this.getModuleShotScale(enemy);
     if (this.isBulwarkBraceBlocking(enemy, shotContext.sourceX ?? state.player.x, shotContext.sourceY ?? state.player.y)) {
       damage *= enemy.braceDamageScale || 1;
       shotContext.bracedHit = true;

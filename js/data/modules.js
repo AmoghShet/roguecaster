@@ -332,7 +332,8 @@
   }
 
   function getRunBuffDisplayName(entry) {
-    const buff = entry?.id ? RUN_BUFF_DEFS[entry.id] : null;
+    // V3: a module may be one of its own (RC.data.v3.MODULES), which loads after this file.
+    const buff = entry?.id ? RUN_BUFF_DEFS[entry.id] || RC.data.v3.MODULES[entry.id] : null;
     if (!buff) {
       return "";
     }

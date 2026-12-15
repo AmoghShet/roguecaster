@@ -4,7 +4,7 @@
   const proto = RC.sim.proto;
   const { CACHE_RULES, CACHE_COPY, DISTRICTS, FORMATIONS, MITE_RULES } = RC.data.v3;
   const { RUN_BUFF_LANES } = RC.data.constants;
-  const { MODULE_VARIANTS, getAvailableRunBuffIdsForLane } = RC.data.modules;
+  const { MODULE_VARIANTS } = RC.data.modules;
   const { distance, clamp } = RC.core.math;
 
   // The cache (V3, CACHE_RULES). state.cache:
@@ -94,7 +94,7 @@
     if (!prize.intercept) {
       return;
     }
-    const pool = RUN_BUFF_LANES.flatMap((lane) => getAvailableRunBuffIdsForLane(lane, this.getUpgradesInForce()));
+    const pool = RUN_BUFF_LANES.flatMap((lane) => this.getModulePool(lane));
     const taken = new Set([
       ...RUN_BUFF_LANES.map((lane) => state.runBuffs[lane]?.id),
       ...state.intermissionChoices.map((offer) => offer.id),

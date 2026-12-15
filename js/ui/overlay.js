@@ -481,12 +481,14 @@
       return Object.entries(LICENCES).filter(([, licence]) => (licence.shelf || "licences") === onShelf).map(([id, licence]) => {
         const owned = sim.ownsLicence(id);
         const on = sim.hasLicence(id);
-        const need = sim.getLicenceNeed(id);
+        const wave = sim.getLicenceWave(id);
+        const need = sim.getLicenceNeed(id) || (wave ? id : null);
         const canAfford = !owned && !need && sim.state.bankedPoints >= licence.cost;
+        const lock = wave ? LICENCE_COPY.fromWave(wave) : need ? LICENCE_COPY.needs(LICENCES[need].label) : "";
         return shopRow({
           pips: `<i${on ? ' class="on"' : ""}></i>`,
           name: licence.label,
-          description: need ? `${licence.description} ${LICENCE_COPY.needs(LICENCES[need].label)}` : licence.description,
+          description: lock ? `${licence.description} ${lock}` : licence.description,
           level: need ? SEAL_COPY.sealed : owned ? LICENCE_COPY.owned : "",
           classes: `${on ? " maxed" : ""}${owned && !on ? " switched-off" : ""}${need ? " sealed" : ""}${guided === "on" && id === INTRO_RULES.licence ? " guided" : ""}`,
           // Bought, the row's button switches the licence off and on.

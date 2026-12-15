@@ -333,7 +333,7 @@
       always: ["ram"],
       file: "Rams behind a rush of Scouts. They mean to be on the frame before it has chosen its ground.",
       asks: "Fight it on open floor, where a Ram's line is one step wide. A passage is where it wants you.",
-      answers: ["kitingProtocol", "slipstreamBaffles", "disruptor"],
+      answers: ["kitingProtocol", "slipstreamBaffles", "disruptor", "counterCircuit", "fractureRail", "anchorCradle", "strideProtocol"],
     },
     siege: {
       label: "Siege",
@@ -341,7 +341,7 @@
       always: ["relay"],
       file: "Bulwarks and Brutes behind one Relay. Slow, plated, and fed.",
       asks: "Break the Relay first. Flank the plate, or bring what kills it.",
-      answers: ["sunderArray", "glassChamber"],
+      answers: ["sunderArray", "glassChamber", "fractureRail"],
     },
     gunline: {
       label: "Gunline",
@@ -349,7 +349,7 @@
       always: [],
       file: "Spitters and a Seeder holding their distance. The floor between is theirs.",
       asks: "Close on them, or fight from a corner they cannot see round.",
-      answers: ["aegisLattice", "threatReader", "magClamp", "execution"],
+      answers: ["aegisLattice", "threatReader", "magClamp", "execution", "counterCircuit", "deflectorMantle"],
     },
     hunt: {
       label: "Hunt",
@@ -357,7 +357,7 @@
       always: [],
       file: "Skulkers, more than any wave should hold. None of them comes from the front.",
       asks: "Put a wall at your back and watch the sides.",
-      answers: ["shockWeave", "threatReader"],
+      answers: ["shockWeave", "threatReader", "dorsalSheath", "wakeLattice"],
     },
     swarm: {
       label: "Swarm",
@@ -366,7 +366,7 @@
       always: [],
       file: "Clutches of Mites, with Skulkers on the flanks. More bodies than a rifle has shots.",
       asks: "Bring spread or a blast, or hold a passage that lines them up.",
-      answers: ["reverbChamber", "piercing", "burstChamber", "reaperLoop"],
+      answers: ["reverbChamber", "piercing", "burstChamber", "reaperLoop", "chokeChamber", "barbMesh", "wakeLattice"],
     },
     mixed: {
       label: "Mixed",
@@ -566,6 +566,188 @@
     description: "After waves 5, 10 and 15 a seated module can be tempered: more of what it gives, more of what it takes.",
     cost: 220,
   };
+
+  // Modules V3 adds, in the shape of v1's (data/modules.js), each surfaced only to a save that
+  // holds its `licence`. Each is built for one situation: its gain belongs there, and its price
+  // bites somewhere else. Beside v1's fields a module may have:
+  //   shot(sim, hostile, range, scale)   what it multiplies a shot's damage by; range in cells
+  //   incoming(sim, hurt, scale)         what it multiplies damage to the frame by. hurt is
+  //                                      { kind: "strike" | "shot" | "floor", seen }, seen being
+  //                                      whether what hurt was in view (null for the floor)
+  // and its apply() may set, on the stats it is given: holdResist (how much of a slow, a ring's
+  // hold and a charge's throw is taken away, 0..1) and wake (how much hostiles close behind the
+  // frame are slowed, 0..1).
+  const MODULE_RULES = { chokeNear: 3, chokeFar: 6, counterNear: 2, wakeReach: 4, wakeFar: 5, wakeHold: 0.2, barb: 15 };
+  const MODULES = {
+    chokeChamber: {
+      lane: "aggression",
+      label: "Choke Chamber",
+      summary: "+40% damage within 3 cells.",
+      drawback: "-25% damage past 6 cells.",
+      description: "Made for what has already reached you. Leave the far end of the hall to something else.",
+      color: "#ff9d6e",
+      licence: "counterAggression",
+      apply() {},
+      shot(sim, hostile, range, scale) {
+        return range <= MODULE_RULES.chokeNear ? 1 + 0.4 * scale : range > MODULE_RULES.chokeFar ? 1 - 0.25 * scale : 1;
+      },
+    },
+    counterCircuit: {
+      lane: "aggression",
+      label: "Counter Circuit",
+      summary: "+60% damage to a hostile winding up a shot, a throw or a charge.",
+      drawback: "-15% damage to anything within 2 cells.",
+      description: "Punishes what announces itself. Says nothing to what is already on you.",
+      color: "#ffb38f",
+      licence: "counterAggression",
+      apply() {},
+      shot(sim, hostile, range, scale) {
+        const announced = hostile.attackState === "windup" && (hostile.ranged || hostile.attackKind === "charge");
+        return announced ? 1 + 0.6 * scale : range <= MODULE_RULES.counterNear ? 1 - 0.15 * scale : 1;
+      },
+    },
+    fractureRail: {
+      lane: "aggression",
+      label: "Fracture Rail",
+      summary: "+60% damage to a dazed or stunned hostile.",
+      drawback: "-12% damage to any other.",
+      description: "Break the Relay, shock the pack, lead the Ram into the wall. Then it pays.",
+      color: "#ff7f86",
+      licence: "counterAggression",
+      apply() {},
+      shot(sim, hostile, range, scale) {
+        return sim.isDazed(hostile) ? 1 + 0.6 * scale : 1 - 0.12 * scale;
+      },
+    },
+    deflectorMantle: {
+      lane: "survival",
+      label: "Deflector Mantle",
+      summary: "-40% damage from shots.",
+      drawback: "+20% damage from strikes.",
+      description: "Turns what is fired at the frame. Whatever reaches it finds the plating thinner.",
+      color: "#ffe9a8",
+      licence: "counterSurvival",
+      apply() {},
+      incoming(sim, hurt, scale) {
+        return hurt.kind === "shot" ? 1 - 0.4 * scale : hurt.kind === "strike" ? 1 + 0.2 * scale : 1;
+      },
+    },
+    barbMesh: {
+      lane: "survival",
+      label: "Barb Mesh",
+      summary: "A hostile that strikes the frame takes 15 damage.",
+      drawback: "+15% damage from shots.",
+      description: "Costs every bite a body. Does nothing to what never comes close.",
+      color: "#c9ff9a",
+      licence: "counterSurvival",
+      apply() {},
+      incoming(sim, hurt, scale) {
+        return hurt.kind === "shot" ? 1 + 0.15 * scale : 1;
+      },
+      onDamage(sim, source, damage, scale) {
+        if (source && "behavior" in source && source.health > 0) {
+          sim.applyAuxDamage(source, MODULE_RULES.barb * scale);
+        }
+      },
+    },
+    dorsalSheath: {
+      lane: "survival",
+      label: "Dorsal Sheath",
+      summary: "-40% damage from outside your view.",
+      drawback: "+20% damage from inside it.",
+      description: "Plates the back and thins the front. For the wave that never comes from ahead.",
+      color: "#9fe6ff",
+      licence: "counterSurvival",
+      apply() {},
+      incoming(sim, hurt, scale) {
+        return hurt.seen === false ? 1 - 0.4 * scale : hurt.seen === true ? 1 + 0.2 * scale : 1;
+      },
+    },
+    anchorCradle: {
+      lane: "utility",
+      label: "Anchor Cradle",
+      summary: "Slows bite half as hard, a ring holds half as long, a charge does not throw you.",
+      drawback: "-12% move speed.",
+      description: "Nothing moves the frame but the frame, and the frame moves less.",
+      color: "#b9c8ff",
+      licence: "counterUtility",
+      apply(sim, stats, scale = 1) {
+        stats.holdResist = 0.5 * scale;
+        stats.moveSpeed *= 1 - 0.12 * scale;
+      },
+    },
+    wakeLattice: {
+      lane: "utility",
+      label: "Wake Lattice",
+      summary: "Hostiles within 4 cells and out of your view are slowed by 35%.",
+      drawback: "-15% damage past 5 cells.",
+      description: "Drags at whatever closes on the frame unseen. Thins the long shot to pay for it.",
+      color: "#8fd0ff",
+      licence: "counterUtility",
+      apply(sim, stats, scale = 1) {
+        stats.wake = 0.35 * scale;
+      },
+      shot(sim, hostile, range, scale) {
+        return range > MODULE_RULES.wakeFar ? 1 - 0.15 * scale : 1;
+      },
+    },
+    strideProtocol: {
+      lane: "utility",
+      label: "Stride Protocol",
+      summary: "+20% move speed on open floor.",
+      drawback: "-10% move speed in passages.",
+      description: "Room to run is room to run faster. A hall is a hall.",
+      color: "#a8f0e0",
+      licence: "counterUtility",
+      apply(sim, stats, scale = 1) {
+        const open = sim.getFloorAround(sim.state.player.x, sim.state.player.y);
+        stats.moveSpeed *= open >= 6 ? 1 + 0.2 * scale : open <= 2 ? 1 - 0.1 * scale : 1;
+      },
+    },
+  };
+  // What V3 adds to a module of v1's, because what it sold was worth nothing: health is won back
+  // inside a fight, not between fights. `summary` takes the place of v1's on the card.
+  const MODULE_REWORKS = {
+    nanosplice: {
+      summary: "+3 regen/sec, and regen runs at half rate under fire.",
+      apply(sim, stats, scale = 1) {
+        stats.combatRegen = 0.5 * scale;
+      },
+    },
+    reservoirMesh: {
+      summary: "-28% regen delay, and hits for under 8 do not stop regen.",
+      apply(sim, stats, scale = 1) {
+        stats.regenShrug = 8 * scale;
+      },
+    },
+  };
+  // A module as the game has it: one of V3's, or one of v1's with what V3 adds to it.
+  const MODULE_TABLE = { ...MODULES };
+  for (const [id, definition] of Object.entries(RC.data.modules.RUN_BUFF_DEFS)) {
+    const rework = MODULE_REWORKS[id];
+    MODULE_TABLE[id] = rework
+      ? {
+          ...definition,
+          summary: rework.summary,
+          apply(sim, stats, scale, slotKey) {
+            definition.apply(sim, stats, scale, slotKey);
+            rework.apply(sim, stats, scale);
+          },
+        }
+      : definition;
+  }
+  function getModule(id) {
+    return MODULE_TABLE[id] || null;
+  }
+  for (const [id, lane] of [["counterAggression", "Aggression"], ["counterSurvival", "Survival"], ["counterUtility", "Utility"]]) {
+    LICENCES[id] = {
+      label: `${lane} Countermeasures`,
+      description: `Three more ${lane.toLowerCase()} modules may surface at a refit, each built for one kind of wave.`,
+      cost: 120,
+      // A licence with `fromWave` cannot be bought until a descent has reached that wave.
+      fromWave: 7,
+    };
+  }
 
   const REFIT_COPY = {
     // An armament offered with both weapon slots full.
@@ -784,6 +966,9 @@
   const LICENCE_COPY = {
     needs(label) {
       return `Needs ${label}.`;
+    },
+    fromWave(wave) {
+      return `Opens once a descent reaches wave ${wave}.`;
     },
     owned: "Owned",
     on: "On",
@@ -1468,6 +1653,7 @@
 
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
+    MODULE_RULES, MODULES, MODULE_REWORKS, getModule,
     FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, MUSTER_RULES, MUSTER_COPY, CACHE_RULES, CACHE_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,

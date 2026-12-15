@@ -203,7 +203,8 @@
   proto.createRunBuffOffer = function (lane) {
     const state = this.state;
     // V3: a calibration switched off in the Foundry unlocks nothing.
-    const pool = M.getAvailableRunBuffIdsForLane(lane, this.getUpgradesInForce());
+    // V3: with its own modules, where the save is licensed for them.
+    const pool = this.getModulePool(lane);
     if (!pool.length) {
       return null;
     }
