@@ -1468,3 +1468,14 @@ User, from the phone: "the mites are hard to see ... the purpose of the mite is 
 - dev: `run=hostiles&show=mites&near=1` stands the clutch at 0.8 cells; `&seed=7` makes the hostile photo run the same descent each time. Before/after at the same seed: screenshots/mites-before-after.png.
 - Found on the way, not asked for: the interface audit failed at 667x375 on the fullest refit (four cards, the forecast's first note, a wager): the wager ran 7 px into Skip Refit. The earlier fix (smaller names with four cards) did not hold for every draw. Changed the rule instead of the type size (4f8869b): the cache's intercept replaces the card of its own lane, so a refit is always three cards; `.offer-grid[data-count]` is gone. A lane whose card is an armament keeps it. The forecast's first note is shorter. This is a change to a reward the user approved as "a fourth card": told them, and it is its own commit so it can be reverted alone.
 - Audit clean at four sizes, 74 scenes. Nothing pushed: the test build under depth/ on the live site is still bea57c3.
+
+## 2026-12-15 13:14 — Depth is the main game (published to main)
+
+User: "No need. Push all of these fixes to the main game" (in answer to the offer to refresh the test build).
+- Read as: the depth branch becomes the live game. The fixes (flying Mites, three-card refit) only exist on top of depth, so there is no smaller reading.
+- d781367 on depth: `git merge -s ours origin/main`. It joins in main's two depth/ commits and keeps this branch's tree, so depth/ is gone. Tree checked identical before and after the join. 25 suites pass on it; the root index.html loaded locally with no error.
+- `git push origin depth:main`: dff8d7e -> d781367, a fast-forward. Only main was pushed; origin/v3 is still 1d93c9b and there is no origin/depth.
+- Live site checked: index.html, styles/main.css and all 97 files under js/ byte-identical to the push (one file differed on the first fetch and matched on two re-fetches: a short read, it was not changed by this push); the page loads with no console error and reports the muster from wave 1, six formations, nine new modules, the Mite at 0.5; v1/index.html identical; depth/ answers 404.
+- This also carries the game-over fix (dafaa36: "No name for record" on a first Arrestor, Siegebound or Splitfeed) to the main game.
+- Branches now: main = depth's line. Local v3 (9ba008b) is an ancestor of depth and is no longer where the live game is cut from: work goes on depth, published with `git push origin depth:main` on the user's say-so each time.
+- Not done, named to the user before: README and V3_PLAN still describe the game without the depth work.
