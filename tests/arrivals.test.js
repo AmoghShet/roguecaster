@@ -17,6 +17,18 @@ function createSim(seed) {
   return RC.sim.createSim({ seed, storage: createStorage() });
 }
 
+// The Relay holds a wave back before it casts it in (tests/muster.test.js): here it is called in
+// at once, so that what is timed is the cast.
+function begin(sim) {
+  sim.beginRun();
+  sim.callWave();
+}
+
+function nextWave(sim) {
+  sim.skipBuffDraft();
+  sim.callWave();
+}
+
 function steps(sim, seconds) {
   for (let i = 0; i < Math.round(seconds / STEP); i += 1) {
     sim.state.player.health = sim.state.player.maxHealth;
@@ -41,7 +53,7 @@ function steps(sim, seconds) {
   const events = [];
   sim.on("arrivalsCast", (event) => events.push({ name: "cast", ...event }));
   sim.on("arrivalsLanded", (event) => events.push({ name: "landed", time: sim.state.time, ...event }));
-  sim.beginRun();
+  begin(sim);
   plain.beginRun();
   const state = sim.state;
   const expected = plain.state.enemies.map((enemy) => `${enemy.type}@${enemy.x},${enemy.y}`).join();
@@ -67,18 +79,18 @@ function steps(sim, seconds) {
   for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
     sim.step();
   }
-  sim.skipBuffDraft();
+  nextWave(sim);
   check("the wave after a refit is cast in too", state.wave === 2 && state.enemies.length === 0 && state.arriving.hostiles.length > 0 && state.arriving.timer === ARRIVAL_RULES.castIn);
   sim.landArrivals();
   check("it can be landed early", state.enemies.length > 0 && state.arriving.hostiles.length === 0);
-  sim.beginRun();
+  begin(sim);
   check("a new run starts its own cast", sim.state.arriving.hostiles.length > 0 && sim.state.arriving.timer === ARRIVAL_RULES.castIn);
 }
 
 // 3. The purge code reaches a wave still being cast in
 {
   const sim = createSim(9);
-  sim.beginRun();
+  begin(sim);
   const state = sim.state;
   const count = state.arriving.hostiles.length;
   for (const letter of "purge") {

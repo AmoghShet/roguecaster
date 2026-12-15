@@ -124,11 +124,12 @@
           <span class="regen-value" id="regenValue">${escapeHtml(HUD.regenInitial)}</span>
         </div>
       </section>
+      <div class="weapon-rack touch-rack" id="weaponReadoutTouch" data-touch="swap" data-for="touch"></div>
       <section class="hud-rig plate">
         <p class="label rig-tab">${escapeHtml(HUD.powerupsLabel)}</p>
         <div class="tool-list" id="powerups"></div>
         <p class="empty-copy" id="noFieldTools">${escapeHtml(HUD.noFieldTools)}</p>
-        <div class="weapon-rack" id="weaponReadout" data-touch="swap"></div>
+        <div class="weapon-rack" id="weaponReadout" data-for="keys"></div>
         <div class="belt-row hidden" id="beltRow">
           <span class="label">${escapeHtml(GRENADE_COPY.beltLabel)}</span>
           <div class="belt-pips" id="beltPips">${"<i></i>".repeat(GRENADE_RULES.belt)}</div>
@@ -156,7 +157,8 @@
     const promptNode = requireElement("controlPrompt");
     const promptLabel = requireElement("promptLabel");
     const promptKeys = requireElement("promptKeys");
-    const weaponReadout = requireElement("weaponReadout");
+    // The weapon plate is in the kit's plate at a desk and beside the plot on a phone.
+    const weaponReadouts = [requireElement("weaponReadout"), requireElement("weaponReadoutTouch")];
     const relayTag = requireElement("relayTag");
     const relayKind = requireElement("relayKind");
     const relayName = requireElement("relayName");
@@ -235,7 +237,7 @@
         return;
       }
       rackKey = key;
-      weaponReadout.innerHTML = key
+      const chips = key
         ? held.map((weaponId, index) => {
             const weapon = sim.getWeapon(weaponId);
             const live = state.activeWeaponId === weaponId;
@@ -246,6 +248,9 @@
             </div>`;
           }).join("")
         : "";
+      for (const readout of weaponReadouts) {
+        readout.innerHTML = chips;
+      }
     }
 
     function updateSockets(state) {
@@ -325,6 +330,9 @@
       }
       if (state.rapidFire) {
         riding.push(CHEAT_COPY.rapidTag);
+      }
+      if (state.fullPlot) {
+        riding.push(CHEAT_COPY.plotTag);
       }
       // What the Relay is about: the wave it is holding back while the frame musters, and then
       // the wave's cache. Slag has a plate of its own while the frame wades it.

@@ -5,7 +5,7 @@
 // Run: node tests/muster.test.js   (no dependencies; exits non-zero on any failure)
 //
 // v1 has none of it, so there is no v1 side to compare with. The first block checks the other
-// direction: with sim.v3.classic on, and before wave 5, none of it ever happens.
+// direction: with sim.v3.classic on none of it ever happens, and no wave before 5 has a cache.
 
 const { CORE_AND_DATA, SIM, loadV2, createStorage, createChecker } = require("./harness.js");
 
@@ -83,14 +83,17 @@ function openCache(sim) {
 {
   const sim = createSim(3, { muster: true });
   sim.beginRun();
-  const seen = [];
-  for (let wave = 1; wave < MUSTER_RULES.firstWave; wave += 1) {
-    seen.push(sim.isMustering() || Boolean(sim.state.cache.ring));
+  const held = [];
+  const cached = [];
+  for (let wave = 1; wave < CACHE_RULES.firstWave; wave += 1) {
+    held.push(sim.isMustering() && sim.state.enemies.length === 0 && sim.state.arriving.hostiles.length === 0);
+    cached.push(Boolean(sim.state.cache.ring));
     clearWave(sim);
     leaveRefit(sim);
   }
-  check(`no wave before ${MUSTER_RULES.firstWave} is held back or has a cache`, seen.every((any) => !any) && seen.length === MUSTER_RULES.firstWave - 1);
-  check(`wave ${MUSTER_RULES.firstWave} is held back, and has one`, sim.state.wave === MUSTER_RULES.firstWave && sim.isMustering() && Boolean(sim.state.cache.ring));
+  check("every wave is held back, a descent's first included", MUSTER_RULES.firstWave === 1 && held.length === CACHE_RULES.firstWave - 1 && held.every((yes) => yes));
+  check(`no wave before ${CACHE_RULES.firstWave} has a cache`, cached.every((any) => !any));
+  check(`wave ${CACHE_RULES.firstWave} is held back, and has one`, sim.state.wave === CACHE_RULES.firstWave && sim.isMustering() && Boolean(sim.state.cache.ring));
 
   const classic = createSim(3, { muster: true, classic: true });
   toWave(classic, 7);
@@ -260,6 +263,49 @@ function openCache(sim) {
   const vault = sum(16, 19, ["tempering"], true, zoneOf("synodVault"));
   const vaultShut = sum(16, 19, ["tempering"], false, zoneOf("synodVault"));
   check("its cache opens tempering at refits that are not milestones", vault.tempers > 0 && vaultShut.tempers === 0 && ![16, 17, 18].some((wave) => TEMPER_RULES.waves.includes(wave)), `${vault.tempers} against ${vaultShut.tempers}`);
+}
+
+// 6. The demo descent, and the code that charts the whole map
+{
+  const { DEMO_RULES, HOSTILES, CHEATS } = RC.data.v3;
+  const own = new Set(DEMO_RULES.lead.map((entry) => entry[0]));
+  const type = (sim, text) => [...text].forEach((letter) => sim.processCheatKey(letter));
+  const sim = createSim(6, { owned: Object.keys(RC.data.v3.LICENCES) });
+  sim.beginRun();
+  const before = sim.state.time;
+  type(sim, "demo");
+  const state = sim.state;
+  check("the demo code begins a new descent, marked as a code's", state.wave === 1 && state.formation.demo === true && state.overridden === true && state.time <= before);
+  const waves = [];
+  for (let wave = 1; wave <= 8; wave += 1) {
+    waves.push(state.enemies.map((enemy) => enemy.type));
+    clearWave(sim);
+    leaveRefit(sim);
+  }
+  check("every wave of it is cast from the four new chassis alone", waves.every((wave) => wave.length > 0 && wave.every((each) => own.has(each))) && own.size === 4 && [...own].every((id) => HOSTILES[id]));
+  check("its first wave holds one of each, and a clutch of Mites", ["ram", "sighter", "shade"].every((id) => waves[0].filter((each) => each === id).length === 1) && waves[0].filter((each) => each === "mite").length >= MITE_RULES.clutch);
+  check("later waves hold more", waves[7].length > waves[0].length);
+  check("no formation is drawn or forecast in it, and no directive issued", state.formation.active.length === 0 && state.formation.next.length === 0 && state.twists.active.length === 0 && state.twists.next.length === 0);
+  sim.beginRun();
+  check("the descent after it is an ordinary one", sim.state.formation.demo === false && sim.state.enemies.every((enemy) => !own.has(enemy.type)));
+
+  const classic = createSim(6, { classic: true });
+  classic.beginDemo();
+  check("with classic on there is no demo", classic.state.formation.demo === false && classic.state.enemies.every((enemy) => !own.has(enemy.type)));
+
+  const fog = createSim(7);
+  fog.beginRun();
+  const far = fog.state.floorCells.find((cell) => !fog.isCharted(cell.x, cell.y));
+  check("a new descent has floor the frame has not charted", Boolean(far));
+  type(fog, "nofog");
+  check("the nofog code charts every cell", fog.state.fullPlot === true && fog.state.floorCells.every((cell) => fog.isCharted(cell.x, cell.y)));
+  check("so every hostile shows on the plot", fog.state.enemies.every((enemy) => fog.plotsHostileAt(enemy.x, enemy.y)));
+  type(fog, "nofog");
+  check("typed again, it is lifted", fog.state.fullPlot === false && !fog.isCharted(far.x, far.y));
+  type(fog, "nofog");
+  fog.beginRun();
+  check("it ends with the descent", fog.state.fullPlot === false);
+  check("both codes are in the Archive's list", ["demo", "nofog"].every((code) => CHEATS.some((entry) => entry.sequence === code && entry.note)));
 }
 
 report("muster");

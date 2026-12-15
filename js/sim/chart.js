@@ -76,10 +76,11 @@
     return added;
   }
 
-  // Whether the cell is charted. Classic has no chart: everything is.
+  // Whether the cell is charted. Classic has no chart: everything is. So it is while the "nofog"
+  // test code is on (state.fullPlot).
   proto.isCharted = function (cellX, cellY) {
     const { chart } = this.state;
-    if (this.v3.classic) {
+    if (this.v3.classic || this.state.fullPlot) {
       return true;
     }
     return cellX >= 0 && cellY >= 0 && cellX < chart.width && cellY < chart.height && chart.cells[cellY * chart.width + cellX] === 1;

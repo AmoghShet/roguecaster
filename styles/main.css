@@ -2594,8 +2594,8 @@ div.refit-socket {
   height: 5.8em;
 }
 
-/* Grenades sit at the top, left of the plot, well away from Fire and Knife: reached on purpose,
-   never by a slip of the thumb. */
+/* Grenades sit near the top, left of the plot and under the weapon plate, well away from Fire and
+   Knife: reached on purpose, never by a slip of the thumb. */
 .touch-button.grenade {
   right: calc(env(safe-area-inset-right) + 18.4em);
   width: 4.9em;
@@ -2605,13 +2605,14 @@ div.refit-socket {
   text-indent: 0.1em;
 }
 
+/* The weapon plate above them is sized in the HUD's em, so they start a set way down in it. */
 .touch-button.frag {
-  top: 1.4em;
+  top: calc(var(--read-em) * 4.2);
   border-color: color-mix(in srgb, #ff9a3c 70%, transparent);
 }
 
 .touch-button.shock {
-  top: 7em;
+  top: calc(var(--read-em) * 4.2 + 5.4em);
   border-color: color-mix(in srgb, #9fd4ff 70%, transparent);
 }
 
@@ -2699,12 +2700,22 @@ html[data-input="touch"] .hud-rig {
 }
 
 html[data-input="touch"] .hud-rig :is(.rig-tab, .empty-copy, .socket-list),
-html[data-input="touch"] .hud-rig:not(:has(.tool-row, .weapon-chip)) {
+html[data-input="touch"] .hud-rig:not(:has(.tool-row, .belt-row:not(.hidden))) {
   display: none;
 }
 
-html[data-input="touch"] .weapon-rack {
+/* On a phone the weapon plate is not in the kit's plate under the plot: it sits at the top, to
+   the plot's left, clear of the aiming thumb. A tap on it swaps, so it has a thumb's height. */
+.touch-rack {
+  position: absolute;
+  top: 0.9em;
+  right: calc((var(--plot-width, 0) + 0.6) * var(--stage-em) + 1.5em);
+  width: 15.5em;
   pointer-events: auto;
+}
+
+.touch-rack .weapon-chip {
+  padding: 0.62em 0.55em 0.7em;
 }
 
 html:not([data-input="touch"]) [data-for="touch"],

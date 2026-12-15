@@ -211,7 +211,8 @@
     const state = this.state;
     const justRan = endTwists(this);
     const nextWave = state.wave + 1;
-    if (nextWave < TWIST_RULES.firstWave) {
+    // The demo issues none: a Hunter's Scouts would not be its chassis.
+    if (nextWave < TWIST_RULES.firstWave || state.formation.demo) {
       return false;
     }
     const pool = Object.keys(TWISTS).filter((id) => this.hasLicence(`twist:${id}`) && !justRan.includes(id));
