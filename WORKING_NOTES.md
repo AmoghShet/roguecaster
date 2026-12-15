@@ -1310,3 +1310,19 @@ User: likes the curve (slack start to orient and choose modules, hard later); "t
 - My position: their "where" is exact (Seeder at 6 is the last new chassis until the Arrestor at 12; mix fixed from 7; sockets full by wave 4). Their "why" is half right. Pool size is not why nobody swaps: a swap needs a module that is clearly better now than the one held, and today each module is worth the same in every wave. More modules of the same kind add equal options (Compton's oatmeal; Dead Cells: swapping came from enemies outgrowing held gear). Keep the price; tie the gain to a situation (Sunder Array already does; Glass Chamber is the one module that changed how runs go).
 - Order I recommended: enemies past wave 7 first (new problems on a schedule, mix that varies after the taught waves 2-6), then modules as answers to them, then biomes with something that sends the player there (script: 85-97% of time in the Foundry).
 - Confidence: high on where; medium on why (script + research; whether people adapt to a module is unmeasured).
+
+## 2026-12-15 09:58 — Depth plan written (design only; nothing built)
+
+User: "Design for all of these." (enemies past wave 7, modules as answers, biomes with a pull). Design only; they say "build" when they want building.
+- Written: `DEPTH_PLAN.md` (root, beside V3_PLAN.md and ENEMY_PLAN.md). Read first for this round: V3_PLAN.md 5.1-5.6 and 6.5, ENEMY_PLAN.md (why/when/what was dropped), DOCS/03_NAMING_DOCTRINE.md.
+- The one idea: from wave 7 each wave is a different kind of problem and the player is told which is coming; sockets are how they answer, ground is where, both chosen in the calm before the wave.
+- Formations from wave 7 (Breach, Siege, Gunline, Hunt, Swarm, Mixed): the lead takes ~45% of the threat; each new hostile arrives in its own formation on a fixed wave; otherwise drawn, never twice running; two leads from 15. Forecast: one line on the refit ("Next: Gunline").
+- New hostiles: Ram 7 (charges a painted line; punishes passages), Mites 9 (clutch of six; one shot each, health does not scale), Sighter 11 (beam then instant hit; punishes open floor), Shade 14 (fast unseen, crawls watched; close in spirit to the dropped Shunt, flagged as the owner's call), Mast 16 optional (stationary, a Scout every 8 s; a stick).
+- Modules: rule "right somewhere, wrong somewhere": gain in one situation, price in another where possible. Existing eighteen mapped to formations; retune by measuring each alone in each formation; rework Nanosplice and Reservoir Mesh (regen between fights is worth nothing). Nine new (three a lane) behind a second licence per lane: Choke Chamber, Counter Circuit, Fracture Rail; Deflector Mantle, Barb Mesh, Dorsal Sheath; Anchor Cradle, Wake Lattice, Stride Protocol.
+- Reason to swap: the intercept (a card cut for the wave ahead), earned from the cache.
+- Ground: muster (8 s from wave 5, skippable) so where to fight is a choice; cache (a ring on the newest ground each wave from 5, opened by kills made from inside it, pays the intercept) replacing the "fought mostly here" refit odds and the 10% learned-ground threat; a table of what each district is good and bad against; two district candidates last (Wire Row, Pattern Loft), after visuals.
+- Loose ends: last three hostiles close in faster; a lone Relay closes in.
+- Nine predictions with pass marks (section 8); the pilot needs three new habits (step off a line, take the intercept, go to the cache).
+- Order of work: 1 formations + forecast with today's chassis (tests the whole idea for least work), 2 Ram + Mites, 3 muster + cache + intercept, 4 modules, 5 Sighter then Shade, 6 a district.
+- It breaks my earlier "no new thing on the wave of another" at 7 (directives) and 9 (Siegebound); said so in the plan.
+- Movement sketches of the four hostiles shown inline (not a file). Nine decisions listed for the owner in section 10. Waiting on their rulings.
