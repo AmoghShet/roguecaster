@@ -1520,3 +1520,11 @@ User: wants the game playable in portrait, "like a Nintendo DS": top half the pi
   C "Tall view": square picture carrying the HUD (re-set to fit 390 wide), bare deck.
   Plus the three shapes on one sheet, same seed and moment.
 - My recommendation to the user: A. Not decided by the user yet. Named costs: half-size picture; every menu needs a portrait layout and the audit must hold portrait sizes (the larger share of the work); eyes leave the picture to read the plot.
+
+## 2026-12-15 16:54 — Portrait mock-up D: A's layout in B's shell
+
+User, on the three mock-ups: "What about a mix of A & B (like just A mostly but with the more practice /skewmorphic look of B)". Read as: A's layout, B's physical look.
+- dev/runs/ds.js `mock=d`: the shell runs edge to edge with a 6 px bezel, so the 4:3 picture is 378 wide (A's is 390: 3% narrower). The rail (wave, hostiles, health, pause) sits under the picture inside the lid's glass, so health stays at the seam. Hinge. Base: a second screen with the plot and A's kit (rack, belt + Frag/Shock, sockets, ground tag), then a stick in a well, Knife and an orange Fire as raised buttons. No pad, no Swap/Pause pills: swapping is a tap on the rack and Pause is on the rail, as in A.
+- Fits 390x664 (sockets off, smaller plot, controls 16 px lower): screenshots/portrait/D-split-in-a-shell*.png.
+- Open point put to the user: a stick drawn in a well looks fixed, but glass has no edge to feel, so a fixed stick gets lost under the thumb. My proposal: the well is where the stick rests; it centres under the thumb wherever the left side is touched and goes home on release.
+- Not decided yet which mock-up gets built.

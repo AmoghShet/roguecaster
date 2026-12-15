@@ -2,10 +2,12 @@
 
 // Mock-ups of portrait play, to decide from: the real game runs in the top of a phone-shaped page
 // and a deck is drawn under it. Nothing on the deck is wired.
-//   ?run=ds&mock=a|b|c[&seed=7][&wave=12][&height=844 (664: the page as Safari shows it, bars up)]
+//   ?run=ds&mock=a|b|c|d[&seed=7][&wave=12][&height=844 (664: the page as Safari shows it, bars up)]
 //     a: 4:3 view, a status rail at the seam, the plot and the kit on the deck
 //     b: 16:9 view in a handheld's shell, a second screen, a pad and four buttons
 //     c: square view carrying the HUD as landscape does, a bare deck for the thumbs
+//     d: a's layout in b's shell: the rail under the picture on the lid, the plot and the kit on a
+//        second screen, a stick in a well, Fire and Knife as buttons
 //   &bare=1 leaves the deck out and the view alone on the page (for comparing the shapes).
 RCDEV.runs.ds = async function (api, params) {
   const { sim, state, RC } = api;
@@ -13,7 +15,7 @@ RCDEV.runs.ds = async function (api, params) {
   const mock = params.mock || "a";
   const tall = Number(params.height || 844);
   const inset = tall >= 800 ? { top: 47, bottom: 34 } : { top: 0, bottom: 0 };
-  const view = { a: { width: 390, shape: 4 / 3 }, b: { width: 366, shape: 16 / 9 }, c: { width: 390, shape: 1 } }[mock];
+  const view = { a: { width: 390, shape: 4 / 3 }, b: { width: 366, shape: 16 / 9 }, c: { width: 390, shape: 1 }, d: { width: 378, shape: 4 / 3 } }[mock];
   if (params.shape) {
     const [across, down] = params.shape.split("x").map(Number);
     view.width = 390;
@@ -72,8 +74,11 @@ RCDEV.runs.ds = async function (api, params) {
     .ds-throw.frag { box-shadow: inset 0 0 0 1px #ff9a3c99; color: #ffc48a; }
     .ds-throw.shock { box-shadow: inset 0 0 0 1px #9fd4ff99; color: #c9e6ff; }
     @media (max-height: 700px) {
-      #phone[data-mock="a"] .socket-list { display: none; }
-      #phone[data-mock="a"] .relay-plot { font-size: 9.4px; }
+      #phone:is([data-mock="a"], [data-mock="d"]) .socket-list { display: none; }
+      #phone:is([data-mock="a"], [data-mock="d"]) .relay-plot { font-size: 9.4px; }
+      .ds-stick { bottom: 18px; }
+      .ds-press.fire { bottom: 28px; }
+      .ds-press.knife { bottom: 10px; }
     }
     .ds-tag { display: flex; align-items: center; gap: 0.7em; padding: 0.55em 0.8em; background: #0c0a0e; box-shadow: inset 0 0 0 1px #2a242b; }
     .ds-tag b { width: 0.8em; height: 0.8em; background: var(--mint); transform: rotate(45deg); }
@@ -129,7 +134,27 @@ RCDEV.runs.ds = async function (api, params) {
     #phone[data-mock="c"] .ground-tag { top: 8.3em; }
     #phone[data-bare] { height: ${view.height}px; padding: 0; }
     #phone[data-bare] > :not(.ds-view) { display: none; }
-    #phone[data-mock="a"] :is(.hud-top, .hud-rig), #phone[data-mock="b"] :is(.hud-top, .hud-rig) { display: none; }
+    #phone:not([data-mock="c"]) :is(.hud-top, .hud-rig) { display: none; }
+
+    /* d: a's layout in b's shell. The shell runs to the phone's edges, so the picture gives up 12 px. */
+    #phone[data-mock="d"] :is(.ds-lid, .ds-base, .ds-hinge) { margin: 0; }
+    #phone[data-mock="d"] .ds-lid { padding: 6px 6px 9px; border-radius: 12px 12px 3px 3px; }
+    #phone[data-mock="d"] .ds-rail { height: 44px; border-bottom: 0; }
+    #phone[data-mock="d"] .ds-base { padding: 9px 6px 0; }
+    .ds-stick { position: absolute; left: 30px; bottom: 34px; width: 114px; height: 114px; border-radius: 50%;
+      background: radial-gradient(circle, #09070b 0 60%, #1b161d 62%, #2f282e 100%);
+      box-shadow: inset 0 4px 8px #000, inset 0 -1px 0 #4a4046, 0 1px 0 #4a4046; }
+    .ds-stick i { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+      background: radial-gradient(circle at 42% 30%, #5a4e55, #241e25 58%, #131016);
+      box-shadow: inset 0 1px 0 #7a6c74, 0 5px 8px rgba(0, 0, 0, 0.8); transform: translate(7px, -19px); }
+    .ds-press { position: absolute; display: grid; place-items: center; border-radius: 50%;
+      font: 700 12px/1 var(--font-label); letter-spacing: 0.18em; text-indent: 0.18em; text-transform: uppercase; }
+    .ds-press.fire { right: 26px; bottom: 44px; width: 94px; height: 94px; color: var(--ink);
+      background: radial-gradient(circle at 40% 30%, #ffb563, #ff7a2a 55%, #b9501a);
+      box-shadow: inset 0 1px 0 #ffd9a8, 0 4px 0 #4a1c08, 0 7px 10px rgba(0, 0, 0, 0.55); }
+    .ds-press.knife { right: 136px; bottom: 22px; width: 62px; height: 62px; font-size: 10.5px; color: var(--bone);
+      background: radial-gradient(circle at 40% 30%, #2f282e, #100d12 70%);
+      box-shadow: inset 0 1px 0 #5a4e55, 0 3px 0 #050406, 0 6px 9px rgba(0, 0, 0, 0.55); }
   `;
   document.head.append(style);
 
@@ -196,6 +221,21 @@ RCDEV.runs.ds = async function (api, params) {
        <div class="ds-face"><span class="frag">Frag</span><span class="shock">Shock</span><span class="fire">Fire</span><span class="knife">Knife</span></div>
        <div class="ds-mid"><span>Swap</span><span>Pause</span></div>`,
     );
+    base.append(sub, pad);
+    phone.append(lid, part("ds-hinge", "<i></i><i></i><i></i>"), base);
+  } else if (mock === "d") {
+    const lid = part("ds-lid");
+    const glass = part("ds-screen");
+    const rail = part("ds-rail");
+    rail.append(cell("waveLabel"), cell("enemyLabel"), get("vitals"), document.querySelector(".strip-pause"));
+    glass.append(screen, rail);
+    lid.append(glass);
+    const base = part("ds-base");
+    const sub = part("ds-screen sub");
+    const kit = part("ds-kit");
+    kit.append(get("weaponReadoutTouch"), belt(), get("sockets"), tag());
+    sub.append(plot, kit);
+    const pad = part("ds-pad", `<div class="ds-stick"><i></i></div><div class="ds-press knife">Knife</div><div class="ds-press fire">Fire</div>`);
     base.append(sub, pad);
     phone.append(lid, part("ds-hinge", "<i></i><i></i><i></i>"), base);
   } else {
