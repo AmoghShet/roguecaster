@@ -11,7 +11,7 @@
 //                         [--stall 0|1] [--heal 0|1] [--armaments 1|0] [--sockets 1|0] [--turn 7]
 //                         [--ground any|foundry|newest] [--wagers 0|1] [--temper 0|1] [--seat none|<module id>]
 //                         [--without none|<chassis ids, comma separated>] [--elites 1|0]
-//                         [--formation drawn|<formation id>] [--start-wave 1]
+//                         [--formation drawn|<formation id>] [--start-wave 1] [--cache 0|1] [--intercept 0|1]
 //
 // --upgrades 1 gives the save every Foundry calibration and lane licence. --heal 1 makes the
 // frame whole at the start of every wave: what stalling on the last hostile would give a player
@@ -55,7 +55,7 @@ function readArguments() {
   const options = {
     label: "base", seeds: 300, "first-seed": 1, "max-wave": 30, "mortal-from": 1,
     own: "none", upgrades: 0, second: "none", stall: 0, heal: 0, armaments: 1, sockets: 1, turn: 7,
-    ground: "any", wagers: 0, temper: 0, seat: "none", without: "none", elites: 1, formation: "drawn", "start-wave": 1,
+    ground: "any", wagers: 0, temper: 0, seat: "none", without: "none", elites: 1, formation: "drawn", "start-wave": 1, cache: 0, intercept: 0,
   };
   const given = process.argv.slice(2);
   for (let i = 0; i < given.length; i += 2) {
@@ -88,6 +88,7 @@ function playRun(seed, options) {
   const pilot = createPilot(sim, RC, {
     wagers: Boolean(options.wagers), temper: Boolean(options.temper), stall: Boolean(options.stall),
     armaments: Boolean(options.armaments), sockets: Boolean(options.sockets), turnRate: options.turn, ground: options.ground,
+    cache: Boolean(options.cache), intercept: Boolean(options.intercept),
   });
   const waves = [];
   const offered = new Set();
@@ -175,11 +176,15 @@ function playRun(seed, options) {
       hurtUnseenBy: {},
       hurtUnmarked: 0,
       refit: { offers: [], seated: [], displaced: [] },
+      cacheOpened: 0,
       seconds: null,
       healthOut: null,
       died: false,
     };
     waves.push(current);
+  });
+  sim.on("cacheOpened", () => {
+    current.cacheOpened = 1;
   });
   sim.on("projectileSpawned", ({ projectile, enemy }) => {
     firedBy.set(projectile.id, enemy.type);
@@ -328,15 +333,17 @@ function playRun(seed, options) {
       pilot.refit();
       continue;
     }
-    if (state.time - current.startedAt > 600) {
+    // A descent begun past wave 1 musters before its first wave: there is no wave to time yet.
+    if (current && state.time - current.startedAt > 600) {
       throw new Error(`Seed ${seed} is stuck in wave ${current.wave} with ${state.enemies.length} hostiles left.`);
     }
     pilot.tick(tick);
-    if (current.wave < options["mortal-from"]) {
+    if (state.wave < options["mortal-from"]) {
       state.player.health = state.player.maxHealth;
     }
     sim.step();
-    if (state.running && !state.awaitingBuffPick) {
+    // A muster belongs to no wave's record: the wave before it is closed, the next not begun.
+    if (state.running && !state.awaitingBuffPick && !sim.isMustering() && current && current.wave === state.wave) {
       sample();
     }
   }
@@ -396,6 +403,7 @@ function summarise(runs, maxWave) {
       wave,
       entered: entered.length,
       endedHere: entered.length - cleared.length,
+      cachesOpened: mean(entered.map((record) => record.cacheOpened)),
       hostiles: quantile(entered.map((record) => Object.values(record.roster).reduce((a, b) => a + b, 0)), 0.5),
       kinds: quantile(entered.map((record) => Object.keys(record.roster).length), 0.5),
       roster: shares(sumOf((record) => record.roster)),

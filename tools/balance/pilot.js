@@ -21,6 +21,12 @@
 //   turnRate   how fast it turns, in radians a second. Lower is a clumsier player.
 //   ground     "any": it fights wherever the fight takes it. "foundry" or "newest": it walks to
 //              that district and holds it. In a stand-off it lets go until its next kill.
+//   cache      it walks to the wave's ring while the Relay holds the wave back, and holds the
+//              ring until it is open.
+//   intercept  it seats the card an opened cache pays, in that card's own lane.
+//
+// Whatever its habits, it steps off a Ram's painted line and a Sighter's fixed aim, and it calls
+// a held wave in as soon as it stands where it means to fight.
 
 const TURN_RATE = 7;
 const AIM_SLACK = 0.07;
@@ -46,6 +52,8 @@ const SHOT_MARGIN = 0.18;
 const LOSE_SIGHT = 0.6;
 // What stepping off the ground it holds costs (habits.ground).
 const OFF_GROUND = 0.6;
+// How much clear floor it wants between itself and a painted line.
+const LINE_MARGIN = 0.25;
 // How long it keeps facing where a target was last seen before going to look for it.
 const MEMORY_TICKS = 40;
 // A stand-off (a hostile half behind a corner, shots landing on the wall) ends here: after this
@@ -59,11 +67,12 @@ const CARDINALS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 // habits: { wagers, temper, stall, armaments, sockets, turnRate, ground }
 function createPilot(sim, RC, habits = {}) {
-  const { wagers = false, temper = false, stall = false, armaments = true, sockets = true, turnRate = TURN_RATE, ground = "any" } = habits;
+  const { wagers = false, temper = false, stall = false, armaments = true, sockets = true, turnRate = TURN_RATE, ground = "any", cache = false, intercept = false } = habits;
   if (!["any", "foundry", "newest"].includes(ground)) {
     throw new Error(`Unknown ground habit "${ground}".`);
   }
   const state = sim.state;
+  const { SIGHTER_RULES } = RC.data.v3;
   const { PLAYER_RADIUS } = RC.data.constants;
   if (!(PLAYER_RADIUS > 0)) {
     throw new Error("The pilot needs PLAYER_RADIUS from the game's constants.");
@@ -157,12 +166,21 @@ function createPilot(sim, RC, habits = {}) {
     return Math.atan2(next[1] + 0.5 - player.y, next[0] + 0.5 - player.x);
   }
 
-  // The ground it holds this wave (habits.ground): a district, and the steps to it from anywhere.
+  // The ground it holds this wave: the wave's ring until it is open (habits.cache), or else a
+  // district (habits.ground). { has(x, y), field }: whether a point is on it, and the steps to it
+  // from anywhere.
   function holding() {
+    const { ring, open } = state.cache;
+    if (cache && ring && !open && !away) {
+      if (!held || held.ring !== ring) {
+        held = { ring, has: (x, y) => ring.inside.has(`${Math.floor(x)},${Math.floor(y)}`), field: stepsFrom(ring.cells.map((cell) => [cell.x, cell.y])) };
+      }
+      return held;
+    }
     if (ground === "any" || away) {
       return null;
     }
-    if (!held) {
+    if (!held || held.ring) {
       let zone = 0;
       if (ground === "newest") {
         for (const cell of state.floorCells) {
@@ -170,7 +188,7 @@ function createPilot(sim, RC, habits = {}) {
         }
       }
       const cells = state.floorCells.filter((cell) => sim.zoneAt(cell.x, cell.y) === zone).map((cell) => [cell.x, cell.y]);
-      held = { zone, field: stepsFrom(cells) };
+      held = { ring: null, has: (x, y) => sim.zoneAt(x, y) === zone, field: stepsFrom(cells) };
     }
     return held;
   }
@@ -178,7 +196,26 @@ function createPilot(sim, RC, habits = {}) {
   // The bearing back to held ground, or null when it stands on it (or holds none).
   function homeBearing() {
     const hold = holding();
-    return hold && sim.zoneAt(state.player.x, state.player.y) !== hold.zone ? downhill(hold.field) : null;
+    return hold && !hold.has(state.player.x, state.player.y) ? downhill(hold.field) : null;
+  }
+
+  // Whether a point is on a line something is about to come down: a planted or running Ram's,
+  // or a Sighter's once its aim is fixed.
+  function onLine(x, y) {
+    for (const hostile of state.enemies) {
+      const { charge, sight } = hostile;
+      if (!charge && !(sight && sight.locked)) {
+        continue;
+      }
+      const angle = charge ? charge.angle : Math.atan2(sight.y - hostile.y, sight.x - hostile.x);
+      const width = charge ? hostile.size : SIGHTER_RULES.width;
+      const along = (x - hostile.x) * Math.cos(angle) + (y - hostile.y) * Math.sin(angle);
+      const off = Math.abs((x - hostile.x) * Math.sin(angle) - (y - hostile.y) * Math.cos(angle));
+      if (along > 0 && off < width + PLAYER_RADIUS + LINE_MARGIN) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // The move, in the pilot's own frame, that goes most nearly along a bearing.
@@ -220,8 +257,11 @@ function createPilot(sim, RC, habits = {}) {
   function danger(x, y, threats, target, field, hideFrom) {
     let score = 0;
     const hold = holding();
-    if (hold && sim.zoneAt(x, y) !== hold.zone) {
+    if (hold && !hold.has(x, y)) {
       score += OFF_GROUND;
+    }
+    if (onLine(x, y)) {
+      score += 4;
     }
     if (hideFrom && sim.hasClearPath(x, y, hideFrom.x, hideFrom.y)) {
       score += LOSE_SIGHT;
@@ -315,6 +355,17 @@ function createPilot(sim, RC, habits = {}) {
     const player = state.player;
     now = tickNumber;
     state.keys.clear();
+    // The Relay is holding the wave back: it walks to the ground it means to hold, then calls it in.
+    if (sim.isMustering()) {
+      const home = homeBearing();
+      if (home === null) {
+        sim.callWave();
+      } else {
+        turnToward(home);
+        state.keys.add("KeyW");
+      }
+      return;
+    }
     if (!state.enemies.length) {
       return;
     }
@@ -430,6 +481,11 @@ function createPilot(sim, RC, habits = {}) {
     if (wagers && state.refit.offer && !state.refit.accepted) {
       sim.toggleWager();
     }
+    const paid = offers.find((offer) => offer.intercept);
+    if (intercept && paid) {
+      seat(paid, sim.getRunBuff(paid.id).lane);
+      return;
+    }
     const armament = offers.find((offer) => offer.kind === "armament");
     if (armament && armaments && state.weaponInventory.length < 2) {
       sim.chooseOfferedBuff(armament.offerId, "button");
@@ -440,7 +496,7 @@ function createPilot(sim, RC, habits = {}) {
       return;
     }
     const modules = offers
-      .filter((offer) => offer.kind === "module")
+      .filter((offer) => offer.kind === "module" && !offer.intercept)
       .map((offer) => ({ offer, lane: sim.getRunBuff(offer.id).lane }));
     const open = modules.find(({ lane }) => !state.runBuffs[lane]);
     if (open) {
