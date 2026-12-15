@@ -1427,3 +1427,15 @@ Reading:
 - Part of that is the instrument. The pilot aims perfectly (Mites are one shot each, on time), reads a painted line the tick it appears (Rams), and faces the nearest hostile it can see (a Shade is always watched). A person does none of those. So these numbers bound what the pilot can say about the new hostiles; they do not say a person will find them soft.
 - Part is real and matches every earlier measurement: nothing seated moves the result. The measured retune of v1's eighteen (plan 5.2) is not done, and the intercept cannot pay until it is.
 Not done: the retune of the eighteen; the Mast (optional); new districts (visuals first, by the plan); README and V3_PLAN not updated for the branch; nothing seen on a phone; models built without look sketches; Mites have no sound of their own.
+
+## 2026-12-15 11:55 — Depth build published for phone testing, beside the live game
+
+User (away from their computer): "Can you push this to the live site so I can test it?" Read as: make the depth build playable from the live site. I did NOT replace the game at the site's root; I put the build beside it, as v1 is.
+- Live: https://amoghshet.github.io/roguecaster/depth/ (title "Roguecaster // depth test"). The root game is unchanged (index.html and js/sim/waves.js fetched from the live site are byte-identical to 1d93c9b's).
+- How: origin/main went 1d93c9b -> bf343fa, one commit that adds `depth/` (index.html, js/, styles/ exported from depth at 8b5f2dc; 8 MB). depth/index.html has `<base href="../" />` and its scripts and stylesheet repointed to `depth/...`, the way v1/index.html does it, so music, Archive pictures, icons and the manifest are the site's own and the 157 MB of audio is not copied.
+- Checked: the six files compared from the live site are byte-identical to what was pushed; the page loads there at 844x390 with no console error, lists the six formations and five V3 chassis, and its music and Archive picture URLs answer 200 from the root.
+- It shares the browser's save with the live game (same origin, same keys): marks, licences and records bought or met in the test build show in the live game, which ignores ids it does not know.
+- Built in a throwaway worktree on a temporary branch (both removed). origin/v3 is still 1d93c9b.
+- CARE at the next publish: origin/main now holds bf343fa, which is in neither local v3 nor depth. `git push origin v3:main` will be refused until main is merged into what is pushed. When depth is promoted, `depth/` should be deleted in the same publish.
+- The game-over fault (first Arrestor, Siegebound or Splitfeed) is still in the root game; the user has not asked for that fix to be published.
+- To refresh the test build after more work on depth: repeat the export onto origin/main.
