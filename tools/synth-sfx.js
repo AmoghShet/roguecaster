@@ -394,6 +394,57 @@ function cookOff() {
   });
 }
 
+// A Ram planting: a ratchet winding tight under a hum that climbs, for as long as the plant lasts.
+function ramPlant() {
+  const noise = createNoise(211);
+  let phase = 0;
+  let click = 0;
+  let last = 0;
+  return render(0.9, (t) => {
+    const k = t / 0.9;
+    phase += (2 * Math.PI * (55 + 120 * k * k)) / RATE;
+    click += (10 + 34 * k) / RATE;
+    const tooth = Math.exp(-((click % 1) / 0.08));
+    last += (noise() - last) * 0.5;
+    const hum = Math.tanh(Math.sin(phase) * 2.2) + 0.3 * Math.sin(phase * 2.01);
+    const shape = Math.min(1, t / 0.04) * (0.4 + 0.6 * k) * Math.min(1, (0.9 - t) / 0.02);
+    return (hum * 0.7 + last * tooth * 0.9) * shape;
+  });
+}
+
+// A Ram running: the charge let go, a roar of feet and engine that holds for the length of a run.
+function ramRun() {
+  const noise = createNoise(223);
+  let phase = 0;
+  let last = 0;
+  let step = 0;
+  return render(1.3, (t) => {
+    phase += (2 * Math.PI * (150 - 40 * Math.min(1, t / 1.3))) / RATE;
+    step += 11 / RATE;
+    last += (noise() - last) * 0.18;
+    const feet = Math.exp(-((step % 1) / 0.12));
+    const engine = Math.tanh(Math.sin(phase) * 3) * 0.6 + last * 1.4;
+    const shape = Math.min(1, t / 0.03) * Math.min(1, (1.3 - t) / 0.25);
+    return (engine * (0.6 + 0.4 * feet)) * shape;
+  });
+}
+
+// A Ram meeting a wall: one flat slam, plate ringing after it, grit falling.
+function ramCrash() {
+  const noise = createNoise(227);
+  let phase = 0;
+  let last = 0;
+  return render(0.75, (t) => {
+    const raw = noise();
+    last += (raw - last) * 0.22;
+    phase += (2 * Math.PI * (44 + 110 * Math.exp(-t / 0.04))) / RATE;
+    const slam = Math.tanh(Math.sin(phase) * 3) * Math.exp(-t / 0.16) + last * Math.exp(-t / 0.05) * 1.8;
+    const ring = (Math.sin(2 * Math.PI * 311 * t) + 0.6 * Math.sin(2 * Math.PI * 467 * t) + 0.4 * Math.sin(2 * Math.PI * 829 * t)) * Math.exp(-t / 0.2);
+    const grit = (raw - last) * (noise() > 0.7 ? 1 : 0.1) * Math.exp(-t / 0.3) * Math.min(1, t / 0.05);
+    return slam + ring * 0.16 + grit * 0.35;
+  });
+}
+
 writeWav("frame_death.wav", frameDeath());
 writeWav("frame_derez.wav", frameDerez(), 0.7);
 writeWav("lance_charge.wav", lanceCharge(), 0.6);
@@ -413,3 +464,6 @@ writeWav("ring_fail.wav", ringFail(), 0.7);
 writeWav("ring_discharge.wav", ringDischarge());
 writeWav("ring_press.wav", ringPress(), 0.5);
 writeWav("cook_off.wav", cookOff(), 0.8);
+writeWav("ram_plant.wav", ramPlant(), 0.6);
+writeWav("ram_run.wav", ramRun(), 0.7);
+writeWav("ram_crash.wav", ramCrash());

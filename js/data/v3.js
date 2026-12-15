@@ -294,10 +294,10 @@
   const FORMATIONS = {
     breach: {
       label: "Breach",
-      lead: [["scout", 1, 14, 1]],
-      always: [],
-      file: "Scouts in number, cast close. They mean to be on the frame before it has chosen its ground.",
-      asks: "Give them open floor to cross, or carry something that answers many at once.",
+      lead: [["ram", 2, 3, 7], ["scout", 3, 12, 1]],
+      always: ["ram"],
+      file: "Rams behind a rush of Scouts. They mean to be on the frame before it has chosen its ground.",
+      asks: "Fight it on open floor, where a Ram's line is one step wide. A passage is where it wants you.",
     },
     siege: {
       label: "Siege",
@@ -320,6 +320,14 @@
       file: "Skulkers, more than any wave should hold. None of them comes from the front.",
       asks: "Put a wall at your back and watch the sides.",
     },
+    swarm: {
+      label: "Swarm",
+      fromWave: 9,
+      lead: [["mite", 6, 12, 9], ["mite", 6, 4, 12], ["mite", 6, 4, 17], ["skulker", 1, 5, 1]],
+      always: [],
+      file: "Clutches of Mites, with Skulkers on the flanks. More bodies than a rifle has shots.",
+      asks: "Bring spread or a blast, or hold a passage that lines them up.",
+    },
     mixed: {
       label: "Mixed",
       lead: [],
@@ -328,7 +336,7 @@
       asks: "The breath between two harder waves.",
     },
   };
-  const FORMATION_DEBUTS = {};
+  const FORMATION_DEBUTS = { 7: "breach", 9: "swarm" };
   const FORMATION_COPY = {
     forecast(labels) {
       return `Next wave // ${labels.join(" + ")}`;
@@ -394,6 +402,8 @@
     "weapon:mortar": "Slag Mortar: it lobs a slow shell that leaves a burning patch on the floor for a few seconds. The patch hurts and slows enemies. It hurts you too.",
     "weapon:katana": "Katana: every hit kills. You get four hits, and they come back slowly, faster while the katana is put away. Use all four in a row and it breaks.",
     arrestor: "A ring of light is closing around you. It comes from the Arrestor, the tall enemy with a glowing hoop on top. Shoot it, or get behind a wall where it cannot see you, and the ring fails.",
+    ram: "The enemy that just lowered its head is a Ram. The line on the floor is the path it will charge along, and it cannot turn once it starts. Step off the line and it runs past you into the wall, which stuns it. In a narrow corridor there is nowhere to step, so meet Rams in open rooms.",
+    mite: "Those small green enemies are Mites. They come in groups of six and each one dies to a single shot, but a rifle cannot shoot fast enough to stop a whole group. A shotgun, a grenade, or a corridor that lines them up works better.",
     ring: "You are held inside the ring for four seconds. You can move and fight inside it but not walk out, and it does not hurt you. Kill the Arrestor to end it early: every enemy inside the ring is then stunned.",
     "elite:siegebound": "A Siegebound elite is in this wave: an enemy trimmed in pale white, with spikes at its feet. It cannot be stunned or knocked back. It is a little slower than others of its kind.",
     "elite:splitfeed": "A Splitfeed elite is in this wave: an enemy trimmed in green, carrying a glowing drum. When it dies, a Scout appears where it stood a moment later, so watch the spot.",
@@ -422,7 +432,7 @@
       { title: "Between waves", ids: ["sockets", "variants", "armamentOffer", "wager", "directive", "forecast"] },
       { title: "In a run", ids: ["plot", "edge", "fieldTool", "district", "slag", "grenade", "annex", "recast"] },
       { title: "Weapons", ids: ["weapon:lance", "weapon:mortar", "weapon:katana"] },
-      { title: "Enemies", ids: ["arrestor", "ring", "elite:siegebound", "elite:splitfeed"] },
+      { title: "Enemies", ids: ["ram", "mite", "arrestor", "ring", "elite:siegebound", "elite:splitfeed"] },
       { title: "Between runs", ids: ["foundry", "entry"] },
     ],
     titles: {
@@ -444,6 +454,8 @@
       "weapon:lance": "Lance",
       "weapon:mortar": "Slag Mortar",
       "weapon:katana": "Katana",
+      ram: "The Ram",
+      mite: "Mites",
       arrestor: "The Arrestor",
       ring: "Inside its ring",
       "elite:siegebound": "Siegebound elites",
@@ -799,7 +811,67 @@
       eliteMods: [],
       schedule: [[12, 1], [20, 2]],
     },
+    // The Ram and the Mite join a wave only as the lead of their formation (FORMATIONS).
+    ram: {
+      label: "Ram",
+      role: "frontline",
+      behavior: "line_charger",
+      color: "#ffd23f",
+      health: 105,
+      speed: 1.35,
+      damage: 20,
+      // How far off it will plant, the plant itself, and the pause after a run.
+      attackRange: 9,
+      attackWindup: 0.9,
+      attackRecovery: 1.4,
+      size: 0.32,
+      threatCost: 2.8,
+      reward: 80,
+      points: 4,
+      ranged: false,
+      introWave: 7,
+      specialist: false,
+      eliteMods: ["armored"],
+      schedule: [],
+    },
+    mite: {
+      label: "Mite",
+      role: "swarm",
+      behavior: "melee_chaser",
+      color: "#9dff6b",
+      health: 12,
+      // Its health does not rise with the wave: one rifle shot always kills one.
+      flatHealth: true,
+      speed: 2.7,
+      damage: 4,
+      attackRange: 0.8,
+      attackWindup: 0.25,
+      attackRecovery: 0.4,
+      size: 0.13,
+      threatCost: 0.37,
+      reward: 8,
+      points: 0,
+      ranged: false,
+      introWave: 9,
+      specialist: false,
+      eliteMods: [],
+      schedule: [],
+    },
   };
+  // The Ram: with a straight way to the frame within its attackRange it plants (its wind-up) and
+  // the line it will run is fixed there and then. It then runs that line at `speed` for up to
+  // `run` cells. Hurt for `stopShare` of its health while planted, or dazed, it does not run. A
+  // wall stuns it (`stun`); the frame is struck and thrown `shove` cells along the line; a
+  // hostile in its way is knocked down (`knock`).
+  const RAM_RULES = {
+    run: 10, speed: 7.5, stopShare: 0.25, shove: 1,
+    stun: { seconds: 1.8, stagger: 1.8, slow: 0.3 },
+    knock: { seconds: 1.6, stagger: 1, slow: 0.3 },
+  };
+  // Mites are cast in clutches of `clutch`, each clutch landing together within `spread` cells.
+  // Every `marksEvery`th pays a mark, `killShare` of one counts toward a grenade, and none drops
+  // a field tool.
+  const MITE_RULES = { clutch: 6, spread: 1.6, marksEvery: 2, killShare: 1 / 3 };
   // The Arrestor holds the frame in a ring. It keeps between `near` and `far` cells off with a
   // line of sight. Its throw (the archetype's wind-up) closes a ring from `throwRadius` to
   // `radius` around the frame, following it. The throw fails if the frame is out of its sight for
@@ -819,6 +891,14 @@
     arrestor: {
       summary: "Control unit. It strikes nothing. It throws a ring of light round the frame and holds it there for the rest.",
       counter: "Break its line of sight or hurt it while the ring closes. Kill it while it holds and the ring turns on whatever followed you in.",
+    },
+    ram: {
+      summary: "Line breaker. It plants, marks the line it will run, and runs it to the wall, through whatever stands on it.",
+      counter: "Step off the line and it stuns itself on the wall. Hurt it while it is planted and it does not run. Never meet one in a passage.",
+    },
+    mite: {
+      summary: "Swarm unit. Cast in clutches of six. Each dies to one shot and there is always another.",
+      counter: "Spread, a blast, or a passage that lines them up. A rifle alone is one shot behind.",
     },
   };
   const HOSTILE_NOTES = {
@@ -1065,6 +1145,9 @@
     ringDischarge: { src: "assets/audio/v3/ring_discharge.wav", volume: 0.65, poolSize: 1, pitch: 0 },
     ringPress: { src: "assets/audio/v3/ring_press.wav", volume: 0.3, poolSize: 2, pitch: 0.05 },
     cookOff: { src: "assets/audio/v3/cook_off.wav", volume: 0.55, poolSize: 2, pitch: 0.05 },
+    ramPlant: { src: "assets/audio/v3/ram_plant.wav", volume: 0.5, poolSize: 3, pitch: 0.03 },
+    ramRun: { src: "assets/audio/v3/ram_run.wav", volume: 0.55, poolSize: 3, pitch: 0.03 },
+    ramCrash: { src: "assets/audio/v3/ram_crash.wav", volume: 0.65, poolSize: 3, pitch: 0.04 },
   };
 
   // The frame's death as it is heard, in seconds from the killing hit. The picture's side of the
@@ -1099,6 +1182,8 @@
     hostileStatus(label) {
       return `One ${label} joins the wave.`;
     },
+    clutch: "Mite clutch",
+    clutchStatus: "One clutch of Mites joins the wave.",
     formationStatus(label) {
       return `The next wave is cast as a ${label}.`;
     },
@@ -1229,6 +1314,27 @@
       },
     },
     {
+      sequence: "ramrod",
+      note: "Casts a Ram into the wave, whatever the wave.",
+      apply(sim) {
+        const { label } = HOSTILES.ram;
+        sim.castHostileIn("ram");
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: CHEAT_COPY.hostile(label) });
+        sim.emit("status", { text: CHEAT_COPY.hostileStatus(label) });
+      },
+    },
+    {
+      sequence: "mites",
+      note: "Casts a clutch of Mites into the wave, whatever the wave.",
+      apply(sim) {
+        sim.castMiteClutch();
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: CHEAT_COPY.hostile(CHEAT_COPY.clutch) });
+        sim.emit("status", { text: CHEAT_COPY.clutchStatus });
+      },
+    },
+    {
       // Every hostile standing dies, paying as any kill does, and the wave ends as it would.
       sequence: "purge",
       note: "Every hostile in the wave dies, paying as any kill does.",
@@ -1329,7 +1435,7 @@
     FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
     MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();

@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
   const { lerp } = RC.core.math;
-  const { GRENADE_RULES, GRENADES, GRENADE_COPY } = RC.data.v3;
+  const { GRENADE_RULES, GRENADES, GRENADE_COPY, MITE_RULES } = RC.data.v3;
 
   // Grenades (V3). state.grenades:
   //   belt      grenades ready, 0..GRENADE_RULES.belt; either kind spends one
@@ -138,15 +138,16 @@
         sim.emit("grenadeBurst", { grenade });
       }
     });
-    sim.on("enemyKilled", () => {
+    sim.on("enemyKilled", ({ enemy }) => {
       const state = sim.state;
       const { grenades } = state;
       const counting = sim.hasGrenadeBelt() && state.wave >= sim.getGrenadeFirstWave();
       if (!counting || grenades.bursting || grenades.belt >= GRENADE_RULES.belt) {
         return;
       }
-      grenades.kills += 1;
-      if (grenades.kills >= GRENADE_RULES.killsPer) {
+      // A Mite is a third of a kill.
+      grenades.kills += enemy.type === "mite" ? MITE_RULES.killShare : 1;
+      if (grenades.kills >= GRENADE_RULES.killsPer - 1e-9) {
         grenades.kills = 0;
         grenades.belt += 1;
         sim.updateStatus(GRENADE_COPY.earned);

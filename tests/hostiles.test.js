@@ -302,9 +302,9 @@ const dazed = (sim, hostile) => hostile.dazedUntil > sim.state.time;
       const elites = sim.state.enemies.filter((enemy) => enemy.isElite && enemy.eliteLabel !== TWISTS.hunter.label);
       const hunted = sim.state.enemies.some((enemy) => enemy.eliteLabel === TWISTS.hunter.label);
       check(`seed ${seed}, wave ${wave}: as many elites as v1 deals`, elites.length + (hunted ? 1 : 0) >= getEliteCount(wave) && elites.length <= getEliteCount(wave), `${elites.length} of ${getEliteCount(wave)}`);
-      const own = sim.state.enemies.filter((enemy) => enemy.type !== "arrestor");
+      const own = sim.state.enemies.filter((enemy) => ENEMY_ARCHETYPES[enemy.type]);
       // A formation's lead may hold more of a chassis than v1 would cast (tests/formations.test.js).
-      const most = (type) => Math.max(0, ...sim.state.formation.active.flatMap((id) => FORMATIONS[id].lead.filter((entry) => entry[0] === type).map((entry) => entry[2])));
+      const most = (type) => sim.state.formation.active.reduce((sum, id) => sum + FORMATIONS[id].lead.filter((entry) => entry[0] === type).reduce((held, entry) => held + entry[2], 0), 0);
       check(`seed ${seed}, wave ${wave}: no chassis of v1's is over its cap, or over what its formation's lead may hold`, Object.entries(ENEMY_ARCHETYPES).every(([type, chassis]) => own.filter((enemy) => enemy.type === type).length <= Math.max(chassis.maxPerWave ?? Infinity, most(type))));
     }
   }
@@ -459,7 +459,7 @@ const dazed = (sim, hostile) => hostile.dazedUntil > sim.state.time;
   check("wave 20: two", count() === 2);
   check("never elite", sim.state.enemies.filter((enemy) => enemy.type === "arrestor").every((enemy) => !enemy.isElite));
   toWave(sim, 26);
-  check("wave 26: two, and the wave is under the roster's limit", count() === 2 && sim.state.enemies.length <= 36, String(sim.state.enemies.length));
+  check("wave 26: two, and the rest of the wave is within the roster's limit", count() === 2 && sim.state.enemies.length - count() <= TUNING.waves.rosterLimit, String(sim.state.enemies.length));
 
   // Never the Hunter, though nothing in a wave costs more to field.
   const hunt = createSim(4);

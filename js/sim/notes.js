@@ -83,6 +83,12 @@
       }
     });
     sim.on("ringThrown", () => say("arrestor"));
+    sim.on("ramPlanted", () => say("ram"));
+    sim.on("arrivalsLanded", ({ hostiles }) => {
+      if (hostiles.some((hostile) => hostile.type === "mite")) {
+        say("mite");
+      }
+    });
     sim.on("ringClosed", () => say("ring"));
     sim.on("charted", ({ by }) => {
       if (by === "walk") {

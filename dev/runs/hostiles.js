@@ -1,7 +1,7 @@
 "use strict";
 
 // What V3 does to the hostiles, each moment left live on screen to be photographed.
-//   ?run=hostiles&show=throw|hold|press|low|fail|discharge|cookoff|pod|bulwark|elite|split
+//   ?run=hostiles&show=throw|hold|press|low|fail|discharge|cookoff|pod|bulwark|elite|split|ram|mites
 //     [&wave=12] [&touch=1] [&told=1 to skip the first-time notes]
 //     elite: &type=brute&mod=siegebound    bulwark: &dazed=1
 RCDEV.runs.hostiles = async function (api, params) {
@@ -106,7 +106,22 @@ RCDEV.runs.hostiles = async function (api, params) {
   const frames = (seconds) => Math.round(seconds * 60);
   const show = params.show || "throw";
 
-  if (show === "throw") {
+  if (show === "ram") {
+    // &at=stand|plant|run|crash
+    const ram = place("ram", ...at(Math.min(6, view.distance - 1.5)));
+    ram.speed = 1e-6;
+    ram.attackTimer = params.at === "stand" ? 99 : 0;
+    const pose = { stand: 30, plant: frames(0.7), run: frames(0.9 + 0.25), crash: frames(0.9 + 1.4) };
+    hold(pose[params.at || "plant"]);
+  } else if (show === "mites") {
+    for (let i = 0; i < 6; i += 1) {
+      const mite = place("mite", ...at(2.6 + (i % 3) * 0.5, (Math.floor(i / 3) - 0.5) * 0.7 + (i % 3) * 0.12));
+      mite.speed = params.still ? 1e-6 : mite.speed;
+      mite.attackRange = params.still ? 0 : mite.attackRange;
+    }
+    park("brute", ...at(4.6, 1.2));
+    hold(params.still ? 30 : frames(0.35));
+  } else if (show === "throw") {
     arrestor();
     hold(frames(0.75));
   } else if (show === "hold") {

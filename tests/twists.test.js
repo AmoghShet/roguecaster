@@ -256,8 +256,10 @@ function park(sim, x, y, health = 500, type = "brute") {
   const state = sim.state;
   const { hunter } = state.twists;
   check("one hostile is the hunter", Boolean(hunter) && state.enemies.filter((enemy) => enemy.hunter).length === 1 && hunter.eliteLabel === TWISTS.hunter.label);
-  const heaviest = Math.max(...state.enemies.map((enemy) => RC.data.enemies.ENEMY_ARCHETYPES[enemy.type].threatCost));
-  check("it is the heaviest chassis in the wave", RC.data.enemies.ENEMY_ARCHETYPES[hunter.type].threatCost === heaviest);
+  // Wave 7 is a Breach: the wave holds chassis of V3's, and one that is never elite is never the Hunter.
+  const { getChassis } = RC.data.v3;
+  const heaviest = Math.max(...state.enemies.filter((enemy) => getChassis(enemy.type).eliteMods.length).map((enemy) => getChassis(enemy.type).threatCost));
+  check("it is the heaviest chassis in the wave that can be elite", getChassis(hunter.type).threatCost === heaviest);
   for (const enemy of state.enemies) {
     enemy.speed = 1e-6;
   }

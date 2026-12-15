@@ -46,7 +46,8 @@
       if (selected.length >= eliteCount) {
         break;
       }
-      const candidates = ENEMY_ARCHETYPES[enemy.type].eliteMods.filter((candidate) => candidate !== enemy.eliteMod);
+      // V3: a formation may have put a chassis of its own on the roster.
+      const candidates = RC.data.v3.getChassis(enemy.type).eliteMods.filter((candidate) => candidate !== enemy.eliteMod);
       if (!candidates.length) {
         continue;
       }
@@ -62,6 +63,8 @@
     const base = RC.data.v3.getChassis(type);
     const variance = this.rand(T.healthVariance[0], T.healthVariance[1]);
     const waveScale = Math.max(0, wave - 1);
+    // V3: a chassis may be one whose health does not rise with the wave.
+    const healthScale = base.flatHealth ? 0 : waveScale;
     const earlyPressureBonus = wave <= T.earlyPressureLastWave && !base.ranged ? T.earlyPressureBonus : 1;
     return {
       id: state.nextEntityId++,
@@ -70,8 +73,8 @@
       y,
       color: base.color,
       size: base.size * this.rand(T.sizeVariance[0], T.sizeVariance[1]),
-      health: base.health * (1 + waveScale * T.healthPerWave) * variance,
-      maxHealth: base.health * (1 + waveScale * T.healthPerWave) * variance,
+      health: base.health * (1 + healthScale * T.healthPerWave) * variance,
+      maxHealth: base.health * (1 + healthScale * T.healthPerWave) * variance,
       speed:
         base.speed *
         earlyPressureBonus *
@@ -577,6 +580,11 @@
       this.resolveRingThrow(enemy);
       return;
     }
+    // V3: nor is the end of a Ram's plant, or of its run.
+    if (kind === "charge") {
+      this.resolveCharge(enemy);
+      return;
+    }
     if (kind === "seed") {
       this.spawnHazardPod(enemy, enemy.attackTargetX, enemy.attackTargetY);
       enemy.attackState = "recover";
@@ -837,6 +845,9 @@
       // V3: the Arrestor.
       case "ring_thrower":
         return this.runRingThrowerBehavior(enemy, context);
+      // V3: the Ram.
+      case "line_charger":
+        return this.runLineChargerBehavior(enemy, context);
       default:
         throw new Error(`Unknown enemy behaviour "${enemy.behavior}".`);
     }

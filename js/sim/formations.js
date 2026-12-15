@@ -2,8 +2,9 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, getChassis } = RC.data.v3;
+  const { FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, HOSTILES, getChassis } = RC.data.v3;
   const W = RC.data.waves;
+  const ROSTER_LIMIT = RC.data.constants.TUNING.waves.rosterLimit;
 
   // Formations (V3, FORMATION_RULES). state.formation:
   //   active  the formations the wave being fought was cast in (ids); none before the first wave
@@ -72,6 +73,9 @@
     const share = plan.active.length > 1 ? FORMATION_RULES.pairShare : FORMATION_RULES.share;
     let spent = 0;
     const draft = (type) => {
+      if (HOSTILES[type]) {
+        this.record(`hostile:${type}`);
+      }
       roster.push(type);
       spent += getChassis(type).threatCost;
       return getChassis(type).threatCost;
@@ -83,17 +87,28 @@
       for (const type of always) {
         left -= draft(type);
       }
-      const held = {};
+      // What each line of the lead holds so far; a chassis it always holds counts against its first.
+      const held = lead.map(() => 0);
+      for (const type of always) {
+        const line = lead.findIndex((entry) => entry[0] === type);
+        if (line >= 0) {
+          held[line] += 1;
+        }
+      }
       for (;;) {
         const pool = lead
-          .filter(([type, , most, fromWave]) => state.wave >= fromWave && (held[type] || 0) < most && getChassis(type).threatCost <= left + 0.001)
-          .map(([type, weight]) => ({ value: type, weight }));
+          .map(([type, weight, most, fromWave], line) => ({
+            value: line,
+            weight,
+            open: roster.length < ROSTER_LIMIT && state.wave >= fromWave && held[line] < most && getChassis(type).threatCost <= left + 0.001,
+          }))
+          .filter((entry) => entry.open);
         if (!pool.length) {
           break;
         }
-        const type = W.pickWeighted(pool, this.v3.formationRng.next());
-        held[type] = (held[type] || 0) + 1;
-        left -= draft(type);
+        const line = W.pickWeighted(pool, this.v3.formationRng.next());
+        held[line] += 1;
+        left -= draft(lead[line][0]);
       }
     }
     return spent;

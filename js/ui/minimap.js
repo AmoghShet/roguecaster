@@ -291,6 +291,22 @@
         ctx.setLineDash([]);
       }
 
+      // A Ram's line, from where it stands to the wall it will meet.
+      for (const ram of state.enemies) {
+        if (!ram.charge || !sim.plotsHostileAt(ram.x, ram.y)) {
+          continue;
+        }
+        const left = ram.charge.reach - Math.hypot(ram.x - ram.charge.x, ram.y - ram.charge.y);
+        ctx.strokeStyle = ram.color;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash(ram.charge.phase === "running" ? [] : [3, 2]);
+        ctx.beginPath();
+        ctx.moveTo(px(ram.x), py(ram.y));
+        ctx.lineTo(px(ram.x + Math.cos(ram.charge.angle) * left), py(ram.y + Math.sin(ram.charge.angle) * left));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
       // A wave being cast in shows as outlines where it will stand, on charted ground.
       ctx.lineWidth = 1;
       for (const hostile of state.arriving.hostiles) {

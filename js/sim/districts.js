@@ -452,7 +452,8 @@
   // Foundry gives none: supplies are out in the districts.
   proto.dropsFieldTool = function (enemy) {
     const state = this.state;
-    return !state.arenaStages[state.arenaStageIndex].district || this.zoneAt(enemy.x, enemy.y) !== 0;
+    // A Mite carries nothing to drop (MITE_RULES).
+    return enemy.type !== "mite" && (!state.arenaStages[state.arenaStageIndex].district || this.zoneAt(enemy.x, enemy.y) !== 0);
   };
 
   // Learned ground. state.learned:
