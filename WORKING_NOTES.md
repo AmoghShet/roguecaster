@@ -1369,3 +1369,16 @@ Order followed: DEPTH_PLAN.md section 9. Step 1 committed as 5dc5059:
 - Slip: I committed d036589 with data-parity failing (the test's exit code was hidden behind `tail`); fixed in a8ef048. Run suites without piping their exit away before a commit.
 - An annex is new ground too, so from wave 8 the ring is sometimes in an annex, whose zone may be the Foundry (no district prize, the intercept still paid).
 - Still to do for step 3: the pilot's habits (step off a line, call the wave or walk during a muster, go to the cache, take the intercept); the interface audit; a phone.
+
+## 2026-12-15 11:00 — Prediction 2 at step 1: FAILS its pass mark (0 of 18), and why
+
+Run at commit 5dc5059 (formations with the eight old chassis; Breach led by Scouts; no Ram, Mites, muster or cache): each module seated alone, waves 7-10, a frame that never breaks, 40 seeds, every wave forced into one formation. Figure: damage taken (each wave's median, summed) against no module in the same formation. 84 of 95 arms in at this note (mixed still missing for nine modules).
+- No module: breach 5174, siege 3712, hunt 3208, mixed 2931, gunline 2327. So formations do differ in how hard they press this pilot, by more than two to one.
+- Ratios, breach / siege / gunline / hunt / mixed:
+  glassChamber 0.66 0.49 0.58 0.53 0.63; burstChamber 0.78 0.64 0.76 0.72 0.78; reverbChamber 0.75 0.83 0.89 0.78 0.89; execution 0.77 0.94 0.99 0.80; piercing 0.51 0.52 0.72 0.64; sunderArray 1.03 0.66 0.77 0.79;
+  ablativePlates 1.01 0.95 1.23 1.00 1.20; nanosplice 1.00 everywhere; reservoirMesh 1.17 1.07 1.38 1.08 1.14; reaperLoop 1.00 everywhere; aegisLattice 0.99 0.96 1.16 0.87; shockWeave 0.91 1.03 1.01 0.98;
+  kitingProtocol 1.16 1.08 1.27 0.96 1.17; disruptor 1.32 1.15 1.22 1.14; slipstreamBaffles 1.09 0.84 1.05 0.91; scavenger 1.30 1.25 1.49 1.21; threatReader 0.96 0.90 1.05 0.88; magClamp 1.06 1.20 1.38 1.07.
+- Pass mark (best formation 15% less damage than none AND worst 10% more): 0 of 18.
+- What it does show: (a) a module's worth does move with the formation, by 15 to 40 points between its best and worst (sunderArray 0.66 in a Siege, 1.03 in a Breach; ablativePlates 0.95 against 1.23; magClamp 1.06 against 1.38); (b) but the module itself matters more than the formation: what speeds killing helps everywhere (glassChamber, piercing, burstChamber), and what is paid for in shot cooldown or damage hurts everywhere (reservoirMesh, magClamp, disruptor, kitingProtocol, scavenger). Nothing is right in one place and wrong in another.
+- The measure was wrong for a third of them: a frame that never breaks cannot feel a price in max health (glassChamber looks free) or a gain in regen or kill-heal (nanosplice and reaperLoop read exactly 1.00). The next matrix must be mortal: begun whole at wave 7, waves survived.
+- Reading for the plan: section 9 said "if modules still do not differ across formations, the rest of this plan changes". They differ, but not in kind. So the module rule in section 5.1 is doing the work, not the formations alone, and "raise the gain, leave the price" is not enough: a price in shot cooldown has to become a price that bites in one situation. That is still inside what the owner approved (a gain in one situation, a price in another; retuned by measurement), so I carry on, and say so plainly in the report.
