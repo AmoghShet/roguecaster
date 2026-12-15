@@ -557,6 +557,11 @@ RCDEV.runs.audit = async function (api, params) {
     sim.showOverlay("gameover");
   }
   check("game over");
+  // A descent that first met one of every kind of thing a save records: the screen must have a
+  // name for each (a first Arrestor or a first V3 elite once had none, and the screen threw).
+  state.newRecords = ["district:quenchHall", "twist:blackout", "formation:siege", "hostile:arrestor", "hostile:ram", "hostile:mite", "hostile:sighter", "hostile:shade", "elite:siegebound", "elite:splitfeed", "wager:overpressure", "weapon:lance", "grenade:frag", "seal:1"];
+  sim.showOverlay("gameover");
+  check("game over, one of every record first met");
 
   const pre = document.createElement("pre");
   pre.id = "auditReport";

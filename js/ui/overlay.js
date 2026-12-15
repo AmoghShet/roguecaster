@@ -5,7 +5,7 @@
     RC.data.constants;
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const {
-    SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, CACHE_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
+    SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, CACHE_COPY, HOSTILES, ELITES, WAGERS, TEMPER_RULES, REFIT_COPY,
     SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES,
     GRENADES, DISTRICT_COPY, STARTS, START_RULES, ENTRY_COPY,
   } = RC.data.v3;
@@ -319,6 +319,8 @@
         district: () => DISTRICTS.find((district) => district.id === key).label,
         twist: () => TWISTS[key].label,
         formation: () => FORMATIONS[key].label,
+        hostile: () => HOSTILES[key].label,
+        elite: () => ELITES[key].label,
         wager: () => WAGERS[key].label,
         weapon: () => ARMAMENTS[key].label,
         grenade: () => GRENADES[key].label,
