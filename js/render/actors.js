@@ -15,7 +15,7 @@
   const STEEL = [0.36, 0.35, 0.38];
   const BONE = [0.9, 0.87, 0.82];
   const BRACE = rgb("#9ee0ff");
-  const TELEGRAPH = { lunge: rgb("#8effc8"), seed: rgb("#ff9ec2"), ring: rgb(RC.data.v3.HOSTILES.arrestor.color), charge: rgb(RC.data.v3.HOSTILES.ram.color) };
+  const TELEGRAPH = { lunge: rgb("#8effc8"), seed: rgb("#ff9ec2"), ring: rgb(RC.data.v3.HOSTILES.arrestor.color), charge: rgb(RC.data.v3.HOSTILES.ram.color), beam: rgb(RC.data.v3.HOSTILES.sighter.color) };
 
   // Common animation contract, passed to every enemy rig's animate(instance, anim, channels):
   //   time, gait (radians, pi per stride), walk 0..1, raise 0..1 (windup pose), strike 0..1 (blow
@@ -156,6 +156,10 @@
           x + Math.cos(enemy.aimAngle) * 1.1, 0.03, z + Math.sin(enemy.aimAngle) * 1.1,
           0.035, telegraph.color, 0.6 + telegraph.progress * 2,
         );
+      } else if (enemy.sight) {
+        // A Sighter's aim: a thin line from its lens to where it points, brighter once it is fixed.
+        const height = visual.model.core * visual.scale;
+        draw.beam(x, height, z, enemy.sight.x, 0.5, enemy.sight.y, enemy.sight.locked ? 0.03 : 0.014, telegraph.color, enemy.sight.locked ? 3 : 0.5 + telegraph.progress * 1.2);
       } else if (enemy.charge) {
         // A Ram's line: the two edges of the lane its body will sweep, from where it stands to
         // where the line meets a wall.
@@ -256,6 +260,12 @@
       }
       if (telegraph.progress > 0) {
         drawTelegraph(enemy, visual, telegraph, x, z);
+      }
+      // The beam itself, for the instant after it fires.
+      if (enemy.beam && sim.state.time < enemy.beam.until) {
+        const height = visual.model.core * scale;
+        draw.beam(x, height, z, enemy.beam.x, height, enemy.beam.y, 0.06, TELEGRAPH.beam, 4);
+        renderer.addLight(enemy.beam.x, height, enemy.beam.y, scaled(TELEGRAPH.beam, 2.5), 3);
       }
       if (enemy.isElite && enemy.markedIntensity > 0) {
         mat4.identity(spike);

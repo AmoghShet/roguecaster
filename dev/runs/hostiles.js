@@ -1,7 +1,7 @@
 "use strict";
 
 // What V3 does to the hostiles, each moment left live on screen to be photographed.
-//   ?run=hostiles&show=throw|hold|press|low|fail|discharge|cookoff|pod|bulwark|elite|split|ram|mites
+//   ?run=hostiles&show=throw|hold|press|low|fail|discharge|cookoff|pod|bulwark|elite|split|ram|mites|sighter|shade
 //     [&wave=12] [&touch=1] [&told=1 to skip the first-time notes]
 //     elite: &type=brute&mod=siegebound    bulwark: &dazed=1
 RCDEV.runs.hostiles = async function (api, params) {
@@ -113,6 +113,18 @@ RCDEV.runs.hostiles = async function (api, params) {
     ram.attackTimer = params.at === "stand" ? 99 : 0;
     const pose = { stand: 30, plant: frames(0.7), run: frames(0.9 + 0.25), crash: frames(0.9 + 1.4) };
     hold(pose[params.at || "plant"]);
+  } else if (show === "sighter") {
+    // &at=aim|locked|fire
+    const sighter = place("sighter", ...at(Math.min(7.5, view.distance - 1.5), 1.2));
+    sighter.speed = 1e-6;
+    sighter.attackTimer = 0;
+    const pose = { aim: frames(0.7), locked: frames(1.4 - 0.12), fire: frames(1.4) + 3 };
+    hold(pose[params.at || "aim"]);
+  } else if (show === "shade") {
+    // One watched, crawling; &behind=1 puts it behind the frame instead.
+    const shade = place("shade", ...at(params.behind ? -2.2 : 3.2, 0.4));
+    shade.attackRange = params.behind ? shade.attackRange : 0;
+    hold(frames(0.8));
   } else if (show === "mites") {
     for (let i = 0; i < 6; i += 1) {
       const mite = place("mite", ...at(2.6 + (i % 3) * 0.5, (Math.floor(i / 3) - 0.5) * 0.7 + (i % 3) * 0.12));

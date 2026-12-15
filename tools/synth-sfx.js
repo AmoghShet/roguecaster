@@ -445,6 +445,49 @@ function ramCrash() {
   });
 }
 
+// A Sighter aiming: one thin tone that climbs and tightens for as long as the aim takes.
+function sighterAim() {
+  let phase = 0;
+  let trill = 0;
+  return render(1.4, (t) => {
+    const k = t / 1.4;
+    phase += (2 * Math.PI * (700 + 900 * k * k * k)) / RATE;
+    trill += (2 * Math.PI * (4 + 30 * k * k)) / RATE;
+    const tone = Math.sin(phase) + 0.25 * Math.sin(phase * 2.003);
+    const shape = Math.min(1, t / 0.06) * (0.25 + 0.75 * k) * Math.min(1, (1.4 - t) / 0.015);
+    return tone * (0.75 + 0.25 * Math.sin(trill)) * shape;
+  });
+}
+
+// A Sighter's beam: a dry crack, and the line ringing down after it.
+function sighterShot() {
+  const noise = createNoise(241);
+  let phase = 0;
+  let last = 0;
+  return render(0.45, (t) => {
+    const raw = noise();
+    const bright = raw - last;
+    last += (raw - last) * 0.5;
+    phase += (2 * Math.PI * (300 + 2400 * Math.exp(-t / 0.03))) / RATE;
+    const crack = bright * Math.exp(-t / 0.018) * 1.6;
+    const ring = Math.sin(phase) * Math.exp(-t / 0.09);
+    return crack + ring * 0.7;
+  });
+}
+
+// A Shade moving unseen: a breath of grit dragged over plate.
+function shadeStir() {
+  const noise = createNoise(251);
+  let low = 0;
+  let lower = 0;
+  return render(0.5, (t) => {
+    low += (noise() - low) * 0.09;
+    lower += (low - lower) * 0.2;
+    const swell = Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 2;
+    return (low - lower) * 6 * swell * (0.7 + 0.3 * Math.sin(2 * Math.PI * 13 * t));
+  });
+}
+
 writeWav("frame_death.wav", frameDeath());
 writeWav("frame_derez.wav", frameDerez(), 0.7);
 writeWav("lance_charge.wav", lanceCharge(), 0.6);
@@ -467,3 +510,6 @@ writeWav("cook_off.wav", cookOff(), 0.8);
 writeWav("ram_plant.wav", ramPlant(), 0.6);
 writeWav("ram_run.wav", ramRun(), 0.7);
 writeWav("ram_crash.wav", ramCrash());
+writeWav("sighter_aim.wav", sighterAim(), 0.5);
+writeWav("sighter_shot.wav", sighterShot());
+writeWav("shade_stir.wav", shadeStir(), 0.6);

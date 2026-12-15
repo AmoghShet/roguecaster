@@ -29,7 +29,7 @@ const CORE_AND_DATA = [
   "data/v3.js",
 ];
 
-const SIM = ["sim/core.js", "sim/arena.js", "sim/player.js", "sim/combat.js", "sim/enemies.js", "sim/waves.js", "sim/meta.js", "sim/v3.js", "sim/ground.js", "sim/twists.js", "sim/formations.js", "sim/muster.js", "sim/caches.js", "sim/modules.js", "sim/refit.js", "sim/districts.js", "sim/annexes.js", "sim/armaments.js", "sim/seals.js", "sim/hostiles.js", "sim/rams.js", "sim/mites.js", "sim/arrivals.js", "sim/grenades.js", "sim/chart.js", "sim/edges.js", "sim/starts.js", "sim/notes.js"];
+const SIM = ["sim/core.js", "sim/arena.js", "sim/player.js", "sim/combat.js", "sim/enemies.js", "sim/waves.js", "sim/meta.js", "sim/v3.js", "sim/ground.js", "sim/twists.js", "sim/formations.js", "sim/muster.js", "sim/caches.js", "sim/modules.js", "sim/refit.js", "sim/districts.js", "sim/annexes.js", "sim/armaments.js", "sim/seals.js", "sim/hostiles.js", "sim/rams.js", "sim/mites.js", "sim/sighters.js", "sim/shades.js", "sim/arrivals.js", "sim/grenades.js", "sim/chart.js", "sim/edges.js", "sim/starts.js", "sim/notes.js"];
 
 function loadV2(files) {
   for (const file of files) {

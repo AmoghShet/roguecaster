@@ -321,7 +321,7 @@
   // wave's threat (`pairShare` each where two share a wave, which from `pairFromWave` they may,
   // with `pairChance`); the rest of the wave is drawn as v1 draws it.
   //   lead    [chassis, weight, the most of it the lead may hold, the wave it joins the lead from]
-  //   always  chassis the lead holds one of, whatever else it draws
+  //   always  [chassis, the wave from which the lead holds one of it, whatever else it draws]
   //   answers the modules a cache's intercept is cut from when this formation is ahead
   // No formation is cast twice running. FORMATION_DEBUTS: the wave a formation is always cast on,
   // which is where a chassis that leads it is first met.
@@ -330,7 +330,7 @@
     breach: {
       label: "Breach",
       lead: [["ram", 2, 3, 7], ["scout", 3, 12, 1]],
-      always: ["ram"],
+      always: [["ram", 7]],
       file: "Rams behind a rush of Scouts. They mean to be on the frame before it has chosen its ground.",
       asks: "Fight it on open floor, where a Ram's line is one step wide. A passage is where it wants you.",
       answers: ["kitingProtocol", "slipstreamBaffles", "disruptor", "counterCircuit", "fractureRail", "anchorCradle", "strideProtocol"],
@@ -338,25 +338,25 @@
     siege: {
       label: "Siege",
       lead: [["bulwark", 2, 4, 1], ["brute", 3, 9, 1]],
-      always: ["relay"],
+      always: [["relay", 1]],
       file: "Bulwarks and Brutes behind one Relay. Slow, plated, and fed.",
       asks: "Break the Relay first. Flank the plate, or bring what kills it.",
       answers: ["sunderArray", "glassChamber", "fractureRail"],
     },
     gunline: {
       label: "Gunline",
-      lead: [["spitter", 3, 7, 1], ["seeder", 1, 3, 1]],
-      always: [],
-      file: "Spitters and a Seeder holding their distance. The floor between is theirs.",
-      asks: "Close on them, or fight from a corner they cannot see round.",
+      lead: [["spitter", 3, 7, 1], ["seeder", 1, 3, 1], ["sighter", 2, 2, 11]],
+      always: [["sighter", 11]],
+      file: "Spitters and a Seeder holding their distance, and from wave 11 a Sighter behind them. The floor between is theirs.",
+      asks: "Close on them, or fight from a corner they cannot see round. Open floor is a Sighter's.",
       answers: ["aegisLattice", "threatReader", "magClamp", "execution", "counterCircuit", "deflectorMantle"],
     },
     hunt: {
       label: "Hunt",
-      lead: [["skulker", 1, 9, 1]],
-      always: [],
-      file: "Skulkers, more than any wave should hold. None of them comes from the front.",
-      asks: "Put a wall at your back and watch the sides.",
+      lead: [["skulker", 2, 9, 1], ["shade", 1, 2, 14]],
+      always: [["shade", 14]],
+      file: "Skulkers, more than any wave should hold, and from wave 14 a Shade among them. None of them comes from the front.",
+      asks: "Put a wall at your back and watch the sides. A Shade moves when you are not looking at it.",
       answers: ["shockWeave", "threatReader", "dorsalSheath", "wakeLattice"],
     },
     swarm: {
@@ -377,7 +377,7 @@
       answers: [],
     },
   };
-  const FORMATION_DEBUTS = { 7: "breach", 9: "swarm" };
+  const FORMATION_DEBUTS = { 7: "breach", 9: "swarm", 11: "gunline", 14: "hunt" };
   const FORMATION_COPY = {
     forecast(labels) {
       return `Next wave // ${labels.join(" + ")}`;
@@ -445,6 +445,8 @@
     "weapon:mortar": "Slag Mortar: it lobs a slow shell that leaves a burning patch on the floor for a few seconds. The patch hurts and slows enemies. It hurts you too.",
     "weapon:katana": "Katana: every hit kills. You get four hits, and they come back slowly, faster while the katana is put away. Use all four in a row and it breaks.",
     arrestor: "A ring of light is closing around you. It comes from the Arrestor, the tall enemy with a glowing hoop on top. Shoot it, or get behind a wall where it cannot see you, and the ring fails.",
+    sighter: "The thin beam pointing at you comes from a Sighter. When the beam flashes it hits instantly, however far away it is, so you cannot dodge it afterwards. Get behind a wall before it fires, or shoot the Sighter while it aims to stop it.",
+    shade: "A Shade has arrived. It runs fast while you are not looking at it and slows to a crawl while you are. Find it on the map or by the white marks at the screen's edge, look at it, and shoot it.",
     ram: "The enemy that just lowered its head is a Ram. The line on the floor is the path it will charge along, and it cannot turn once it starts. Step off the line and it runs past you into the wall, which stuns it. In a narrow corridor there is nowhere to step, so meet Rams in open rooms.",
     mite: "Those small green enemies are Mites. They come in groups of six and each one dies to a single shot, but a rifle cannot shoot fast enough to stop a whole group. A shotgun, a grenade, or a corridor that lines them up works better.",
     ring: "You are held inside the ring for four seconds. You can move and fight inside it but not walk out, and it does not hurt you. Kill the Arrestor to end it early: every enemy inside the ring is then stunned.",
@@ -475,7 +477,7 @@
       { title: "Between waves", ids: ["sockets", "variants", "armamentOffer", "wager", "directive", "forecast", "intercept"] },
       { title: "In a run", ids: ["plot", "edge", "fieldTool", "district", "muster", "cache", "slag", "grenade", "annex", "recast"] },
       { title: "Weapons", ids: ["weapon:lance", "weapon:mortar", "weapon:katana"] },
-      { title: "Enemies", ids: ["ram", "mite", "arrestor", "ring", "elite:siegebound", "elite:splitfeed"] },
+      { title: "Enemies", ids: ["ram", "mite", "sighter", "arrestor", "ring", "shade", "elite:siegebound", "elite:splitfeed"] },
       { title: "Between runs", ids: ["foundry", "entry"] },
     ],
     titles: {
@@ -502,6 +504,8 @@
       "weapon:katana": "Katana",
       ram: "The Ram",
       mite: "Mites",
+      sighter: "The Sighter",
+      shade: "The Shade",
       arrestor: "The Arrestor",
       ring: "Inside its ring",
       "elite:siegebound": "Siegebound elites",
@@ -721,23 +725,27 @@
       },
     },
   };
-  // A module as the game has it: one of V3's, or one of v1's with what V3 adds to it.
-  const MODULE_TABLE = { ...MODULES };
-  for (const [id, definition] of Object.entries(RC.data.modules.RUN_BUFF_DEFS)) {
-    const rework = MODULE_REWORKS[id];
-    MODULE_TABLE[id] = rework
-      ? {
-          ...definition,
-          summary: rework.summary,
-          apply(sim, stats, scale, slotKey) {
-            definition.apply(sim, stats, scale, slotKey);
-            rework.apply(sim, stats, scale);
-          },
-        }
-      : definition;
-  }
+  // A module as the game has it: one of V3's, or one of v1's with what V3 adds to it. The table
+  // is drawn up when first asked for: tools load this file without v1's modules.
+  let moduleTable = null;
   function getModule(id) {
-    return MODULE_TABLE[id] || null;
+    if (!moduleTable) {
+      moduleTable = { ...MODULES };
+      for (const [each, definition] of Object.entries(RC.data.modules.RUN_BUFF_DEFS)) {
+        const rework = MODULE_REWORKS[each];
+        moduleTable[each] = rework
+          ? {
+              ...definition,
+              summary: rework.summary,
+              apply(sim, stats, scale, slotKey) {
+                definition.apply(sim, stats, scale, slotKey);
+                rework.apply(sim, stats, scale);
+              },
+            }
+          : definition;
+      }
+    }
+    return moduleTable[id] || null;
   }
   for (const [id, lane] of [["counterAggression", "Aggression"], ["counterSurvival", "Survival"], ["counterUtility", "Utility"]]) {
     LICENCES[id] = {
@@ -1041,6 +1049,52 @@
       eliteMods: [],
       schedule: [[12, 1], [20, 2]],
     },
+    // The Sighter and the Shade, as the Ram and the Mite, join a wave only in their formation's lead.
+    sighter: {
+      label: "Sighter",
+      role: "ranged",
+      behavior: "line_marksman",
+      color: "#ff4f8b",
+      health: 46,
+      speed: 1.5,
+      damage: 14,
+      attackRange: 12,
+      attackWindup: 1.4,
+      attackRecovery: 3.5,
+      projectileTelegraph: 1.4,
+      size: 0.25,
+      threatCost: 2.4,
+      reward: 72,
+      points: 4,
+      ranged: true,
+      introWave: 11,
+      specialist: true,
+      eliteMods: ["armored"],
+      schedule: [],
+    },
+    shade: {
+      label: "Shade",
+      role: "flanker",
+      behavior: "unseen_stalker",
+      color: "#b7a6ff",
+      health: 64,
+      // Neither of its speeds rises with the wave.
+      flatSpeed: true,
+      speed: 3.2,
+      damage: 15,
+      attackRange: 0.98,
+      attackWindup: 0.45,
+      attackRecovery: 0.7,
+      size: 0.24,
+      threatCost: 2.3,
+      reward: 70,
+      points: 4,
+      ranged: false,
+      introWave: 14,
+      specialist: true,
+      eliteMods: [],
+      schedule: [],
+    },
     // The Ram and the Mite join a wave only as the lead of their formation (FORMATIONS).
     ram: {
       label: "Ram",
@@ -1088,6 +1142,16 @@
       schedule: [],
     },
   };
+  // The Sighter keeps between `near` and `far` cells off with a line of sight and paints a beam on
+  // the frame for its wind-up. Its aim follows the frame until `lock` seconds before it fires, and
+  // is then fixed; the beam hits at once along that line, at any range, whatever stands within
+  // `width` of it. Out of its sight for `sightGrace`, hurt for `stopShare` of its health, or
+  // dazed, it does not fire.
+  const SIGHTER_RULES = { near: 7, far: 12, lock: 0.25, width: 0.14, sightGrace: 0.3, stopShare: 0.25, flash: 0.14 };
+  // The Shade moves at its own speed while the frame cannot see it, and at `watched` cells a
+  // second while it is in the frame's view with nothing between them. It says so every `stir`
+  // seconds while it moves unseen within `heard` cells.
+  const SHADE_RULES = { watched: 0.5, stir: 0.9, heard: 9 };
   // The Ram: with a straight way to the frame within its attackRange it plants (its wind-up) and
   // the line it will run is fixed there and then. It then runs that line at `speed` for up to
   // `run` cells. Hurt for `stopShare` of its health while planted, or dazed, it does not run. A
@@ -1121,6 +1185,14 @@
     arrestor: {
       summary: "Control unit. It strikes nothing. It throws a ring of light round the frame and holds it there for the rest.",
       counter: "Break its line of sight or hurt it while the ring closes. Kill it while it holds and the ring turns on whatever followed you in.",
+    },
+    sighter: {
+      summary: "Marksman. It keeps its distance, paints a beam on the frame, and the beam lands the moment it fires, at any range.",
+      counter: "Leave its line of sight, or step across the beam in the last instant. Hurt it while it aims and it does not fire. Open floor is where it wants you.",
+    },
+    shade: {
+      summary: "Stalker. Faster than the frame while unseen. Looked at, it all but stops.",
+      counter: "Keep it in view and kill it where it stands. Put a wall at your back when there are two.",
     },
     ram: {
       summary: "Line breaker. It plants, marks the line it will run, and runs it to the wall, through whatever stands on it.",
@@ -1369,6 +1441,9 @@
     ramPlant: { src: "assets/audio/v3/ram_plant.wav", volume: 0.5, poolSize: 3, pitch: 0.03 },
     ramRun: { src: "assets/audio/v3/ram_run.wav", volume: 0.55, poolSize: 3, pitch: 0.03 },
     ramCrash: { src: "assets/audio/v3/ram_crash.wav", volume: 0.65, poolSize: 3, pitch: 0.04 },
+    sighterAim: { src: "assets/audio/v3/sighter_aim.wav", volume: 0.45, poolSize: 3, pitch: 0.02 },
+    sighterShot: { src: "assets/audio/v3/sighter_shot.wav", volume: 0.65, poolSize: 3, pitch: 0.04 },
+    shadeStir: { src: "assets/audio/v3/shade_stir.wav", volume: 0.4, poolSize: 3, pitch: 0.08 },
   };
 
   // The frame's death as it is heard, in seconds from the killing hit. The picture's side of the
@@ -1545,6 +1620,17 @@
         sim.emit("status", { text: CHEAT_COPY.hostileStatus(label) });
       },
     },
+    ...["sighter", "shade"].map((type) => ({
+      sequence: type,
+      note: `Casts a ${HOSTILES[type].label} into the wave, whatever the wave.`,
+      apply(sim) {
+        const { label } = HOSTILES[type];
+        sim.castHostileIn(type);
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: CHEAT_COPY.hostile(label) });
+        sim.emit("status", { text: CHEAT_COPY.hostileStatus(label) });
+      },
+    })),
     {
       sequence: "mites",
       note: "Casts a clutch of Mites into the wave, whatever the wave.",
@@ -1657,7 +1743,7 @@
     FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, MUSTER_RULES, MUSTER_COPY, CACHE_RULES, CACHE_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, SIGHTER_RULES, SHADE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
     MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();

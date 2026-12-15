@@ -153,7 +153,7 @@ function count(sim, type) {
     const budget = getWaveThreatBudget(wave, sim.state.player.threatBudgetMultiplier);
     check(`${id}: the wave is cast in it`, sim.state.formation.active.join() === id);
     check(`${id}: its lead holds at least a third of the wave's threat`, cost >= budget * 0.33);
-    check(`${id}: every chassis it always holds is there`, FORMATIONS[id].always.every((type) => count(sim, type) >= 1));
+    check(`${id}: every chassis it always holds by then is there`, FORMATIONS[id].always.every(([type, fromWave]) => wave < fromWave || count(sim, type) >= 1));
     check(`${id}: no lead chassis is over its most`, FORMATIONS[id].lead.every(([type, , most]) => count(sim, type) <= most + (RC.data.enemies.ENEMY_ARCHETYPES[type]?.maxPerWave ?? 99)));
     check(`${id}: it is recorded`, sim.hasRecord(`formation:${id}`));
   }

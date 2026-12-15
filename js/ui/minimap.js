@@ -301,6 +301,21 @@
         ctx.setLineDash([]);
       }
 
+      // A Sighter's aim, from where it stands to where it points.
+      for (const sighter of state.enemies) {
+        if (!sighter.sight || !sim.plotsHostileAt(sighter.x, sighter.y)) {
+          continue;
+        }
+        ctx.strokeStyle = sighter.color;
+        ctx.lineWidth = sighter.sight.locked ? 1.6 : 1;
+        ctx.setLineDash(sighter.sight.locked ? [] : [2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(px(sighter.x), py(sighter.y));
+        ctx.lineTo(px(sighter.sight.x), py(sighter.sight.y));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
       // A Ram's line, from where it stands to the wall it will meet.
       for (const ram of state.enemies) {
         if (!ram.charge || !sim.plotsHostileAt(ram.x, ram.y)) {

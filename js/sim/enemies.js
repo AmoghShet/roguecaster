@@ -65,6 +65,7 @@
     const waveScale = Math.max(0, wave - 1);
     // V3: a chassis may be one whose health does not rise with the wave.
     const healthScale = base.flatHealth ? 0 : waveScale;
+    const speedScale = base.flatSpeed ? 0 : waveScale;
     const earlyPressureBonus = wave <= T.earlyPressureLastWave && !base.ranged ? T.earlyPressureBonus : 1;
     return {
       id: state.nextEntityId++,
@@ -78,7 +79,7 @@
       speed:
         base.speed *
         earlyPressureBonus *
-        (1 + waveScale * T.speedPerWave) *
+        (1 + speedScale * T.speedPerWave) *
         this.rand(T.speedVariance[0], T.speedVariance[1]),
       damage: base.damage * (1 + waveScale * T.damagePerWave),
       attackRange: base.attackRange,
@@ -585,6 +586,11 @@
       this.resolveCharge(enemy);
       return;
     }
+    // V3: nor a Sighter's beam.
+    if (kind === "beam") {
+      this.resolveBeam(enemy);
+      return;
+    }
     if (kind === "seed") {
       this.spawnHazardPod(enemy, enemy.attackTargetX, enemy.attackTargetY);
       enemy.attackState = "recover";
@@ -845,9 +851,13 @@
       // V3: the Arrestor.
       case "ring_thrower":
         return this.runRingThrowerBehavior(enemy, context);
-      // V3: the Ram.
+      // V3: the Ram, the Sighter, the Shade.
       case "line_charger":
         return this.runLineChargerBehavior(enemy, context);
+      case "line_marksman":
+        return this.runLineMarksmanBehavior(enemy, context);
+      case "unseen_stalker":
+        return this.runUnseenStalkerBehavior(enemy, context);
       default:
         throw new Error(`Unknown enemy behaviour "${enemy.behavior}".`);
     }

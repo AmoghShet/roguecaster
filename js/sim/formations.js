@@ -38,7 +38,8 @@
       plan.next = [FORMATION_DEBUTS[wave]];
       return;
     }
-    const open = Object.keys(FORMATIONS).filter((id) => wave >= (FORMATIONS[id].fromWave || 1) && !plan.active.includes(id));
+    // Not what was just fought, and not what the wave after this one is always cast in.
+    const open = Object.keys(FORMATIONS).filter((id) => wave >= (FORMATIONS[id].fromWave || 1) && !plan.active.includes(id) && id !== FORMATION_DEBUTS[wave + 1]);
     const first = rng.pick(open);
     plan.next = [first];
     const beside = open.filter((id) => id !== first && FORMATIONS[id].lead.length > 0);
@@ -84,12 +85,13 @@
       const { lead, always } = formation(id);
       this.record(`formation:${id}`);
       let left = budget * share;
-      for (const type of always) {
-        left -= draft(type);
-      }
       // What each line of the lead holds so far; a chassis it always holds counts against its first.
       const held = lead.map(() => 0);
-      for (const type of always) {
+      for (const [type, fromWave] of always) {
+        if (state.wave < fromWave) {
+          continue;
+        }
+        left -= draft(type);
         const line = lead.findIndex((entry) => entry[0] === type);
         if (line >= 0) {
           held[line] += 1;
