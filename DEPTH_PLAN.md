@@ -266,6 +266,8 @@ Built: sections 3, 4.1 to 4.4, 5.3, 5.4, 6.1 and 6.2. Each has its tests, its Ar
 - **The Synod Vault's likelier wager is gone** with the rest of the old ground rules; its cache opens tempering.
 - **The scripted player's code for a Ram is `ramrod`**: `ram` sits inside `ironframe`.
 - **Countermeasures licenses** (120 marks each) cannot be bought before a descent has reached wave 7.
+- **Mites fly** (changed after play on a phone). The view cannot look down: within a cell of the frame it shows nothing lower than a shin, so a Mite that crawled was unseen exactly when it bit and had to be read off the map. It is a rotor-borne body a little under eye height; `tests/models.test.js` holds every chassis that strikes from close to the band the view shows at its reach.
+- **The cache's card takes the place of its own lane's card**; a refit is always three cards. A fourth made every card narrower and taller, and on a 667 px phone the refit ran into Skip Refit.
 
 ### 12.2 Not built
 
