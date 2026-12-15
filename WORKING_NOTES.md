@@ -1500,3 +1500,10 @@ The refit overflow, properly (2920992):
 - Not covered: 568x320 (first iPhone SE) still overflows with a weapon card; it is below the smallest size the audit holds.
 - dev/shot.sh: a window of W x H gives a page 87 px shorter while the run executes, and a photo at the full window. For a true phone layout in a photo ask for 844 390; for a run that measures, 844 477. The browser pane's phone sizes are scaled-up emulations (667x375 reports 980x551): good for comparing positions, wrong for anything that depends on --read-em's floor.
 - Nothing of this is pushed: the live game is d781367.
+
+## 2026-12-15 13:48 — Menus and the refit fix published to main
+
+User: "Yes" to "Should I push the menu changes and the refit fix to the main game at amoghshet.github.io/roguecaster?"
+- `git push origin depth:main`: d781367 -> ed8a5e7, a fast-forward (fa9f2e9 notes, 7dd2651 menus, 2920992 refit fit, ed8a5e7 notes). Only main was pushed.
+- Live site checked: index.html, styles/main.css and all 97 files under js/ byte-identical to the push; v1/index.html identical; the page loads with no console error. On it: the start menu lists Start Run, Foundry, Archive, Controls; the music switch shows on start and not on the three pages; Back shows on the Foundry, the Archive and Controls at one and the same rect; none of the three has a rail.
+- Still open, told to the user: the fourth cache card can come back (the refit's overflow was weapon cards, not the fourth card); "Main Menu" stays in the pause and game-over lists; 568x320 is not held by the audit; README and V3_PLAN do not describe the depth work.
