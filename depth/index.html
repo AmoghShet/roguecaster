@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Roguecaster // depth test</title>
+    <base href="../" />
+    <meta name="theme-color" content="#050406" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Roguecaster" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="icons/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="stylesheet" href="depth/styles/main.css" />
+  </head>
+  <body>
+    <main class="frame" id="frame">
+      <div class="stage" id="stage">
+        <canvas id="game" tabindex="0" aria-label="Roguecaster game canvas"></canvas>
+        <div id="feedback"></div>
+        <div class="crosshair" id="crosshair" aria-hidden="true"></div>
+        <div class="hud" id="hud"></div>
+        <div class="relay-plot plate hidden" id="minimapFrame"><canvas id="minimap" aria-hidden="true"></canvas></div>
+        <section class="overlay hidden" id="overlay" data-mode="hidden"></section>
+        <pre class="debug hidden" id="debug"></pre>
+        <p class="fatal hidden" id="fatal"></p>
+      </div>
+      <div class="touch hidden" id="touch" aria-hidden="true"></div>
+      <p class="rotate-notice" id="rotateNotice"></p>
+    </main>
+
+    <script src="depth/js/core/namespace.js"></script>
+    <script src="depth/js/core/math.js"></script>
+    <script src="depth/js/core/rng.js"></script>
+    <script src="depth/js/core/grid.js"></script>
+
+    <script src="depth/js/data/constants.js"></script>
+    <script src="depth/js/data/weapons.js"></script>
+    <script src="depth/js/data/powerups.js"></script>
+    <script src="depth/js/data/enemies.js"></script>
+    <script src="depth/js/data/upgrades.js"></script>
+    <script src="depth/js/data/modules.js"></script>
+    <script src="depth/js/data/waves.js"></script>
+    <script src="depth/js/data/archive.js"></script>
+    <script src="depth/js/data/audio.js"></script>
+    <script src="depth/js/data/cheats.js"></script>
+    <script src="depth/js/data/copy.js"></script>
+    <script src="depth/js/data/v3.js"></script>
+
+    <script src="depth/js/sim/core.js"></script>
+    <script src="depth/js/sim/arena.js"></script>
+    <script src="depth/js/sim/player.js"></script>
+    <script src="depth/js/sim/combat.js"></script>
+    <script src="depth/js/sim/enemies.js"></script>
+    <script src="depth/js/sim/waves.js"></script>
+    <script src="depth/js/sim/meta.js"></script>
+    <script src="depth/js/sim/v3.js"></script>
+    <script src="depth/js/sim/ground.js"></script>
+    <script src="depth/js/sim/twists.js"></script>
+    <script src="depth/js/sim/formations.js"></script>
+    <script src="depth/js/sim/muster.js"></script>
+    <script src="depth/js/sim/caches.js"></script>
+    <script src="depth/js/sim/modules.js"></script>
+    <script src="depth/js/sim/refit.js"></script>
+    <script src="depth/js/sim/districts.js"></script>
+    <script src="depth/js/sim/annexes.js"></script>
+    <script src="depth/js/sim/armaments.js"></script>
+    <script src="depth/js/sim/seals.js"></script>
+    <script src="depth/js/sim/hostiles.js"></script>
+    <script src="depth/js/sim/rams.js"></script>
+    <script src="depth/js/sim/mites.js"></script>
+    <script src="depth/js/sim/sighters.js"></script>
+    <script src="depth/js/sim/shades.js"></script>
+    <script src="depth/js/sim/arrivals.js"></script>
+    <script src="depth/js/sim/grenades.js"></script>
+    <script src="depth/js/sim/chart.js"></script>
+    <script src="depth/js/sim/edges.js"></script>
+    <script src="depth/js/sim/starts.js"></script>
+    <script src="depth/js/sim/notes.js"></script>
+
+    <script src="depth/js/render/gl.js"></script>
+    <script src="depth/js/render/shaders.js"></script>
+    <script src="depth/js/render/textures.js"></script>
+    <script src="depth/js/render/lightgrid.js"></script>
+    <script src="depth/js/render/worldmesh.js"></script>
+    <script src="depth/js/render/primitives.js"></script>
+    <script src="depth/js/render/particles.js"></script>
+    <script src="depth/js/render/rig.js"></script>
+    <script src="depth/js/render/rigs/kit.js"></script>
+    <script src="depth/js/render/rigs/scout.js"></script>
+    <script src="depth/js/render/rigs/brute.js"></script>
+    <script src="depth/js/render/rigs/spitter.js"></script>
+    <script src="depth/js/render/rigs/skulker.js"></script>
+    <script src="depth/js/render/rigs/relay.js"></script>
+    <script src="depth/js/render/rigs/bulwark.js"></script>
+    <script src="depth/js/render/rigs/seeder.js"></script>
+    <script src="depth/js/render/rigs/arrestor.js"></script>
+    <script src="depth/js/render/rigs/ram.js"></script>
+    <script src="depth/js/render/rigs/mite.js"></script>
+    <script src="depth/js/render/rigs/sighter.js"></script>
+    <script src="depth/js/render/rigs/shade.js"></script>
+    <script src="depth/js/render/rigs/rifle.js"></script>
+    <script src="depth/js/render/rigs/shotgun.js"></script>
+    <script src="depth/js/render/rigs/lance.js"></script>
+    <script src="depth/js/render/rigs/mortar.js"></script>
+    <script src="depth/js/render/rigs/katana.js"></script>
+    <script src="depth/js/render/rigs/blade.js"></script>
+    <script src="depth/js/render/renderer.js"></script>
+    <script src="depth/js/render/draw.js"></script>
+    <script src="depth/js/render/actors.js"></script>
+    <script src="depth/js/render/props.js"></script>
+    <script src="depth/js/render/viewmodel.js"></script>
+    <script src="depth/js/render/impacts.js"></script>
+    <script src="depth/js/render/world.js"></script>
+    <script src="depth/js/render/showcase.js"></script>
+    <script src="depth/js/render/scene.js"></script>
+
+    <script src="depth/js/audio/sfx-data.js"></script>
+    <script src="depth/js/audio/sfx-data-v3.js"></script>
+    <script src="depth/js/audio/audio.js"></script>
+
+    <script src="depth/js/ui/dom.js"></script>
+    <script src="depth/js/ui/skin.js"></script>
+    <script src="depth/js/ui/nav.js"></script>
+    <script src="depth/js/ui/archive.js"></script>
+    <script src="depth/js/ui/overlay.js"></script>
+    <script src="depth/js/ui/hud.js"></script>
+    <script src="depth/js/ui/minimap.js"></script>
+    <script src="depth/js/ui/feedback.js"></script>
+    <script src="depth/js/ui/touch.js"></script>
+    <script src="depth/js/ui/death.js"></script>
+    <script src="depth/js/ui/interface.js"></script>
+
+    <script src="depth/js/main.js"></script>
+  </body>
+</html>

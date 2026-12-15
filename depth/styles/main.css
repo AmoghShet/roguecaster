@@ -1,0 +1,2834 @@
+/* Frame instrumentation on forged plate. Opaque iron, cut corners, hard bevels, ember on live
+   edges. Tiles (--tile-plate, --tile-glyph, --tile-grate) are painted at boot by js/ui/skin.js. */
+
+:root {
+  color-scheme: dark;
+  --bone: #f0e6d8;
+  --bone-dim: #b0a396;
+  --bone-faint: #6f655d;
+  --iron-0: #09070b;
+  --iron-1: #120f15;
+  --iron-2: #1b161d;
+  --iron-3: #2a242b;
+  --edge-hi: #51464c;
+  --edge-lo: #16121a;
+  --ember: #ff7a2a;
+  --ember-hot: #ffb563;
+  --ember-deep: #8f3a14;
+  --furnace: #ff4632;
+  --mint: #8dffd8;
+  --ink: #190a03;
+  --font-display: "DIN Condensed", "Bahnschrift Condensed", "Avenir Next Condensed", "Arial Narrow", sans-serif;
+  --font-label: "Avenir Next Condensed", "Bahnschrift Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Avenir Next Condensed", "Bahnschrift", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", sans-serif;
+  --font-read: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* dvh, not vh: on a phone vh counts the strip the browser's own bars cover. */
+  /* 16:9 at the least; a wider screen is filled out to 21:9 and sees more to the sides. */
+  --stage-height: min(100dvh, calc(100dvw * 9 / 16));
+  --stage-width: min(100dvw, calc(var(--stage-height) * 21 / 9));
+  /* How far a phone's notch and home bar reach into the stage, past any bar beside it. The view
+     runs under them; what is read and pressed keeps clear. */
+  --safe-l: max(0px, env(safe-area-inset-left) - (100dvw - var(--stage-width)) / 2);
+  --safe-r: max(0px, env(safe-area-inset-right) - (100dvw - var(--stage-width)) / 2);
+  --safe-b: max(0px, env(safe-area-inset-bottom) - (100dvh - var(--stage-height)) / 2);
+  /* Everything on screen is sized in em off this (js/ui/dom.js mirrors the ratio). */
+  --stage-em: calc(var(--stage-height) * 0.026);
+  /* What is read, the HUD and the menus, stops shrinking with the stage here: a phone's stage is
+     a third the height of a desk screen's and held little further away. */
+  --read-em: max(var(--stage-em), 11.5px);
+  --bw: max(2px, 0.1em);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+p,
+h1,
+h2 {
+  margin: 0;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #050406;
+  color: var(--bone);
+  font-family: var(--font-body);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.frame {
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+
+.stage {
+  position: relative;
+  width: var(--stage-width);
+  height: var(--stage-height);
+  font-size: var(--stage-em);
+  line-height: 1.3;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  cursor: crosshair;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- Plate */
+
+.plate,
+.overlay button {
+  --c-tl: 0px;
+  --c-tr: 0px;
+  --c-br: 0px;
+  --c-bl: 0px;
+  --plate-hi: var(--edge-hi);
+  --plate-lo: var(--edge-lo);
+  --plate-fill: linear-gradient(rgba(23, 19, 25, 0.76), rgba(10, 8, 12, 0.9));
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(135deg, var(--plate-hi), var(--plate-lo) 62%);
+  clip-path: polygon(
+    var(--c-tl) 0,
+    calc(100% - var(--c-tr)) 0,
+    100% var(--c-tr),
+    100% calc(100% - var(--c-br)),
+    calc(100% - var(--c-br)) 100%,
+    var(--c-bl) 100%,
+    0 calc(100% - var(--c-bl)),
+    0 var(--c-tl)
+  );
+}
+
+.plate::before,
+.overlay button::before {
+  --i-tl: max(0px, var(--c-tl) - 0.8 * var(--bw));
+  --i-tr: max(0px, var(--c-tr) - 0.8 * var(--bw));
+  --i-br: max(0px, var(--c-br) - 0.8 * var(--bw));
+  --i-bl: max(0px, var(--c-bl) - 0.8 * var(--bw));
+  content: "";
+  position: absolute;
+  inset: var(--bw);
+  z-index: -1;
+  background:
+    var(--plate-fill),
+    var(--tile-plate) 0 0 / 12em 12em;
+  image-rendering: pixelated;
+  clip-path: polygon(
+    var(--i-tl) 0,
+    calc(100% - var(--i-tr)) 0,
+    100% var(--i-tr),
+    100% calc(100% - var(--i-br)),
+    calc(100% - var(--i-br)) 100%,
+    var(--i-bl) 100%,
+    0 calc(100% - var(--i-bl)),
+    0 var(--i-tl)
+  );
+}
+
+.plate.inset {
+  --plate-hi: #0a080c;
+  --plate-lo: #3a3238;
+  --plate-fill: linear-gradient(rgba(8, 6, 10, 0.86), rgba(8, 6, 10, 0.8));
+}
+
+.plate.spined::before {
+  box-shadow: inset 0.3em 0 0 var(--accent, var(--ember));
+}
+
+.plate.riveted::after {
+  --rivet: linear-gradient(135deg, #7b6d72 50%, #241e26 50%);
+  content: "";
+  position: absolute;
+  inset: 0.55em;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    var(--rivet) left top / 0.24em 0.24em no-repeat,
+    var(--rivet) right top / 0.24em 0.24em no-repeat,
+    var(--rivet) left bottom / 0.24em 0.24em no-repeat,
+    var(--rivet) right bottom / 0.24em 0.24em no-repeat;
+}
+
+.glyphs {
+  display: block;
+  height: 0.7em;
+  background: var(--tile-glyph) left center / auto 100% repeat-x;
+  image-rendering: pixelated;
+  opacity: 0.72;
+}
+
+.label {
+  font: 600 0.62em/1 var(--font-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bone-dim);
+}
+
+.readout {
+  font: 700 1.2em/1 var(--font-read);
+  font-variant-numeric: tabular-nums;
+}
+
+.readout i {
+  font-style: normal;
+  color: #4b4147;
+}
+
+.mark {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.lamp {
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  background: #2a242b;
+  box-shadow: inset 0 0 0 1px #09070b;
+}
+
+.key-cap {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.1em;
+  height: 2.1em;
+  padding: 0 0.55em;
+  font: 700 0.72em/1 var(--font-read);
+  color: var(--bone);
+  background: linear-gradient(#41373e, #272128);
+  box-shadow:
+    inset 0 0 0 1px #62565c,
+    0 0.26em 0 #09070b;
+}
+
+.console-line {
+  position: relative;
+  padding-left: 1.6em;
+}
+
+.console-line::before {
+  content: "//";
+  position: absolute;
+  left: 0;
+  font: 700 0.92em/1.4 var(--font-read);
+  color: var(--ember);
+}
+
+/* ---------------------------------------------------------------- HUD */
+
+.hud {
+  position: absolute;
+  inset: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+  font-size: var(--read-em);
+  pointer-events: none;
+}
+
+.stage:is([data-overlay="start"], [data-overlay="foundry"], [data-overlay="wiki"], [data-overlay="controls"], [data-overlay="intermission"])
+  :is(.hud, .relay-plot) {
+  display: none;
+}
+
+/* The row stops short of the plot in the other corner (its canvas, 0.3em of padding twice, 0.9em
+   from the edge, and a gap), and what does not fit goes to a second row. */
+.hud-top {
+  position: absolute;
+  left: 0.9em;
+  top: 0.9em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5em;
+  max-width: calc(100% - 0.9em - (var(--plot-width, 0) + 2.1) * var(--stage-em) - var(--safe-r));
+}
+
+.hud-strip {
+  --c-br: 0.7em;
+  display: flex;
+  padding: var(--bw);
+}
+
+/* The wave's twist, while one is in force. */
+.twist-tag {
+  --c-br: 0.7em;
+  padding: 0.5em 1.1em 0.42em 0.8em;
+}
+
+/* What the Relay is about (a wave held back, the wave's cache), and slag while the frame wades it. */
+.ground-tag {
+  --c-br: 0.7em;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.5em 1.1em 0.42em 0.8em;
+}
+
+.ground-icon {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  background: var(--ember-hot);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.ground-tag.relay .ground-icon {
+  background: #9ff3ff;
+}
+
+.ground-tag.relay .twist-name {
+  color: #9ff3ff;
+}
+
+.ground-tag.slag .ground-icon {
+  background: #ffb02e;
+  clip-path: polygon(0 55%, 25% 28%, 50% 55%, 75% 28%, 100% 55%, 100% 100%, 0 100%);
+}
+
+.ground-tag.slag .twist-name {
+  color: #ffb02e;
+}
+
+/* Heat off the slag the frame stands in, rising from the bottom of the view. */
+.slag-heat {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  background: linear-gradient(to top, rgba(255, 160, 30, 0.34), rgba(255, 160, 30, 0));
+  animation: slag-heat 0.8s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes slag-heat {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}
+
+/* A Hunter on the floor: the view's edge pulses red while it lives, and a band crosses the view
+   as it lands. */
+.hunter-edge {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 7em rgba(255, 30, 30, 0.4);
+  animation: hunter-pulse 1.1s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes hunter-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* Held in an Arrestor's ring. */
+.ring-edge {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 6em rgba(84, 112, 255, 0.42);
+  opacity: 0.55;
+  transition: opacity 0.18s ease-out;
+  pointer-events: none;
+}
+
+.ring-edge.pressed {
+  box-shadow: inset 0 0 6em rgba(84, 112, 255, 0.42), inset 0 0 1.4em rgba(170, 190, 255, 0.75);
+  opacity: 1;
+}
+
+.hunter-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 36%;
+  display: grid;
+  place-items: center;
+  padding: 0.75em 0 0.65em;
+  border-top: 0.16em solid #ff2d2d;
+  border-bottom: 0.16em solid #ff2d2d;
+  background: linear-gradient(90deg, rgba(120, 6, 6, 0), rgba(120, 6, 6, 0.86) 16%, rgba(120, 6, 6, 0.86) 84%, rgba(120, 6, 6, 0));
+  pointer-events: none;
+}
+
+.hunter-band span {
+  font: 700 2em/1 var(--font-label);
+  letter-spacing: 0.36em;
+  text-indent: 0.36em;
+  text-transform: uppercase;
+  color: #ffe4df;
+  animation: hunter-blink 0.42s steps(2) 8;
+}
+
+.hunter-band.arriving {
+  animation: hunter-in 0.22s steps(5) both;
+}
+
+@keyframes hunter-blink {
+  50% { opacity: 0.25; }
+}
+
+@keyframes hunter-in {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+/* The Hunter's directive is red where the others are ember. */
+.overlay[data-directive="hunter"] {
+  --ember: #ff3b30;
+  --ember-hot: #ff6a5e;
+}
+
+.twist-name {
+  margin-top: 0.34em;
+  font: 700 0.92em/1 var(--font-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ember-hot);
+}
+
+.strip-cell {
+  padding: 0.5em 0.8em 0.42em;
+}
+
+.strip-cell + .strip-cell {
+  border-left: var(--bw) solid #09070b;
+  box-shadow: inset 1px 0 0 #3a3238;
+}
+
+.strip-cell:nth-last-child(2) {
+  padding-right: 1.2em;
+}
+
+.strip-pause {
+  display: none;
+  grid-auto-flow: column;
+  place-content: center;
+  gap: 0.32em;
+  padding: 0 1.25em;
+  pointer-events: auto;
+}
+
+.strip-pause i {
+  width: 0.34em;
+  height: 1.35em;
+  background: var(--bone);
+}
+
+.strip-cell .readout {
+  margin-top: 0.34em;
+  transform-origin: left center;
+}
+
+.strip-cell.hot .label {
+  color: var(--ember);
+}
+
+.strip-cell.hot .readout {
+  color: var(--ember-hot);
+}
+
+.strip-cell.stamp .readout {
+  animation: stamp 0.2s steps(4) both;
+}
+
+.wave-banner {
+  position: absolute;
+  left: 50%;
+  top: 15%;
+  transform: translateX(-50%);
+}
+
+.wave-banner.entering {
+  animation: wipe-in 0.18s steps(9) both;
+}
+
+.wave-banner.leaving {
+  animation: wipe-out 0.16s steps(8) both;
+}
+
+.banner-plate {
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  padding: 0.5em 1.9em 0.38em;
+  background: linear-gradient(#ffc67d, #ff8a35 52%, #d9571a);
+  color: var(--ink);
+  clip-path: polygon(1em 0, calc(100% - 1em) 0, 100% 50%, calc(100% - 1em) 100%, 1em 100%, 0 50%);
+}
+
+.banner-plate p {
+  font: 700 1.3em/1 var(--font-display);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.banner-plate .glyphs {
+  width: 2.6em;
+  height: 0.55em;
+  margin-bottom: 0.12em;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 0.14em, transparent 0.14em 0.4em);
+  opacity: 0.8;
+}
+
+/* What the Relay just reported: one line under the banner's place, gone in a few seconds. */
+.callout {
+  position: absolute;
+  left: 50%;
+  top: calc(15% + 3.1em);
+  max-width: 36em;
+  padding: 0.34em 1em 0.3em;
+  transform: translateX(-50%);
+  font: 500 0.86em/1.3 var(--font-body);
+  text-align: center;
+  color: var(--bone);
+  background: linear-gradient(90deg, transparent, rgba(9, 7, 11, 0.72) 12% 88%, transparent);
+}
+
+.callout::before {
+  content: "// ";
+  font: 700 0.95em/1 var(--font-read);
+  color: var(--ember);
+}
+
+.callout.note {
+  color: #fff6ea;
+  box-shadow: inset 0 -1px 0 var(--ember);
+}
+
+/* The first wave's prompt: one control and how to work it. */
+.control-prompt {
+  position: absolute;
+  left: 50%;
+  top: 64%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.9em;
+  padding: 0.42em 1em 0.36em;
+  transform: translateX(-50%);
+  font: 600 0.9em/1.25 var(--font-body);
+  color: var(--bone);
+  background: rgba(9, 7, 11, 0.72);
+  box-shadow: inset 2px 0 0 var(--ember);
+  white-space: nowrap;
+}
+
+.control-prompt .label {
+  color: var(--ember-hot);
+}
+
+.callout.entering {
+  animation: wipe-in 0.22s steps(11) both;
+}
+
+.callout.leaving {
+  animation: fade-out 0.4s linear both;
+}
+
+.hud-vitals {
+  --c-tr: 0.8em;
+  position: absolute;
+  left: 0.9em;
+  bottom: 0.9em;
+  width: 22.5em;
+  padding: 0.6em 0.85em 0.7em;
+}
+
+.hud-vitals.struck::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--furnace);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: flash 0.24s steps(3) both;
+}
+
+.gauge-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.gauge-head .readout {
+  font-size: 1em;
+}
+
+.gauge {
+  position: relative;
+  height: 0.9em;
+  margin-top: 0.34em;
+  background: #2a2026;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(5% - var(--bw)), transparent calc(5% - var(--bw)) 5%);
+  mask: repeating-linear-gradient(90deg, #000 0 calc(5% - var(--bw)), transparent calc(5% - var(--bw)) 5%);
+}
+
+.gauge-fill,
+.gauge-ghost {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(var(--f, 1));
+}
+
+.gauge-fill {
+  background: linear-gradient(#ffd08a, #ff8a35 45%, #d9571a);
+}
+
+.gauge-ghost {
+  background: var(--furnace);
+  transition: transform 0.4s cubic-bezier(0.5, 0, 1, 1) 0.26s;
+}
+
+.gauge-ghost.snap {
+  transition: none;
+}
+
+.hud-vitals.critical .gauge-fill {
+  background: linear-gradient(#ff9a8a, var(--furnace) 45%, #b3261a);
+  animation: blink 0.5s steps(2) infinite;
+}
+
+.hud-vitals.critical .gauge-head .readout {
+  color: var(--furnace);
+}
+
+.regen-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 0.5em;
+}
+
+/* The grenade belt: what is ready, and the kills toward the next. */
+.belt-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 0.5em;
+}
+
+.belt-pips {
+  display: flex;
+  gap: 0.22em;
+}
+
+.belt-pips i {
+  width: 0.5em;
+  height: 0.9em;
+  background: #09070b;
+  box-shadow: inset 0 0 0 1px #62565c;
+}
+
+.belt-pips i.on {
+  background: var(--ember-hot);
+  box-shadow: none;
+}
+
+.belt-keys {
+  font: 600 0.62em/1 var(--font-read);
+  color: var(--bone-faint);
+}
+
+html[data-input="touch"] .belt-keys {
+  display: none;
+}
+
+.regen-track {
+  height: 0.24em;
+  background: #09070b;
+}
+
+.regen-fill {
+  height: 100%;
+  background: var(--mint);
+  transform-origin: left center;
+  transform: scaleX(var(--f, 0));
+}
+
+.regen-value {
+  min-width: 7.2em;
+  text-align: right;
+  font: 600 0.64em/1 var(--font-read);
+  color: var(--mint);
+}
+
+.regen-row.active .regen-fill {
+  animation: blink 0.6s steps(2) infinite;
+}
+
+.regen-row.disabled .regen-fill {
+  background: var(--bone-faint);
+}
+
+.regen-row.disabled .regen-value {
+  color: var(--bone-faint);
+}
+
+.hud-rig {
+  --c-tl: 0.8em;
+  position: absolute;
+  right: 0.9em;
+  bottom: 0.9em;
+  width: 17.5em;
+  padding: 0.6em 0.7em 0.7em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+
+.rig-tab {
+  padding-left: 0.5em;
+  margin-bottom: 0.1em;
+}
+
+.tool-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+
+.tool-list:empty {
+  display: none;
+}
+
+.tool-row {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6em;
+  padding: 0.34em 0.5em 0.46em 0.85em;
+  background: #0c0a0e;
+  box-shadow: inset 0.3em 0 0 var(--accent);
+}
+
+.tool-name {
+  font: 600 0.64em/1 var(--font-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.tool-time {
+  font: 700 0.74em/1 var(--font-read);
+}
+
+.tool-drain {
+  position: absolute;
+  left: 0.3em;
+  right: 0;
+  bottom: 0;
+  height: 0.16em;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(var(--f, 1));
+}
+
+.empty-copy {
+  padding: 0.42em 0.5em 0.4em;
+  font: 600 0.6em/1 var(--font-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+  background: var(--tile-grate) 0 0 / 0.8em 0.8em;
+  image-rendering: pixelated;
+}
+
+.weapon-rack {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3em;
+}
+
+.weapon-rack:empty {
+  display: none;
+}
+
+.weapon-chip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 0.5em;
+  row-gap: 0.2em;
+  align-items: center;
+  padding: 0.36em 0.5em 0.5em;
+  background: #0c0a0e;
+}
+
+.weapon-chip .key-cap {
+  grid-row: 1 / 3;
+  font-size: 0.66em;
+}
+
+.weapon-chip-name {
+  font: 700 0.74em/1 var(--font-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.weapon-chip-state {
+  font: 600 0.54em/1 var(--font-label);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+}
+
+.weapon-chip[data-state="live"] {
+  box-shadow: inset 0 0 0 var(--bw) var(--accent);
+}
+
+.weapon-chip[data-state="live"] .weapon-chip-state {
+  color: var(--accent);
+}
+
+.weapon-chip[data-state="stowed"] > * {
+  opacity: 0.5;
+}
+
+.socket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+
+.socket {
+  display: grid;
+  grid-template-columns: auto 5.4em minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5em;
+  min-height: 1.5em;
+  padding-right: 0.5em;
+  background: #0c0a0e;
+}
+
+.socket-key {
+  align-self: stretch;
+  width: 0.34em;
+  background: var(--lane-accent);
+}
+
+.socket .label {
+  color: var(--lane-accent);
+}
+
+.socket-value {
+  text-align: right;
+  font: 600 0.72em/1 var(--font-body);
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.socket[data-state="open"] {
+  background: var(--tile-grate) 0 0 / 0.8em 0.8em;
+  image-rendering: pixelated;
+}
+
+.socket[data-state="open"] .socket-value {
+  font: 600 0.58em/1 var(--font-label);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+}
+
+.socket[data-state="seated"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.relay-plot {
+  --c-bl: 0.8em;
+  position: absolute;
+  top: 0.9em;
+  right: calc(0.9em + var(--safe-r));
+  padding: 0.3em;
+}
+
+.relay-plot canvas {
+  display: block;
+}
+
+/* ---------------------------------------------------------------- Combat feedback */
+
+#feedback {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.crosshair {
+  --spread: 0;
+  --gap: calc(0.26em + var(--spread) * 0.6em);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.crosshair i {
+  position: absolute;
+  background: var(--bone);
+  box-shadow: 0 0 0 1px rgba(9, 7, 11, 0.9);
+}
+
+.crosshair .n,
+.crosshair .s {
+  left: calc(var(--bw) / -2);
+  width: var(--bw);
+  height: 0.46em;
+}
+
+.crosshair .e,
+.crosshair .w {
+  top: calc(var(--bw) / -2);
+  height: var(--bw);
+  width: 0.46em;
+}
+
+.crosshair .n {
+  bottom: var(--gap);
+}
+
+.crosshair .s {
+  top: var(--gap);
+}
+
+.crosshair .e {
+  left: var(--gap);
+}
+
+.crosshair .w {
+  right: var(--gap);
+}
+
+.crosshair .pip {
+  left: calc(var(--bw) / -2);
+  top: calc(var(--bw) / -2);
+  width: var(--bw);
+  height: var(--bw);
+  background: var(--ember-hot);
+}
+
+.hit-confirm {
+  --k: 0;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  opacity: var(--k);
+  transform: rotate(45deg) scale(calc(1 + var(--k) * 0.3));
+}
+
+.hit-confirm i {
+  position: absolute;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(9, 7, 11, 0.85);
+}
+
+.hit-confirm i:nth-child(odd) {
+  left: calc(var(--bw) / -2);
+  width: var(--bw);
+  height: 0.5em;
+}
+
+.hit-confirm i:nth-child(even) {
+  top: calc(var(--bw) / -2);
+  height: var(--bw);
+  width: 0.5em;
+}
+
+.hit-confirm i:nth-child(1) {
+  bottom: 0.5em;
+}
+
+.hit-confirm i:nth-child(2) {
+  left: 0.5em;
+}
+
+.hit-confirm i:nth-child(3) {
+  top: 0.5em;
+}
+
+.hit-confirm i:nth-child(4) {
+  right: 0.5em;
+}
+
+.hit-confirm.kill {
+  font-size: 1.4em;
+}
+
+.hit-confirm.kill i {
+  background: var(--ember-hot);
+}
+
+.damage-numbers {
+  position: absolute;
+  inset: 0;
+}
+
+.damage-number {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font: 800 1em/1 var(--font-read);
+  text-shadow:
+    1px 1px 0 #09070b,
+    -1px -1px 0 #09070b,
+    1px -1px 0 #09070b,
+    -1px 1px 0 #09070b,
+    0 0.12em 0 #09070b;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.damage-number.kill {
+  font-size: 1.3em;
+}
+
+.damage-edge {
+  --hit: rgba(255, 70, 50, 0.8);
+  --hit-mid: rgba(255, 70, 50, 0.42);
+  --hit-low: rgba(255, 70, 50, 0.16);
+  --bands: var(--hit) 0 12%, var(--hit-mid) 12% 38%, var(--hit-low) 38% 100%;
+  position: absolute;
+  opacity: 0;
+}
+
+.damage-edge.top,
+.damage-edge.bottom {
+  left: 10%;
+  right: 10%;
+  height: 16%;
+}
+
+.damage-edge.left,
+.damage-edge.right {
+  top: 10%;
+  bottom: 10%;
+  width: 10%;
+}
+
+.damage-edge.top {
+  top: 0;
+  background: linear-gradient(to bottom, var(--bands));
+  clip-path: polygon(0 0, 100% 0, 78% 100%, 22% 100%);
+}
+
+.damage-edge.bottom {
+  bottom: 0;
+  background: linear-gradient(to top, var(--bands));
+  clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+}
+
+.damage-edge.left {
+  left: 0;
+  background: linear-gradient(to right, var(--bands));
+  clip-path: polygon(0 0, 100% 22%, 100% 78%, 0 100%);
+}
+
+.damage-edge.right {
+  right: 0;
+  background: linear-gradient(to left, var(--bands));
+  clip-path: polygon(0 22%, 100% 0, 100% 100%, 0 78%);
+}
+
+/* A hostile out of view on that side, close or winding up: thin and pale, where a hit is a red
+   slab. They sit in the middle of each edge, clear of the HUD's plates. */
+.edge-mark {
+  --warn: rgba(240, 230, 216, 0.96);
+  --warn-low: rgba(240, 230, 216, 0.3);
+  --bands: var(--warn) 0 40%, var(--warn-low) 40% 100%;
+  position: absolute;
+  opacity: 0;
+  filter: drop-shadow(0 0 0.22em rgba(9, 7, 11, 0.95));
+}
+
+.edge-mark.left,
+.edge-mark.right {
+  top: 33%;
+  bottom: 33%;
+  width: 1.5%;
+}
+
+.edge-mark.left {
+  left: 0;
+  background: linear-gradient(to right, var(--bands));
+  clip-path: polygon(0 0, 100% 14%, 100% 86%, 0 100%);
+  transform-origin: left center;
+}
+
+.edge-mark.right {
+  right: 0;
+  background: linear-gradient(to left, var(--bands));
+  clip-path: polygon(0 14%, 100% 0, 100% 100%, 0 86%);
+  transform-origin: right center;
+}
+
+.edge-mark.bottom {
+  left: 36%;
+  right: 36%;
+  bottom: 0;
+  height: 2.6%;
+  background: linear-gradient(to top, var(--bands));
+  clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+  transform-origin: center bottom;
+}
+
+.edge-mark.urgent.left,
+.edge-mark.urgent.right {
+  animation: edge-urgent-side 0.3s steps(2, jump-none) infinite;
+}
+
+.edge-mark.urgent.bottom {
+  animation: edge-urgent-low 0.3s steps(2, jump-none) infinite;
+}
+
+@keyframes edge-urgent-side {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(2.2); }
+}
+
+@keyframes edge-urgent-low {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(2.2); }
+}
+
+/* ---------------------------------------------------------------- Overlay shell */
+
+.overlay {
+  --hole-l: 0%;
+  --hole-t: 0%;
+  --hole-r: 0%;
+  --hole-b: 0%;
+  --scrim: rgba(6, 5, 8, 0.88);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 1em calc(1.2em + var(--safe-r)) calc(1em + var(--safe-b)) calc(1.2em + var(--safe-l));
+  font-size: var(--read-em);
+}
+
+/* The scrim is cut open over the Archive's model window so the canvas shows through. */
+.overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    var(--hole-l) var(--hole-t),
+    var(--hole-l) var(--hole-b),
+    var(--hole-r) var(--hole-b),
+    var(--hole-r) var(--hole-t),
+    var(--hole-l) var(--hole-t)
+  );
+}
+
+.overlay[data-mode="start"] {
+  --scrim: linear-gradient(
+    100deg,
+    rgba(6, 5, 8, 0.95) 0 36%,
+    rgba(6, 5, 8, 0.82) 36% 45%,
+    rgba(6, 5, 8, 0.64) 45% 54%,
+    rgba(6, 5, 8, 0.44) 54% 63%,
+    rgba(6, 5, 8, 0.26) 63%
+  );
+}
+
+.overlay[data-mode="pause"] {
+  --scrim: rgba(6, 5, 8, 0.76);
+}
+
+.overlay[data-mode="gameover"] {
+  --scrim: rgba(30, 6, 5, 0.8);
+}
+
+.console {
+  position: relative;
+  display: grid;
+  gap: 0.45em;
+  min-width: 0;
+  min-height: 0;
+}
+
+.console.arriving > * {
+  animation: clamp-in 0.14s steps(4) both;
+}
+
+.console.arriving > :nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.console.arriving > :nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.console-head {
+  --c-tl: 1em;
+  grid-area: head;
+  padding: 0.75em 1.2em 0.7em;
+}
+
+.console-bay {
+  grid-area: bay;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+
+.console-rail {
+  --c-br: 1em;
+  grid-area: rail;
+  padding: 0.7em 0.9em;
+}
+
+/* What a screen met for the first time says of itself: plain words, read before anything else. */
+.console-guide {
+  grid-area: guide;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 1.1em;
+  padding: 0.6em 1.2em 0.56em;
+  font: 500 0.92em/1.45 var(--font-body);
+  color: #fff6ea;
+  box-shadow: inset 3px 0 0 var(--ember);
+}
+
+.console-guide .label {
+  color: var(--ember-hot);
+}
+
+.guide-lines {
+  display: grid;
+  gap: 0.45em;
+}
+
+/* The small "i" on a screen that has guides: it opens them again. */
+/* Placed without a transform: a pressed button is moved by one (button:active), and a second
+   would throw it out from under the pointer mid-click. */
+.overlay .guide-toggle {
+  --c-br: 0.3em;
+  position: absolute;
+  top: calc(50% - 1.05em);
+  right: 0.9em;
+  justify-content: center;
+  width: 2.1em;
+  height: 2.1em;
+  padding: 0;
+  font: 700 0.95em/1 var(--font-read);
+  text-transform: none;
+}
+
+.overlay[data-layout="compact"] .guide-toggle {
+  top: 1.25em;
+}
+
+.overlay[data-layout="wide"] .console-head:has(.guide-toggle:not(.hidden)) {
+  padding-right: 4em;
+}
+
+.overlay[data-guide="on"][data-layout="compact"] .console {
+  grid-template: "head" auto "guide" auto "rail" auto / minmax(0, 1fr);
+}
+
+.overlay[data-guide="on"][data-layout="wide"] .console {
+  grid-template: "head" auto "guide" auto "bay" minmax(0, 1fr) "rail" auto / minmax(0, 1fr);
+}
+
+.overlay[data-layout="compact"] .console-guide {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0.3em;
+}
+
+/* Opened in full on a screen with no room to spare: the guides take the place of its content. */
+.overlay[data-guide="sheet"] .console-guide {
+  grid-area: bay;
+  align-content: start;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding-top: 0.9em;
+  padding-bottom: 0.9em;
+}
+
+.overlay[data-guide="sheet"] .console-bay {
+  visibility: hidden;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  font: 700 0.64em/1 var(--font-label);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--ember);
+}
+
+.eyebrow::before {
+  content: "";
+  width: 1.8em;
+  height: var(--bw);
+  background: var(--ember);
+}
+
+.overlay h1 {
+  margin-top: 0.3em;
+  font: 700 2em/0.9 var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lede {
+  font-size: 0.84em;
+  line-height: 1.38;
+  color: var(--bone-dim);
+}
+
+.head-band {
+  display: none;
+}
+
+.fine-print {
+  font: 500 0.76em/1.4 var(--font-body);
+  color: var(--bone-dim);
+}
+
+/* Buttons are breaker plates: a lamp, a stamped label, an ember edge when live. */
+
+.overlay button {
+  --c-br: 0.55em;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  --plate-fill: linear-gradient(rgba(31, 26, 33, 0.95), rgba(17, 14, 19, 0.97));
+  border: 0;
+  padding: 0.82em 1em 0.72em;
+  font: 700 0.8em/1 var(--font-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--bone);
+  cursor: pointer;
+}
+
+.overlay button > * {
+  transform: translateY(0.04em);
+}
+
+/* One cursor, [data-cursor], moved by the keyboard and by the pointer (js/ui/nav.js), so there is
+   no separate hover look. A pressed tab keeps its lamp without the cursor's fill. */
+.overlay button:focus {
+  outline: none;
+}
+
+.overlay button[data-cursor] {
+  --plate-hi: var(--ember-hot);
+  --plate-lo: var(--ember-deep);
+  --plate-fill: linear-gradient(rgba(74, 31, 10, 0.72), rgba(26, 11, 6, 0.86));
+  color: #fff6ea;
+}
+
+.overlay button[aria-pressed="true"] {
+  --plate-hi: var(--ember);
+  --plate-lo: var(--ember-deep);
+}
+
+.overlay button[data-cursor] .lamp,
+.overlay button[aria-pressed="true"] .lamp {
+  background: var(--accent, var(--ember-hot));
+  box-shadow: 0 0 0 1px var(--ember-deep);
+}
+
+.overlay button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.overlay button:disabled {
+  --plate-fill: linear-gradient(rgba(9, 7, 11, 0.72), rgba(9, 7, 11, 0.72));
+  color: var(--bone-faint);
+  cursor: default;
+}
+
+.overlay button:disabled::before {
+  background:
+    var(--plate-fill),
+    var(--tile-grate) 0 0 / 0.8em 0.8em;
+}
+
+.button-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+
+.overlay-stats,
+.record-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--bw);
+}
+
+.overlay-stats {
+  margin-bottom: 0.7em;
+  padding: var(--bw);
+  background: #09070b;
+}
+
+.overlay-stat {
+  padding: 0.55em 0.7em 0.5em;
+  background: #151117;
+}
+
+.overlay-stat .readout {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin-top: 0.4em;
+  font-size: 1.3em;
+  color: var(--ember-hot);
+}
+
+.overlay-stat .mark {
+  font-size: 0.8em;
+}
+
+/* Start: the calm before a descent. No console, only the title and the breakers. */
+
+.overlay[data-layout="menu"] {
+  place-items: center start;
+  padding-left: calc(4.4em + var(--safe-l));
+}
+
+.overlay[data-layout="menu"] .console {
+  width: 24em;
+  grid-template: "head" auto "rail" auto / minmax(0, 1fr);
+  gap: 1.5em;
+}
+
+.overlay[data-layout="menu"] :is(.console-head, .console-rail) {
+  padding: 0;
+  background: none;
+  clip-path: none;
+}
+
+.overlay[data-layout="menu"] :is(.console-head, .console-rail)::before,
+.overlay[data-layout="menu"] .console-head::after {
+  display: none;
+}
+
+.overlay[data-layout="menu"] .head-title {
+  position: relative;
+  padding-bottom: 0.8em;
+  margin-bottom: 0.8em;
+}
+
+.overlay[data-layout="menu"] .head-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 44em;
+  height: 0.7em;
+  background: var(--tile-glyph) left center / auto 100% repeat-x;
+  image-rendering: pixelated;
+  -webkit-mask: linear-gradient(90deg, #000 30%, transparent 78%);
+  mask: linear-gradient(90deg, #000 30%, transparent 78%);
+}
+
+.overlay[data-layout="menu"] h1 {
+  width: max-content;
+  margin-top: 0.12em;
+  font-size: 5.6em;
+  letter-spacing: 0.035em;
+  color: transparent;
+  background: linear-gradient(#fff6ea 0 44%, #ffdcb4 44% 62%, #ffb563 62%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 0.07em rgba(255, 122, 42, 0.62));
+}
+
+.overlay[data-layout="menu"] .lede {
+  max-width: 24em;
+  font-size: 0.9em;
+  color: var(--bone);
+}
+
+.overlay[data-layout="menu"] .button-column {
+  counter-reset: breaker;
+  width: 17em;
+}
+
+.overlay[data-layout="menu"] .button-column button {
+  padding: 0.92em 1em 0.8em;
+  font-size: 0.86em;
+}
+
+.overlay[data-layout="menu"] .button-column button::after {
+  counter-increment: breaker;
+  content: counter(breaker, decimal-leading-zero);
+  margin-left: auto;
+  font: 600 0.82em/1 var(--font-read);
+  letter-spacing: 0;
+  color: var(--bone-faint);
+}
+
+.overlay[data-layout="menu"] .fine-print {
+  margin-top: 1em;
+}
+
+.record-strip {
+  --c-tr: 0.7em;
+  position: absolute;
+  left: calc(4.4em + var(--safe-l));
+  bottom: calc(1.5em + var(--safe-b));
+  padding: var(--bw);
+}
+
+.record-strip .overlay-stat {
+  min-width: 7.4em;
+  background: none;
+}
+
+.record-strip .overlay-stat + .overlay-stat {
+  border-left: var(--bw) solid #09070b;
+  box-shadow: inset 1px 0 0 #3a3238;
+}
+
+.record-strip .readout {
+  font-size: 1.05em;
+}
+
+/* Pause and game over: one stacked console in the middle of the hold. */
+
+.overlay[data-layout="compact"] .console {
+  width: 25em;
+  grid-template: "head" auto "rail" auto / minmax(0, 1fr);
+}
+
+.overlay[data-layout="compact"] .console-head {
+  padding-bottom: 0.9em;
+}
+
+.overlay[data-layout="compact"] .head-band {
+  display: block;
+  height: 0.5em;
+  margin: -0.75em -1.2em 0.9em;
+  background: repeating-linear-gradient(-45deg, var(--ember) 0 0.5em, #140d0a 0.5em 1em);
+}
+
+.overlay[data-mode="gameover"] .head-band {
+  background: var(--furnace);
+}
+
+.overlay[data-mode="gameover"] .eyebrow {
+  color: var(--furnace);
+}
+
+.overlay[data-mode="gameover"] .eyebrow::before {
+  background: var(--furnace);
+}
+
+.overlay[data-mode="gameover"] h1 {
+  color: #ffd9d2;
+}
+
+.overlay[data-layout="compact"] h1 {
+  font-size: 2.5em;
+}
+
+.overlay[data-layout="compact"] .lede {
+  margin-top: 0.7em;
+}
+
+.overlay[data-layout="compact"] .fine-print {
+  margin-top: 0.8em;
+}
+
+/* Foundry, Archive, Controls, refit: head, bay and control rail across the stage. */
+
+.overlay[data-layout="wide"] .console {
+  width: 100%;
+  max-height: 100%;
+  grid-template: "head" auto "bay" minmax(0, 1fr) "rail" auto / minmax(0, 1fr);
+}
+
+/* The Archive and the Foundry keep one size whatever list is in view. */
+.overlay:is([data-mode="wiki"], [data-mode="foundry"]) .console {
+  height: 100%;
+}
+
+.overlay[data-mode="controls"] .console {
+  width: min(54em, 100%);
+}
+
+.overlay[data-layout="wide"] .console-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  column-gap: 2.4em;
+}
+
+.overlay[data-layout="wide"] .lede {
+  justify-self: end;
+  max-width: 34em;
+  text-align: right;
+}
+
+.overlay[data-layout="wide"] .console-head {
+  padding: 0.6em 1.2em 0.5em;
+}
+
+.overlay[data-layout="wide"] h1 {
+  font-size: 1.8em;
+}
+
+.overlay[data-layout="wide"] .console-rail {
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  padding: 0.4em 0.5em;
+}
+
+.overlay[data-layout="wide"] .button-column {
+  flex-direction: row;
+}
+
+.overlay[data-layout="wide"] .button-column button {
+  min-width: 13em;
+}
+
+.overlay[data-mode="intermission"] .console-rail {
+  padding: 0;
+  background: none;
+  clip-path: none;
+}
+
+.overlay[data-mode="intermission"] .console-rail::before {
+  display: none;
+}
+
+.bay-section {
+  --c-tr: 1em;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+  padding: 0.75em 0.5em 0.75em 1.2em;
+}
+
+.bay-scroll,
+.codex-entries {
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #5a4f55 #09070b;
+}
+
+.bay-scroll {
+  padding-right: 0.7em;
+}
+
+.bay-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 0.5em;
+}
+
+.bay-title {
+  margin-top: 0.36em;
+  font: 700 1.35em/0.9 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.bay-readout {
+  text-align: right;
+}
+
+.bay-value {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.35em;
+  margin-top: 0.3em;
+  font: 700 1.45em/1 var(--font-read);
+  color: var(--ember-hot);
+}
+
+.bay-value .mark {
+  font-size: 0.8em;
+}
+
+.bay-head + .glyphs {
+  margin-bottom: 0.55em;
+}
+
+/* ---------------------------------------------------------------- Controls */
+
+.instruction-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45em;
+}
+
+.binding {
+  --c-br: 0.6em;
+  padding: 0.9em 1em 1.3em;
+}
+
+.binding:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
+}
+
+.binding-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.36em;
+  margin-top: 0.8em;
+  font-size: 1.15em;
+}
+
+.key-join {
+  font: 600 0.6em/1 var(--font-label);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bone-faint);
+}
+
+.controls-notes {
+  margin-top: 1em;
+  font-size: 0.82em;
+  line-height: 1.4;
+  color: var(--bone-dim);
+}
+
+/* ---------------------------------------------------------------- Foundry */
+
+.shop-list {
+  display: grid;
+  gap: 0.4em;
+}
+
+/* The Foundry's shelves: one row of tabs, and the note for the shelf in view. */
+.shop-shelves {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.4em;
+}
+
+.overlay .shop-tab {
+  --c-br: 0.4em;
+  padding: 0.66em 0.8em 0.56em;
+  font-size: 0.7em;
+  letter-spacing: 0.16em;
+}
+
+/* A menu button the player is being pointed at, and a shelf not yet opened. */
+.overlay button.due .lamp,
+.overlay .shop-tab.unseen .lamp {
+  background: var(--ember-hot);
+  box-shadow: 0 0 0 1px var(--ember-deep);
+  animation: blink 0.9s steps(2, jump-none) infinite;
+}
+
+.overlay button.due {
+  --plate-hi: var(--ember);
+  --plate-lo: var(--ember-deep);
+}
+
+/* The Foundry's first visit: one row lit, the rest of the shelf stood back. */
+#shopList[data-guided="on"] .shop-row:not(.guided) {
+  opacity: 0.38;
+}
+
+.shop-shelf-note {
+  padding: 0.15em 0.2em 0.1em;
+  font-size: 0.78em;
+  color: var(--bone-dim);
+}
+
+.shop-row.sealed .shop-name,
+.shop-row.sealed .pips {
+  opacity: 0.55;
+}
+
+.shop-row {
+  --c-br: 0.6em;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 1.1em;
+  padding: 0.62em 0.7em 0.62em 1.2em;
+}
+
+.shop-row.stamped {
+  animation: stamp-row 0.24s steps(4) both;
+}
+
+.pips {
+  display: flex;
+  gap: 0.22em;
+  min-width: 1.3em;
+}
+
+.pips i {
+  width: 0.5em;
+  height: 1.3em;
+  background: #09070b;
+  box-shadow: inset 0 0 0 1px #62565c;
+}
+
+.pips i.on {
+  background: var(--accent, var(--ember));
+  box-shadow: none;
+}
+
+.shop-name {
+  font: 700 0.9em/1.1 var(--font-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.shop-desc {
+  margin-top: 0.3em;
+  font-size: 0.78em;
+  color: var(--bone-dim);
+}
+
+.shop-level {
+  font: 600 0.7em/1 var(--font-read);
+  color: var(--bone-dim);
+  white-space: nowrap;
+}
+
+.shop-row.maxed .shop-level {
+  color: var(--accent, var(--ember-hot));
+}
+
+/* A bought licence that has been switched off. */
+.shop-row.switched-off .shop-name,
+.shop-row.switched-off .shop-desc,
+.shop-row.switched-off .pips {
+  opacity: 0.5;
+}
+
+.overlay .shop-switch {
+  gap: 0.6em;
+  min-width: 5.6em;
+}
+
+/* A calibration's switch beside the button for its next level. */
+.shop-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5em;
+}
+
+.overlay .shop-buy {
+  justify-content: center;
+  min-width: 8em;
+  padding: 0.74em 0.9em 0.64em;
+  font-size: 0.72em;
+}
+
+.shop-buy .mark {
+  margin-left: -0.3em;
+  color: var(--ember-hot);
+}
+
+/* ---------------------------------------------------------------- Field Refit */
+
+/* One decision at a time: the cards carry the screen until a module is primed, then the socket
+   rail lights and the other cards stand down. */
+
+.refit {
+  display: grid;
+  align-content: center;
+  gap: 0.6em;
+  min-height: 0;
+}
+
+.offer-grid,
+.socket-rail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6em;
+}
+
+/* A cache's intercept is a fourth card beside the three. Four across are narrower, so a name is
+   set smaller: one that wraps makes every card of the row a line taller. */
+.offer-grid[data-count="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.offer-grid[data-count="4"] .offer-name {
+  font-size: 1.22em;
+}
+
+/* A wager sits under the sockets as one row: it rides on the next wave, it is not a fourth module. */
+.overlay button.wager-card {
+  --c-br: 0.6em;
+  --lane-accent: var(--ember-hot);
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.1em;
+  width: 100%;
+  padding: 0.7em 1em;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.wager-name {
+  font: 700 1.3em/1 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wager-terms {
+  display: grid;
+  gap: 0.15em;
+  font: 500 1.05em/1.25 var(--font-body);
+}
+
+.wager-terms .offer-up,
+.wager-terms .offer-down {
+  margin-top: 0;
+}
+
+.wager-state {
+  font: 700 0.9em/1 var(--font-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bone-dim);
+}
+
+.wager-card[aria-pressed="true"] .wager-state {
+  color: var(--ember-hot);
+}
+
+/* A seated module that may be tempered at this refit. It stays seated, so its name is not struck. */
+.overlay button.refit-socket.temperable .socket-power {
+  color: var(--ember-hot);
+}
+
+.overlay button.refit-socket.temperable .socket-name {
+  text-decoration: none;
+  color: var(--bone);
+}
+
+.overlay button.offer-card {
+  --c-tl: 0.9em;
+  --c-br: 0.9em;
+  --plate-fill: linear-gradient(rgba(25, 21, 27, 0.9), rgba(12, 10, 14, 0.95));
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0;
+  min-height: 10em;
+  padding: 1.15em 1.2em 1.2em 1.7em;
+  font: 500 1em/1.3 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.overlay button.offer-card[data-cursor] {
+  --plate-hi: var(--lane-accent);
+  --plate-lo: color-mix(in srgb, var(--lane-accent) 45%, #09070b);
+  --plate-fill: linear-gradient(rgba(44, 37, 46, 0.94), rgba(20, 17, 23, 0.96));
+}
+
+.overlay button.offer-card.primed {
+  --plate-hi: var(--ember-hot);
+  --plate-lo: var(--ember);
+  --plate-fill: linear-gradient(rgba(64, 27, 9, 0.7), rgba(22, 10, 6, 0.86));
+}
+
+[data-state="primed"] .offer-card:not(.primed) {
+  opacity: 0.4;
+}
+
+[data-state="primed"] .offer-card:not(.primed)[data-cursor] {
+  opacity: 0.85;
+}
+
+.offer-tag {
+  font: 700 0.62em/1 var(--font-label);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--lane-accent);
+}
+
+.offer-name {
+  margin-top: 0.55em;
+  font: 700 1.55em/0.95 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+
+.offer-grade {
+  margin-top: 0.55em;
+  font: 600 0.66em/1 var(--font-read);
+  color: var(--bone-dim);
+}
+
+.offer-grade[data-variant="overclocked"] {
+  color: var(--ember-hot);
+}
+
+.offer-grade[data-variant="damped"] {
+  color: var(--bone-faint);
+}
+
+.offer-up,
+.offer-down,
+.file-line.up,
+.file-line.down {
+  position: relative;
+  padding-left: 1.2em;
+}
+
+.offer-up,
+.offer-down {
+  font-size: 0.92em;
+  line-height: 1.25;
+}
+
+.offer-up {
+  margin-top: 1.1em;
+  color: var(--bone);
+}
+
+.offer-down {
+  margin-top: 0.4em;
+}
+
+.offer-up::before,
+.offer-down::before,
+.file-line.up::before,
+.file-line.down::before {
+  position: absolute;
+  left: 0;
+  font: 700 1em/1.2 var(--font-read);
+}
+
+.offer-up::before,
+.file-line.up::before {
+  content: "+";
+  color: var(--mint);
+}
+
+.offer-down,
+.file-line.down {
+  color: #ffab9c;
+}
+
+.offer-down::before,
+.file-line.down::before {
+  content: "\2212";
+  color: var(--furnace);
+}
+
+.refit-socket,
+.overlay button.refit-socket {
+  --c-tl: 0px;
+  --c-br: 0.6em;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 0.5em 0.7em;
+  min-height: 3.5em;
+  padding: 0.65em 0.9em 0.6em;
+  font: 500 1em/1.2 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+}
+
+.refit-socket .label {
+  color: var(--lane-accent);
+}
+
+/* What the seated module does, under its socket: shown on hover or under the cursor. Its room
+   is kept whether it shows or not, so nothing moves when it does. A phone has no hover: there it
+   shows while a module is primed, which is when a socket is about to be overwritten. */
+.socket-cell {
+  display: grid;
+  align-content: start;
+}
+
+.socket-detail {
+  --c-br: 0.5em;
+  display: grid;
+  gap: 0.3em;
+  margin-top: 0.35em;
+  padding: 0.6em 0.8em 0.65em;
+  visibility: hidden;
+}
+
+.socket-detail .offer-up,
+.socket-detail .offer-down {
+  display: block;
+  margin-top: 0;
+}
+
+.socket-cell:hover .socket-detail,
+.socket-cell:has([data-cursor]) .socket-detail {
+  visibility: visible;
+}
+
+html[data-input="touch"] .socket-detail {
+  display: none;
+}
+
+html[data-input="touch"] [data-state="primed"] .socket-detail {
+  display: grid;
+  visibility: visible;
+}
+
+.socket-pip {
+  width: 0.7em;
+  height: 0.7em;
+  background: var(--tile-grate) 0 0 / 0.35em 0.35em;
+  box-shadow: 0 0 0 var(--bw) color-mix(in srgb, var(--lane-accent) 55%, #09070b);
+}
+
+.refit-socket.seated .socket-pip {
+  background: var(--slot-fill);
+}
+
+.socket-name {
+  justify-self: end;
+  overflow: hidden;
+  font: 700 0.74em/1.1 var(--font-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bone-dim);
+}
+
+.refit-socket.seated .socket-name {
+  color: var(--bone);
+}
+
+button.refit-socket.seated .socket-name {
+  color: var(--bone-dim);
+  text-decoration: line-through;
+  text-decoration-color: var(--furnace);
+}
+
+.socket-power {
+  grid-column: 1 / -1;
+  font: 600 0.66em/1.2 var(--font-read);
+  color: var(--bone-dim);
+}
+
+.socket-power[data-fit="matched"] {
+  color: var(--lane-accent);
+}
+
+div.refit-socket {
+  opacity: 0.8;
+}
+
+.overlay button.refit-socket {
+  --plate-hi: var(--lane-accent);
+  --plate-lo: color-mix(in srgb, var(--lane-accent) 45%, #09070b);
+}
+
+.overlay button.refit-socket::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--lane-accent);
+  opacity: 0.07;
+  animation: armed 0.8s steps(2) infinite;
+}
+
+.overlay button.refit-socket[data-cursor] {
+  --plate-fill: linear-gradient(rgba(44, 37, 46, 0.94), rgba(20, 17, 23, 0.96));
+}
+
+.overlay button.refit-socket[data-cursor]::after {
+  opacity: 0.26;
+  animation: none;
+}
+
+/* ---------------------------------------------------------------- Archive */
+
+.codex {
+  display: grid;
+  grid-template: minmax(0, 1fr) / 12em 15em minmax(0, 1fr);
+  gap: 0.45em;
+  min-height: 0;
+}
+
+.codex-rail {
+  --c-bl: 0.8em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  padding: 0.7em 0.6em;
+}
+
+.overlay .codex-tab {
+  padding: 0.9em 0.8em 0.8em;
+  font-size: 0.7em;
+  letter-spacing: 0.16em;
+}
+
+.codex-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.8em 0.4em 0.7em 0.8em;
+}
+
+.codex-note {
+  padding-right: 0.4em;
+  font-size: 0.72em;
+  line-height: 1.38;
+  color: var(--bone-dim);
+}
+
+.codex-list > .glyphs {
+  flex: none;
+  margin: 0.6em 0.4em 0.5em 0;
+}
+
+.codex-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24em;
+  padding-right: 0.4em;
+}
+
+.codex-group-title {
+  margin-top: 0.7em;
+  color: var(--ember);
+}
+
+.codex-group-title:first-child {
+  margin-top: 0.2em;
+}
+
+.codex-group-note {
+  margin-bottom: 0.2em;
+  font-size: 0.66em;
+  line-height: 1.3;
+  color: var(--bone-faint);
+}
+
+.overlay .codex-entry {
+  --c-br: 0.4em;
+  flex: none;
+  padding: 0.62em 0.7em 0.52em;
+  font-size: 0.68em;
+  letter-spacing: 0.14em;
+}
+
+.overlay .codex-entry.unknown {
+  color: var(--bone-faint);
+  border-style: dashed;
+}
+
+.codex-entry .lamp {
+  background: color-mix(in srgb, var(--accent, var(--bone-faint)) 45%, #09070b);
+}
+
+.codex-detail {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 0.45em;
+  min-height: 0;
+}
+
+.codex-detail[data-model="none"] .codex-window {
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(rgba(9, 7, 11, 0.9), rgba(9, 7, 11, 0.82)),
+    var(--tile-plate) 0 0 / 12em 12em;
+  image-rendering: pixelated;
+}
+
+/* Seven texel rows of 0.8em; a glyph is five texels wide. */
+.codex-detail[data-model="none"] .codex-window::before {
+  content: "";
+  width: 27.2em;
+  max-width: 90%;
+  height: 5.6em;
+  background: var(--accent, var(--ember));
+  -webkit-mask: var(--tile-glyph) calc(var(--inscription) * -4em) center / auto 100% repeat-x;
+  mask: var(--tile-glyph) calc(var(--inscription) * -4em) center / auto 100% repeat-x;
+}
+
+/* A district's file shows its picture in the window. */
+.codex-picture {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.codex-detail[data-model="image"] .codex-picture {
+  display: block;
+}
+
+/* Nothing is painted inside the window: the model on the canvas behind is the picture. */
+.codex-window {
+  position: relative;
+  box-shadow: inset 0 0 0 var(--bw) #3a3238;
+}
+
+.codex-window i {
+  position: absolute;
+  width: 1.3em;
+  height: 1.3em;
+  border: 0 solid var(--accent, var(--ember));
+}
+
+.codex-window i:nth-child(1) {
+  left: 0;
+  top: 0;
+  border-width: var(--bw) 0 0 var(--bw);
+}
+
+.codex-window i:nth-child(2) {
+  right: 0;
+  top: 0;
+  border-width: var(--bw) var(--bw) 0 0;
+}
+
+.codex-window i:nth-child(3) {
+  right: 0;
+  bottom: 0;
+  border-width: 0 var(--bw) var(--bw) 0;
+}
+
+.codex-window i:nth-child(4) {
+  left: 0;
+  bottom: 0;
+  border-width: 0 0 var(--bw) var(--bw);
+}
+
+.codex-file {
+  --plate-fill: linear-gradient(rgba(25, 21, 27, 0.88), rgba(12, 10, 14, 0.94));
+  --c-br: 1em;
+  padding: 0.9em 1.3em 1.1em;
+}
+
+.file-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1em;
+}
+
+.file-title {
+  font: 700 1.7em/0.85 var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent, var(--bone));
+}
+
+.file-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3em;
+}
+
+.chip {
+  padding: 0.42em 0.6em 0.36em;
+  font: 600 0.6em/1 var(--font-read);
+  color: var(--bone-dim);
+  background: #09070b;
+  box-shadow: inset 0 0 0 1px #3a3238;
+}
+
+.codex-file > .glyphs {
+  margin: 0.6em 0 0.2em;
+}
+
+.file-line {
+  max-width: 44em;
+  margin-top: 0.5em;
+  font-size: 0.88em;
+  line-height: 1.4;
+}
+
+.file-line.counter,
+.file-line.note {
+  color: var(--bone-dim);
+}
+
+.file-line.tags {
+  margin-top: 0.8em;
+  font: 600 0.64em/1 var(--font-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent, var(--bone-dim));
+}
+
+
+/* ---------------------------------------------------------------- Motion */
+
+@keyframes wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes wipe-out {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+@keyframes stamp {
+  from {
+    transform: scale(1.4);
+    color: #ffffff;
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes stamp-row {
+  from {
+    transform: translateX(0.5em);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes armed {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes clamp-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* ---------------------------------------------------------------- Death */
+
+/* The frame's instruments fail one after another while it dies, and stay dark behind the
+   game-over screen. The clock is js/ui/death.js. */
+.stage[data-dead] :is(.hud > *, .relay-plot) {
+  animation: instrument-out 0.42s steps(5) both;
+}
+
+.stage[data-dead] .hud > :nth-child(2n) {
+  animation-delay: 0.16s;
+}
+
+.stage[data-dead] .hud > :nth-child(3n) {
+  animation-delay: 0.3s;
+}
+
+.stage[data-dead] .relay-plot {
+  animation-delay: 0.46s;
+}
+
+@keyframes instrument-out {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  20%,
+  60% {
+    opacity: 0.15;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- Touch */
+
+/* Covers the whole screen, the bars beside the stage included, so its controls sit a thumb's reach
+   from the edge of the glass whatever shape the screen is. Only the controls take a touch; the rest
+   falls through to the stage. */
+.touch {
+  position: fixed;
+  inset: 0;
+  font-size: var(--stage-em);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: var(--bw) solid color-mix(in srgb, var(--bone) 38%, transparent);
+  border-radius: 50%;
+  font: 700 1.05em/1 var(--font-label);
+  letter-spacing: 0.18em;
+  text-indent: 0.18em;
+  text-transform: uppercase;
+  color: var(--bone);
+  background: rgba(9, 7, 11, 0.4);
+  pointer-events: auto;
+}
+
+.touch-button.fire {
+  right: calc(env(safe-area-inset-right) + 2.6em);
+  bottom: 4.6em;
+  width: 8.6em;
+  height: 8.6em;
+  border-color: color-mix(in srgb, var(--ember) 80%, transparent);
+}
+
+.touch-button.fire.held {
+  background: color-mix(in srgb, var(--ember) 36%, transparent);
+}
+
+.touch-button.knife {
+  right: calc(env(safe-area-inset-right) + 12.4em);
+  bottom: 1.8em;
+  width: 5.8em;
+  height: 5.8em;
+}
+
+/* Grenades sit at the top, left of the plot, well away from Fire and Knife: reached on purpose,
+   never by a slip of the thumb. */
+.touch-button.grenade {
+  right: calc(env(safe-area-inset-right) + 18.4em);
+  width: 4.9em;
+  height: 4.9em;
+  font-size: 0.82em;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+}
+
+.touch-button.frag {
+  top: 1.4em;
+  border-color: color-mix(in srgb, #ff9a3c 70%, transparent);
+}
+
+.touch-button.shock {
+  top: 7em;
+  border-color: color-mix(in srgb, #9fd4ff 70%, transparent);
+}
+
+.touch-button.grenade.empty {
+  opacity: 0.35;
+}
+
+.touch-stick {
+  position: absolute;
+  width: 9.6em;
+  height: 9.6em;
+  margin: -4.8em 0 0 -4.8em;
+  border: var(--bw) solid color-mix(in srgb, var(--bone) 30%, transparent);
+  border-radius: 50%;
+  background: rgba(9, 7, 11, 0.3);
+}
+
+.touch-stick i {
+  will-change: transform;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4em;
+  height: 4em;
+  margin: -2em 0 0 -2em;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bone) 55%, transparent);
+}
+
+/* Played by touch, the bottom corners belong to the thumbs: health goes up under the strip, and of
+   the rig only what changes mid-fight stays, under the map. */
+html[data-input="touch"] .strip-pause {
+  display: grid;
+}
+
+html[data-input="touch"] .hud-vitals {
+  top: 4.95em;
+  bottom: auto;
+}
+
+/* Beside the strip it would run under the map on a phone, so it goes under the health plate. */
+html[data-input="touch"] .twist-tag {
+  position: absolute;
+  left: 0;
+  top: 9.05em;
+}
+
+html[data-input="touch"] .ground-tag {
+  position: absolute;
+  left: 0;
+  top: 12.5em;
+}
+
+html[data-input="touch"] .ground-tag.slag {
+  top: 15.95em;
+}
+
+/* With the top row full, what the Relay says goes to the one clear stretch: low, between the
+   thumbs. The banner sits lowest, without its glyph strips, so that it stops short of Knife; the
+   status line sits above it and grows upward, since a first-time note runs to several lines. */
+html[data-input="touch"] .wave-banner {
+  top: auto;
+  bottom: 1.2em;
+}
+
+html[data-input="touch"] .banner-plate .glyphs {
+  display: none;
+}
+
+html[data-input="touch"] .banner-plate p {
+  font-size: 1.1em;
+  letter-spacing: 0.16em;
+}
+
+html[data-input="touch"] .callout {
+  top: auto;
+  bottom: 4em;
+  max-width: 24em;
+}
+
+/* The plot above it: 0.9em down, 0.3em of padding twice, its canvas (all in the stage's em). */
+html[data-input="touch"] .hud-rig {
+  top: calc((1.5 + var(--plot-height)) * var(--stage-em) + 0.6em);
+  bottom: auto;
+}
+
+html[data-input="touch"] .hud-rig :is(.rig-tab, .empty-copy, .socket-list),
+html[data-input="touch"] .hud-rig:not(:has(.tool-row, .weapon-chip)) {
+  display: none;
+}
+
+html[data-input="touch"] .weapon-rack {
+  pointer-events: auto;
+}
+
+html:not([data-input="touch"]) [data-for="touch"],
+html[data-input="touch"] [data-for="keys"] {
+  display: none;
+}
+
+[data-for="touch"] .key-join {
+  font-size: 0.78em;
+  color: var(--bone-dim);
+}
+
+/* The pause hold's hint line gives way to a line for typing an override, on touch only: a
+   keyboard can type one anywhere. 16px is the least Safari will focus without zooming the page. */
+.code-line {
+  display: none;
+  width: 100%;
+  margin-top: 0.8em;
+  padding: 0.5em 0.7em;
+  border: var(--bw) solid var(--iron-3);
+  border-radius: 0;
+  font: 500 max(1em, 16px) / 1.2 var(--font-read);
+  color: var(--bone);
+  background: var(--iron-0);
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  appearance: none;
+}
+
+.code-line:focus {
+  border-color: var(--ember);
+}
+
+.code-line::placeholder {
+  color: var(--bone-faint);
+}
+
+html[data-input="touch"] .overlay[data-mode="pause"] .code-line {
+  display: block;
+}
+
+html[data-input="touch"] .overlay[data-mode="pause"] .fine-print {
+  display: none;
+}
+
+/* A finger needs more to land on than a cursor does. */
+html[data-input="touch"] .overlay button {
+  min-height: calc(var(--read-em) * 2.9);
+}
+
+html[data-input="touch"] .button-column {
+  gap: 0.55em;
+}
+
+/* A stage short enough that --read-em has stopped shrinking with it (442px is 11.5px / 0.026):
+   the menus keep their type and give up room instead. */
+@media (max-height: 442px), (max-width: 786px) {
+  .overlay[data-layout="menu"] {
+    padding-left: calc(2.6em + var(--safe-l));
+  }
+
+  .overlay[data-layout="menu"] .console {
+    gap: 0.8em;
+  }
+
+  .overlay[data-layout="menu"] h1 {
+    font-size: 3.4em;
+  }
+
+  .overlay[data-layout="menu"] .fine-print,
+  .overlay:is([data-mode="pause"], [data-mode="gameover"]) .lede {
+    display: none;
+  }
+
+  .record-strip {
+    left: auto;
+    right: calc(1.5em + var(--safe-r));
+  }
+}
+
+.rotate-notice {
+  display: none;
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .rotate-notice {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    font: 700 1.5rem/1.3 var(--font-display);
+    letter-spacing: 0.14em;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--bone);
+    background: #050406;
+  }
+}
+
+/* ---------------------------------------------------------------- Dev and failure readouts */
+
+.debug {
+  position: absolute;
+  top: 0.8em;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font: 12px/1.4 var(--font-read);
+  color: #9ed8ff;
+  background: rgba(7, 6, 10, 0.72);
+  padding: 6px 8px;
+  pointer-events: none;
+}
+
+.fatal {
+  position: absolute;
+  inset: auto 10% 40%;
+  margin: 0;
+  padding: 16px 20px;
+  font-size: 16px;
+  text-align: center;
+  color: var(--bone);
+  background: #280a08;
+  border: 2px solid var(--furnace);
+}
