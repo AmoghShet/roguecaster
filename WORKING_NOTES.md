@@ -1551,3 +1551,21 @@ User on the plain-shell F: "This looks a lot better." Two asks: the grenade butt
 - For the build (my reading, told to the user): unlit covers both an empty belt and no belt licence yet, since a button on a shell cannot come and go as the landscape ones do.
 - 2b3ffe5 swept in the plain-shell change; one slip on the way (a second `const belt` in the run) showed as a syntax error in the first reshoot and is fixed.
 - screenshots/portrait/F-grenades-lit-and-unlit.png; F-forged-handheld*.png reshot.
+
+## 2026-12-15 17:13 — Mock-up F approved with a darker shell; building it (plan)
+
+User: "Awesome. Final thing, just make the shell a little darker so that it doesn't catch the eye as much." (in answer to "Should I build this version?"). Read as the go-ahead, with that change. Shell is now #19151b -> #100d12 with dimmer bevels; hinge to match. The mock (dev/runs/ds.js mock=f, CSS classes .fh-*) is the visual spec.
+
+Build plan for portrait play ("the handheld"), in two steps as told to the user:
+Step 1, playable on a phone: the play screen and the menus a run needs (start, directive, refit, pause, game over).
+Step 2: Foundry, Archive, Controls in portrait; audit at portrait sizes.
+
+Design decisions (mine unless marked):
+- Portrait play is for touch held upright: `(pointer: coarse) and (orientation: portrait)`, the same test the rotate notice used. One flag, `html[data-portrait]`, set by js/ui/hold.js (RC.ui.hold: portrait, set(), onChange()); CSS and JS both read it; dev runs force it with ?hold=portrait.
+- Page: lid (16:9 picture, 5 px bezel, so no lens change at all) / hinge (stamped name) / base (second screen, then the pad). #stage stays the picture; .hinge and .deck are new siblings in #frame, shown only in portrait.
+- Second screen: rail (wave, hostiles, health with a thin regen line), then plot left and kit right. The kit is a wrapping column that shows what fits in priority order: weapon rack, belt, twist/relay/slag tags, field tools, sockets last.
+- HUD parts are the same nodes, moved into the deck's slots when portrait comes on and put back when it goes (js/ui/deck.js). hud.js is untouched.
+- Pad: fixed height. Stick rests in a well and centres under the thumb anywhere on the pad's left side (user was told). Diamond: Frag top, Shock left, Fire right, Knife bottom; Swap and Pause plates centre-bottom. Grenade buttons lit only while the belt holds a grenade (user asked); dark with an empty belt or none.
+- Turning: drag anywhere that is not a control, and off Fire while holding it. Same turn per pixel of thumb travel as the phone has in landscape.
+- Menus cover the whole page in portrait (most room; Foundry/Archive will need it).
+- Until step 2, Foundry/Archive/Controls in portrait ask for a turn of the phone (the old notice, kept for those three only).

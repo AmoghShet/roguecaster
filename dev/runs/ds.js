@@ -148,14 +148,14 @@ RCDEV.runs.ds = async function (api, params) {
     #phone[data-mock="d"] .ds-rail { height: 44px; border-bottom: 0; }
     #phone[data-mock="d"] .ds-base { padding: 9px 6px 0; }
     /* f: the handheld in the HUD's iron: plain faces, hard bevels, cut corners, no gloss. */
-    .fh-shell { position: relative; background: linear-gradient(#262027, #17131a);
-      box-shadow: inset 0 2px 0 #51464c, inset 2px 0 0 #3a3238, inset -2px 0 0 #16121a; }
+    .fh-shell { position: relative; background: linear-gradient(#19151b, #100d12);
+      box-shadow: inset 0 2px 0 #332c32, inset 2px 0 0 #241f25, inset -2px 0 0 #0c0a0e; }
     .fh-lid { flex: none; padding: 6px 5px 7px; clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%, 0 9px); }
     .fh-glass { position: relative; background: #000; box-shadow: 0 0 0 2px #09070b, 0 0 0 3px #51464c; }
     .fh-hinge { flex: none; height: 17px; display: grid; grid-template-columns: 44px 1fr 44px; gap: 3px; padding: 2px 0; background: #050406; }
     .fh-hinge i { display: grid; place-items: center;
-      background: linear-gradient(#51464c 0 2px, #2a242b 2px 58%, #1b161d 58% calc(100% - 2px), #09070b calc(100% - 2px)); }
-    .fh-hinge b { font: 700 7.5px/1 var(--font-display); letter-spacing: 0.5em; text-indent: 0.5em; text-transform: uppercase; color: #81747b; }
+      background: linear-gradient(#332c32 0 2px, #1d181f 2px 58%, #141116 58% calc(100% - 2px), #09070b calc(100% - 2px)); }
+    .fh-hinge b { font: 700 7.5px/1 var(--font-display); letter-spacing: 0.5em; text-indent: 0.5em; text-transform: uppercase; color: #6f655d; }
     .fh-base { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 7px 5px 0;
       clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px)); }
     .fh-glass.sub { flex: none; background: #0b090d; }
@@ -173,7 +173,7 @@ RCDEV.runs.ds = async function (api, params) {
         linear-gradient(#6f655d, #6f655d) 9px center / 8px 2px no-repeat,
         linear-gradient(#6f655d, #6f655d) calc(100% - 9px) center / 8px 2px no-repeat,
         #09070b;
-      box-shadow: inset 0 0 0 2px #050406, 0 0 0 2px #3a3238; }
+      box-shadow: inset 0 0 0 2px #050406, 0 0 0 2px #2a242b; }
     .fh-stick i { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%;
       background: #2a242b; box-shadow: inset 0 0 0 2px #6a5d64, 0 3px 0 #050406; transform: translate(6px, -18px); }
     .fh-face { position: absolute; right: 14px; top: 50%; width: 168px; height: 168px; margin-top: -94px; }
