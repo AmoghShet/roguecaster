@@ -1654,3 +1654,13 @@ User: "Yes" to "Should I push this to the test build at amoghshet.github.io/rogu
 - A false alarm in my own check: I compared the live root's js/ui/deck.js with ed8a5e7's, and ed8a5e7 has no such file (the live URL is 404, as it should be). Compare only files the root has.
 - Worktree and branch portrait-test removed. origin/main is two commits ahead of anything local (8f45efc, 7f2676d): `git merge -s ours origin/main` before depth is promoted.
 - Waiting on the user's phone for: whether the wheel reads as the way to turn, its rate (pi per wheel width), reach from the buttons, and the smaller second screen.
+
+## 2026-12-15 19:52 — Swap dark until a second weapon; the wheel a little higher (not pushed)
+
+User, after trying the wheel on the phone: "Question: what does swap do?" (it cycles the two weapons; with only the rifle it does nothing), then "Yes that needs fixing and the turn wheel needs to be a tad higher".
+- Swap: js/ui/touch.js update() writes `data-spare="none|ready"` on the pad's Swap key from state.weaponInventory.length; CSS shows "none" as dark iron (ring #3a3238, label --bone-faint), the look an unlit grenade button has. "ready" is the key as Pause is.
+- Wheel higher: I read "higher" as its place on the page, not its rate; said so to the user. --wheel-row 54 -> 66 px and the pad 12 px taller (clamp(242px, 32dvh + 46px, 346px)), so the stick and buttons stay where they were from the pad's foot and the wheel is 12 px further from Frag, which sits right under where the right thumb reaches for it. The second screen gives up those 12 px: on 390x664 it is 155 px, and with two weapons, a belt and the countdown plate all three still show whole (looked).
+- Pages 600 px tall or less: a first try at a 206 px pad pushed the belt row off the second screen (two weapons held). Instead the pad stays 196 px and its parts shrink again: row 56, stick 104, cap 56, face 136, buttons 50.
+- Checks: 63 now (with one weapon Swap is dark; with a second it is lit like Pause), all pass at the five sizes. `&show=1&spare=0` poses the fight without the second weapon.
+- Picture: screenshots/portrait/built/6-wheel-higher-swap-dark.png (sent).
+- Before the commit: 25 suites pass; audit clean (82 scenes x 4 landscape sizes, 0 issues; upright all 63 at the five sizes). The live test build (origin/main 7f2676d, portrait/ from d24b866) does not have these two changes: refreshing it needs the user's yes.

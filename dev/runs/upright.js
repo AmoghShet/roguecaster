@@ -4,6 +4,7 @@
 // the real handlers with made-up touch pointers. Prints a report over the page.
 //   SHOT_PAGE=phone.html dev/shot.sh "size=390x664&hold=portrait&run=upright" out.png 390 664
 //   &show=1 leaves a fight on screen with the stick, Fire and the turn wheel held, for a picture
+//           (&spare=0 without the second weapon it otherwise gives)
 RCDEV.runs.upright = async function (api, params) {
   const { sim, state, RC } = api;
   const report = [];
@@ -176,7 +177,9 @@ RCDEV.runs.upright = async function (api, params) {
   if (params.show) {
     state.grenades.endless = true;
     state.grenades.belt = 2;
-    state.weaponInventory.push("shotgun");
+    if (params.spare !== "0") {
+      state.weaponInventory.push("shotgun");
+    }
     down(1, stickX, stickY);
     move(1, stickX + 14, stickY - 30);
     down(2, ...centre(fireNode));
@@ -276,10 +279,13 @@ RCDEV.runs.upright = async function (api, params) {
   pump(2);
   check("with the belt empty they go dark again", frag.dataset.belt === "empty" && getComputedStyle(frag).color === faint);
 
+  const swapKey = node('.deck-key[data-touch="swap"]');
+  const pauseLabel = getComputedStyle(node('.deck-key[data-touch="pause"]')).color;
+  check("with one weapon, Swap is dark", swapKey.dataset.spare === "none" && getComputedStyle(swapKey).color === faint && getComputedStyle(swapKey).color !== pauseLabel);
   state.weaponInventory.push("shotgun");
   pump(2);
+  check("with a second weapon it is lit like Pause", swapKey.dataset.spare === "ready" && getComputedStyle(swapKey).color === pauseLabel);
   check("the weapon rack is on the second screen", within(box("#weaponReadoutTouch"), box("#deckKit")));
-  const swapKey = node('.deck-key[data-touch="swap"]');
   check("Swap is what a finger there lands on", swapKey.contains(down(6, ...centre(swapKey))));
   up(6);
   check("Swap changes weapon", state.activeWeaponId === "shotgun", state.activeWeaponId);

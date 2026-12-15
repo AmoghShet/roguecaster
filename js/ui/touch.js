@@ -49,6 +49,7 @@
     const dial = wheel.firstElementChild;
     const fireNodes = [...frame.querySelectorAll('[data-touch="fire"]')];
     const grenadeNodes = [...frame.querySelectorAll('[data-touch="frag"], [data-touch="shock"]')];
+    const swapKey = pad.querySelector('[data-touch="swap"]');
 
     let active = false;
     // Each is the pointer doing that job, or null: { id, x } and, for the stick, its centre, its
@@ -59,6 +60,8 @@
     let fire = null;
     // "none": no belt to throw from. "empty": a belt with nothing on it. "ready".
     let belt = "none";
+    // Whether there is a second weapon for the Swap key to bring up: "none" or "ready".
+    let spare = "";
     // How far the wheel's ridges have been rolled, in pixels.
     let roll = 0;
 
@@ -261,7 +264,8 @@
       get active() {
         return active;
       },
-      // Once a frame: Fire held down keeps firing as fast as the weapon allows.
+      // Once a frame: Fire held down keeps firing as fast as the weapon allows, and the controls
+      // that have nothing to act on yet are shown dark.
       update() {
         if (fire && playing()) {
           shoot();
@@ -272,6 +276,11 @@
           for (const node of grenadeNodes) {
             node.dataset.belt = next;
           }
+        }
+        const held = state.weaponInventory.length > 1 ? "ready" : "none";
+        if (held !== spare) {
+          spare = held;
+          swapKey.dataset.spare = held;
         }
       },
     };
