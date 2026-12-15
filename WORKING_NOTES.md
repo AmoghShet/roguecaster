@@ -1301,3 +1301,12 @@ What the whole set says (pilot = yardstick; it throws no grenades, never flanks,
 8. A fifth of each wave from wave 4 is finding the last hostile.
 What only people can answer: whether a player changes how they play to fit a module (the only way a module can pay); whether they read the edge marks; where real players end (the user's own paid starts at 5/10/15 imply veterans pass the pilot's wall, by means the pilot lacks).
 Files: tools/measure.js, tools/balance/pilot.js, balance/measure/*.json|md (47 arms' worth of reports), balance/measure-classic.*. No game file changed; no test depends on the pilot.
+
+## 2026-12-15 09:46 — User's read of the measurements; my answer (sparring, no design yet)
+
+User: likes the curve (slack start to orient and choose modules, hard later); "the start of the game is perfect"; modules must stay perk + price, maybe "too harsh"; cross-lane half effect is part of the choice; stale "around wave 7 onwards ... mechanically", no reason to swap after three, pool too small; proposes more modules, variation, biomes, maybe enemy types. Asked what I think.
+- I withdraw "cuts against oppressive start" as a problem: intent is a slack start. Memory roguecaster-design-pillars updated (dated section; supersedes the 8 Dec "oppressive start" line).
+- Checked: a module's lane scale multiplies its gain and its price alike (modules.js apply(sim, stats, scale)); cross-lane 0.5 halves both. Swaps in the logs: base 112 displaced of 931 seated; full save 186 of 1027; 173 different socket sets in 300 full-save runs.
+- My position: their "where" is exact (Seeder at 6 is the last new chassis until the Arrestor at 12; mix fixed from 7; sockets full by wave 4). Their "why" is half right. Pool size is not why nobody swaps: a swap needs a module that is clearly better now than the one held, and today each module is worth the same in every wave. More modules of the same kind add equal options (Compton's oatmeal; Dead Cells: swapping came from enemies outgrowing held gear). Keep the price; tie the gain to a situation (Sunder Array already does; Glass Chamber is the one module that changed how runs go).
+- Order I recommended: enemies past wave 7 first (new problems on a schedule, mix that varies after the taught waves 2-6), then modules as answers to them, then biomes with something that sends the player there (script: 85-97% of time in the Foundry).
+- Confidence: high on where; medium on why (script + research; whether people adapt to a module is unmeasured).
