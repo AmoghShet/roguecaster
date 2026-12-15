@@ -1479,3 +1479,24 @@ User: "No need. Push all of these fixes to the main game" (in answer to the offe
 - This also carries the game-over fix (dafaa36: "No name for record" on a first Arrestor, Siegebound or Splitfeed) to the main game.
 - Branches now: main = depth's line. Local v3 (9ba008b) is an ancestor of depth and is no longer where the live game is cut from: work goes on depth, published with `git push origin depth:main` on the user's say-so each time.
 - Not done, named to the user before: README and V3_PLAN still describe the game without the depth work.
+
+## 2026-12-15 13:39 — Menus: one Back, music in the corner, no Quit; the refit's real fit
+
+User, from the phone, while the publish was being verified: the music toggle "should not be a menu item it should be an icon toggle in the top or bottom right corner"; "a consistent 'Back to menu' button everywhere (right now each menu page seems to have its own style)"; "maybe move it to the top left corner"; "the quit button ... is absolutely useless cause it does nothing".
+- 7dd2651. Back: one control (`#overlayBack`, chevron + "Back") at the left of the head on the Foundry, the Archive and Controls, and on the Archive opened from a pause. Measured identical on all three at 844x390 and at 1280x720 (same rect to a tenth of a pixel). Controls now shares the others' frame (was narrower and centred). On touch its look ignores the cursor, so it is the same on every page; with keys it lights when the cursor is on it.
+- How: v1's tables (js/data/copy.js) are untouched because tests pin them to the old game. V3's layer: BACK_COPY.actions names the actions that lead back out; a button with one is drawn in the head, not the list. SCREEN_ADDITIONS.start.without = ["quit"]; `.music` on start and pause. `beforeLast` is gone. PAUSE_ARCHIVE lost its hint.
+- Those three screens have no bottom rail any more (their only button was the way back and their hints were about it). The Foundry's "bought" line shows where its lede stands, in ember, until the next render; the console and bay sizes do not change when it shows (367 / 316 before and after).
+- Music: `#overlayMusic`, top right of the stage, speaker with bars / speaker with a cross, aria-pressed and aria-label "Music: On|Off". Arrow Right from the menu reaches it, Left returns.
+- One click handler on the overlay root for every `button[data-action]`; "toggle-guide" is an action like the rest.
+- Foundry cursor: with nothing to buy on a shelf it starts on the shelf's tab (it used to fall to Back To Menu).
+- Checked with real pointer clicks in the browser pane: Back, music (off, on), the "i" (open, close), each on the first try. tests/v3.test.js 4e holds the data rules.
+- Pause and game over keep "Main Menu" in their lists: leaving a run is a choice, not a way back. My call; told the user.
+
+The refit overflow, properly (2920992):
+- The audit failed again at 667x375 with the three-card refit in place, on a different draw. The scene took whatever cards were drawn, so it met its worst case only now and then: my "fixed" of earlier today was a lucky draw, and the fourth card was not the cause.
+- Measured with a throwaway probe at a true 667x375 page: module cards 128 px, weapon cards 141 (mortar), 155 (lance), 168 (katana). With a first-time note (43) and a wager the console was at its limit of 352 with module cards: zero slack, 40 px over with the katana.
+- Fix: a block for (max-width: 720px) and (max-height: 442px) that gives up padding on the refit, row by row, and keeps the type. Worst case now 342 of 352. The "i" is centred by margins (top 0, bottom 0, margin-block auto): its old `top: calc(50% - 1.05em)` assumed a height that touch's least button height overrides, and it hung 4 px below the shorter head.
+- The audit's "refit at its fullest" now seats the tallest card of each lane (measured at the size being audited), three lines of news, each of the six first-time notes, then each weapon's card. 82 scenes, clean at all four sizes.
+- Not covered: 568x320 (first iPhone SE) still overflows with a weapon card; it is below the smallest size the audit holds.
+- dev/shot.sh: a window of W x H gives a page 87 px shorter while the run executes, and a photo at the full window. For a true phone layout in a photo ask for 844 390; for a run that measures, 844 477. The browser pane's phone sizes are scaled-up emulations (667x375 reports 980x551): good for comparing positions, wrong for anything that depends on --read-em's floor.
+- Nothing of this is pushed: the live game is d781367.
