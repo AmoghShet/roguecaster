@@ -3167,12 +3167,14 @@ html[data-portrait] .deck-kit .belt-row {
 }
 
 /* The pad: the turn wheel across its top, and under it the stick, the four buttons and the two
-   keys. The stick and the buttons stand a little above the middle of the room the wheel's row
-   leaves (--lift), which keeps the pad's foot for the keys. */
+   keys. The wheel's row (--wheel-row) is taller than the wheel and its stamp: the gap under them
+   keeps a thumb that reaches for the wheel off the button below it. The stick and the buttons
+   stand a little above the middle of the room that row leaves (--lift), which keeps the pad's
+   foot for the keys. */
 .deck-pad {
   --wheel-top: 9px;
   --wheel: 30px;
-  --wheel-row: 54px;
+  --wheel-row: 66px;
   --lift: 10px;
   --stick: 128px;
   --cap: 68px;
@@ -3180,20 +3182,20 @@ html[data-portrait] .deck-kit .belt-row {
   --button: 62px;
   position: relative;
   flex: none;
-  height: clamp(230px, 32dvh + 34px, 334px);
+  height: clamp(242px, 32dvh + 46px, 346px);
 }
 
-/* The shortest pages keep the second screen its height: the pad's parts are smaller instead. */
+/* The shortest pages have little second screen to give up: the pad's parts are smaller instead. */
 @media (max-height: 600px) {
   .deck-pad {
     --wheel-top: 6px;
     --wheel: 28px;
-    --wheel-row: 46px;
+    --wheel-row: 56px;
     --lift: 4px;
-    --stick: 108px;
-    --cap: 58px;
-    --face: 146px;
-    --button: 54px;
+    --stick: 104px;
+    --cap: 56px;
+    --face: 136px;
+    --button: 50px;
     height: 196px;
   }
 }
@@ -3424,6 +3426,17 @@ html[data-portrait] .deck-kit .belt-row {
   background: #1b161d;
   box-shadow: inset 0 0 0 2px #6a5d64;
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+
+/* Swap is dark iron until there is a second weapon to swap to, as a grenade button is with no
+   grenade. */
+.deck-key[data-spare="none"] {
+  color: var(--bone-faint);
+}
+
+.deck-key[data-spare="none"] i {
+  background: #17131a;
+  box-shadow: inset 0 0 0 2px #3a3238;
 }
 
 /* What stays on the picture is what is about the fight in front of it: the wave's banner at the
