@@ -295,9 +295,9 @@
     this.showBanner(
       firstContactTypes.length
         ? BANNERS.waveNewHostile(state.wave)
-        : elites.length
-          ? BANNERS.waveElite(state.wave)
-          : BANNERS.waveDefault(state.wave),
+        : // V3: a wave cast in a formation is announced by it.
+          this.getFormationBanner() ||
+          (elites.length ? BANNERS.waveElite(state.wave) : BANNERS.waveDefault(state.wave)),
     );
     const eliteEntries = elites.map((enemy) => ({
       eliteLabel: enemy.eliteLabel,

@@ -11,13 +11,16 @@
 //                         [--stall 0|1] [--heal 0|1] [--armaments 1|0] [--sockets 1|0] [--turn 7]
 //                         [--ground any|foundry|newest] [--wagers 0|1] [--temper 0|1] [--seat none|<module id>]
 //                         [--without none|<chassis ids, comma separated>] [--elites 1|0]
+//                         [--formation drawn|<formation id>] [--start-wave 1]
 //
 // --upgrades 1 gives the save every Foundry calibration and lane licence. --heal 1 makes the
 // frame whole at the start of every wave: what stalling on the last hostile would give a player
 // who did it perfectly. --seat puts one tuned module in its own lane from the first wave; with
 // --sockets 0 --armaments 0 that is what the module alone is worth. --without keeps a chassis
 // out of every wave (its threat is spent on the others) and --elites 0 marks no elites: what
-// each is worth to the difficulty. The other habits are described in tools/balance/pilot.js.
+// each is worth to the difficulty. --formation casts every wave from the first wave of
+// formations in that one. --start-wave begins the descent there, as a bought entry does, with
+// its refits. The other habits are described in tools/balance/pilot.js.
 //
 // Writes balance/measure/<label>.json and .md. Three kinds of number come out, and they are not
 // worth the same: what the rules are (true whoever plays), what a changed habit gains (what the
@@ -52,7 +55,7 @@ function readArguments() {
   const options = {
     label: "base", seeds: 300, "first-seed": 1, "max-wave": 30, "mortal-from": 1,
     own: "none", upgrades: 0, second: "none", stall: 0, heal: 0, armaments: 1, sockets: 1, turn: 7,
-    ground: "any", wagers: 0, temper: 0, seat: "none", without: "none", elites: 1,
+    ground: "any", wagers: 0, temper: 0, seat: "none", without: "none", elites: 1, formation: "drawn", "start-wave": 1,
   };
   const given = process.argv.slice(2);
   for (let i = 0; i < given.length; i += 2) {
@@ -286,7 +289,11 @@ function playRun(seed, options) {
     }
   }
 
-  sim.beginRun();
+  if (options["start-wave"] > 1) {
+    sim.beginRunAt(options["start-wave"]);
+  } else {
+    sim.beginRun();
+  }
   if (options.second !== "none" && !sim.rigArmament(options.second)) {
     throw new Error(`Could not rig "${options.second}".`);
   }
@@ -300,6 +307,14 @@ function playRun(seed, options) {
   }
   for (let tick = 0; state.running; tick += 1) {
     if (state.awaitingBuffPick) {
+      if (options.formation !== "drawn" && state.wave + 1 >= RC.data.v3.FORMATION_RULES.firstWave) {
+        sim.setFormation(options.formation);
+      }
+      // A descent begun past wave 1 opens with refits, before any wave.
+      if (!current) {
+        pilot.refit();
+        continue;
+      }
       close(false);
       if (current.wave >= options["max-wave"]) {
         return { seed, waves, ended: "cap", killer: null, sockets: sockets(), offered: offered.size };
@@ -357,8 +372,9 @@ function shares(tally) {
 
 function summarise(runs, maxWave) {
   const byWave = [];
-  for (let wave = 1; wave <= maxWave; wave += 1) {
-    const entered = runs.map((run) => run.waves[wave - 1]).filter(Boolean);
+  const firstWave = Math.min(...runs.map((run) => run.waves[0].wave));
+  for (let wave = firstWave; wave <= maxWave; wave += 1) {
+    const entered = runs.map((run) => run.waves.find((record) => record.wave === wave)).filter(Boolean);
     if (!entered.length) {
       break;
     }
@@ -426,7 +442,7 @@ function summarise(runs, maxWave) {
       unmarked: fromHostiles ? sum((record) => record.hurtUnmarked) / fromHostiles : null,
     });
   }
-  const lastWave = runs.map((run) => run.waves.length);
+  const lastWave = runs.map((run) => run.waves[run.waves.length - 1].wave);
   const spread = Math.sqrt(mean(lastWave.map((value) => (value - mean(lastWave)) ** 2)) / runs.length);
   const seconds = runs.map((run) => run.waves.reduce((total, record) => total + record.seconds, 0));
   const deaths = runs.filter((run) => run.ended === "death");
@@ -454,9 +470,9 @@ function summarise(runs, maxWave) {
   return {
     runs: runs.length,
     lastWave: { mean: mean(lastWave), error: spread, median: quantile(lastWave, 0.5), quartiles: [quantile(lastWave, 0.25), quantile(lastWave, 0.75)], least: Math.min(...lastWave), most: Math.max(...lastWave) },
-    entered: Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20].map((wave) => [wave, runs.filter((run) => run.waves.length >= wave).length / runs.length])),
+    entered: Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20].map((wave) => [wave, runs.filter((run) => run.waves[run.waves.length - 1].wave >= wave).length / runs.length])),
     runSeconds: { median: quantile(seconds, 0.5), quartiles: [quantile(seconds, 0.25), quantile(seconds, 0.75)] },
-    timeInFirstTwoWaves: runs.reduce((total, run) => total + run.waves.slice(0, 2).reduce((a, record) => a + record.seconds, 0), 0) / seconds.reduce((a, b) => a + b, 0),
+    timeInFirstTwoWaves: runs.reduce((total, run) => total + run.waves.filter((record) => record.wave <= 2).reduce((a, record) => a + record.seconds, 0), 0) / seconds.reduce((a, b) => a + b, 0),
     killers: shares(killers),
     killerKinds: shares(killerKinds),
     refitsPerRun: quantile(runs.map((run) => run.waves.filter((record) => record.refit.offers.length).length), 0.5),

@@ -12,7 +12,7 @@ const { STEP } = RC.sim;
 const { PLAYER_RADIUS, TUNING } = RC.data.constants;
 const { ENEMY_ARCHETYPES, ELITE_MODS } = RC.data.enemies;
 const { getEliteCount } = RC.data.waves;
-const { HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, GRENADES, RELAY_BREAK, CHEATS, TWISTS, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, FIRST_NOTES, FIRST_ARCHIVE } = RC.data.v3;
+const { HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, GRENADES, RELAY_BREAK, CHEATS, TWISTS, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, FIRST_NOTES, FIRST_ARCHIVE, FORMATIONS } = RC.data.v3;
 
 function createSim(seed, classic = false) {
   const sim = RC.sim.createSim({ seed, storage: createStorage() });
@@ -303,7 +303,9 @@ const dazed = (sim, hostile) => hostile.dazedUntil > sim.state.time;
       const hunted = sim.state.enemies.some((enemy) => enemy.eliteLabel === TWISTS.hunter.label);
       check(`seed ${seed}, wave ${wave}: as many elites as v1 deals`, elites.length + (hunted ? 1 : 0) >= getEliteCount(wave) && elites.length <= getEliteCount(wave), `${elites.length} of ${getEliteCount(wave)}`);
       const own = sim.state.enemies.filter((enemy) => enemy.type !== "arrestor");
-      check(`seed ${seed}, wave ${wave}: no chassis of v1's is over its cap`, Object.entries(ENEMY_ARCHETYPES).every(([type, chassis]) => own.filter((enemy) => enemy.type === type).length <= (chassis.maxPerWave ?? Infinity)));
+      // A formation's lead may hold more of a chassis than v1 would cast (tests/formations.test.js).
+      const most = (type) => Math.max(0, ...sim.state.formation.active.flatMap((id) => FORMATIONS[id].lead.filter((entry) => entry[0] === type).map((entry) => entry[2])));
+      check(`seed ${seed}, wave ${wave}: no chassis of v1's is over its cap, or over what its formation's lead may hold`, Object.entries(ENEMY_ARCHETYPES).every(([type, chassis]) => own.filter((enemy) => enemy.type === type).length <= Math.max(chassis.maxPerWave ?? Infinity, most(type))));
     }
   }
 }

@@ -282,6 +282,67 @@
     LICENCES[`twist:${id}`] = { label: TWIST_COPY.licence(twist.label), description: twist.change, cost: twist.cost, shelf: "directives" };
   }
 
+  // Formations: from `firstWave` the Relay casts each wave in one, drawn when the wave before is
+  // cleared and named on the refit. A formation's `lead` is drafted first, from `share` of the
+  // wave's threat (`pairShare` each where two share a wave, which from `pairFromWave` they may,
+  // with `pairChance`); the rest of the wave is drawn as v1 draws it.
+  //   lead    [chassis, weight, the most of it the lead may hold, the wave it joins the lead from]
+  //   always  chassis the lead holds one of, whatever else it draws
+  // No formation is cast twice running. FORMATION_DEBUTS: the wave a formation is always cast on,
+  // which is where a chassis that leads it is first met.
+  const FORMATION_RULES = { firstWave: 7, share: 0.45, pairFromWave: 15, pairChance: 0.5, pairShare: 0.3 };
+  const FORMATIONS = {
+    breach: {
+      label: "Breach",
+      lead: [["scout", 1, 14, 1]],
+      always: [],
+      file: "Scouts in number, cast close. They mean to be on the frame before it has chosen its ground.",
+      asks: "Give them open floor to cross, or carry something that answers many at once.",
+    },
+    siege: {
+      label: "Siege",
+      lead: [["bulwark", 2, 4, 1], ["brute", 3, 9, 1]],
+      always: ["relay"],
+      file: "Bulwarks and Brutes behind one Relay. Slow, plated, and fed.",
+      asks: "Break the Relay first. Flank the plate, or bring what kills it.",
+    },
+    gunline: {
+      label: "Gunline",
+      lead: [["spitter", 3, 7, 1], ["seeder", 1, 3, 1]],
+      always: [],
+      file: "Spitters and a Seeder holding their distance. The floor between is theirs.",
+      asks: "Close on them, or fight from a corner they cannot see round.",
+    },
+    hunt: {
+      label: "Hunt",
+      lead: [["skulker", 1, 9, 1]],
+      always: [],
+      file: "Skulkers, more than any wave should hold. None of them comes from the front.",
+      asks: "Put a wall at your back and watch the sides.",
+    },
+    mixed: {
+      label: "Mixed",
+      lead: [],
+      always: [],
+      file: "No lead. Every chassis in its usual share.",
+      asks: "The breath between two harder waves.",
+    },
+  };
+  const FORMATION_DEBUTS = {};
+  const FORMATION_COPY = {
+    forecast(labels) {
+      return `Next wave // ${labels.join(" + ")}`;
+    },
+    banner(wave, labels) {
+      return `Wave ${wave} • ${labels.join(" + ")}`;
+    },
+    statLabel: "Formation",
+    archiveTitle: "Formations",
+    archiveNote: "From wave 7 the Relay casts each wave in a formation: one kind of hostile leads it. The refit before names it. None is cast twice running; from wave 15 two may share a wave.",
+    archiveMeta: "Formation",
+    hint: "The Relay has not yet cast this formation.",
+  };
+
   // Wagers: an optional offer at some refits. Taking one makes the next wave harder for a return.
   const WAGER_RULES = { firstWave: 4, chance: 0.35 };
   const WAGERS = {
@@ -358,7 +419,7 @@
     title: "How To Play",
     note: "Everything the game explains the first time you meet it.",
     groups: [
-      { title: "Between waves", ids: ["sockets", "variants", "armamentOffer", "wager", "directive"] },
+      { title: "Between waves", ids: ["sockets", "variants", "armamentOffer", "wager", "directive", "forecast"] },
       { title: "In a run", ids: ["plot", "edge", "fieldTool", "district", "slag", "grenade", "annex", "recast"] },
       { title: "Weapons", ids: ["weapon:lance", "weapon:mortar", "weapon:katana"] },
       { title: "Enemies", ids: ["arrestor", "ring", "elite:siegebound", "elite:splitfeed"] },
@@ -370,6 +431,7 @@
       armamentOffer: "A weapon on offer",
       wager: "Wagers",
       directive: "Directives",
+      forecast: "The next wave",
       plot: "The map",
       edge: "White lines at the screen's edge",
       entry: "A later start",
@@ -403,12 +465,15 @@
     variants: {
       pick: "The line under a module's name says how strong this copy is. Damped is weaker than normal, Tuned is normal, Overclocked is stronger. The percentage beside it is the exact strength.",
     },
+    forecast: {
+      pick: "The small line above the title names the kind of wave that comes next. From now on each wave is led by one sort of enemy, and the right modules and the right place to stand make it easier. The Archive, under World & Terms, says what each kind asks of you.",
+    },
     directive: "The next wave will have one changed rule, described above. It lasts for that wave only. Press Acknowledge to continue.",
   };
   // A field tool is explained the first time one lies in plain sight within `fieldToolWithin`
   // cells. `refits`: the guides a refit may carry, one a refit, the first in this list that
   // applies and has not been shown.
-  const FIRST_NOTE_RULES = { fieldToolWithin: 6, refits: ["sockets", "armamentOffer", "wager", "variants"] };
+  const FIRST_NOTE_RULES = { fieldToolWithin: 6, refits: ["sockets", "forecast", "armamentOffer", "wager", "variants"] };
   // The first wave of a save that has never cleared it prompts for these controls, one at a time,
   // each until it is used. `binding` is the control's label on the Controls screen, whose words
   // the prompt shows.
@@ -1034,6 +1099,9 @@
     hostileStatus(label) {
       return `One ${label} joins the wave.`;
     },
+    formationStatus(label) {
+      return `The next wave is cast as a ${label}.`;
+    },
     tutorial: "Tutorial reset",
     tutorialStatus: "Every first-time note and prompt will show again.",
     marks: "Marks override",
@@ -1192,6 +1260,17 @@
         sim.emit("status", { text: CHEAT_COPY.waveStatus(wave) });
       },
     },
+    // One for each formation, named as it is.
+    ...Object.entries(FORMATIONS).map(([id, formation]) => ({
+      sequence: id,
+      note: `The next wave is cast as a ${formation.label}, whatever the wave.`,
+      apply(sim) {
+        sim.setFormation(id);
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: CHEAT_COPY.override(formation.label) });
+        sim.emit("status", { text: CHEAT_COPY.formationStatus(formation.label) });
+      },
+    })),
     {
       sequence: "unlockall",
       note: "Opens every calibration, license, seal and record. Marks are left as they are.",
@@ -1247,6 +1326,7 @@
 
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
+    FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,

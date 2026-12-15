@@ -129,7 +129,8 @@
 
     const budget = W.getWaveThreatBudget(state.wave, state.player.threatBudgetMultiplier);
     const roster = [];
-    let remainingBudget = budget;
+    // V3: from its wave a formation leads, drafted first from its share of the threat.
+    let remainingBudget = budget - this.draftFormation(roster, budget);
 
     const introType = W.getWaveIntroType(state.wave);
     if (introType && W.canAddEnemyTypeToWave(introType, state.wave, remainingBudget, roster, budget)) {

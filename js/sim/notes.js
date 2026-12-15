@@ -27,11 +27,12 @@
 
   // Called when a wave is cleared, once the refit and the next directive are settled.
   proto.settleScreenNotes = function () {
-    const { notes, refit, twists, intermissionChoices } = this.state;
+    const { notes, refit, twists, formation, intermissionChoices } = this.state;
     // A guide about a card is for a refit that has that card.
     const applies = {
       armamentOffer: intermissionChoices.some((offer) => offer.kind === "armament"),
       wager: Boolean(refit.offer),
+      forecast: formation.next.length > 0,
     };
     notes.refit = FIRST_NOTE_RULES.refits.find((id) => applies[id] !== false && this.firstTime(id)) ?? null;
     notes.directive = twists.next.length > 0 && this.firstTime("directive") ? "directive" : null;

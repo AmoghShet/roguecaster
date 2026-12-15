@@ -8,7 +8,7 @@
   const { WEAPON_DEFS, WEAPON_WIKI } = RC.data.weapons;
   const { POWERUP_DEFS, FIELD_TOOL_WIKI } = RC.data.powerups;
   const { RUN_BUFF_DEFS } = RC.data.modules;
-  const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY, CHEATS, CHEAT_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_ARCHIVE, FOUNDRY_GUIDES, HOSTILES, ELITES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES } = RC.data.v3;
+  const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY, CHEATS, CHEAT_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_ARCHIVE, FOUNDRY_GUIDES, HOSTILES, ELITES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES } = RC.data.v3;
   const { getEliteCount } = RC.data.waves;
   const { CHEAT_CODES } = RC.data.cheats;
   const { requireElement, escapeHtml } = RC.ui.dom;
@@ -91,6 +91,21 @@
           ],
           record: `twist:${id}`,
           hint: ARCHIVE_COPY.hints.twist,
+        })),
+      },
+      {
+        title: FORMATION_COPY.archiveTitle,
+        note: FORMATION_COPY.archiveNote,
+        entries: Object.entries(FORMATIONS).map(([id, formation]) => ({
+          id: `formation:${id}`,
+          title: formation.label,
+          meta: FORMATION_COPY.archiveMeta,
+          lines: [
+            ["lead", formation.file],
+            ["note", formation.asks],
+          ],
+          record: `formation:${id}`,
+          hint: FORMATION_COPY.hint,
         })),
       },
       {

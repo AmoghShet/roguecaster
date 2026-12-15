@@ -213,6 +213,12 @@ RCDEV.runs.ui = async function (api, params) {
       state.refit.temperOpen = true;
       sim.showOverlay("intermission");
     }
+    // &formation=siege or siege,hunt names the wave ahead, as the refits from wave 6 do.
+    if (params.formation) {
+      state.formation.wave = state.wave + 1;
+      state.formation.next = params.formation.split(",");
+      sim.showOverlay("intermission");
+    }
     if (params.second) {
       sim.rigArmament(params.second);
     }

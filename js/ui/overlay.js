@@ -5,7 +5,7 @@
     RC.data.constants;
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const {
-    SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
+    SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
     SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, LEARNED_GROUND, LEARNED_COPY,
     GRENADES, DISTRICT_COPY, STARTS, START_RULES, ENTRY_COPY,
   } = RC.data.v3;
@@ -282,6 +282,12 @@
       ];
     }
 
+    // The wave ahead, where the Relay has drawn a formation for it.
+    function forecast() {
+      const { formation, wave } = sim.state;
+      return formation.wave === wave + 1 && formation.next.length ? FORMATION_COPY.forecast(formation.next.map((id) => FORMATIONS[id].label)) : "";
+    }
+
     function refitNews() {
       const { twists, refit, arrival, wave } = sim.state;
       const lines = [];
@@ -313,6 +319,7 @@
       const labels = {
         district: () => DISTRICTS.find((district) => district.id === key).label,
         twist: () => TWISTS[key].label,
+        formation: () => FORMATIONS[key].label,
         wager: () => WAGERS[key].label,
         weapon: () => ARMAMENTS[key].label,
         grenade: () => GRENADES[key].label,
@@ -368,7 +375,7 @@
         };
       }
       return {
-        eyebrow: "",
+        eyebrow: forecast(),
         title: definition.title(Boolean(pendingOffer)),
         body: `${definition.body(
           pendingOffer && pendingBuff ? getRunBuffDisplayName(pendingOffer) : null,
