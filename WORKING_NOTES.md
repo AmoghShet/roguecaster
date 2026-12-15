@@ -1584,3 +1584,24 @@ Built from mock-up F. Playable upright: the play screen and the menus a run need
 - Dev: dev/phone.html (Chrome will not lay out a window under 500 px wide, so a phone held upright is an iframe of the phone's size); dev/shot.js ?hold=portrait answers matchMedia as a coarse pointer from the first script; dev/runs/upright.js = 51 checks through the real handlers; dev/audit.sh runs it at 390x664, 390x763, 375x548, 360x640, 430x839 after the four landscape sizes. dev/runs/touch.js had a stale check (tapped the keys rack, hidden on touch since bc391db): fixed.
 - Checked: dev/audit.sh clean (82 scenes x 4 on its side, 51 checks x 5 upright); a real browser with phone emulation starts a run upright with a live frame loop and no errors. NOT checked: a real phone. Thumb feel, turn speed, Safari's bars, and whether grenades get thrown by a slip are the user's to try.
 - Known gaps for step 2: Foundry/Archive/Controls upright; the audit's 82 scenes are not run upright; Controls text still describes the on-its-side layout; score and best are not shown in upright play (only at game over); first-time notes cover the lower quarter of the small picture.
+
+## 2026-12-15 18:50 — Upright menus: on the handheld itself (after "the menu looks scuffed on portrait. Fix.")
+
+User said "Yes" to publishing the portrait build to a test address (amoghshet.github.io/roguecaster/portrait/, main game untouched), then, before anything was pushed: "But the menu looks scuffed on portrait. Fix." Publish held until the fix was in.
+
+What was wrong (my read of the pictures I had sent): menus were the landscape layouts dropped on a tall page. The shell (hinge, base) vanished under any menu; the start menu was a half-width column at the foot with the record plate floating alone and the glyph line running off the edge; a black gap sat between picture and sheet.
+
+The rule now, for the menus a run needs (layouts "menu" and "compact": start, pause, game over, twist notice): the handheld stays. Title on the picture (top screen); readouts as a rail at the top of the lower screen; breakers in the middle of what is left, up to 6.2 read-em tall, shrinking to a finger's least on short pages; one line of news above the breakers; the code line at the foot (pause). Game over reads its four numbers two to a row and large on pages over 600 px tall.
+
+How it is built (styles/main.css, upright section; no JS change):
+- The overlay stays inside the stage, position fixed, height 100dvh like the frame. Its console is a grid whose rows are the lid's and the base's own sizes, from shared variables on html[data-portrait]: --lid-top, --lid-foot, --hinge, --deck-top, --deck-foot, --rail.
+- The menu's glass is the console's own ::before (grid rows 3-4). The base under it keeps its layout and only goes visibility: hidden (.deck-screen, .deck-pad). First try hid the pad with display: none and let .deck-screen grow: that resized the plot every time a menu opened (caught by "the plot is drawn at the size it shows").
+- The scrim (.overlay::before) covers the picture only. Start's scrim is banded from the foot up.
+- Readouts (.overlay-stats, .record-strip) are a wrapping flex rail; the record strip is absolute at the glass's top.
+- The rail is a grid: readouts / 1fr / news / breakers minmax(0, auto) / 1fr / code line.
+- The refit ("wide") is unchanged: a sheet over the whole page, shell hidden. It needs about 495 px and the lower screen has 290 to 500. Foundry, Archive, Controls still show the turn notice.
+
+Checks: dev/runs/upright.js has a menuFaults() helper (shell up, pad and fight rail hidden, menu's screen = the base, title inside the picture, every row inside the glass and not running into the next, breakers a finger tall, not cut, not covered). Used for: start, pause, pause at its fullest (two directives + a seal: 5 readouts), twist notice with notes open, game over with nine first-met records. 55 checks, all pass at 390x664, 390x763, 375x548, 360x640, 430x839. Landscape audit: 82 scenes x 4 sizes, 0 issues.
+Harness traps met: the console's arrival animation is frozen at its first frame under --dump-dom (0.4em off), so menuFaults() finishes the overlay's finite animations before measuring; animation.finish() throws on an infinite one. The pad answers touch pointers only, so a mouse click on Pause in a desk browser does nothing (as built). python http.server drops connections when the suites and Chrome run together: a page that "does not boot" under load is a missed script, reload it.
+Pictures: screenshots/portrait/menus/ (1-start, 2-pause, 3-game-over, 4-twist-notice), sent.
+Not verified: a real phone; safe-area insets (the harness cannot make them).

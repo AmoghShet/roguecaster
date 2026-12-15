@@ -2935,6 +2935,12 @@ html[data-portrait] {
   --glass-edge: 0 0 0 2px #09070b, 0 0 0 3px #51464c;
   --stage-width: calc(100dvw - 2 * var(--bezel));
   --stage-height: calc(var(--stage-width) * 9 / 16);
+  --lid-top: 6px;
+  --lid-foot: 7px;
+  --hinge: 17px;
+  --deck-top: 7px;
+  --deck-foot: 16px;
+  --rail: 3.65em;
   --safe-l: 0px;
   --safe-r: 0px;
   --safe-b: 0px;
@@ -2951,7 +2957,7 @@ html[data-portrait] .lid {
   position: relative;
   flex: none;
   display: block;
-  padding: 6px var(--bezel) 7px;
+  padding: var(--lid-top) var(--bezel) var(--lid-foot);
 }
 
 /* The shell is painted behind each half, not on it: a clip on the lid itself would also cut the
@@ -2982,7 +2988,7 @@ html[data-portrait] .hinge {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   gap: 3px;
-  height: 17px;
+  height: var(--hinge);
   padding: 2px 0;
 }
 
@@ -3006,7 +3012,7 @@ html[data-portrait] .deck {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 7px var(--bezel) 0;
+  padding: var(--deck-top) var(--bezel) 0;
   font-size: var(--read-em);
   line-height: 1.3;
   user-select: none;
@@ -3027,7 +3033,7 @@ html[data-portrait] .deck {
 .deck-rail {
   flex: none;
   display: flex;
-  height: 3.65em;
+  height: var(--rail);
   background: linear-gradient(#231d24, #120f15);
   border-bottom: 2px solid #050406;
 }
@@ -3333,47 +3339,204 @@ html[data-portrait] .callout {
   max-width: calc(100% - 1.4em);
 }
 
-/* A menu is a sheet at the foot of the page: under the thumbs, and clear of the picture for as
-   long as it is short enough to be. The base stands down while one is up, so the page behind it
-   is the picture and the dark. */
+/* A menu on the handheld: its title on the picture, its readouts and breakers on a second screen
+   that takes the whole base while there is nothing for the pad to steer. The overlay lies over
+   the page from inside the stage, so its rows are cut to the lid's and the base's own sizes
+   (dev/runs/upright.js holds the two to each other), and the glass it stands on is its own: the
+   base under it keeps its layout, so the plot is not resized each time a menu opens. */
 html[data-portrait] .overlay {
   position: fixed;
+  inset: 0 0 auto;
+  height: 100dvh;
   z-index: 5;
+}
+
+html[data-portrait] .overlay:is([data-layout="menu"], [data-layout="compact"]) {
+  place-items: stretch;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+
+html[data-portrait]:has(.overlay:is([data-layout="menu"], [data-layout="compact"]):not(.hidden)) :is(.deck-screen, .deck-pad) {
+  visibility: hidden;
+}
+
+html[data-portrait] .overlay:is([data-layout="menu"], [data-layout="compact"]) .console::before {
+  content: "";
+  grid-area: 3 / 1 / 5 / 2;
+  margin: 0 var(--bezel);
+  background: #0b090d;
+  box-shadow: var(--glass-edge);
+}
+
+/* The scrim is the picture's alone. */
+html[data-portrait] .overlay:is([data-layout="menu"], [data-layout="compact"])::before {
+  inset: calc(env(safe-area-inset-top) + var(--lid-top)) var(--bezel) auto;
+  height: var(--stage-height);
+}
+
+html[data-portrait] .overlay[data-mode="start"] {
+  --scrim: linear-gradient(
+    0deg,
+    rgba(6, 5, 8, 0.94) 0 24%,
+    rgba(6, 5, 8, 0.8) 24% 38%,
+    rgba(6, 5, 8, 0.6) 38% 52%,
+    rgba(6, 5, 8, 0.38) 52% 66%,
+    rgba(6, 5, 8, 0.18) 66%
+  );
+}
+
+html[data-portrait] .overlay:is([data-layout="menu"], [data-layout="compact"]) .console {
+  width: auto;
+  gap: 0;
+  grid-template:
+    "head" calc(var(--lid-top) + var(--stage-height) + var(--lid-foot))
+    "." calc(var(--hinge) + var(--deck-top))
+    "guide" auto
+    "rail" minmax(0, 1fr)
+    "." var(--deck-foot)
+    / minmax(0, 1fr);
+}
+
+html[data-portrait] .overlay[data-layout="menu"] .console-head {
+  align-self: end;
+  margin: 0 var(--bezel) var(--lid-foot);
+  padding: 0 1.1em 0.9em;
+  overflow: hidden;
+}
+
+html[data-portrait] .overlay[data-layout="menu"] h1 {
+  font-size: 5em;
+}
+
+html[data-portrait] .overlay[data-layout="menu"] .head-title::after {
+  width: 100%;
+}
+
+html[data-portrait] .overlay[data-layout="compact"] .console-head {
+  align-self: center;
+  margin: 0 calc(var(--bezel) + 1.4em);
+}
+
+html[data-portrait] .overlay[data-layout="compact"] .console-guide {
+  margin: 0.6em calc(var(--bezel) + 0.6em) 0;
+}
+
+/* Down the second screen: the readouts, then the breakers under their one line of news, in the
+   middle of what height is left, then the line for a code at the foot. */
+html[data-portrait] .overlay:is([data-layout="menu"], [data-layout="compact"]) .console-rail {
+  display: grid;
+  grid-template: auto 1fr auto minmax(0, auto) 1fr auto / minmax(0, 1fr);
+  margin: 0 var(--bezel);
+  padding: 0.7em;
+  background: none;
+  clip-path: none;
+}
+
+html[data-portrait] .overlay:is([data-layout="menu"], [data-layout="compact"]) .console-rail::before,
+html[data-portrait] .record-strip::before {
+  display: none;
+}
+
+/* A menu's readouts are the second screen's rail, where the fight's are in play. */
+html[data-portrait] :is(.overlay-stats, .record-strip) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 0;
+  background: linear-gradient(#231d24, #120f15);
+  border-bottom: 1px solid #050406;
+  clip-path: none;
+}
+
+html[data-portrait] :is(.overlay-stats, .record-strip) .overlay-stat {
+  flex: 1 1 auto;
+  display: grid;
+  align-content: center;
+  min-height: var(--rail);
+  padding: 0 1em;
+  border: 0;
+  background: none;
+  box-shadow: inset -1px -1px 0 #050406;
+}
+
+html[data-portrait] .overlay-stats {
+  grid-row: 1;
+  margin: -0.7em -0.7em 0.7em;
+}
+
+html[data-portrait] .record-strip {
+  left: var(--bezel);
+  right: var(--bezel);
+  top: calc(env(safe-area-inset-top) + var(--lid-top) + var(--stage-height) + var(--lid-foot) + var(--hinge) + var(--deck-top));
+  bottom: auto;
+}
+
+html[data-portrait] .overlay[data-layout="menu"] .console-rail {
+  padding-top: calc(var(--rail) + 0.7em);
+}
+
+/* The end of a run reads out what it came to two to a row and large, where the page has the
+   height for it. */
+@media (min-height: 601px) {
+  html[data-portrait] .overlay[data-mode="gameover"] .overlay-stat {
+    flex-basis: 50%;
+    min-height: calc(var(--rail) * 1.75);
+  }
+
+  html[data-portrait] .overlay[data-mode="gameover"] .overlay-stat .readout {
+    font-size: 2.3em;
+  }
+}
+
+/* The shortest pages (the smallest phones with the browser's bars up): a hold with two
+   directives and a seal to read out has two rows of readouts over its four breakers and the line
+   for a code, and the rows give up height for them. */
+@media (max-height: 600px) {
+  html[data-portrait] .overlay-stats .overlay-stat {
+    min-height: 3.1em;
+  }
+
+  html[data-portrait] .overlay-stats {
+    margin-bottom: 0.5em;
+  }
+}
+
+html[data-portrait] .overlay:is([data-layout="menu"], [data-layout="compact"]) .fine-print {
+  grid-row: 3;
+  margin: 0 0 0.8em;
+}
+
+/* A breaker is as tall as a thumb likes, and gives height up where the screen is short of it. */
+html[data-portrait] .overlay:is([data-layout="menu"], [data-layout="compact"]) .button-column {
+  grid-row: 4;
+  width: auto;
+  min-height: 0;
+}
+
+html[data-portrait] .overlay:is([data-layout="menu"], [data-layout="compact"]) .button-column button {
+  flex: 0 1 calc(var(--read-em) * 6.2);
+  min-height: calc(var(--read-em) * 2.9);
+  font-size: 0.95em;
+}
+
+html[data-portrait] .overlay:is([data-layout="menu"], [data-layout="compact"]) .code-line {
+  grid-row: 6;
+  margin-top: 0.7em;
+}
+
+html[data-portrait] .overlay .music-toggle {
+  top: calc(env(safe-area-inset-top) + var(--lid-top) + 0.6em);
+  right: calc(var(--bezel) + 0.6em);
+}
+
+/* The refit needs the whole page: it is a sheet over the handheld, which stands down under it. */
+html[data-portrait] .overlay[data-layout="wide"] {
   place-items: end stretch;
   padding: calc(1em + env(safe-area-inset-top)) 1.2em calc(1.4em + env(safe-area-inset-bottom));
 }
 
-html[data-portrait]:has(.overlay:not(.hidden)) :is(.hinge, .deck) {
+html[data-portrait]:has(.overlay[data-layout="wide"]:not(.hidden)) :is(.hinge, .deck) {
   visibility: hidden;
-}
-
-html[data-portrait] .overlay .console {
-  width: 100%;
-  max-height: 100%;
-}
-
-html[data-portrait] .overlay[data-mode="start"] {
-  --scrim: rgba(6, 5, 8, 0.3);
-}
-
-/* The record sits just under the picture, above the sheet. */
-html[data-portrait] .record-strip {
-  left: 1.2em;
-  right: auto;
-  top: calc(env(safe-area-inset-top) + var(--stage-height) + 46px);
-  bottom: auto;
-}
-
-/* On the shortest pages there is no room between the picture and the start menu: the record
-   stands on the picture's foot. */
-@media (max-height: 600px) {
-  html[data-portrait] .record-strip {
-    top: calc(env(safe-area-inset-top) + var(--stage-height) - 3.4em);
-  }
-}
-
-html[data-portrait] .overlay .music-toggle {
-  top: calc(1em + env(safe-area-inset-top));
 }
 
 /* The refit: its three cards down the page, each the page's width, then the sockets. */

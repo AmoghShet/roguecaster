@@ -51,12 +51,70 @@ RCDEV.runs.upright = async function (api, params) {
   }
   const turnBetween = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
+  // What is wrong with the menu now open. The handheld shows a menu on itself: the title on the
+  // picture, and the readouts, the breakers and what goes with them on the second screen, which
+  // has the whole base while the pad is away.
+  function menuFaults() {
+    const faults = [];
+    // A menu's parts slide in over a few frames; they are measured where they come to rest.
+    for (const animation of node("#overlayCard").getAnimations({ subtree: true })) {
+      if (Number.isFinite(animation.effect.getComputedTiming().endTime)) {
+        animation.finish();
+      }
+    }
+    const shown = (element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility === "visible";
+    const called = (element) => element.id || element.textContent.trim();
+    const head = box("#overlayCard .console-head");
+    const picture = box("#stage");
+    // The menu's glass: from where the second screen starts in play, down to the base's foot.
+    const glass = { left: box(".deck-screen").left, right: box(".deck-screen").right, top: box(".deck-screen").top, bottom: box("#deck").bottom - 16 };
+    const sheet = [node("#overlayGuide"), node("#overlayRail")].filter(shown);
+    if (getComputedStyle(node("#deck")).visibility !== "visible" || !lit(".hinge")) {
+      faults.push("the shell is down");
+    }
+    if (lit("#deckPad") || lit("#deckRail")) {
+      faults.push("the pad or the fight's rail shows under the menu");
+    }
+    if (Math.abs(sheet[0].getBoundingClientRect().top - glass.top) > 6.5 || Math.abs(box("#overlayRail").bottom - glass.bottom) > 0.5) {
+      faults.push(`the menu's screen is not the base's (${sheet[0].getBoundingClientRect().top.toFixed(1)} to ${box("#overlayRail").bottom.toFixed(1)}, for ${glass.top.toFixed(1)} to ${glass.bottom.toFixed(1)})`);
+    }
+    if (!within(head, picture)) {
+      faults.push(`the title is off the picture (${[head.left, head.top, head.right, head.bottom].map((n) => n.toFixed(1))} in ${[picture.left, picture.top, picture.right, picture.bottom].map((n) => n.toFixed(1))})`);
+    }
+    const buttons = [...document.querySelectorAll("#overlayActions button")];
+    const rows = ["#startRecord", "#overlayStats", "#overlayGuide", "#overlayHint"].map(node).concat(buttons, node("#overlayCode")).filter(shown);
+    for (const row of [node("#overlayRail"), ...rows]) {
+      if (!within(row.getBoundingClientRect(), glass)) {
+        faults.push(`${called(row)} is off the second screen`);
+      }
+    }
+    rows.forEach((upper, index) => {
+      const lower = rows[index + 1];
+      if (lower && upper.getBoundingClientRect().bottom > lower.getBoundingClientRect().top + 0.5) {
+        faults.push(`${called(upper)} runs into ${called(lower)}`);
+      }
+    });
+    const finger = 2.9 * parseFloat(getComputedStyle(node("#overlay")).fontSize) - 0.5;
+    for (const button of buttons) {
+      if (button.offsetHeight < finger) {
+        faults.push(`${called(button)} is ${button.offsetHeight} px tall`);
+      }
+      if (button.scrollWidth > button.clientWidth) {
+        faults.push(`${called(button)} is cut`);
+      }
+      if (document.elementFromPoint(...centre(button))?.closest("button") !== button) {
+        faults.push(`${called(button)} is covered`);
+      }
+    }
+    return faults.join("; ");
+  }
+  const tallest = () => `breakers ${[...document.querySelectorAll("#overlayActions button")].map((button) => button.offsetHeight).join(", ")} px`;
+
   api.pump(30);
   check("the page knows it is held upright", RC.ui.hold.portrait && document.documentElement.hasAttribute("data-portrait"));
   const start = node('button[data-action="start-run"]');
-  check("the start menu is on the page", within(box("#overlayCard"), page), `${box("#overlayCard").width.toFixed(0)}x${box("#overlayCard").height.toFixed(0)}`);
-  check("the base stands down under a menu", !lit("#deck"));
-  down(1, ...centre(start));
+  check("the start menu is on the handheld", menuFaults() === "", menuFaults() || tallest());
+  check("Start Run is what a finger there lands on", start.contains(down(1, ...centre(start))));
   up(1);
   check("the first touch switches touch play on", document.documentElement.dataset.input === "touch");
   start.click();
@@ -231,10 +289,21 @@ RCDEV.runs.upright = async function (api, params) {
   check("Pause opens the hold", state.paused && state.overlayMode === "pause");
   check("a held stick is let go", state.stick.move === 0 && !stickNode.classList.contains("held"));
   up(1);
-  check("the hold is a sheet on the page, over a base that has stood down", within(box("#overlayCard"), page) && !lit("#deck"), `${box("#overlayCard").height.toFixed(0)} px tall`);
+  check("the hold is on the handheld", menuFaults() === "", menuFaults() || tallest());
   node('button[data-action="resume-run"]').click();
   pump(3);
-  check("Resume brings the base back", !state.paused && lit("#deck"));
+  check("Resume brings the pad back", !state.paused && lit("#deckPad") && lit("#deckRail"));
+
+  // The hold at its fullest: two directives and a seal to read out, over its four breakers and
+  // the line for a code.
+  state.twists.active = ["blackout", "hunter"];
+  state.seal.level = 2;
+  sim.pauseRun();
+  check("the hold at its fullest is on the handheld", menuFaults() === "", menuFaults() || `${node("#overlayStats").children.length} readouts, ${tallest()}`);
+  state.twists.active = [];
+  state.seal.level = 0;
+  node('button[data-action="resume-run"]').click();
+  pump(3);
 
   RC.ui.hold.set(false);
   pump(2);
@@ -253,6 +322,31 @@ RCDEV.runs.upright = async function (api, params) {
       node("#beltRow").nextElementSibling.id === "sockets",
   );
   check("with nothing left on the second screen", node("#deckRail").children.length + node("#deckPlot").children.length + node("#deckKit").children.length === 0);
+
+  // Held upright again, for the two menus a run can still show: the notice of a directive, with
+  // every note it has open, and the end, with a long list of what the run first met.
+  RC.ui.hold.set(true);
+  node('button[data-action="resume-run"]').click();
+  pump(3);
+  check("held upright again, the pad and the rail are back", lit("#deckPad") && node("#deckRail").contains(node("#vitals")));
+  state.enemies = [];
+  sim.openIntermission();
+  state.twists.next = ["blackout", "hunter"];
+  sim.settleScreenNotes();
+  sim.showOverlay("directive");
+  node('[data-action="toggle-guide"]').click();
+  if (node("#overlayGuide").classList.contains("hidden")) {
+    node('[data-action="toggle-guide"]').click();
+  }
+  check("the notice of a directive is on the handheld, its notes open", menuFaults() === "" && lit("#overlayGuide"), menuFaults() || tallest());
+  const { TWISTS, FORMATIONS, HOSTILES, ARMAMENTS, GRENADES } = RC.data.v3;
+  const first = (kind, table, count) => Object.keys(table).slice(0, count).map((id) => `${kind}:${id}`);
+  sim.beginRun();
+  api.pump(5);
+  state.newRecords = [...first("twist", TWISTS, 2), ...first("formation", FORMATIONS, 2), ...first("hostile", HOSTILES, 2), ...first("weapon", ARMAMENTS, 1), ...first("grenade", GRENADES, 1), "seal:1"];
+  sim.damagePlayer(9999, null);
+  api.pump(120);
+  check("the end of a run is on the handheld", state.overlayMode === "gameover" && menuFaults() === "", menuFaults() || `${node("#overlayHint").offsetHeight} px of news, ${tallest()}`);
 
   const failed = report.filter((line) => line.startsWith("FAIL")).length;
   // Failures first: the report is longer than a phone's page.
