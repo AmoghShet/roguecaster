@@ -1450,3 +1450,11 @@ Built on `depth` (commit after f0c9a28), not yet published to the test folder:
 - Code `demo`: sim.beginDemo() (v3.demo flag read on runReset into state.formation.demo). DEMO_RULES in data: every wave from the first is cast from ram, mite, sighter, shade alone with the whole threat (wave 1: one Ram, one Sighter, one Shade, seven Mites), no formation, no directive, no scheduled Arrestor. draftFormation's loop is now draftLead(), shared.
 - Checks: all twenty-four suites pass (muster 51 checks with the demo and nofog block); interface audit 74 scenes at four sizes, 0 issues; phone-size photos of the HUD, and of a demo descent with the fog lifted.
 - Asked the user whether to publish these to the test folder: one approval to push does not cover the next.
+
+## 2026-12-15 12:34 — Test build refreshed on the live site (depth/)
+
+User: "Yes" to "Should I publish these changes to the test build at amoghshet.github.io/roguecaster/depth/?"
+- origin/main bf343fa -> dff8d7e: depth/ rebuilt from the depth branch at bea57c3 (countdown from wave 1, phone weapon plate, nofog, demo), the same way as before (export of index.html, js, styles; base href and repointed paths). Nine files changed under depth/.
+- Checked before the push from a local copy of the site, and after it on the live site: seven files under depth/ byte-identical to what was pushed; the root's index.html, js/data/v3.js and styles/main.css unchanged; the live page loads at 844x390 with no console error and reports the muster from wave 1, both codes and the phone weapon plate.
+- The throwaway worktree and branch are removed. origin/v3 is still 1d93c9b. origin/main is now two commits ahead of anything local (bf343fa, dff8d7e): merge main before the next publish of v3, and delete depth/ when the depth branch is promoted.
+- To refresh the test build again: git worktree add from origin/main, `git rm -r depth`, `git archive depth index.html js styles | tar -x -C depth`, rewrite depth/index.html (title, `<base href="../" />`, `depth/styles/main.css`, `src="depth/js/`), commit, `git push origin <branch>:main`, then curl and cmp. Each push needs the user's say-so.
