@@ -3,7 +3,7 @@
 // Touch play on a phone held upright (the handheld: js/ui/hold.js, js/ui/deck.js), driven through
 // the real handlers with made-up touch pointers. Prints a report over the page.
 //   SHOT_PAGE=phone.html dev/shot.sh "size=390x664&hold=portrait&run=upright" out.png 390 664
-//   &show=1 leaves a fight on screen with the stick and Fire held, for a picture
+//   &show=1 leaves a fight on screen with the stick, Fire and the turn wheel held, for a picture
 RCDEV.runs.upright = async function (api, params) {
   const { sim, state, RC } = api;
   const report = [];
@@ -140,7 +140,7 @@ RCDEV.runs.upright = async function (api, params) {
   );
 
   const pad = box("#deckPad");
-  const controls = ["#deckStick", '.deck-button[data-touch="frag"]', '.deck-button[data-touch="shock"]', '.deck-button[data-touch="fire"]', '.deck-button[data-touch="melee"]', '.deck-key[data-touch="swap"]', '.deck-key[data-touch="pause"]'];
+  const controls = ["#deckWheel", "#deckStick", '.deck-button[data-touch="frag"]', '.deck-button[data-touch="shock"]', '.deck-button[data-touch="fire"]', '.deck-button[data-touch="melee"]', '.deck-key[data-touch="swap"]', '.deck-key[data-touch="pause"]'];
   check("every control is on the pad", controls.every((selector) => within(box(selector), pad)), `pad ${pad.width.toFixed(0)}x${pad.height.toFixed(0)}`);
   // The stick and the four buttons are round, and are what a finger lands on only inside the round.
   const round = (selector) => getComputedStyle(node(selector)).borderRadius === "50%";
@@ -181,6 +181,10 @@ RCDEV.runs.upright = async function (api, params) {
     move(1, stickX + 14, stickY - 30);
     down(2, ...centre(fireNode));
     pump(Number(params.frames || 150));
+    const [wheelX, wheelY] = centre(node("#deckWheel i"));
+    down(3, wheelX + 40, wheelY);
+    move(3, wheelX + 86, wheelY);
+    pump(2);
     return;
   }
 
@@ -203,30 +207,40 @@ RCDEV.runs.upright = async function (api, params) {
   move(1, stickX + reach * 0.58, stickY);
   check("a part push strafes at part speed", Math.abs(state.stick.strafe - 0.5) < 0.01 && Math.abs(state.stick.move) < 1e-9, JSON.stringify(state.stick));
 
-  // A drag turns as it does with the same phone on its side: by its share of a 16:9 stage as
-  // tall as this page is wide.
-  const span = (width * 16) / 9;
+  // The wheel turns the view: a roll from one of its ends to the other is half a turn.
+  const wheelNode = node("#deckWheel");
+  const dial = box("#deckWheel i");
+  const span = dial.width;
+  const wheelY = dial.top + dial.height / 2;
   let angle = state.player.angle;
-  const [plotX, plotY] = centre(node("#deckPlot"));
-  down(2, plotX, plotY);
-  move(2, plotX + 100, plotY);
+  check("the wheel is what a finger there lands on", wheelNode.contains(down(2, dial.left + dial.width * 0.6, wheelY)));
+  move(2, dial.left + dial.width * 0.6 + 100, wheelY);
   pump(1);
   let turned = turnBetween(angle, state.player.angle);
-  check("a drag on the second screen turns", Math.abs(turned - (100 / span) * 3.6) < 1e-3, `${turned.toFixed(3)} rad for 100 px`);
+  check("a roll of the wheel turns the view", Math.abs(turned - (100 / span) * Math.PI) < 1e-3, `${((turned * 180) / Math.PI).toFixed(1)} degrees for 100 px of a ${span.toFixed(0)} px wheel`);
+  const rolled = () => parseFloat(wheelNode.style.getPropertyValue("--roll"));
+  check("its ridges roll with the thumb", wheelNode.classList.contains("held") && Math.abs(rolled() - 100) < 0.01, `${rolled().toFixed(1)} px`);
   check("the stick still holds while the other thumb turns", Math.abs(state.stick.strafe - 0.5) < 0.01);
-  up(2);
-  angle = state.player.angle;
-  down(2, stage.left + stage.width / 2, stage.top + stage.height / 2);
-  move(2, stage.left + stage.width / 2 - 60, stage.top + stage.height / 2);
+  move(2, dial.left + dial.width * 0.6 + 100, wheelY + 90);
+  move(2, dial.left + dial.width * 0.6 + 60, wheelY + 90);
   pump(1);
-  turned = turnBetween(angle, state.player.angle);
-  check("a drag on the picture turns too", Math.abs(turned + (60 / span) * 3.6) < 1e-3, `${turned.toFixed(3)} rad`);
+  check("a roll that slides off the wheel keeps turning", Math.abs(turnBetween(angle, state.player.angle) - (60 / span) * Math.PI) < 1e-3);
   up(2);
+  check("lifting the thumb lets the wheel go", !wheelNode.classList.contains("held"));
   up(1);
   check("lifting the thumb rests the stick", state.stick.move === 0 && state.stick.strafe === 0 && !stickNode.classList.contains("held"));
-  down(1, pad.left + pad.width * 0.75, pad.top + 6);
-  check("the pad's right does not take the stick", !stickNode.classList.contains("held"));
+  down(1, dial.left + 30, wheelY);
+  check("the wheel's left end is the wheel, not the stick", wheelNode.classList.contains("held") && !stickNode.classList.contains("held"));
   up(1);
+  // Nothing else turns: the wheel is where turning is, and a drag from Fire.
+  for (const [where, x, y] of [["the second screen", ...centre(node("#deckPlot"))], ["the picture", stage.left + stage.width / 2, stage.top + stage.height / 2], ["the pad's right, between its buttons", pad.right - 8, pad.bottom - 40]]) {
+    angle = state.player.angle;
+    down(2, x, y);
+    move(2, x - 60, y);
+    pump(1);
+    check(`a drag on ${where} does not turn`, turnBetween(angle, state.player.angle) === 0 && !stickNode.classList.contains("held"));
+    up(2);
+  }
 
   pump(30);
   check("Fire is what a finger there lands on", down(3, ...centre(fireNode)) === fireNode);
@@ -237,7 +251,7 @@ RCDEV.runs.upright = async function (api, params) {
   move(3, centre(fireNode)[0] - 50, centre(fireNode)[1]);
   pump(1);
   turned = turnBetween(angle, state.player.angle);
-  check("a drag from Fire turns the view", Math.abs(turned + (50 / span) * 3.6) < 1e-3, `${turned.toFixed(3)} rad`);
+  check("a drag from Fire turns the view, and rolls the wheel", Math.abs(turned + (50 / span) * Math.PI) < 1e-3 && Math.abs(rolled() - 10) < 0.01, `${turned.toFixed(3)} rad`);
   up(3);
   check("lifting off Fire stops it", pump(60) === 0 && !fireNode.classList.contains("held"));
 

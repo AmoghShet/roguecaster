@@ -1618,3 +1618,29 @@ On the user's "Yes" (to "Should I publish this build to a test address, amoghshe
 - It shares the browser's save with the live game (same origin).
 - 2026-12-15 18:53, live and checked: https://amoghshet.github.io/roguecaster/portrait/ answered 30 s after the push. All 101 files under portrait/ fetched byte-identical to what was pushed; the root's index.html, styles/main.css, js/data/v3.js, js/ui/touch.js, manifest.webmanifest and v1/index.html are identical to ed8a5e7. The live page at 375x812 (touch emulation) boots upright: no failed request, no console error, four breakers on the lower screen, pad hidden under the menu. Worktree and branch portrait-test removed.
 - Waiting on the user's phone for: picture size, turn speed, the stick by feel, grenade slips, Safari's bars, safe-area insets, and whether the refit (still a full-page sheet) and the bare lower screen on the twist notice need the same treatment.
+
+## 2026-12-15 19:02 — Upright turning: two mock-ups, waiting on the user's pick
+
+User, after the test build went live: "Wait turning is unintuitive. Need a second stick or some other UI element for it".
+- As built, turning upright is a drag that starts anywhere that is not a control (picture, second screen, gaps on the pad), and a drag that starts on Fire (js/ui/touch.js: `look`, `fire`; distance-based, TURN_PER_STAGE 3.6 rad per 16:9 stage width). Nothing shows it, and the right thumb's ground is all buttons.
+- Mock tool: dev/runs/turn.js (`run=turn&mock=a|b`, pictures only; it loads upright.js and poses its show=1 fight). Untracked until a pick.
+  - A, second stick: wells 108 px low in both corners stamped MOVE and TURN (the turn well has side ticks only), Fire 68 px beside the turn stick, Shock/Frag/Knife 54 px in a row over it, Swap/Pause top left. Fits the 212 px pad of a 390x664 page. An arc of four round the right well did not fit that height (buttons touched).
+  - B, turn wheel: the pad as it is, a knurled 30 px roller across its top, pad 34 px taller (second screen loses that).
+- My recommendation: A. A stick turns for as long as it is held; the drag needs about four thumb strokes for a half turn at today's rate on a pad this small. Sim already has a rate turn (keyTurnRate 2.4 rad/s for Q/E in sim/player.js updatePlayer), so a stick's sideways tilt can feed the same sum as `state.stick.turn`. Fire held and slid would turn too (rate), and the unseen drag-anywhere turn would go upright (one way).
+- research/03 B7 (Carmack's Wolfenstein 3D iPhone notes): analog virtual sticks essential, no scheme suits everyone, many fired with a thumb and strafed for fine aim.
+- Pictures: screenshots/portrait/turn/A-second-stick.png, B-turn-wheel.png. Not built. Feel (turn speed, curve) can only be judged on the phone.
+
+## 2026-12-15 19:29 — Turn wheel built (user: "Build B"); not pushed
+
+The user picked B over my recommendation (A, a second stick).
+- Markup (js/ui/deck.js): `#deckWheel.deck-wheel[data-touch="turn"] > i` first in the pad, then `b.deck-stamp` ("Turn", DECK_COPY.turn; its arrows are CSS triangles, not glyphs, since U+25C0/25B6 draw as emoji on iOS).
+- Touch (js/ui/touch.js): the wheel is a control (`actions.turn` starts `look`, adds `.held`). Upright, a touch that is no control and not on the pad's left does nothing: the drag-anywhere turn is gone there (one way to turn). On its side nothing changed. A drag from Fire still turns either way.
+- Rate upright: WHEEL_TURN = pi across the dial's width (`#deckWheel i`, 348 px on a 390 page), for the wheel and for the drag from Fire. That is 1.7x the rate on its side (3.6 rad per 16:9 stage width); my call, because at the old rate a half turn took about four strokes on a pad this small. To tune on the phone.
+- The ridges roll with every upright turn: `roll` px accumulated in touch.js, written to `--roll` on the wheel, read by the ridge gradient's position.
+- The node is the hit box (9 px above the dial, 6 below and beside); the dial is its `i` (clip-path on the node itself would have cut the hit box too).
+- Styles: the pad's part sizes are variables now (--wheel-top, --wheel, --wheel-row, --lift, --stick, --cap, --face, --button). Pad height clamp(230px, 32dvh + 34px, 334px): 34 px taller than before, taken from the second screen. Pages 600 px tall or less keep a 196 px pad with smaller parts (stick 108, buttons 54, wheel 28).
+- Checks (dev/runs/upright.js, 61 now): wheel is what a finger lands on; 100 px of roll turns 100/width x pi; ridges roll; a roll that slides off keeps turning; the wheel's left end is not the stick; drags on the second screen, the picture and between the buttons do not turn; drag from Fire turns at the wheel's rate. All pass at the five sizes. Landscape dev/runs/touch.js: 47 ok, 0 failed.
+- dev/runs/turn.js (the mock tool) deleted: its B is the build, and its A would now draw over the real wheel. Pictures kept in screenshots/portrait/turn/.
+- Picture of the build: screenshots/portrait/built/5-turn-wheel.png (sent).
+- Not done: the first-run prompts (Move, Fire, Melee) have no line for turning; the wheel's stamp is its only label. Controls text upright is still step 2.
+- Before the commit: 25 suites pass; audit clean (82 scenes x 4 landscape sizes, 0 issues; upright all 61 at 390x664, 390x763, 375x548, 360x640, 430x839). The live test build (portrait/ on origin/main, 8f45efc) still has the pad without the wheel: refreshing it needs the user's yes.

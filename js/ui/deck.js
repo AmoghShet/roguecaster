@@ -10,7 +10,9 @@
   // screen while the phone is upright and put back where the HUD built them when it is not.
   function createDeck() {
     const { hold } = RC.ui;
-    requireElement("deckPad").innerHTML = `<div class="deck-stick" id="deckStick"><i></i></div>
+    requireElement("deckPad").innerHTML = `<div class="deck-wheel" id="deckWheel" data-touch="turn"><i></i></div>
+      <b class="deck-stamp">${escapeHtml(DECK_COPY.turn)}</b>
+      <div class="deck-stick" id="deckStick"><i></i></div>
       <div class="deck-face">
         <div class="deck-button grenade frag" data-touch="frag">${escapeHtml(GRENADES.frag.label)}</div>
         <div class="deck-button grenade shock" data-touch="shock">${escapeHtml(GRENADES.shock.label)}</div>
