@@ -1664,3 +1664,12 @@ User, after trying the wheel on the phone: "Question: what does swap do?" (it cy
 - Checks: 63 now (with one weapon Swap is dark; with a second it is lit like Pause), all pass at the five sizes. `&show=1&spare=0` poses the fight without the second weapon.
 - Picture: screenshots/portrait/built/6-wheel-higher-swap-dark.png (sent).
 - Before the commit: 25 suites pass; audit clean (82 scenes x 4 landscape sizes, 0 issues; upright all 63 at the five sizes). The live test build (origin/main 7f2676d, portrait/ from d24b866) does not have these two changes: refreshing it needs the user's yes.
+
+## 2026-12-15 19:58 — Test build refreshed: Swap dark, wheel higher (portrait/)
+
+User: "Yes" to "Should I push this to the test build at amoghshet.github.io/roguecaster/portrait/, leaving the main game as it is?"
+- origin/main 7f2676d -> a852094: portrait/ rebuilt from depth at c775d6f. Two files changed, both under portrait/ (js/ui/touch.js, styles/main.css). Nothing outside portrait/ differs from ed8a5e7.
+- Before the push, from a local copy of the site: every file byte-identical; the page boots upright at 375x812 with --wheel-row 66px and a run starts.
+- After it (live 40 s later): all 101 files under portrait/ byte-identical to the push; the root's index.html, styles/main.css, js/ui/touch.js, js/data/v3.js and v1/index.html identical to ed8a5e7.
+- Worktree and branch portrait-test removed. origin/main is three commits ahead of anything local (8f45efc, 7f2676d, a852094): `git merge -s ours origin/main` before depth is promoted.
+- Waiting on the user's phone for: whether "higher" meant the wheel's place (what I built) or its rate, and how the wheel now sits against Frag.
