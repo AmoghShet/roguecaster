@@ -47,8 +47,8 @@
       id: "quenchHall",
       label: "Quench Hall",
       wave: 5,
-      // The refit after a wave fought mostly here: this many module cards surface overclocked.
-      refit: { overclock: 1 },
+      // What its cache adds to the intercept it pays (CACHE_RULES): the card comes overclocked.
+      cache: { overclock: true },
       // It opens a slice more each wave for this many waves.
       stages: 5,
       side: "east",
@@ -75,8 +75,8 @@
       id: "slagDeep",
       label: "Slag Deep",
       wave: 10,
-      // The refit after a wave fought mostly here: an armament is this likely to be offered.
-      refit: { armamentChance: 0.5 },
+      // What its cache adds: an armament is this likely to be offered at that refit.
+      cache: { armamentChance: 0.5 },
       // It opens a slice more each wave for this many waves.
       stages: 5,
       side: "south",
@@ -103,8 +103,8 @@
       id: "synodVault",
       label: "Synod Vault",
       wave: 15,
-      // The refit after a wave fought mostly here: a wager is this likely, and tempering is open.
-      refit: { wagerChance: 0.7, temper: true },
+      // What its cache adds: tempering is open at that refit.
+      cache: { temper: true },
       // It opens a slice more each wave for this many waves.
       stages: 5,
       side: "west",
@@ -206,13 +206,47 @@
     recast(label) {
       return `${label}: annex recast`;
     },
-    // What fighting a wave in a district does to the refit after it: on the refit screen, and on
-    // the district's Archive card. The Foundry gives nothing.
-    refit: {
-      quenchHall: "A wave fought in Quench Hall surfaces one module overclocked.",
-      slagDeep: "A wave fought in Slag Deep makes the Relay likelier to surface an armament.",
-      synodVault: "A wave fought in the Synod Vault makes a wager likelier and opens tempering.",
+    // What a district's cache adds to the card it pays: on the refit screen, and on the
+    // district's Archive card. The Foundry holds no cache.
+    cache: {
+      quenchHall: "A cache opened in Quench Hall pays its card overclocked.",
+      slagDeep: "A cache opened in Slag Deep makes the Relay likelier to surface an armament beside its card.",
+      synodVault: "A cache opened in the Synod Vault opens tempering beside its card.",
     },
+  };
+
+  // The muster: from `firstWave` the Relay holds each wave back for `seconds` after the refit,
+  // once the ground has grown, so the frame can walk to where it means to fight. The wave is then
+  // cast in round it. The player may call it in sooner.
+  const MUSTER_RULES = { firstWave: 5, seconds: 8 };
+  const MUSTER_COPY = {
+    plate: "Wave lands in",
+    value(seconds, touch) {
+      return `${seconds} s // ${touch ? "tap to call it" : "R to call it"}`;
+    },
+    call: "Call",
+  };
+  // The cache: from `firstWave` the Relay marks a ring of `radius` cells each wave on the newest
+  // ground (floor that has just opened, where there are `leastGround` cells of it, or else the
+  // district opened last), no nearer the frame than `clearOfFrame`. Kills made while the frame
+  // stands in the ring open it: `share` of the wave's hostiles, no fewer than `least` and no more
+  // than `most`. An open cache pays at the next refit: an intercept, one card more, cut for the
+  // wave ahead (FORMATIONS[].answers), and whatever its district's cache adds (DISTRICTS[].cache).
+  const CACHE_RULES = { firstWave: 5, radius: 3, clearOfFrame: 6, leastGround: 12, share: 1 / 3, least: 3, most: 8, color: "#9ff3ff" };
+  const CACHE_COPY = {
+    plate: "Cache",
+    value(kills, need) {
+      return `${kills} / ${need} kills in the ring`;
+    },
+    openValue: "Open // a card at the refit",
+    opened: "Cache open. The Relay's intercept surfaces at the refit.",
+    tag(lane) {
+      return `Intercept // ${lane}`;
+    },
+    news(labels) {
+      return `Cache paid: one card cut for the ${labels.join(" and ")} ahead.`;
+    },
+    newsAny: "Cache paid: one card more.",
   };
 
   // Wave twists: from TWIST_RULES.firstWave the Relay changes one rule per wave, drawn from the
@@ -288,6 +322,7 @@
   // with `pairChance`); the rest of the wave is drawn as v1 draws it.
   //   lead    [chassis, weight, the most of it the lead may hold, the wave it joins the lead from]
   //   always  chassis the lead holds one of, whatever else it draws
+  //   answers the modules a cache's intercept is cut from when this formation is ahead
   // No formation is cast twice running. FORMATION_DEBUTS: the wave a formation is always cast on,
   // which is where a chassis that leads it is first met.
   const FORMATION_RULES = { firstWave: 7, share: 0.45, pairFromWave: 15, pairChance: 0.5, pairShare: 0.3 };
@@ -298,6 +333,7 @@
       always: ["ram"],
       file: "Rams behind a rush of Scouts. They mean to be on the frame before it has chosen its ground.",
       asks: "Fight it on open floor, where a Ram's line is one step wide. A passage is where it wants you.",
+      answers: ["kitingProtocol", "slipstreamBaffles", "disruptor"],
     },
     siege: {
       label: "Siege",
@@ -305,6 +341,7 @@
       always: ["relay"],
       file: "Bulwarks and Brutes behind one Relay. Slow, plated, and fed.",
       asks: "Break the Relay first. Flank the plate, or bring what kills it.",
+      answers: ["sunderArray", "glassChamber"],
     },
     gunline: {
       label: "Gunline",
@@ -312,6 +349,7 @@
       always: [],
       file: "Spitters and a Seeder holding their distance. The floor between is theirs.",
       asks: "Close on them, or fight from a corner they cannot see round.",
+      answers: ["aegisLattice", "threatReader", "magClamp", "execution"],
     },
     hunt: {
       label: "Hunt",
@@ -319,6 +357,7 @@
       always: [],
       file: "Skulkers, more than any wave should hold. None of them comes from the front.",
       asks: "Put a wall at your back and watch the sides.",
+      answers: ["shockWeave", "threatReader"],
     },
     swarm: {
       label: "Swarm",
@@ -327,6 +366,7 @@
       always: [],
       file: "Clutches of Mites, with Skulkers on the flanks. More bodies than a rifle has shots.",
       asks: "Bring spread or a blast, or hold a passage that lines them up.",
+      answers: ["reverbChamber", "piercing", "burstChamber", "reaperLoop"],
     },
     mixed: {
       label: "Mixed",
@@ -334,6 +374,7 @@
       always: [],
       file: "No lead. Every chassis in its usual share.",
       asks: "The breath between two harder waves.",
+      answers: [],
     },
   };
   const FORMATION_DEBUTS = { 7: "breach", 9: "swarm" };
@@ -389,6 +430,8 @@
     plot: "The map only draws places you have walked through, and only shows enemies while they are in those places. Power-ups show everywhere. Walk more of the map to see more of it.",
     edge: "A white line at the left, right or bottom edge of the screen means an enemy you cannot see is close on that side, or about to attack from there. Bottom means behind you. Turn to face it.",
     entry: "You have come far enough to skip the early waves. When this run ends, open the Foundry: its Entry tab now sells a later starting wave.",
+    muster: "You have a few seconds before the next wave appears. Use them to walk to where you want to fight: the wave will appear around you. The timer is at the top of the screen. Press R to start the wave now.",
+    cache: "The pale ring marked on the map is a cache. Stand inside it and make kills from there. Make enough and it opens, and the next refit gives you a fourth card, chosen to suit the wave that follows.",
     fieldTool: "A field tool (a power-up) is lying nearby. Walk over it and it switches on by itself.",
     district: "A new area has opened: follow the arrow on the map to its doors. From now on, enemies killed in the starting area drop no power-ups. Enemies killed in the new areas do.",
     slag: "You are standing in slag, the glowing floor. It hurts you and slows you for as long as you stand in it. It slows enemies even more.",
@@ -429,8 +472,8 @@
     title: "How To Play",
     note: "Everything the game explains the first time you meet it.",
     groups: [
-      { title: "Between waves", ids: ["sockets", "variants", "armamentOffer", "wager", "directive", "forecast"] },
-      { title: "In a run", ids: ["plot", "edge", "fieldTool", "district", "slag", "grenade", "annex", "recast"] },
+      { title: "Between waves", ids: ["sockets", "variants", "armamentOffer", "wager", "directive", "forecast", "intercept"] },
+      { title: "In a run", ids: ["plot", "edge", "fieldTool", "district", "muster", "cache", "slag", "grenade", "annex", "recast"] },
       { title: "Weapons", ids: ["weapon:lance", "weapon:mortar", "weapon:katana"] },
       { title: "Enemies", ids: ["ram", "mite", "arrestor", "ring", "elite:siegebound", "elite:splitfeed"] },
       { title: "Between runs", ids: ["foundry", "entry"] },
@@ -447,6 +490,9 @@
       entry: "A later start",
       fieldTool: "Field tools",
       district: "New areas",
+      muster: "Before a wave lands",
+      cache: "Caches",
+      intercept: "The cache's card",
       slag: "Slag",
       grenade: "Grenades",
       annex: "The growing map",
@@ -477,6 +523,9 @@
     variants: {
       pick: "The line under a module's name says how strong this copy is. Damped is weaker than normal, Tuned is normal, Overclocked is stronger. The percentage beside it is the exact strength.",
     },
+    intercept: {
+      pick: "The card marked Intercept is the one your cache paid for. It was chosen to suit the wave named above the title. Take it like any other card, or leave it.",
+    },
     forecast: {
       pick: "The small line above the title names the kind of wave that comes next. From now on each wave is led by one sort of enemy, and the right modules and the right place to stand make it easier. The Archive, under World & Terms, says what each kind asks of you.",
     },
@@ -485,7 +534,7 @@
   // A field tool is explained the first time one lies in plain sight within `fieldToolWithin`
   // cells. `refits`: the guides a refit may carry, one a refit, the first in this list that
   // applies and has not been shown.
-  const FIRST_NOTE_RULES = { fieldToolWithin: 6, refits: ["sockets", "forecast", "armamentOffer", "wager", "variants"] };
+  const FIRST_NOTE_RULES = { fieldToolWithin: 6, refits: ["sockets", "forecast", "intercept", "armamentOffer", "wager", "variants"] };
   // The first wave of a save that has never cleared it prompts for these controls, one at a time,
   // each until it is used. `binding` is the control's label on the Controls screen, whose words
   // the prompt shows.
@@ -743,10 +792,6 @@
       return on ? `${label} is on.` : `${label} is off. It stays out of your runs until you switch it back on.`;
     },
   };
-  // Learned ground: fight two waves running in one district and the Relay learns it. From then a
-  // wave cast on the frame while it stands there is `threat` heavier, until a wave is fought
-  // elsewhere. Walking through learned ground costs nothing.
-  const LEARNED_GROUND = { threat: 0.1, maxLevel: 1 };
   // Hostiles (sim/hostiles.js). None of it exists with sim.v3.classic on.
   //
   // Three chassis of v1's behave a little differently. A Seeder's pod slows a hostile standing in
@@ -944,15 +989,6 @@
     return chassis;
   }
 
-  const LEARNED_COPY = {
-    plate: "Learned ground",
-    value(label, percent) {
-      return `${label} +${percent}%`;
-    },
-    news(label, percent) {
-      return `The Relay has learned ${label}. A wave cast on the frame there is ${percent}% heavier; fight elsewhere to clear it.`;
-    },
-  };
   LICENCES.openRack = {
     label: "Open Rack",
     description: "Lets a descent begin with a weapon other than the rifle. Set it on the Kit shelf.",
@@ -1432,10 +1468,10 @@
 
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
-    FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY,
+    FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, MUSTER_RULES, MUSTER_COPY, CACHE_RULES, CACHE_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
     MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();

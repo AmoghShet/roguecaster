@@ -107,7 +107,7 @@
     const open = Object.keys(ARMAMENTS).filter(
       (id) => this.hasLicence(id) && !this.hasWeapon(id) && state.wave + 1 >= ARMAMENTS[id].fromWave,
     );
-    if (!open.length || this.v3.rng.next() >= (this.getGroundRefit().armamentChance ?? ARMAMENT_RULES.offerChance)) {
+    if (!open.length || this.v3.rng.next() >= (this.getCachePrize().armamentChance ?? ARMAMENT_RULES.offerChance)) {
       return;
     }
     offers[this.v3.rng.int(0, offers.length - 1)] = this.createArmamentOffer(this.v3.rng.pick(open));

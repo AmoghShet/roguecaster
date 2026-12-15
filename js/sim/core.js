@@ -283,6 +283,18 @@
     }
     state.player.health = Math.min(state.player.maxHealth, state.player.health + WAVE_HEAL);
     const expandedStage = state.wave > 1 ? this.expandArena() : null;
+    // V3: the wave's cache is marked, and from its wave the Relay holds the wave back while the
+    // frame musters (sim/muster.js): castWave is then called when the muster ends.
+    this.markCache();
+    if (this.beginMuster(expandedStage)) {
+      return;
+    }
+    this.castWave(expandedStage);
+  };
+
+  // The rest of v1's nextWave: the wave is drawn up and announced.
+  proto.castWave = function (expandedStage) {
+    const state = this.state;
     const { budget, elites } = this.spawnWaveContent();
     const firstContactTypes = [...new Set(state.enemies.map((enemy) => enemy.type))].filter((type) => {
       if (state.seenEnemyTypes.has(type)) {

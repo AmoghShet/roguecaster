@@ -61,15 +61,14 @@
     refit.accepted = false;
     refit.offer = null;
     const due = state.wave + 1 >= WAGER_RULES.firstWave && state.wave - refit.offeredAt > 1;
-    // The ground the wave was fought on can make a wager likelier and open tempering.
-    const ground = this.getGroundRefit();
-    if (this.hasLicence("wagers") && due && this.v3.rng.next() < (ground.wagerChance ?? WAGER_RULES.chance)) {
+    if (this.hasLicence("wagers") && due && this.v3.rng.next() < WAGER_RULES.chance) {
       refit.offer = this.v3.rng.pick(Object.keys(WAGERS));
       refit.offeredAt = state.wave;
     }
     refit.temperOpen =
       this.hasLicence("tempering") &&
-      (TEMPER_RULES.waves.includes(state.wave) || Boolean(ground.temper)) &&
+      // A district's cache may open tempering at a refit that is not one of its waves.
+      (TEMPER_RULES.waves.includes(state.wave) || Boolean(this.getCachePrize().temper)) &&
       refit.tempersUsed < TEMPER_RULES.perRun &&
       RUN_BUFF_LANES.some((lane) => canTemper(state.runBuffs[lane]));
   };

@@ -436,8 +436,9 @@ RCDEV.runs.audit = async function (api, params) {
   state.player.x = slag.x + 0.5;
   state.player.y = slag.y + 0.5;
   sim.spawnPickup(state.player.x, state.player.y, "overdrive");
-  state.learned.zone = sim.zoneAt(state.player.x, state.player.y);
-  state.learned.level = 1;
+  // The Relay's plate beside the slag plate: the wave's cache, part opened.
+  state.cache.need = Math.max(state.cache.need, 4);
+  state.cache.kills = 2;
   for (const frames of [4, 40, 90, 150, 260]) {
     while (api.frames < frames) {
       state.player.health = state.player.maxHealth;

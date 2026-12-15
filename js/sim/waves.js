@@ -184,8 +184,8 @@
 
   proto.updateWaveState = function (dt) {
     const state = this.state;
-    // V3: a wave still being cast in is not a wave cleared.
-    if (state.enemies.length === 0 && !state.arriving.hostiles.length && state.running && !state.awaitingBuffPick) {
+    // V3: a wave still being cast in is not a wave cleared, nor is one the frame is mustering for.
+    if (state.enemies.length === 0 && !state.arriving.hostiles.length && !this.isMustering() && state.running && !state.awaitingBuffPick) {
       state.waveDelay += dt;
       if (state.waveDelay > T.clearDelay) {
         state.waveDelay = 0;

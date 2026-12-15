@@ -69,7 +69,7 @@
           lines: [
             ["lead", ARCHIVE_COPY.districts[district.id].lead],
             ["note", ARCHIVE_COPY.districts[district.id].note],
-            ...(DISTRICT_COPY.refit[district.id] ? [["up", DISTRICT_COPY.refit[district.id]]] : []),
+            ...(DISTRICT_COPY.cache[district.id] ? [["up", DISTRICT_COPY.cache[district.id]]] : []),
           ],
           // The district's own light, which reads on the Archive's dark plates; its map colour does not.
           accent: `rgb(${district.look.ember.map((channel) => Math.round(channel * 255)).join(" ")})`,

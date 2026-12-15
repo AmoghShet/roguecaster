@@ -275,7 +275,7 @@ body {
   padding: 0.5em 1.1em 0.42em 0.8em;
 }
 
-/* What the ground under the frame is doing to it: learned ground, and slag while it wades. */
+/* What the Relay is about (a wave held back, the wave's cache), and slag while the frame wades it. */
 .ground-tag {
   --c-br: 0.7em;
   display: flex;
@@ -290,6 +290,14 @@ body {
   height: 1.15em;
   background: var(--ember-hot);
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.ground-tag.relay .ground-icon {
+  background: #9ff3ff;
+}
+
+.ground-tag.relay .twist-name {
+  color: #9ff3ff;
 }
 
 .ground-tag.slag .ground-icon {
@@ -1885,6 +1893,11 @@ html[data-input="touch"] .belt-keys {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.6em;
+}
+
+/* A cache's intercept is a fourth card beside the three. */
+.offer-grid[data-count="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 /* A wager sits under the sockets as one row: it rides on the next wave, it is not a fourth module. */

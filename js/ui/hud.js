@@ -4,7 +4,7 @@
   const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, TUNING } = RC.data.constants;
   const { HUD, CONTROLS } = RC.data.copy;
   const {
-    TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY, CHEAT_COPY, GRENADE_RULES, GRENADE_COPY, LEARNED_GROUND, LEARNED_COPY, DISTRICTS,
+    TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY, CHEAT_COPY, GRENADE_RULES, GRENADE_COPY, MUSTER_COPY, CACHE_COPY, DISTRICTS,
     ARMAMENT_COPY, SLAG_COPY, SLAG_FLOOR, FIRST_NOTES, FIRST_PROMPTS,
   } = RC.data.v3;
   const HUNTER_BAND_SECONDS = 3.4;
@@ -91,9 +91,9 @@
           <p class="label" id="twistKind"></p>
           <p class="twist-name" id="twistName"></p>
         </div>
-        <div class="ground-tag plate hidden" id="groundTag">
+        <div class="ground-tag relay plate hidden" id="relayTag" data-touch="call">
           <i class="ground-icon"></i>
-          <div><p class="label">${escapeHtml(LEARNED_COPY.plate)}</p><p class="twist-name" id="groundName"></p></div>
+          <div><p class="label" id="relayKind"></p><p class="twist-name" id="relayName"></p></div>
         </div>
         <div class="ground-tag slag plate hidden" id="slagTag">
           <i class="ground-icon"></i>
@@ -157,8 +157,9 @@
     const promptLabel = requireElement("promptLabel");
     const promptKeys = requireElement("promptKeys");
     const weaponReadout = requireElement("weaponReadout");
-    const groundTag = requireElement("groundTag");
-    const groundName = requireElement("groundName");
+    const relayTag = requireElement("relayTag");
+    const relayKind = requireElement("relayKind");
+    const relayName = requireElement("relayName");
     const slagTag = requireElement("slagTag");
     const slagHeat = requireElement("slagHeat");
     const hunterEdge = requireElement("hunterEdge");
@@ -325,10 +326,19 @@
       if (state.rapidFire) {
         riding.push(CHEAT_COPY.rapidTag);
       }
-      // The ground under the frame has plates of its own: learned ground, and slag while it wades.
-      write.flag(groundTag, "hidden", !state.learned.live);
-      if (state.learned.live) {
-        write.text(groundName, LEARNED_COPY.value(DISTRICTS[state.learned.zone].label, Math.round(LEARNED_GROUND.threat * state.learned.live * 100)));
+      // What the Relay is about: the wave it is holding back while the frame musters, and then
+      // the wave's cache. Slag has a plate of its own while the frame wades it.
+      const mustering = sim.isMustering();
+      const { cache } = state;
+      const cached = !mustering && Boolean(cache.ring) && cache.need > 0;
+      write.flag(relayTag, "hidden", !mustering && !cached);
+      write.flag(relayTag, "open", cached && cache.open);
+      if (mustering) {
+        write.text(relayKind, MUSTER_COPY.plate);
+        write.text(relayName, MUSTER_COPY.value(Math.ceil(state.muster.timer), document.documentElement.dataset.input === "touch"));
+      } else if (cached) {
+        write.text(relayKind, CACHE_COPY.plate);
+        write.text(relayName, cache.open ? CACHE_COPY.openValue : CACHE_COPY.value(Math.floor(cache.kills + 1e-9), cache.need));
       }
       const wading = sim.isSlagAt(player.x, player.y);
       write.flag(slagTag, "hidden", !wading);

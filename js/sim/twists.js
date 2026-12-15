@@ -99,22 +99,27 @@
       return;
     }
     const pick = sim.v3.rng.pick(scored.slice(0, 6)).cell;
-    // The marked floor is what can be walked to from the middle without leaving the radius, so
-    // the far side of a wall is not part of the room.
+    sim.state.twists.killbox = sim.markRoom(pick, rules.radius);
+  }
+
+  // A marked room: the floor that can be walked to from a cell without leaving the radius, so
+  // the far side of a wall is not part of it. { x, y, radius, cells, inside }, inside being a
+  // Set of the cells' "x,y" keys.
+  proto.markRoom = function (pick, radius) {
     const cells = [pick];
     const inside = new Set([`${pick.x},${pick.y}`]);
     for (let at = 0; at < cells.length; at += 1) {
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const next = { x: cells[at].x + dx, y: cells[at].y + dy };
         const key = `${next.x},${next.y}`;
-        if (!inside.has(key) && floorAt(sim, next.x, next.y) && distance(next.x, next.y, pick.x, pick.y) <= rules.radius) {
+        if (!inside.has(key) && floorAt(this, next.x, next.y) && distance(next.x, next.y, pick.x, pick.y) <= radius) {
           inside.add(key);
           cells.push(next);
         }
       }
     }
-    sim.state.twists.killbox = { x: pick.x + 0.5, y: pick.y + 0.5, radius: rules.radius, cells, inside };
-  }
+    return { x: pick.x + 0.5, y: pick.y + 0.5, radius, cells, inside };
+  };
 
   function startHunter(sim) {
     const state = sim.state;

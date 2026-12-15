@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { DISTRICTS, SLAG_FLOOR, ARRIVAL_RULES, LEARNED_GROUND, DISTRICT_RULES } = RC.data.v3;
+  const { DISTRICTS, SLAG_FLOOR, ARRIVAL_RULES, DISTRICT_RULES } = RC.data.v3;
   // How long a hostile stays slowed after its last step in slag: a little over a tick, so the
   // slow is continuous while it wades and gone as it steps out.
   const SLAG_WAKE = 0.1;
@@ -456,63 +456,6 @@
     return enemy.type !== "mite" && (!state.arenaStages[state.arenaStageIndex].district || this.zoneAt(enemy.x, enemy.y) !== 0);
   };
 
-  // Learned ground. state.learned:
-  //   zone    the district the last wave was mostly fought in (an index into DISTRICTS), or null
-  //   level   how many waves in a row before that were fought there too, 0..LEARNED_GROUND.maxLevel
-  //   kills   this wave's kills by district
-  //   live    the level bearing on the wave under way (the frame stood there when it was cast)
-  //   fought  the district the wave just cleared was mostly fought in, or null: it shapes the
-  //           refit that follows (DISTRICTS[n].refit)
-  function createLearnedState() {
-    return { zone: null, level: 0, kills: {}, live: 0, fought: null };
-  }
-
-  // Called when a wave is cleared: where it was fought.
-  proto.settleLearnedGround = function () {
-    const { learned } = this.state;
-    const fought = Object.keys(learned.kills).sort((a, b) => learned.kills[b] - learned.kills[a] || (Number(a) === learned.zone ? -1 : 1))[0];
-    learned.kills = {};
-    learned.fought = fought === undefined ? null : Number(fought);
-    if (fought === undefined) {
-      return;
-    }
-    if (Number(fought) === learned.zone) {
-      learned.level = Math.min(learned.level + 1, LEARNED_GROUND.maxLevel);
-    } else {
-      learned.zone = Number(fought);
-      learned.level = 0;
-    }
-  };
-
-  // What the ground the last wave was fought on does to the refit now open ({} for nothing).
-  proto.getGroundRefit = function () {
-    const { fought } = this.state.learned;
-    return (fought !== null && DISTRICTS[fought].refit) || {};
-  };
-
-  // Called once v1 has drawn the refit's offers: ground that surfaces overclocked modules.
-  proto.applyGroundToOffers = function () {
-    const { MODULE_VARIANTS } = RC.data.modules;
-    const overclocked = MODULE_VARIANTS.find((variant) => variant.id === "overclocked");
-    const plain = this.state.intermissionChoices.filter((offer) => offer.kind === "module" && offer.variantId !== overclocked.id);
-    for (const offer of this.v3.rng.shuffle(plain).slice(0, this.getGroundRefit().overclock || 0)) {
-      offer.powerScale = overclocked.scale;
-      offer.variantId = overclocked.id;
-      offer.variantLabel = overclocked.label;
-    }
-  };
-
-  // The level that would bear on a wave cast now: the frame is standing on learned ground.
-  proto.getLearnedLevel = function () {
-    const { learned, player } = this.state;
-    return learned.level > 0 && this.zoneAt(player.x, player.y) === learned.zone ? learned.level : 0;
-  };
-
-  // Called from recomputePlayerStats, which runs as a refit is committed, before the wave is cast.
-  proto.applyLearnedStats = function (stats) {
-    stats.threatBudgetMultiplier *= 1 + LEARNED_GROUND.threat * this.getLearnedLevel();
-  };
-
   // The same, less slag.
   proto.getArrivalDryCells = function () {
     return this.getArrivalCells().filter((cell) => !this.isSlagCell(cell.x, cell.y));
@@ -525,21 +468,8 @@
     sim.state.slag = new Uint8Array(0);
     // Seconds until slag next burns the frame, or null while it stands on none.
     sim.state.slagTimer = null;
-    sim.state.learned = createLearnedState();
     sim.on("runReset", () => {
       sim.state.slagTimer = null;
-      sim.state.learned = createLearnedState();
-    });
-    sim.on("waveStarted", () => {
-      sim.state.learned.live = sim.getLearnedLevel();
-    });
-    // Counted only once there is more than one district to fight in.
-    sim.on("enemyKilled", ({ enemy }) => {
-      const state = sim.state;
-      if (state.arenaStages[state.arenaStageIndex].district) {
-        const zone = sim.zoneAt(enemy.x, enemy.y);
-        state.learned.kills[zone] = (state.learned.kills[zone] || 0) + 1;
-      }
     });
     // state.newGround: floor that has just opened, pointed out for a while:
     //   cells, district, until (game time), doors (the cells to make for, when a district or an

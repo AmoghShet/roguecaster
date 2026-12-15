@@ -139,9 +139,7 @@ function throws(action) {
       Number.isInteger(paid) && Math.abs(paid - worth * (1 + seal.marks)) < 1,
       `${paid} for ${worth}`,
     );
-    // Learned ground has built up by now (the frame has not moved); the seal multiplies with it.
-    const learned = 1 + RC.data.v3.LEARNED_GROUND.threat * state.learned.live;
-    check(`${seal.label}: the seal still bears, beside whatever else weighs on the wave`, Math.abs(state.player.threatBudgetMultiplier - (1 + seal.threat) * learned) < 1e-9);
+    check(`${seal.label}: the seal is all that weighs on the wave`, Math.abs(state.player.threatBudgetMultiplier - (1 + seal.threat)) < 1e-9);
   }
   check("each seal asks more and pays more than the one before", SEALS.every((seal, i) => i === 0 || (seal.threat > SEALS[i - 1].threat && seal.marks > SEALS[i - 1].marks)));
   check("a seal's bonus per kill is smaller than the threat it adds", SEALS.every((seal) => seal.marks > 0 && seal.marks < seal.threat));

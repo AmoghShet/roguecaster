@@ -55,9 +55,12 @@
       mites.forEach((mite, index) => {
         mite.points = index % MITE_RULES.marksEvery === 0 ? 1 : 0;
       });
+      // A clutch lands where a wave may: no farther from the frame than any hostile is cast.
+      const arrival = new Set(sim.getArrivalCells().map((cell) => `${cell.x},${cell.y}`));
       for (let first = 0; first < mites.length; first += MITE_RULES.clutch) {
         const clutch = mites.slice(first, first + MITE_RULES.clutch);
-        const room = standingRoom(sim, clutch[0].x, clutch[0].y, clutch[0].size, Math.ceil(MITE_RULES.spread));
+        const room = standingRoom(sim, clutch[0].x, clutch[0].y, clutch[0].size, Math.ceil(MITE_RULES.spread))
+          .filter((cell) => arrival.has(`${Math.floor(cell.x)},${Math.floor(cell.y)}`));
         clutch.forEach((mite, place) => {
           const cell = room[place % room.length];
           // Several to a cell where there is little floor: they push apart as they move off.

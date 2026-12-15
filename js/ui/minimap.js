@@ -5,6 +5,7 @@
   const { POWERUP_DEFS } = RC.data.powerups;
   const { DISTRICTS, SLAG_FLOOR, TWISTS } = RC.data.v3;
   const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
+  const CACHE_COLOR = RC.data.v3.CACHE_RULES.color;
   const RING_COLOR = RC.data.v3.HOSTILES.arrestor.color;
   // The most cells the plot shows across or down: the largest Foundry, which v1's plot was made
   // for. A bigger map (V3's districts) is shown as a window of this size that follows the frame.
@@ -210,6 +211,15 @@
       if (killbox) {
         ctx.fillStyle = `${KILLBOX_COLOR}66`;
         for (const cell of killbox.cells) {
+          ctx.fillRect(px(cell.x), py(cell.y), cellSize, cellSize);
+        }
+      }
+      // The wave's cache shows through uncharted ground, as a Killbox does: it is where the
+      // Relay invites the frame. Opened, it is only an outline.
+      const { cache } = state;
+      if (cache.ring) {
+        ctx.fillStyle = `${CACHE_COLOR}${cache.open ? "22" : "77"}`;
+        for (const cell of cache.ring.cells) {
           ctx.fillRect(px(cell.x), py(cell.y), cellSize, cellSize);
         }
       }

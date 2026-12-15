@@ -107,6 +107,10 @@
         sim.applyMouseTurn();
         sim.throwGrenade("frag");
       },
+      // The plate that counts a muster down is also what calls the wave in.
+      call() {
+        sim.callWave();
+      },
       shock() {
         sim.applyMouseTurn();
         sim.throwGrenade("shock");

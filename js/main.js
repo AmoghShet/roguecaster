@@ -113,6 +113,10 @@
     } else if (event.code === "KeyV") {
       sim.applyMouseTurn();
       sim.performMelee();
+    } else if (event.code === "KeyR") {
+      if (!event.repeat) {
+        sim.callWave();
+      }
     } else if (event.code === "KeyF" || event.code === "KeyG") {
       if (!event.repeat) {
         sim.applyMouseTurn();

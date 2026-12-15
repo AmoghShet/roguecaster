@@ -213,6 +213,12 @@ RCDEV.runs.ui = async function (api, params) {
       state.refit.temperOpen = true;
       sim.showOverlay("intermission");
     }
+    // &intercept=disruptor adds the card an opened cache pays.
+    if (params.intercept) {
+      state.intermissionChoices.push({ kind: "module", offerId: "intercept-0", id: params.intercept, powerScale: 1.18, variantId: "overclocked", variantLabel: "Overclocked", intercept: true });
+      state.cache.prize = { intercept: true };
+      sim.showOverlay("intermission");
+    }
     // &formation=siege or siege,hunt names the wave ahead, as the refits from wave 6 do.
     if (params.formation) {
       state.formation.wave = state.wave + 1;

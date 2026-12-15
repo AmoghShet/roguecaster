@@ -5,8 +5,8 @@
     RC.data.constants;
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
   const {
-    SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, LEARNED_GROUND, LEARNED_COPY,
+    SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, CACHE_COPY, WAGERS, TEMPER_RULES, REFIT_COPY,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES,
     GRENADES, DISTRICT_COPY, STARTS, START_RULES, ENTRY_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
@@ -278,6 +278,7 @@
         FIRST_GUIDES.sockets.pick,
         ...(intermissionChoices.some((offer) => offer.kind === "armament") ? [FIRST_GUIDES.armamentOffer.pick] : []),
         ...(refit.offer ? [FIRST_GUIDES.wager.pick] : []),
+        ...(intermissionChoices.some((offer) => offer.intercept) ? [FIRST_GUIDES.intercept.pick] : []),
         FIRST_GUIDES.variants.pick,
       ];
     }
@@ -302,13 +303,11 @@
       if (twists.paid > 0) {
         lines.push(TWIST_COPY.paid(twists.paid));
       }
-      const { learned } = sim.state;
-      const ground = learned.fought === null ? null : DISTRICT_COPY.refit[DISTRICTS[learned.fought].id];
-      if (ground) {
-        lines.push(ground);
-      }
-      if (learned.level > 0) {
-        lines.push(LEARNED_COPY.news(DISTRICTS[learned.zone].label, Math.round(LEARNED_GROUND.threat * learned.level * 100)));
+      // What the wave's cache paid, if it was opened.
+      const { formation, cache } = sim.state;
+      if (cache.prize.intercept) {
+        const led = formation.next.filter((id) => FORMATIONS[id].answers.length > 0).map((id) => FORMATIONS[id].label);
+        lines.push(led.length ? CACHE_COPY.news(led) : CACHE_COPY.newsAny);
       }
       return lines.join(" ");
     }
@@ -694,7 +693,7 @@
       const primed = sim.state.pendingBuffChoice === offer.offerId;
       const grade = `${offer.variantLabel} // ${REFIT.moduleBias(formatPercent(offer.powerScale * 100))}`;
       return `<button type="button" class="offer-card plate spined${primed ? " primed" : ""}" data-kind="module" data-offer-id="${offerId}"${home} style="--lane-accent:${laneColor}; --accent:${laneColor};">
-        <span class="offer-tag">${escapeHtml(REFIT.moduleTag(RUN_BUFF_LANE_LABELS[buff.lane]))}</span>
+        <span class="offer-tag">${escapeHtml(offer.intercept ? CACHE_COPY.tag(RUN_BUFF_LANE_LABELS[buff.lane]) : REFIT.moduleTag(RUN_BUFF_LANE_LABELS[buff.lane]))}</span>
         <span class="offer-name">${escapeHtml(buff.label)}</span>
         <span class="offer-grade" data-variant="${escapeHtml(offer.variantId)}">${escapeHtml(grade)}</span>
         <span class="offer-up">${escapeHtml(buff.summary)}</span>
@@ -706,6 +705,7 @@
       const state = sim.state;
       const { pendingOffer, pendingBuff } = refitContext();
       sections.intermission.dataset.state = pendingOffer ? "primed" : "idle";
+      buffOffersNode.dataset.count = String(state.intermissionChoices.length);
       buffOffersNode.innerHTML = state.intermissionChoices.map(offerMarkup).join("");
       slottedBuffsNode.innerHTML =
         pendingOffer?.kind === "armament"

@@ -33,6 +33,7 @@
       armamentOffer: intermissionChoices.some((offer) => offer.kind === "armament"),
       wager: Boolean(refit.offer),
       forecast: formation.next.length > 0,
+      intercept: intermissionChoices.some((offer) => offer.intercept),
     };
     notes.refit = FIRST_NOTE_RULES.refits.find((id) => applies[id] !== false && this.firstTime(id)) ?? null;
     notes.directive = twists.next.length > 0 && this.firstTime("directive") ? "directive" : null;
@@ -80,6 +81,12 @@
       );
       if (marked) {
         say(`elite:${marked.eliteMod}`);
+      }
+    });
+    sim.on("musterBegan", () => say("muster"));
+    sim.on("waveStarted", () => {
+      if (sim.state.cache.ring) {
+        say("cache");
       }
     });
     sim.on("ringThrown", () => say("arrestor"));

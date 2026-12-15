@@ -6,6 +6,7 @@
   const { rgb, scaled, fx } = RC.render.draw;
   const { POWERUP_DEFS } = RC.data.powerups;
   const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
+  const CACHE_COLOR = RC.data.v3.CACHE_RULES.color;
   const MORTAR = RC.data.v3.ARMAMENTS.mortar;
   const { GRENADES } = RC.data.v3;
   // A shell leaves from this far ahead of the frame and this high, and lands at SHELL_LAND.
@@ -530,6 +531,24 @@
           draw.floorDisc(cell.x + 0.5, cell.y + 0.5, 0.56, tile, glow);
         }
         draw.floorRing(killbox.x, killbox.y, 0.42, tint, held ? 1.6 : 0.8, time * 0.6, 12, 0.04);
+      }
+      // The wave's cache: its floor lit as a Killbox's is, and a beacon over its middle until it
+      // is opened, to be seen from across the ground.
+      const { cache } = sim.state;
+      if (cache.ring) {
+        const held = sim.isInCache();
+        const tint = rgb(CACHE_COLOR);
+        const tile = scaled(tint, 0.14);
+        const glow = (cache.open ? 0.03 : held ? 0.2 : 0.07) * (1 + 0.2 * Math.sin(time * 3));
+        for (const cell of cache.ring.cells) {
+          draw.floorDisc(cell.x + 0.5, cell.y + 0.5, 0.56, tile, glow);
+        }
+        if (!cache.open) {
+          const pulse = 0.7 + 0.3 * Math.sin(time * 4);
+          draw.beam(cache.ring.x, 0.02, cache.ring.y, cache.ring.x, 1.46, cache.ring.y, 0.05, tint, 1.3 * pulse);
+          draw.floorRing(cache.ring.x, cache.ring.y, 0.42, tint, held ? 1.6 : 0.9, time * 0.6, 12, 0.04);
+          renderer.addLight(cache.ring.x, 0.8, cache.ring.y, scaled(tint, 1.1 * pulse), 4);
+        }
       }
       for (const effect of sim.state.groundEffects) {
         const tint = rgb(effect.color);

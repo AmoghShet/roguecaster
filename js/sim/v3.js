@@ -9,6 +9,7 @@
   const STREAM_SALT = 0x9e3779b9;
   const GROWTH_SALT = 0x85ebca6b;
   const FORMATION_SALT = 0xc2b2ae35;
+  const CACHE_SALT = 0x27d4eb2f;
 
   function emptySave() {
     return { version: V3_SAVE_VERSION, licences: {}, disabled: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle", startWave: 1, musicOff: false };
@@ -49,12 +50,14 @@
       growthRng: RC.core.createRng((seed ^ GROWTH_SALT) >>> 0),
       // Formations too: which one a wave is cast in does not depend on what else was drawn.
       formationRng: RC.core.createRng((seed ^ FORMATION_SALT) >>> 0),
+      cacheRng: RC.core.createRng((seed ^ CACHE_SALT) >>> 0),
       save: readSave(storage),
       nextId: 1,
       // The v1 comparison tests turn this on: V2 as it was. No districts, no warning before a wave
       // arrives, no daze when a Relay dies.
       classic: false,
-      // Seconds the Relay takes to cast a wave in. Tests of other things set it to 0.
+      // Seconds the Relay takes to cast a wave in. Tests of other things set it to 0, and then
+      // there is no muster before a wave either (sim/muster.js).
       castIn: RC.data.v3.ARRIVAL_RULES.castIn,
     };
   }
@@ -279,12 +282,12 @@
       this.offerArmament();
       return "intermission";
     }
-    this.settleLearnedGround();
+    this.settleCache();
     this.settleRefit();
-    this.applyGroundToOffers();
     this.offerArmament();
     const screen = this.planDirective() ? "directive" : "intermission";
     this.planFormation(this.state.wave + 1);
+    this.offerIntercept();
     this.settleScreenNotes();
     return screen;
   };
@@ -294,7 +297,6 @@
     this.applyTwistStats(stats);
     this.applyWagerStats(stats);
     this.applySealStats(stats);
-    this.applyLearnedStats(stats);
     if (this.state.rapidFire) {
       stats.fireRate *= CHEAT_CYCLE;
     }

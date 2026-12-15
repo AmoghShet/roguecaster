@@ -1,7 +1,8 @@
 "use strict";
 
 // The HUD's alerts, each left live on screen to be photographed.
-//   ?run=alerts&show=hunter|district|slag|learned|annex[&wave=8][&inside=1]
+//   ?run=alerts&show=hunter|district|slag|muster|cache|annex[&wave=8][&inside=1]
+//     cache: &open=1 for one already opened
 RCDEV.runs.alerts = async function (api, params) {
   const { sim, state, RC } = api;
   const { player } = state;
@@ -75,9 +76,34 @@ RCDEV.runs.alerts = async function (api, params) {
     player.y = ours.y + 0.5 + inward.y * stand;
     player.angle = Math.atan2(inward.y, inward.x);
     hold(150);
-  } else if (show === "learned") {
-    toWave(7);
+  } else if (show === "muster") {
+    // The frame has left the refit after wave 4: the wave is held back and the plate counts down.
+    toWave(4);
+    for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
+      for (const enemy of [...state.enemies]) {
+        sim.applyAuxDamage(enemy, 1e6);
+      }
+      hold(1);
+    }
+    sim.v3.castIn = RC.data.v3.ARRIVAL_RULES.castIn;
+    sim.skipBuffDraft();
     hold(120);
+  } else if (show === "cache") {
+    // Standing in the wave's ring, with a kill or two made from it.
+    toWave(6);
+    const { cache } = state;
+    player.x = cache.ring.x - 1.6;
+    player.y = cache.ring.y;
+    player.angle = 0;
+    hold(2);
+    for (const enemy of state.enemies.slice(0, params.open ? cache.need : 2)) {
+      sim.applyAuxDamage(enemy, 1e6);
+    }
+    for (const enemy of state.enemies) {
+      enemy.speed = 1e-6;
+      enemy.attackRange = 0;
+    }
+    hold(90);
   } else {
     throw new Error(`Unknown alert "${show}".`);
   }
