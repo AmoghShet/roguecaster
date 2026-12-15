@@ -1439,3 +1439,14 @@ User (away from their computer): "Can you push this to the live site so I can te
 - CARE at the next publish: origin/main now holds bf343fa, which is in neither local v3 nor depth. `git push origin v3:main` will be refused until main is merged into what is pushed. When depth is promoted, `depth/` should be deleted in the same publish.
 - The game-over fault (first Arrestor, Siegebound or Splitfeed) is still in the root game; the user has not asked for that fix to be published.
 - To refresh the test build after more work on depth: repeat the export onto origin/main.
+
+## 2026-12-15 12:27 — Four asks from the phone: countdown from wave 1, weapon plate, nofog, demo
+
+User, testing the published depth build on their phone: "Can we have the countdown from the first wave? Cause that is a learnt behaviour. Also can we have the weapon select on mobile move to the top right next to the minimap instead of bellow. Also add a cheat code that removes invisibility from the map I.e no fog so full map is always visible. Can you also make a demo level for me with just the new enemies?"
+Built on `depth` (commit after f0c9a28), not yet published to the test folder:
+- MUSTER_RULES.firstWave is 1 (was 5). The cache still begins at wave 5. The muster note says "A countdown shows how long is left. Press R, or tap the countdown". tests/arrivals.test.js calls a held wave in at once (begin, nextWave helpers); tests/muster.test.js block 1 rewritten.
+- Phone HUD: a second weapon-rack node (#weaponReadoutTouch, data-for="touch") at the top, left of the plot; the kit's own rack is data-for="keys". The grenade buttons start calc(var(--read-em) * 4.2) down, under it. The kit plate under the plot now shows only when it holds a field tool or a belt. Measured at 844x390 and at 16:9: no overlap (rack 511-689 x 10-43, frag 650-691 x 48-89, plot from 697). dev/shot.sh at 667x462 letterboxes the stage and is not a phone's shape; measure in the Browser pane at 667x375 instead.
+- Code `nofog`: state.fullPlot, read by isCharted; typed again it is lifted; it ends with the descent; HUD tag "Full plot".
+- Code `demo`: sim.beginDemo() (v3.demo flag read on runReset into state.formation.demo). DEMO_RULES in data: every wave from the first is cast from ram, mite, sighter, shade alone with the whole threat (wave 1: one Ram, one Sighter, one Shade, seven Mites), no formation, no directive, no scheduled Arrestor. draftFormation's loop is now draftLead(), shared.
+- Checks: all twenty-four suites pass (muster 51 checks with the demo and nofog block); interface audit 74 scenes at four sizes, 0 issues; phone-size photos of the HUD, and of a demo descent with the fog lifted.
+- Asked the user whether to publish these to the test folder: one approval to push does not cover the next.
