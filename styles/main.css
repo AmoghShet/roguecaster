@@ -1239,12 +1239,15 @@ html[data-input="touch"] .belt-keys {
 }
 
 /* The small "i" on a screen that has guides: it opens them again. */
-/* Placed without a transform: a pressed button is moved by one (button:active), and a second
-   would throw it out from under the pointer mid-click. */
+/* Centred by its margins, not by a transform: a pressed button is moved by one (button:active),
+   and a second would throw it out from under the pointer mid-click. Nor by half its height: a
+   finger's least height makes it taller than it is set. */
 .overlay .guide-toggle {
   --c-br: 0.3em;
   position: absolute;
-  top: calc(50% - 1.05em);
+  top: 0;
+  bottom: 0;
+  margin-block: auto;
   right: 0.9em;
   justify-content: center;
   width: 2.1em;
@@ -1256,6 +1259,8 @@ html[data-input="touch"] .belt-keys {
 
 .overlay[data-layout="compact"] .guide-toggle {
   top: 1.25em;
+  bottom: auto;
+  margin-block: 0;
 }
 
 .overlay[data-layout="wide"] .console-head:has(.guide-toggle:not(.hidden)) {
@@ -2847,6 +2852,60 @@ html[data-input="touch"] .button-column {
   .record-strip {
     left: auto;
     right: calc(1.5em + var(--safe-r));
+  }
+}
+
+/* The smallest phones on their side: the refit's cards are narrow enough here that a weapon's
+   card runs to eight lines, and with a first-time note and a wager on the same screen there is no
+   height left for it. The refit gives up padding, row by row, and keeps its type
+   (dev/runs/audit.js, "refit at its fullest"). */
+@media (max-width: 720px) and (max-height: 442px) {
+  .overlay[data-mode="intermission"] .console {
+    gap: 0.3em;
+  }
+
+  .overlay[data-mode="intermission"] .console-head {
+    padding: 0.4em 1.2em 0.3em;
+  }
+
+  .overlay[data-mode="intermission"] h1 {
+    font-size: 1.45em;
+  }
+
+  .overlay[data-mode="intermission"] .console-guide {
+    padding-top: 0.4em;
+    padding-bottom: 0.36em;
+  }
+
+  .refit,
+  .offer-grid,
+  .socket-rail {
+    gap: 0.4em;
+  }
+
+  .overlay button.offer-card {
+    min-height: 0;
+    padding: 0.8em 0.9em 0.8em 1.3em;
+  }
+
+  .offer-name {
+    font-size: 1.35em;
+  }
+
+  .offer-up {
+    margin-top: 0.7em;
+  }
+
+  .refit-socket,
+  .overlay button.refit-socket {
+    min-height: 2.6em;
+    padding-top: 0.4em;
+    padding-bottom: 0.36em;
+  }
+
+  .overlay button.wager-card {
+    padding-top: 0.4em;
+    padding-bottom: 0.4em;
   }
 }
 

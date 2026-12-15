@@ -387,16 +387,53 @@ RCDEV.runs.audit = async function (api, params) {
   });
   check("refit, wager, weapon card and tempering");
   sim.skipBuffDraft();
-  // The fullest refit there is: a forecast of two formations, a wager, and the cache's card.
+  // The fullest refit there is: a forecast of two formations, a wager, the cache's card and three
+  // lines of news, under each of the refit's first-time notes in turn, and then with each weapon's
+  // card on the table. Its cards are chosen, not drawn: the tallest of each lane at this size,
+  // since a drawn table meets its worst case only now and then (a weapon's card is the tallest).
+  const audited = (id, lane) => ({ kind: "module", offerId: `audit-${lane}`, id, powerScale: 1.18, variantId: "overclocked", variantLabel: "Overclocked", intercept: lane === "utility" });
+  const lanes = ["aggression", "survival", "utility"];
+  const modules = [...new Set([...Object.keys(RC.data.modules.RUN_BUFF_DEFS), ...Object.keys(RC.data.v3.MODULES)])];
+  const ofLane = (lane) => modules.filter((id) => sim.getRunBuff(id).lane === lane);
   refit(() => {
     state.refit.offer = "doubleOrNothing";
     state.formation.wave = state.wave + 1;
     state.formation.next = ["gunline", "swarm"];
     state.cache.prize = { intercept: true };
-    state.intermissionChoices[2] = { kind: "module", offerId: "intercept-audit", id: "anchorCradle", powerScale: 1.18, variantId: "overclocked", variantLabel: "Overclocked", intercept: true };
+    state.refit.result = { id: "doubleOrNothing", won: true, marks: 120 };
+    state.twists.paid = 45;
+    state.intermissionChoices = lanes.map((lane) => audited(ofLane(lane)[0], lane));
   });
-  check("refit, forecast, wager and the cache's card");
-  api.click('[data-offer-id="intercept-audit"]');
+  for (const [at, lane] of lanes.entries()) {
+    let tallest = null;
+    for (const id of ofLane(lane)) {
+      state.intermissionChoices[at] = audited(id, lane);
+      sim.showOverlay("intermission");
+      const card = document.querySelector(`[data-offer-id="audit-${lane}"]`);
+      const height = [...card.children].reduce((sum, child) => sum + child.getBoundingClientRect().height, 0);
+      if (!tallest || height > tallest.height) {
+        tallest = { id, height };
+      }
+    }
+    state.intermissionChoices[at] = audited(tallest.id, lane);
+  }
+  for (const [at, note] of RC.data.v3.FIRST_NOTE_RULES.refits.entries()) {
+    state.notes.refit = note;
+    sim.showOverlay("intermission");
+    check(`refit at its fullest, first note "${note}"`, { keys: at === 0 });
+  }
+  const tallestModule = state.intermissionChoices[0];
+  for (const id of Object.keys(RC.data.v3.ARMAMENTS)) {
+    state.intermissionChoices[0] = sim.createArmamentOffer(id);
+    sim.showOverlay("intermission");
+    check(`refit at its fullest, with the ${id}'s card`, { keys: false });
+  }
+  state.intermissionChoices[0] = tallestModule;
+  state.notes.refit = null;
+  state.refit.result = null;
+  state.twists.paid = 0;
+  sim.showOverlay("intermission");
+  api.click('[data-offer-id="audit-utility"]');
   check("refit, the cache's card primed");
   sim.skipBuffDraft();
   refit(() => {
