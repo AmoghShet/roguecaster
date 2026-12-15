@@ -1605,3 +1605,16 @@ Checks: dev/runs/upright.js has a menuFaults() helper (shell up, pad and fight r
 Harness traps met: the console's arrival animation is frozen at its first frame under --dump-dom (0.4em off), so menuFaults() finishes the overlay's finite animations before measuring; animation.finish() throws on an infinite one. The pad answers touch pointers only, so a mouse click on Pause in a desk browser does nothing (as built). python http.server drops connections when the suites and Chrome run together: a page that "does not boot" under load is a missed script, reload it.
 Pictures: screenshots/portrait/menus/ (1-start, 2-pause, 3-game-over, 4-twist-notice), sent.
 Not verified: a real phone; safe-area insets (the harness cannot make them).
+
+## 2026-12-15 18:52 — Portrait test build published (portrait/)
+
+On the user's "Yes" (to "Should I publish this build to a test address, amoghshet.github.io/roguecaster/portrait/, and leave the main game as it is?"), with the menu fix they then asked for included.
+- depth is at 7439348 (Upright menus: on the handheld itself). 25 suites pass; audit clean (82 scenes x 4 landscape sizes, upright 55 checks x 5 sizes).
+- origin/main ed8a5e7 -> 8f45efc: one commit that only adds portrait/ (101 files, 8 MB: index.html, js, styles exported from 7439348). portrait/index.html has the title "Roguecaster // portrait test", `<base href="../" />`, and its stylesheet and scripts repointed to portrait/..., as depth/ was done. Music, icons and the manifest are the site's own; the manifest there still says landscape, which only matters to an installed app.
+- Checked before the push from a local copy of the site (port 8767): every file fetched byte-identical; the page boots upright at 375x812 with no failed request and no script from outside portrait/.
+- Built in a throwaway worktree (scratchpad/rc-portrait, branch portrait-test), to be removed.
+- CARE: origin/main is now one commit ahead of anything local. When depth is promoted to main: merge origin/main first (`git merge -s ours origin/main` keeps this branch's tree) and portrait/ goes with it.
+- To refresh the test build: worktree from origin/main, `git rm -r portrait`, `git archive depth index.html js styles | tar -x -C portrait`, the three rewrites in portrait/index.html, commit, push <branch>:main (each push on the user's say-so), curl and cmp.
+- It shares the browser's save with the live game (same origin).
+- 2026-12-15 18:53, live and checked: https://amoghshet.github.io/roguecaster/portrait/ answered 30 s after the push. All 101 files under portrait/ fetched byte-identical to what was pushed; the root's index.html, styles/main.css, js/data/v3.js, js/ui/touch.js, manifest.webmanifest and v1/index.html are identical to ed8a5e7. The live page at 375x812 (touch emulation) boots upright: no failed request, no console error, four breakers on the lower screen, pad hidden under the menu. Worktree and branch portrait-test removed.
+- Waiting on the user's phone for: picture size, turn speed, the stick by feel, grenade slips, Safari's bars, safe-area insets, and whether the refit (still a full-page sheet) and the bare lower screen on the twist notice need the same treatment.
