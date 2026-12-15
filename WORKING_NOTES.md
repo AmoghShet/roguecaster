@@ -1192,3 +1192,47 @@ State at this note: all three have fanned out into their own research threads an
   - Arcade survival has no win and uses named thresholds; with Foundry upgrades and paid starts a wave number means different things for two players.
   - Hard no-carry-over games keep a committed minority (Devil Daggers median: 30 runs, 20 minutes).
 - Recommendation given to the user: measure before designing (the reports' tests), since the remaining unknowns are about our game. Waiting on the user. NO designing until they say.
+
+## 2026-12-15 08:14 — Measuring before designing: plan and predictions (written before any run)
+
+User: "Yes. Also note gamedesign is not an art it's a science; so be open to being malleable here as well". My reading (mine, not their words): pillars and my own read are hypotheses; follow the numbers, say plainly where they contradict either.
+Tool: new `tools/measure.js` (probes) + habits added to `tools/balance/pilot.js`. Runs are cheap (20 runs in 3 s), so 300-400 seeds per arm. Three kinds of result, kept apart in the report:
+- RULE FACT: read from data, true whoever plays.
+- POLICY: same rules, one habit of the scripted player changed; shows what the rules reward. The pilot is a yardstick, not a person.
+- BOT TELEMETRY: what the default pilot did; weakest kind.
+Rule facts already read (no run needed):
+- A wave ends on the last kill only (waves.js updateWaveState); no clock. Regen: 4 s unhurt, then 5/s; max health 90; clearing a wave heals 6. So holding the last hostile is worth up to 84 health against 6.
+- Hostiles scale three ways at once: count (threat 6.75 + 2.9/wave), health +16%/wave, damage +11%/wave, speed +2%/wave (all linear on wave-1).
+- Speeds in cells/s: frame 3.0. Scout 2.4 (x1.12 in waves 1-3 = 2.69, up to 2.82 with variance). The frame's edge over a scout is 6-25%, against Doom's 3.3x. A Relay-fed scout (x1.12) passes the frame from about wave 7; a plain one from about wave 11-14.
+- First appearances: w1 scout, brute; w2 spitter; w3 skulker; w4 relay, grenades, wagers (licence); w5 bulwark, first elite, Quench Hall, tempering; w6 seeder; w7 directives (licences); w8 annexes, seals; w9 siegebound; w10 Slag Deep; w12 arrestor; w15 Synod Vault; w17 splitfeed; w20 annex every wave.
+- Foundry stat upgrades are small: +12 health (two levels of 6), -8% shot cooldown (two of 4%). The rest of the Foundry is licences (9 more modules, armaments, directives, wagers, tempering, starts). The "runaway loop" worry from report 01 is small here by the numbers.
+- Modules: 3 per lane on a fresh save (27 full socket sets), 6 per lane with the three lane licences (216). One card per lane at each refit. Drawbacks hitting health: glassChamber, nanosplice, sunderArray; hitting move speed: ablativePlates, piercing, shockWeave, threatReader.
+Predictions (to be held against the runs):
+- P1 stall: health at wave clear is under 70% from wave 3; a free full heal every wave (the ceiling of stalling) adds 2+ waves to the median; the pilot stalling by itself adds 1+.
+- P2 thresholds: kills are made from narrow cells 1.3x or more than the time spent in them.
+- P3 new ground: the share of kills on just-opened floor is no higher than its share of the floor.
+- P4 Foundry: from wave 5 the default pilot spends over 80% of its time in the Foundry; holding the Foundry survives at least as well as going out to the newest district.
+- P5 weapons: with a second weapon held the rifle still makes over 70% of kills; never taking an armament costs under half a wave.
+- P6 unseen: over 30% of damage from hostiles comes from outside the view; most of that had an edge mark lit.
+- P7 wall: a weak pilot (half turn rate) ends at wave 3-4, default 5, all calibrations 5-6 (no shared wall).
+- P8 build: skipping every module costs one wave or less.
+- P9 calm: the share of a wave with no hostile in sight falls with wave; seconds spent hurt and out of sight rise.
+- P10 reach: under 25% of default runs enter wave 7; under 5% enter wave 10.
+
+## 2026-12-15 08:21 — Measurement harness built; rule facts computed; experiments running
+
+- `tools/balance/pilot.js`: new habits `stall`, `armaments`, `sockets`, `turnRate`, `ground` ("any" | "foundry" | "newest"). The default pilot is unchanged: 60/60 seeds play out identically (wave, time, marks) against the pilot at HEAD.
+- `tools/measure.js` (new): same run loop as tools/balance.js plus probes. Writes `balance/measure/<label>.json|md`. Options: --stall, --heal (whole at every wave start: the ceiling of stalling), --armaments 0, --sockets 0, --turn, --ground, --upgrades 1, --own, --second, --mortal-from, --max-wave.
+  - "In view" is the game's own edge-mark cone (EDGE_RULES.cone, 0.61 rad off the line of sight).
+  - Cell shape: floor cells among the eight around a cell; 0-2 passage, 3-5 side of a room, 6-8 open.
+- About 0.24 s a run with probes. First attempt (one queue, 400 seeds x 20 arms) would have taken over an hour; killed (exit 144 is that kill). Rerun as two parallel queues from the scratchpad (queue-a.sh, queue-b.sh): 300 seeds an arm, 100 for the three unbroken arms. Logs in the scratchpad.
+- Arms: base, stall, heal, bare (no sockets, no armaments), no-sockets, no-armaments, second-shotgun/lance/mortar, turn-keys (2.4 rad/s, the game's own key turn rate), turn-half (3.5), calibrated (--upgrades 1), veteran (--upgrades 1 --own all), veteran-habits (+ wagers, temper), from5-any/foundry/newest (whole until wave 5, cap 14), unbroken-any/foundry/newest (never breaks, cap 12).
+- A safety check refused `rm -f balance/measure/*` after a cd; nothing was deleted. `balance/measure/_log.txt` (empty, from the killed attempt) is still there: leave it out of commits, tell the user.
+More rule facts (computed from data with a one-off node script, not the pilot):
+- Frame speed over hostile speed: scout 1.12x (w1), 1.07x (w3), 1.16x (w5), 1.06x (w10), 0.98x (w15); skulker 1.2x; brute 1.7x; bulwark 2.3x. Doom's figure in report 03 is 3.3x. The frame cannot walk away from a scout at any wave.
+- Rifle shots to kill (26 a shot, 0.38 s): scout 2 (w1), 3 (w5), 4 (w10), 7 (w20); brute 4, 6, 9, 14; bulwark 5 (w1 scale), 8 (w5), 12, 20.
+- A brute's strike: 16 (w1), 23 (w5), 32 (w10), 49 (w20) against 90 health: six strikes to break the frame at wave 1, four at wave 5, three at wave 10, two at wave 20.
+- Total hostile health in a wave (threat x health scale) against wave 1: 3.4x at wave 5, 8.4x at wave 10, 25x at wave 20. The frame's own output grows only through three sockets. Hostiles are scaled in count AND health AND damage AND speed; report 03's classics scaled composition.
+- Wind-ups: scout 0.20 s (0.14 s frenzied), skulker 0.30, relay 0.34, spitter 0.60, brute 0.62, bulwark 0.68, seeder 0.68, arrestor 1.2. A scout's strike is at or under simple human reaction time (about 0.25 s; my figure, not from the reports): it cannot be answered once it starts, only pre-empted.
+- Nothing in a plain wave runs on a clock. The wave ends on the last kill; regen, katana edge, mortar readiness all refill while the player waits; marks pay per kill with nothing for speed. Only two directives (Hunter: a scout every 6 s; Vent Cycle) add a clock, from wave 7, with licences.
+- First look (40 seeds, default pilot), to be confirmed by the 300-seed arms: the pilot clears most waves near full health (so stalling may gain little: against P1); it walks about 5% of the floor a wave; over 90% of its time and kills are in the Foundry after Quench Hall opens; the gap before the last kill is 7-11 s at waves 4-6.

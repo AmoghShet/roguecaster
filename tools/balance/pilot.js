@@ -12,6 +12,15 @@
 // V3: with a lance it fires down a line of two or more, or at one tough hostile, from three
 // cells out; with a mortar it shells a pair or more standing together and goes back to the
 // rifle. Told to (`habits`), it takes every wager and tempers its strongest module when it can.
+//
+// Habits that exist to ask what the rules reward (tools/measure.js):
+//   stall      with one hostile left and health to win back, it stops shooting and keeps away
+//              until it is whole. It flees badly, so what this gains is a floor, not a ceiling.
+//   armaments  false: it never rigs a second weapon.
+//   sockets    false: it seats no module.
+//   turnRate   how fast it turns, in radians a second. Lower is a clumsier player.
+//   ground     "any": it fights wherever the fight takes it. "foundry" or "newest": it walks to
+//              that district, holds it, and leaves only to end a stand-off.
 
 const TURN_RATE = 7;
 const AIM_SLACK = 0.07;
@@ -35,6 +44,8 @@ const SHOT_MARGIN = 0.18;
 // What stepping out of sight of its target costs. Without it the pilot dithers in doorways:
 // one step in to see, one step back out to be safe, for ever.
 const LOSE_SIGHT = 0.6;
+// What stepping off the ground it holds costs (habits.ground).
+const OFF_GROUND = 0.6;
 // How long it keeps facing where a target was last seen before going to look for it.
 const MEMORY_TICKS = 40;
 // A stand-off (a hostile half behind a corner, shots landing on the wall) ends here: after this
@@ -46,8 +57,12 @@ const RANGED = new Set(["ranged_strafer", "hazard_thrower", "ring_thrower"]);
 const MOVES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CARDINALS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-// habits: { wagers, temper }
+// habits: { wagers, temper, stall, armaments, sockets, turnRate, ground }
 function createPilot(sim, RC, habits = {}) {
+  const { wagers = false, temper = false, stall = false, armaments = true, sockets = true, turnRate = TURN_RATE, ground = "any" } = habits;
+  if (!["any", "foundry", "newest"].includes(ground)) {
+    throw new Error(`Unknown ground habit "${ground}".`);
+  }
   const state = sim.state;
   const { PLAYER_RADIUS } = RC.data.constants;
   if (!(PLAYER_RADIUS > 0)) {
@@ -60,11 +75,13 @@ function createPilot(sim, RC, habits = {}) {
   let lastHurtAt = 0;
   let closeInUntil = 0;
   let now = 0;
+  let held = null;
   sim.on("enemyHit", () => {
     lastHurtAt = now;
   });
   sim.on("waveStarted", () => {
     lastHurtAt = now;
+    held = null;
   });
   // The wait while a wave is cast in is not a stand-off.
   sim.on("arrivalsLanded", () => {
@@ -74,7 +91,7 @@ function createPilot(sim, RC, habits = {}) {
   function turnToward(bearing) {
     const player = state.player;
     const off = Math.atan2(Math.sin(bearing - player.angle), Math.cos(bearing - player.angle));
-    const most = TURN_RATE * STEP;
+    const most = turnRate * STEP;
     player.angle += Math.max(-most, Math.min(most, off));
     return Math.abs(off) <= most ? 0 : Math.abs(off) - most;
   }
@@ -115,18 +132,68 @@ function createPilot(sim, RC, habits = {}) {
       }
       hunt = { at: tick, prey, field: stepsFrom([[Math.floor(prey.x), Math.floor(prey.y)]]) };
     }
+    return downhill(hunt.field);
+  }
+
+  // The bearing to the next cell on the way a field of steps leads.
+  function downhill(field) {
+    const player = state.player;
     const cellX = Math.floor(player.x);
     const cellY = Math.floor(player.y);
     let next = [cellX, cellY];
-    let steps = hunt.field[cellY * state.mapWidth + cellX];
+    let steps = field[cellY * state.mapWidth + cellX];
     for (const [dx, dy] of CARDINALS) {
-      const there = sim.isFloorCell(cellX + dx, cellY + dy) ? hunt.field[(cellY + dy) * state.mapWidth + cellX + dx] : Infinity;
+      const there = sim.isFloorCell(cellX + dx, cellY + dy) ? field[(cellY + dy) * state.mapWidth + cellX + dx] : Infinity;
       if (there < steps) {
         steps = there;
         next = [cellX + dx, cellY + dy];
       }
     }
     return Math.atan2(next[1] + 0.5 - player.y, next[0] + 0.5 - player.x);
+  }
+
+  // The ground it holds this wave (habits.ground): a district, and the steps to it from anywhere.
+  function holding() {
+    if (ground === "any") {
+      return null;
+    }
+    if (!held) {
+      let zone = 0;
+      if (ground === "newest") {
+        for (const cell of state.floorCells) {
+          zone = Math.max(zone, sim.zoneAt(cell.x, cell.y));
+        }
+      }
+      const cells = state.floorCells.filter((cell) => sim.zoneAt(cell.x, cell.y) === zone).map((cell) => [cell.x, cell.y]);
+      held = { zone, field: stepsFrom(cells) };
+    }
+    return held;
+  }
+
+  // The bearing back to held ground, or null when it stands on it (or holds none).
+  function homeBearing() {
+    const hold = holding();
+    return hold && sim.zoneAt(state.player.x, state.player.y) !== hold.zone ? downhill(hold.field) : null;
+  }
+
+  // The move, in the pilot's own frame, that goes most nearly along a bearing.
+  function moveAlong(bearing) {
+    const player = state.player;
+    const forwardX = Math.cos(player.angle);
+    const forwardY = Math.sin(player.angle);
+    let best = MOVES[0];
+    let most = 0;
+    for (const move of MOVES.slice(1)) {
+      const length = Math.hypot(move[0], move[1]);
+      const dx = (forwardX * move[0] - forwardY * move[1]) / length;
+      const dy = (forwardY * move[0] + forwardX * move[1]) / length;
+      const along = dx * Math.cos(bearing) + dy * Math.sin(bearing);
+      if (along > most && sim.canOccupyPoint(player.x + dx * PROBE, player.y + dy * PROBE, PLAYER_RADIUS)) {
+        most = along;
+        best = move;
+      }
+    }
+    return best;
   }
 
   // Steps by foot from the nearest hostile that closes to strike, for every floor cell.
@@ -143,9 +210,17 @@ function createPilot(sim, RC, habits = {}) {
   }
 
   // How bad it would be to stand at a point: near hostiles, in a shot's path, in a pod, with
-  // nowhere to back off to, or too far to keep shooting.
-  function danger(x, y, threats, target, field) {
+  // nowhere to back off to, too far to keep shooting, off the ground it holds, or in sight of
+  // a hostile it is hiding from.
+  function danger(x, y, threats, target, field, hideFrom) {
     let score = 0;
+    const hold = holding();
+    if (hold && sim.zoneAt(x, y) !== hold.zone) {
+      score += OFF_GROUND;
+    }
+    if (hideFrom && sim.hasClearPath(x, y, hideFrom.x, hideFrom.y)) {
+      score += LOSE_SIGHT;
+    }
     for (const enemy of threats) {
       const range = Math.max(0.35, Math.hypot(enemy.x - x, enemy.y - y));
       score += (RANGED.has(enemy.behavior) ? 0.35 : 1) / (range * range);
@@ -179,7 +254,7 @@ function createPilot(sim, RC, habits = {}) {
     return score;
   }
 
-  function chooseMove(threats, target, tickNumber) {
+  function chooseMove(threats, target, tickNumber, hideFrom = null) {
     const player = state.player;
     const field = safetyField(tickNumber);
     const forwardX = Math.cos(player.angle);
@@ -195,7 +270,7 @@ function createPilot(sim, RC, habits = {}) {
       if (move !== MOVES[0] && !sim.canOccupyPoint(x, y, PLAYER_RADIUS)) {
         continue;
       }
-      const score = danger(x, y, threats, target, field);
+      const score = danger(x, y, threats, target, field, hideFrom);
       if (score < bestScore - 1e-9) {
         bestScore = score;
         best = move;
@@ -222,11 +297,25 @@ function createPilot(sim, RC, habits = {}) {
     state.keys.add("KeyW");
   }
 
+  // Keeping away from the one hostile left, out of its sight if it shoots.
+  function keepAway(tickNumber) {
+    const player = state.player;
+    const [hostile] = state.enemies;
+    const near = Math.hypot(hostile.x - player.x, hostile.y - player.y) < THREAT_RANGE;
+    turnToward(Math.atan2(hostile.y - player.y, hostile.x - player.x));
+    press(chooseMove(near ? [hostile] : [], null, tickNumber, RANGED.has(hostile.behavior) ? hostile : null));
+  }
+
   function tick(tickNumber) {
     const player = state.player;
     now = tickNumber;
     state.keys.clear();
     if (!state.enemies.length) {
+      return;
+    }
+    if (stall && state.enemies.length === 1 && !state.arriving.hostiles.length && player.health < player.maxHealth && player.regenRate > 0) {
+      lastHurtAt = tickNumber;
+      keepAway(tickNumber);
       return;
     }
     if (tickNumber - lastHurtAt > STALL_TICKS) {
@@ -260,12 +349,23 @@ function createPilot(sim, RC, habits = {}) {
         turnToward(Math.atan2(lastSeen.y - player.y, lastSeen.x - player.x));
         return;
       }
+      // Holding ground, it walks back to it and waits there; the stand-off rule above is what
+      // sends it out after a hostile that will not come.
+      if (holding()) {
+        const home = homeBearing();
+        if (home !== null) {
+          turnToward(home);
+          state.keys.add("KeyW");
+        }
+        return;
+      }
       closeIn(tickNumber);
       return;
     }
     lastSeen = { at: tickNumber, enemy: target, x: target.x, y: target.y };
     const off = turnToward(Math.atan2(target.y - player.y, target.x - player.x));
-    press(chooseMove(threats, target, tickNumber));
+    const home = homeBearing();
+    press(home === null ? chooseMove(threats, target, tickNumber) : moveAlong(home));
     if (nearest < MELEE_RANGE) {
       sim.performMelee();
     }
@@ -320,12 +420,16 @@ function createPilot(sim, RC, habits = {}) {
 
   function refit() {
     const offers = state.intermissionChoices;
-    if (habits.wagers && state.refit.offer && !state.refit.accepted) {
+    if (wagers && state.refit.offer && !state.refit.accepted) {
       sim.toggleWager();
     }
     const armament = offers.find((offer) => offer.kind === "armament");
-    if (armament && state.weaponInventory.length < 2) {
+    if (armament && armaments && state.weaponInventory.length < 2) {
       sim.chooseOfferedBuff(armament.offerId, "button");
+      return;
+    }
+    if (!sockets) {
+      sim.skipBuffDraft();
       return;
     }
     const modules = offers
@@ -336,7 +440,7 @@ function createPilot(sim, RC, habits = {}) {
       seat(open.offer, open.lane);
       return;
     }
-    if (habits.temper && state.refit.temperOpen) {
+    if (temper && state.refit.temperOpen) {
       const [strongest] = Object.keys(state.runBuffs)
         .filter((lane) => state.runBuffs[lane] && (state.runBuffs[lane].temper || 0) < 2)
         .sort((a, b) => state.runBuffs[b].powerScale - state.runBuffs[a].powerScale);
