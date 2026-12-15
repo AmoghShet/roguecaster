@@ -713,13 +713,13 @@
   // inside a fight, not between fights. `summary` takes the place of v1's on the card.
   const MODULE_REWORKS = {
     nanosplice: {
-      summary: "+3 regen/sec, and regen runs at half rate under fire.",
+      summary: "+3 regen/sec. Half of it runs under fire.",
       apply(sim, stats, scale = 1) {
         stats.combatRegen = 0.5 * scale;
       },
     },
     reservoirMesh: {
-      summary: "-28% regen delay, and hits for under 8 do not stop regen.",
+      summary: "-28% regen delay. Hits under 8 do not stop regen.",
       apply(sim, stats, scale = 1) {
         stats.regenShrug = 8 * scale;
       },

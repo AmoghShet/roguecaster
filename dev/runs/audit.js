@@ -386,6 +386,24 @@ RCDEV.runs.audit = async function (api, params) {
     state.intermissionChoices[2] = sim.createArmamentOffer("lance");
   });
   check("refit, wager, weapon card and tempering");
+  sim.skipBuffDraft();
+  // The fullest refit there is: a forecast of two formations, a wager, and the cache's fourth card.
+  refit(() => {
+    state.refit.offer = "doubleOrNothing";
+    state.formation.wave = state.wave + 1;
+    state.formation.next = ["gunline", "swarm"];
+    state.cache.prize = { intercept: true };
+    state.intermissionChoices.push({ kind: "module", offerId: "intercept-audit", id: "slipstreamBaffles", powerScale: 1.18, variantId: "overclocked", variantLabel: "Overclocked", intercept: true });
+  });
+  check("refit, forecast, wager and the cache's card");
+  api.click('[data-offer-id="intercept-audit"]');
+  check("refit, the cache's card primed");
+  sim.skipBuffDraft();
+  refit(() => {
+    state.refit.offer = "overpressure";
+    state.refit.temperOpen = true;
+    state.intermissionChoices[2] = sim.createArmamentOffer("lance");
+  });
   sim.rigArmament("mortar");
   api.click('[data-offer-id][data-kind="armament"]');
   check("refit, choosing the weapon to replace");
@@ -447,6 +465,12 @@ RCDEV.runs.audit = async function (api, params) {
     }
     checkHud(`hud, wave 11 with everything on, frame ${frames}`);
   }
+  // The same HUD while the Relay holds a wave back: its plate counts the muster down.
+  state.muster.timer = 6.4;
+  state.muster.seconds = 8;
+  api.pump(2);
+  checkHud("hud, wave 11, mustering");
+  state.muster.timer = 0;
   sim.returnToMainMenu();
 
   // 3c. The HUD of a first wave, prompting.
