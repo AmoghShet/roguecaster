@@ -20,7 +20,7 @@
 //   sockets    false: it seats no module.
 //   turnRate   how fast it turns, in radians a second. Lower is a clumsier player.
 //   ground     "any": it fights wherever the fight takes it. "foundry" or "newest": it walks to
-//              that district, holds it, and leaves only to end a stand-off.
+//              that district and holds it. In a stand-off it lets go until its next kill.
 
 const TURN_RATE = 7;
 const AIM_SLACK = 0.07;
@@ -76,12 +76,17 @@ function createPilot(sim, RC, habits = {}) {
   let closeInUntil = 0;
   let now = 0;
   let held = null;
+  let away = false;
   sim.on("enemyHit", () => {
     lastHurtAt = now;
+  });
+  sim.on("enemyKilled", () => {
+    away = false;
   });
   sim.on("waveStarted", () => {
     lastHurtAt = now;
     held = null;
+    away = false;
   });
   // The wait while a wave is cast in is not a stand-off.
   sim.on("arrivalsLanded", () => {
@@ -154,7 +159,7 @@ function createPilot(sim, RC, habits = {}) {
 
   // The ground it holds this wave (habits.ground): a district, and the steps to it from anywhere.
   function holding() {
-    if (ground === "any") {
+    if (ground === "any" || away) {
       return null;
     }
     if (!held) {
@@ -321,6 +326,9 @@ function createPilot(sim, RC, habits = {}) {
     if (tickNumber - lastHurtAt > STALL_TICKS) {
       lastHurtAt = tickNumber;
       closeInUntil = tickNumber + CLOSE_IN_TICKS;
+      // Holding ground, it lets go until its next kill: a lone Relay keeps its distance, and a
+      // walk that always turns back for home never reaches it.
+      away = ground !== "any";
     }
     if (tickNumber < closeInUntil) {
       closeIn(tickNumber);
@@ -349,8 +357,7 @@ function createPilot(sim, RC, habits = {}) {
         turnToward(Math.atan2(lastSeen.y - player.y, lastSeen.x - player.x));
         return;
       }
-      // Holding ground, it walks back to it and waits there; the stand-off rule above is what
-      // sends it out after a hostile that will not come.
+      // Holding ground, it walks back to it and waits there for what is coming.
       if (holding()) {
         const home = homeBearing();
         if (home !== null) {

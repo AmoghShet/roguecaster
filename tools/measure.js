@@ -9,11 +9,15 @@
 //   node tools/measure.js [--label base] [--seeds 300] [--first-seed 1] [--max-wave 30] [--mortal-from 1]
 //                         [--own none|all|<licence ids>] [--upgrades 0|1] [--second none|shotgun|lance|mortar]
 //                         [--stall 0|1] [--heal 0|1] [--armaments 1|0] [--sockets 1|0] [--turn 7]
-//                         [--ground any|foundry|newest] [--wagers 0|1] [--temper 0|1]
+//                         [--ground any|foundry|newest] [--wagers 0|1] [--temper 0|1] [--seat none|<module id>]
+//                         [--without none|<chassis ids, comma separated>] [--elites 1|0]
 //
 // --upgrades 1 gives the save every Foundry calibration and lane licence. --heal 1 makes the
 // frame whole at the start of every wave: what stalling on the last hostile would give a player
-// who did it perfectly. The other habits are described in tools/balance/pilot.js.
+// who did it perfectly. --seat puts one tuned module in its own lane from the first wave; with
+// --sockets 0 --armaments 0 that is what the module alone is worth. --without keeps a chassis
+// out of every wave (its threat is spent on the others) and --elites 0 marks no elites: what
+// each is worth to the difficulty. The other habits are described in tools/balance/pilot.js.
 //
 // Writes balance/measure/<label>.json and .md. Three kinds of number come out, and they are not
 // worth the same: what the rules are (true whoever plays), what a changed habit gains (what the
@@ -48,7 +52,7 @@ function readArguments() {
   const options = {
     label: "base", seeds: 300, "first-seed": 1, "max-wave": 30, "mortal-from": 1,
     own: "none", upgrades: 0, second: "none", stall: 0, heal: 0, armaments: 1, sockets: 1, turn: 7,
-    ground: "any", wagers: 0, temper: 0,
+    ground: "any", wagers: 0, temper: 0, seat: "none", without: "none", elites: 1,
   };
   const given = process.argv.slice(2);
   for (let i = 0; i < given.length; i += 2) {
@@ -285,6 +289,14 @@ function playRun(seed, options) {
   sim.beginRun();
   if (options.second !== "none" && !sim.rigArmament(options.second)) {
     throw new Error(`Could not rig "${options.second}".`);
+  }
+  if (options.seat !== "none") {
+    const buff = sim.getRunBuff(options.seat);
+    if (!buff) {
+      throw new Error(`No module "${options.seat}".`);
+    }
+    sim.equipRunBuff(buff.lane, { kind: "module", offerId: "seated", id: options.seat, powerScale: 1, variantId: "tuned", variantLabel: "Tuned" });
+    state.player.health = state.player.maxHealth;
   }
   for (let tick = 0; state.running; tick += 1) {
     if (state.awaitingBuffPick) {
@@ -554,6 +566,15 @@ function report(label, options, summary) {
 }
 
 const options = readArguments();
+// The game's own tables are changed in place: this process plays nothing else.
+for (const id of options.without === "none" ? [] : options.without.split(",")) {
+  RC.data.v3.getChassis(id).introWave = Infinity;
+}
+if (!options.elites) {
+  for (const chassis of Object.values(RC.data.enemies.ENEMY_ARCHETYPES)) {
+    chassis.eliteMods = [];
+  }
+}
 const started = Date.now();
 const runs = [];
 for (let i = 0; i < options.seeds; i += 1) {
