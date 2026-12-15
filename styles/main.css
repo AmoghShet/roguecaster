@@ -1895,15 +1895,6 @@ html[data-input="touch"] .belt-keys {
   gap: 0.6em;
 }
 
-/* A cache's intercept is a fourth card beside the three. Four across are narrower, so a name is
-   set smaller: one that wraps makes every card of the row a line taller. */
-.offer-grid[data-count="4"] {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.offer-grid[data-count="4"] .offer-name {
-  font-size: 1.22em;
-}
 
 /* A wager sits under the sockets as one row: it rides on the next wave, it is not a fourth module. */
 .overlay button.wager-card {

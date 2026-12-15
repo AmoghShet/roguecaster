@@ -85,19 +85,22 @@
     return this.state.cache.prize;
   };
 
-  // Called once the refit's other cards are settled: an opened cache adds one, cut for the wave
-  // ahead. It is a module that answers the formation forecast and is neither seated nor on the
-  // table; where the save's pool holds none, any module, overclocked.
+  // Called once the refit's other cards are settled: an opened cache cuts one of them for the
+  // wave ahead. The intercept is a module that answers the formation forecast and is neither
+  // seated nor on the table, and it takes the place of its own lane's card; where the save's pool
+  // holds no answer, any module, overclocked. A lane whose card is an armament keeps it.
   proto.offerIntercept = function () {
     const state = this.state;
     const { prize } = state.cache;
     if (!prize.intercept) {
       return;
     }
-    const pool = RUN_BUFF_LANES.flatMap((lane) => this.getModulePool(lane));
+    const offers = state.intermissionChoices;
+    const open = new Map(offers.filter((offer) => offer.kind === "module").map((offer) => [this.getRunBuff(offer.id).lane, offer]));
+    const pool = [...open.keys()].flatMap((lane) => this.getModulePool(lane));
     const taken = new Set([
       ...RUN_BUFF_LANES.map((lane) => state.runBuffs[lane]?.id),
-      ...state.intermissionChoices.map((offer) => offer.id),
+      ...offers.map((offer) => offer.id),
     ]);
     const wanted = new Set(state.formation.next.flatMap((id) => FORMATIONS[id].answers));
     const fresh = pool.filter((id) => !taken.has(id));
@@ -108,15 +111,16 @@
     }
     const overpressure = state.refit.result?.id === "overpressure";
     const grade = variant(prize.overclock || overpressure || !answers.length ? "overclocked" : "tuned");
-    state.intermissionChoices.push({
+    const id = this.v3.cacheRng.pick(from);
+    offers[offers.indexOf(open.get(this.getRunBuff(id).lane))] = {
       kind: "module",
       offerId: `intercept-${this.v3.nextId++}`,
-      id: this.v3.cacheRng.pick(from),
+      id,
       powerScale: grade.scale,
       variantId: grade.id,
       variantLabel: grade.label,
       intercept: true,
-    });
+    };
   };
 
   RC.sim.wiring.push((sim) => {

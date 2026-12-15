@@ -387,13 +387,13 @@ RCDEV.runs.audit = async function (api, params) {
   });
   check("refit, wager, weapon card and tempering");
   sim.skipBuffDraft();
-  // The fullest refit there is: a forecast of two formations, a wager, and the cache's fourth card.
+  // The fullest refit there is: a forecast of two formations, a wager, and the cache's card.
   refit(() => {
     state.refit.offer = "doubleOrNothing";
     state.formation.wave = state.wave + 1;
     state.formation.next = ["gunline", "swarm"];
     state.cache.prize = { intercept: true };
-    state.intermissionChoices.push({ kind: "module", offerId: "intercept-audit", id: "slipstreamBaffles", powerScale: 1.18, variantId: "overclocked", variantLabel: "Overclocked", intercept: true });
+    state.intermissionChoices[2] = { kind: "module", offerId: "intercept-audit", id: "anchorCradle", powerScale: 1.18, variantId: "overclocked", variantLabel: "Overclocked", intercept: true };
   });
   check("refit, forecast, wager and the cache's card");
   api.click('[data-offer-id="intercept-audit"]');

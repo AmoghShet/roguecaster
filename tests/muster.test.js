@@ -173,7 +173,9 @@ function openCache(sim) {
   openCache(sim);
   const cards = state.intermissionChoices;
   const intercept = cards.filter((offer) => offer.intercept);
-  check("the refit carries a fourth card", cards.length === 4 && intercept.length === 1 && intercept[0].kind === "module");
+  check("one of the refit's three cards is the cache's", cards.length === 3 && intercept.length === 1 && intercept[0].kind === "module");
+  const lanes = cards.filter((offer) => offer.kind === "module").map((offer) => sim.getRunBuff(offer.id).lane);
+  check("it stands in its own lane's place: no lane has two cards", new Set(lanes).size === lanes.length);
   check("it is not a card already on the table, or a module already seated", cards.filter((offer) => offer.id === intercept[0].id).length === 1 && !RUN_BUFF_LANES.some((lane) => state.runBuffs[lane]?.id === intercept[0].id));
   check("Quench Hall's cache pays it overclocked", intercept[0].variantId === "overclocked" && DISTRICTS[1].cache.overclock === true);
   check("the prize is kept for the refit, and the ring is gone", state.cache.prize.intercept === true && state.cache.ring === null);

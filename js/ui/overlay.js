@@ -709,7 +709,6 @@
       const state = sim.state;
       const { pendingOffer, pendingBuff } = refitContext();
       sections.intermission.dataset.state = pendingOffer ? "primed" : "idle";
-      buffOffersNode.dataset.count = String(state.intermissionChoices.length);
       buffOffersNode.innerHTML = state.intermissionChoices.map(offerMarkup).join("");
       slottedBuffsNode.innerHTML =
         pendingOffer?.kind === "armament"

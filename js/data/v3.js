@@ -231,8 +231,9 @@
   // ground (floor that has just opened, where there are `leastGround` cells of it, or else the
   // district opened last), no nearer the frame than `clearOfFrame`. Kills made while the frame
   // stands in the ring open it: `share` of the wave's hostiles, no fewer than `least` and no more
-  // than `most`. An open cache pays at the next refit: an intercept, one card more, cut for the
-  // wave ahead (FORMATIONS[].answers), and whatever its district's cache adds (DISTRICTS[].cache).
+  // than `most`. An open cache pays at the next refit: an intercept, one of the refit's cards cut
+  // for the wave ahead (FORMATIONS[].answers), and whatever its district's cache adds
+  // (DISTRICTS[].cache).
   const CACHE_RULES = { firstWave: 5, radius: 3, clearOfFrame: 6, leastGround: 12, share: 1 / 3, least: 3, most: 8, color: "#9ff3ff" };
   const CACHE_COPY = {
     plate: "Cache",
@@ -247,7 +248,7 @@
     news(labels) {
       return `Cache paid: one card cut for the ${labels.join(" and ")} ahead.`;
     },
-    newsAny: "Cache paid: one card more.",
+    newsAny: "Cache paid: one card overclocked.",
   };
 
   // Wave twists: from TWIST_RULES.firstWave the Relay changes one rule per wave, drawn from the
@@ -440,7 +441,7 @@
     edge: "A white line at the left, right or bottom edge of the screen means an enemy you cannot see is close on that side, or about to attack from there. Bottom means behind you. Turn to face it.",
     entry: "You have come far enough to skip the early waves. When this run ends, open the Foundry: its Entry tab now sells a later starting wave.",
     muster: "Every wave waits a few seconds before it appears. Use them to walk to where you want to fight: the wave will appear around you. A countdown shows how long is left. Press R, or tap the countdown, to start the wave now.",
-    cache: "The pale ring marked on the map is a cache. Stand inside it and make kills from there. Make enough and it opens, and the next refit gives you a fourth card, chosen to suit the wave that follows.",
+    cache: "The pale ring marked on the map is a cache. Stand inside it and make kills from there. Make enough and it opens, and one of the next refit's cards is chosen to suit the wave that follows.",
     fieldTool: "A field tool (a power-up) is lying nearby. Walk over it and it switches on by itself.",
     district: "A new area has opened: follow the arrow on the map to its doors. From now on, enemies killed in the starting area drop no power-ups. Enemies killed in the new areas do.",
     slag: "You are standing in slag, the glowing floor. It hurts you and slows you for as long as you stand in it. It slows enemies even more.",
@@ -540,7 +541,7 @@
       pick: "The card marked Intercept is the one your cache paid for. It was chosen to suit the wave named above the title. Take it like any other card, or leave it.",
     },
     forecast: {
-      pick: "The small line above the title names the kind of wave that comes next. From now on each wave is led by one sort of enemy, and the right modules and the right place to stand make it easier. The Archive, under World & Terms, says what each kind asks of you.",
+      pick: "The small line above the title names the kind of wave that comes next. Each kind is easier with the right modules and the right place to stand. The Archive says what each one asks.",
     },
     directive: "The next wave will have one changed rule, described above. It lasts for that wave only. Press Acknowledge to continue.",
   };
