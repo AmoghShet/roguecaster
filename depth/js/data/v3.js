@@ -217,8 +217,9 @@
 
   // The muster: from `firstWave` the Relay holds each wave back for `seconds` after the refit,
   // once the ground has grown, so the frame can walk to where it means to fight. The wave is then
-  // cast in round it. The player may call it in sooner.
-  const MUSTER_RULES = { firstWave: 5, seconds: 8 };
+  // cast in round it. The player may call it in sooner. It is there from a descent's first wave,
+  // so that it is learnt before there is anywhere else to go.
+  const MUSTER_RULES = { firstWave: 1, seconds: 8 };
   const MUSTER_COPY = {
     plate: "Wave lands in",
     value(seconds, touch) {
@@ -378,6 +379,14 @@
     },
   };
   const FORMATION_DEBUTS = { 7: "breach", 9: "swarm", 11: "gunline", 14: "hunt" };
+  // The demo descent (the "demo" code): every wave from the first is cast from these chassis
+  // alone, with the whole of the wave's threat, and no directive is issued. Shaped as a
+  // formation's lead is; a clutch of Mites is six of them.
+  const DEMO_RULES = {
+    label: "Demo",
+    lead: [["ram", 2, 3, 1], ["mite", 6, 18, 1], ["sighter", 2, 3, 1], ["shade", 2, 3, 1]],
+    always: [["ram", 1], ["sighter", 1], ["shade", 1], ["mite", 1], ["mite", 1], ["mite", 1], ["mite", 1], ["mite", 1], ["mite", 1]],
+  };
   const FORMATION_COPY = {
     forecast(labels) {
       return `Next wave // ${labels.join(" + ")}`;
@@ -430,7 +439,7 @@
     plot: "The map only draws places you have walked through, and only shows enemies while they are in those places. Power-ups show everywhere. Walk more of the map to see more of it.",
     edge: "A white line at the left, right or bottom edge of the screen means an enemy you cannot see is close on that side, or about to attack from there. Bottom means behind you. Turn to face it.",
     entry: "You have come far enough to skip the early waves. When this run ends, open the Foundry: its Entry tab now sells a later starting wave.",
-    muster: "You have a few seconds before the next wave appears. Use them to walk to where you want to fight: the wave will appear around you. The timer is at the top of the screen. Press R to start the wave now.",
+    muster: "Every wave waits a few seconds before it appears. Use them to walk to where you want to fight: the wave will appear around you. A countdown shows how long is left. Press R, or tap the countdown, to start the wave now.",
     cache: "The pale ring marked on the map is a cache. Stand inside it and make kills from there. Make enough and it opens, and the next refit gives you a fourth card, chosen to suit the wave that follows.",
     fieldTool: "A field tool (a power-up) is lying nearby. Walk over it and it switches on by itself.",
     district: "A new area has opened: follow the arrow on the map to its doors. From now on, enemies killed in the starting area drop no power-ups. Enemies killed in the new areas do.",
@@ -1512,6 +1521,12 @@
     rapidLifted: "Chamber as built",
     rapidLiftedStatus: "Every weapon cycles as it was built to.",
     rapidTag: "Rapid fire",
+    plot: "Plot override",
+    plotStatus: "The whole map is charted. Type the code again to lift it.",
+    plotLifted: "Plot as walked",
+    plotLiftedStatus: "The map shows only where the frame has walked.",
+    plotTag: "Full plot",
+    demoStatus: "A new descent: every wave is cast from the four new chassis alone.",
     waveStatus(wave) {
       return `A new descent, begun at wave ${wave}.`;
     },
@@ -1673,6 +1688,28 @@
         sim.emit("status", { text: CHEAT_COPY.waveStatus(wave) });
       },
     },
+    {
+      // The run under way is given up, as the "wave" code gives it up.
+      sequence: "demo",
+      note: "Begins a new descent in which every wave is cast from the Ram, Mites, the Sighter and the Shade alone.",
+      apply(sim) {
+        sim.beginDemo();
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("status", { text: CHEAT_COPY.demoStatus });
+      },
+    },
+    {
+      // Typed again, it is lifted. It ends with the run.
+      sequence: "nofog",
+      note: "The whole map is charted, wherever the frame has walked. Typed again, it is lifted. It ends with the descent.",
+      apply(sim) {
+        const { state } = sim;
+        state.fullPlot = !state.fullPlot;
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: state.fullPlot ? CHEAT_COPY.plot : CHEAT_COPY.plotLifted });
+        sim.emit("status", { text: state.fullPlot ? CHEAT_COPY.plotStatus : CHEAT_COPY.plotLiftedStatus });
+      },
+    },
     // One for each formation, named as it is.
     ...Object.entries(FORMATIONS).map(([id, formation]) => ({
       sequence: id,
@@ -1740,7 +1777,7 @@
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
     MODULE_RULES, MODULES, MODULE_REWORKS, getModule,
-    FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, MUSTER_RULES, MUSTER_COPY, CACHE_RULES, CACHE_COPY,
+    FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, DEMO_RULES, MUSTER_RULES, MUSTER_COPY, CACHE_RULES, CACHE_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, SIGHTER_RULES, SHADE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,

@@ -63,7 +63,8 @@
   // The chassis V3 adds join a wave by schedule, placed as v1 places its own.
   proto.addScheduledHostiles = function (occupied, sectorUsage) {
     const state = this.state;
-    if (this.v3.classic) {
+    // Nor in the demo, whose waves hold its four chassis and nothing else.
+    if (this.v3.classic || state.formation.demo) {
       return;
     }
     for (const [type, chassis] of Object.entries(HOSTILES)) {

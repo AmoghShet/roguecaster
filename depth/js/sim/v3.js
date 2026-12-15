@@ -56,6 +56,8 @@
       // The v1 comparison tests turn this on: V2 as it was. No districts, no warning before a wave
       // arrives, no daze when a Relay dies.
       classic: false,
+      // Whether the descent being begun is the demo (sim/formations.js beginDemo).
+      demo: false,
       // Seconds the Relay takes to cast a wave in. Tests of other things set it to 0, and then
       // there is no muster before a wave either (sim/muster.js).
       castIn: RC.data.v3.ARRIVAL_RULES.castIn,
@@ -312,17 +314,20 @@
   // state.newRecords: what the run under way has met for the first time, in order.
   // state.invincible: the "ironframe" test code is on; damagePlayer does nothing while it is.
   // state.rapidFire: the "rapidfire" test code is on.
+  // state.fullPlot: the "nofog" test code is on; the chart then counts every cell as charted.
   // state.overridden: a test code has been typed into this descent, or began it. Such a descent
   // sets no best score and no deepest wave, so codes cannot open what those open.
   RC.sim.wiring.push((sim) => {
     sim.state.newRecords = [];
     sim.state.invincible = false;
     sim.state.rapidFire = false;
+    sim.state.fullPlot = false;
     sim.state.overridden = false;
     sim.on("runReset", () => {
       sim.state.newRecords = [];
       sim.state.invincible = false;
       sim.state.rapidFire = false;
+      sim.state.fullPlot = false;
       sim.state.overridden = false;
     });
     // The first time a save that has bought nothing holds the marks for a licence, it is told so.
