@@ -1,0 +1,261 @@
+(function () {
+  "use strict";
+  const RC = globalThis.RC;
+  const { TUNING } = RC.data.constants;
+  const { TOUCH } = RC.data.copy;
+  const { GRENADES } = RC.data.v3;
+  const { requireElement, escapeHtml, trackStage } = RC.ui.dom;
+
+  // On its side: a thumb landing in this share of the screen's width, from the left, starts the
+  // move stick; anywhere else it turns the view.
+  const MOVE_ZONE = 0.4;
+  // Upright: the same, but only on the pad under the second screen.
+  const PAD_MOVE_ZONE = 0.5;
+  // Upright, the stick is at full tilt this share of its well's width from where the thumb landed.
+  const WELL_REACH = 0.4;
+  // Stick travel inside this share of its reach is rest.
+  const DEAD_ZONE = 0.16;
+  // How far a drag as long as a 16:9 stage is wide turns the view, in radians. Measured against
+  // the stage's height, so a wider screen does not turn any slower under the thumb.
+  const TURN_PER_STAGE = 3.6;
+  const STAGE_SHAPE = 16 / 9;
+
+  // Play by touch: a move stick under the left thumb, drag to turn under the right, and the
+  // controls marked [data-touch]. On its side those are Fire and Knife here, Pause and the weapon
+  // rack in the HUD; upright they are the handheld's own (js/ui/deck.js).
+  // It switches on at the first touch and stays on; until then the page is a mouse and keyboard game.
+  function createTouch(sim) {
+    const { hold } = RC.ui;
+    const state = sim.state;
+    const frame = requireElement("frame");
+    const layer = requireElement("touch");
+    const pad = requireElement("deckPad");
+    const stage = trackStage();
+    layer.innerHTML = `<div class="touch-stick hidden" id="touchStick"><i></i></div>
+      <div class="touch-button knife" data-touch="melee">${escapeHtml(TOUCH.melee)}</div>
+      <div class="touch-button grenade frag" data-touch="frag" data-belt="none">${escapeHtml(GRENADES.frag.label)}</div>
+      <div class="touch-button grenade shock" data-touch="shock" data-belt="none">${escapeHtml(GRENADES.shock.label)}</div>
+      <div class="touch-button fire" data-touch="fire">${escapeHtml(TOUCH.fire)}</div>`;
+    requireElement("rotateNotice").textContent = TOUCH.rotate;
+    // On its side the stick appears where the thumb lands. Upright it is the one in the pad's
+    // well: it stays there and tilts to a thumb that may be anywhere on the pad's left.
+    const floatingStick = requireElement("touchStick");
+    const wellStick = requireElement("deckStick");
+    const fireNodes = [...frame.querySelectorAll('[data-touch="fire"]')];
+    const grenadeNodes = [...frame.querySelectorAll('[data-touch="frag"], [data-touch="shock"]')];
+
+    let active = false;
+    // Each is the pointer doing that job, or null: { id, x } and, for the stick, its centre, its
+    // reach and what shows it. A new touch takes a job over from the old one, so a finger whose
+    // lift the browser never reported cannot leave a control dead.
+    let stick = null;
+    let look = null;
+    let fire = null;
+    // "none": no belt to throw from. "empty": a belt with nothing on it. "ready".
+    let belt = "none";
+
+    function playing() {
+      return state.running && !state.paused && state.overlayMode === "hidden";
+    }
+
+    function setStick(move, strafe) {
+      state.stick.move = move;
+      state.stick.strafe = strafe;
+    }
+
+    function restStick() {
+      stick = null;
+      setStick(0, 0);
+      floatingStick.classList.add("hidden");
+      wellStick.classList.remove("held");
+      wellStick.firstElementChild.style.transform = "";
+    }
+
+    function release() {
+      restStick();
+      look = null;
+      fire = null;
+      for (const node of fireNodes) {
+        node.classList.remove("held");
+      }
+    }
+
+    function sync() {
+      layer.classList.toggle("hidden", !active || !playing());
+    }
+
+    function pushStick(x, y) {
+      let dx = (x - stick.x) / stick.reach;
+      let dy = (y - stick.y) / stick.reach;
+      const length = Math.hypot(dx, dy);
+      if (length > 1) {
+        dx /= length;
+        dy /= length;
+      }
+      stick.knob.style.transform = `translate(${dx * stick.travel}px, ${dy * stick.travel}px)`;
+      const tilt = Math.min(1, length);
+      const push = tilt <= DEAD_ZONE ? 0 : (tilt - DEAD_ZONE) / (1 - DEAD_ZONE) / tilt;
+      setStick(-dy * push, dx * push);
+    }
+
+    function startStick(event) {
+      const node = hold.portrait ? wellStick : floatingStick;
+      const knob = node.firstElementChild;
+      stick = { id: event.pointerId, x: event.clientX, y: event.clientY, knob };
+      if (hold.portrait) {
+        node.classList.add("held");
+        stick.reach = node.offsetWidth * WELL_REACH;
+        stick.travel = (node.offsetWidth - knob.offsetWidth) / 2;
+      } else {
+        node.classList.remove("hidden");
+        node.style.left = `${event.clientX}px`;
+        node.style.top = `${event.clientY}px`;
+        stick.reach = node.offsetWidth / 2;
+        stick.travel = stick.reach;
+      }
+      pushStick(event.clientX, event.clientY);
+    }
+
+    function movesFrom(event) {
+      return hold.portrait
+        ? pad.contains(event.target) && event.clientX < window.innerWidth * PAD_MOVE_ZONE
+        : event.clientX < window.innerWidth * MOVE_ZONE;
+    }
+
+    function shoot() {
+      sim.applyMouseTurn();
+      sim.fireActiveWeapon();
+    }
+
+    const actions = {
+      pause() {
+        sim.pauseRun();
+      },
+      swap() {
+        sim.cycleWeapons(1);
+      },
+      melee() {
+        sim.applyMouseTurn();
+        sim.performMelee();
+      },
+      frag() {
+        sim.applyMouseTurn();
+        sim.throwGrenade("frag");
+      },
+      // The plate that counts a muster down is also what calls the wave in.
+      call() {
+        sim.callWave();
+      },
+      shock() {
+        sim.applyMouseTurn();
+        sim.throwGrenade("shock");
+      },
+      fire(event) {
+        fire = { id: event.pointerId, x: event.clientX };
+        for (const node of fireNodes) {
+          node.classList.add("held");
+        }
+        shoot();
+      },
+    };
+
+    frame.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "touch") {
+        return;
+      }
+      if (!active) {
+        active = true;
+        document.documentElement.dataset.input = "touch";
+        sync();
+      }
+      if (!playing()) {
+        return;
+      }
+      const control = event.target.closest("[data-touch]");
+      if (control) {
+        actions[control.dataset.touch](event);
+      } else if (movesFrom(event)) {
+        startStick(event);
+      } else {
+        look = { id: event.pointerId, x: event.clientX };
+      }
+    });
+
+    frame.addEventListener("pointermove", (event) => {
+      if (stick?.id === event.pointerId) {
+        pushStick(event.clientX, event.clientY);
+        return;
+      }
+      const turning = [look, fire].find((held) => held?.id === event.pointerId);
+      if (turning) {
+        // Upright the stage is only the picture in the lid. The thumb turns by the page's width
+        // there, which is the height the same phone's stage has on its side: one feel either way.
+        const span = (hold.portrait ? window.innerWidth : stage.height) * STAGE_SHAPE;
+        state.mouseDelta += ((event.clientX - turning.x) / span) * (TURN_PER_STAGE / TUNING.player.mouseTurnRate);
+        turning.x = event.clientX;
+      }
+    });
+
+    function lift(event) {
+      if (stick?.id === event.pointerId) {
+        restStick();
+      } else if (look?.id === event.pointerId) {
+        look = null;
+      } else if (fire?.id === event.pointerId) {
+        fire = null;
+        for (const node of fireNodes) {
+          node.classList.remove("held");
+        }
+      }
+    }
+    frame.addEventListener("pointerup", lift);
+    frame.addEventListener("pointercancel", lift);
+
+    // During play a touch is only ever a control. Cancelling it here stops the browser turning it
+    // into a scroll, a zoom, a text selection or the late mouse click it sends for old pages, which
+    // the canvas would take for a shot.
+    frame.addEventListener(
+      "touchstart",
+      (event) => {
+        if (playing()) {
+          event.preventDefault();
+        }
+      },
+      { passive: false },
+    );
+
+    sim.on("overlay", () => {
+      release();
+      sync();
+    });
+
+    // Turning the phone moves every control out from under the thumbs.
+    hold.onChange(() => {
+      release();
+      if (active) {
+        sim.pauseRun();
+      }
+    });
+
+    return {
+      get active() {
+        return active;
+      },
+      // Once a frame: Fire held down keeps firing as fast as the weapon allows.
+      update() {
+        if (fire && playing()) {
+          shoot();
+        }
+        const next = !active || !sim.hasGrenadeBelt() ? "none" : state.grenades.belt === 0 ? "empty" : "ready";
+        if (next !== belt) {
+          belt = next;
+          for (const node of grenadeNodes) {
+            node.dataset.belt = next;
+          }
+        }
+      },
+    };
+  }
+
+  RC.ui.createTouch = createTouch;
+})();
