@@ -3,10 +3,10 @@
   const RC = globalThis.RC;
   const { RUN_BUFF_LANES, RUN_BUFF_SLOT_LIMIT, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, ARMAMENT_FAMILY } =
     RC.data.constants;
-  const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, QUIT, REFIT, HUD } = RC.data.copy;
+  const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, REFIT, HUD } = RC.data.copy;
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, CACHE_COPY, HOSTILES, ELITES, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, MUSIC_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES,
     GRENADES, DISTRICT_COPY, STARTS, START_RULES, ENTRY_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
@@ -111,6 +111,7 @@
     return `<div class="console" id="overlayCard">
       <header class="console-head plate riveted">
         <div class="head-band"></div>
+        <button type="button" class="head-back hidden" id="overlayBack"><i class="chevron"></i><span>${escapeHtml(BACK_COPY.label)}</span></button>
         <div class="head-title">
           <p class="eyebrow" id="overlayEyebrow"></p>
           <h1 id="overlayTitle"></h1>
@@ -144,7 +145,7 @@
           <div class="wager-row hidden" id="wagerRow"></div>
         </section>
       </div>
-      <aside class="console-rail plate">
+      <aside class="console-rail plate" id="overlayRail">
         <div class="overlay-stats hidden" id="overlayStats"></div>
         <div class="button-column" id="overlayActions"></div>
         <p class="fine-print console-line" id="overlayHint"></p>
@@ -152,7 +153,14 @@
           spellcheck="false" enterkeyhint="done" placeholder="${escapeHtml(TOUCH.code)}" aria-label="${escapeHtml(TOUCH.code)}" />
       </aside>
     </div>
-    <div class="record-strip plate hidden" id="startRecord"></div>`;
+    <div class="record-strip plate hidden" id="startRecord"></div>
+    <button type="button" class="music-toggle hidden" id="overlayMusic" data-action="toggle-music" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3z" />
+        <path class="sounding" d="M15 9.5h2v5h-2zM19 7h2v10h-2z" />
+        <path class="silent" d="M14.6 9.4l1.4-1.4 2.5 2.5L21 8l1.4 1.4-2.5 2.6 2.5 2.6L21 16l-2.5-2.5L16 16l-1.4-1.4 2.5-2.6z" />
+      </svg>
+    </button>`;
   }
 
   function statMarkup(label, value) {
@@ -213,6 +221,9 @@
     const guideNode = requireElement("overlayGuide");
     const guideText = requireElement("overlayGuideText");
     const guideToggle = requireElement("overlayGuideToggle");
+    const backNode = requireElement("overlayBack");
+    const railNode = requireElement("overlayRail");
+    const musicNode = requireElement("overlayMusic");
     const codeNode = requireElement("overlayCode");
     const run = { marksAtStart: sim.state.bankedPoints };
     sim.on("runReset", () => {
@@ -410,7 +421,7 @@
         .map(
           (button, index) =>
             `<button type="button"${index === home ? " data-cursor-home" : ""}${button.due ? ' class="due"' : ""} data-action="${escapeHtml(button.action)}">
-              <i class="lamp"></i><span>${escapeHtml(button.action === "toggle-music" ? MUSIC_COPY.label(sim.isMusicOn()) : button.text)}</span>
+              <i class="lamp"></i><span>${escapeHtml(button.text)}</span>
             </button>`,
         )
         .join("");
@@ -611,13 +622,15 @@
       sim.tell(`shelf:${shelf}`);
       // The row being pointed out is on one shelf; the others are as they always are.
       shopList.dataset.guided = guided === "on" && shelf === introShelf() ? "on" : "";
+      const rows = SHELF_ROWS[shelf](home).join("");
+      // A shelf with nothing to act on hands the cursor to its own tab.
       const tabs = FOUNDRY_SHELVES.map(
         ({ id, label }) =>
-          `<button type="button" class="shop-tab${guided === "on" || sim.isTold(`shelf:${id}`) ? "" : " unseen"}" data-shelf="${id}" aria-pressed="${id === shelf}"><i class="lamp"></i><span>${escapeHtml(label)}</span></button>`,
+          `<button type="button" class="shop-tab${guided === "on" || sim.isTold(`shelf:${id}`) ? "" : " unseen"}" data-shelf="${id}"${id === shelf ? home(true) : ""} aria-pressed="${id === shelf}"><i class="lamp"></i><span>${escapeHtml(label)}</span></button>`,
       ).join("");
       shopList.innerHTML = `<nav class="shop-shelves">${tabs}</nav>
         <p class="shop-shelf-note">${escapeHtml(FOUNDRY_SHELVES.find(({ id }) => id === shelf).note)}</p>
-        ${SHELF_ROWS[shelf](home).join("")}`;
+        ${rows}`;
     }
 
     // A socket is a control only while a module is primed; until then the rail just reports the frame.
@@ -773,6 +786,7 @@
       eyebrowNode.classList.toggle("hidden", !view.eyebrow);
       titleNode.textContent = view.title;
       bodyNode.textContent = view.body;
+      bodyNode.classList.remove("said");
       hintNode.textContent = view.hint;
       hintNode.classList.toggle("hidden", !view.hint);
       // A screen met for the first time explains itself, under its title; after that it does so
@@ -795,24 +809,28 @@
         ...(mode === "pause" && sim.state.twists.active.length ? [TWIST_COPY.statLabel] : []),
         ...(mode === "pause" && sim.state.seal.level ? [SEAL_COPY.statLabel] : []),
       ]);
-      const [firstButton, ...otherButtons] = view.buttons;
       const added = SCREEN_ADDITIONS[mode] || {};
-      const ending = added.beforeLast ? [...otherButtons.slice(0, -1), ...added.beforeLast, ...otherButtons.slice(-1)] : otherButtons;
-      renderButtons([firstButton, ...(added.buttons || []), ...ending]);
+      const back = view.buttons.find((button) => BACK_COPY.actions.includes(button.action));
+      const [firstButton, ...otherButtons] = view.buttons.filter((button) => button !== back && !added.without?.includes(button.action));
+      const listed = firstButton ? [firstButton, ...(added.buttons || []), ...otherButtons] : [];
+      backNode.classList.toggle("hidden", !back);
+      if (back) {
+        backNode.dataset.action = back.action;
+        backNode.setAttribute("aria-label", back.text);
+      }
+      // A screen whose only button was its way back has no rail, and says its news in its lede.
+      railNode.classList.toggle("hidden", listed.length === 0);
+      root.dataset.rail = listed.length ? "on" : "none";
+      musicNode.classList.toggle("hidden", !added.music);
+      musicNode.setAttribute("aria-pressed", String(sim.isMusicOn()));
+      musicNode.setAttribute("aria-label", MUSIC_COPY.label(sim.isMusicOn()));
+      renderButtons(listed);
       PANEL_RENDERERS[mode]?.();
       if (mode !== shownMode) {
         shownMode = mode;
         replay(card, "arriving");
       }
       nav.sync(mode === "intermission" ? `intermission:${sim.state.pendingBuffChoice}` : mode);
-    }
-
-    function attemptQuit() {
-      hintNode.textContent = QUIT.attempting;
-      window.close();
-      window.setTimeout(() => {
-        hintNode.textContent = QUIT.refused;
-      }, QUIT.refusedDelayMs);
     }
 
     const ACTIONS = {
@@ -833,12 +851,15 @@
       "back-pause": () => sim.showOverlay("pause"),
       "resume-run": () => sim.resumeRun(),
       "main-menu": () => sim.returnToMainMenu(),
-      quit: attemptQuit,
       "skip-buff": () => sim.skipBuffDraft(),
       "acknowledge-directive": () => sim.acknowledgeDirective(),
+      "toggle-guide": () => {
+        help = guideNode.classList.contains("hidden") ? "open" : "closed";
+        render(shownMode);
+      },
     };
 
-    actionsNode.addEventListener("click", (event) => {
+    root.addEventListener("click", (event) => {
       const button = event.target.closest("button[data-action]");
       if (!button) {
         return;
@@ -851,16 +872,10 @@
       action();
     });
 
-    guideToggle.addEventListener("click", () => {
-      help = guideNode.classList.contains("hidden") ? "open" : "closed";
-      sim.playSfx("moduleSelect", { volumeScale: 0.55 });
-      render(shownMode);
-    });
-
     function shopHint(text) {
       render("foundry");
-      hintNode.textContent = text;
-      hintNode.classList.remove("hidden");
+      bodyNode.textContent = text;
+      bodyNode.classList.add("said");
     }
 
     shopList.addEventListener("click", (event) => {
@@ -989,11 +1004,7 @@
       }
       render(mode);
     });
-    sim.on("overlayRefresh", ({ hint }) => {
-      render(sim.state.overlayMode);
-      hintNode.textContent = hint;
-      hintNode.classList.remove("hidden");
-    });
+    sim.on("overlayRefresh", ({ hint }) => shopHint(hint));
 
     render(sim.state.overlayMode);
 

@@ -1270,6 +1270,10 @@ html[data-input="touch"] .belt-keys {
   grid-template: "head" auto "guide" auto "bay" minmax(0, 1fr) "rail" auto / minmax(0, 1fr);
 }
 
+.overlay[data-guide="on"][data-layout="wide"][data-rail="none"] .console {
+  grid-template: "head" auto "guide" auto "bay" minmax(0, 1fr) / minmax(0, 1fr);
+}
+
 .overlay[data-layout="compact"] .console-guide {
   grid-template-columns: minmax(0, 1fr);
   row-gap: 0.3em;
@@ -1319,6 +1323,57 @@ html[data-input="touch"] .belt-keys {
   color: var(--bone-dim);
 }
 
+.lede.said {
+  color: var(--ember-hot);
+}
+
+/* The way back out of a screen: one control at the head's left, the same wherever it shows. */
+.overlay .head-back {
+  --c-tl: 0.55em;
+  --c-br: 0px;
+  align-self: center;
+  gap: 0.7em;
+  margin-right: -1em;
+  padding-left: 1em;
+  padding-right: 1.3em;
+}
+
+.head-back .chevron {
+  flex: none;
+  width: 0.5em;
+  height: 0.85em;
+  background: currentColor;
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+/* The music switch: a corner of the screen, not a line of the menu. Sized off --read-em on both
+   sides so that a finger's least height (html[data-input="touch"] .overlay button) keeps it square. */
+.overlay .music-toggle {
+  --c-br: 0.5em;
+  position: absolute;
+  top: 1em;
+  right: calc(1.2em + var(--safe-r));
+  justify-content: center;
+  width: calc(var(--read-em) * 2.9);
+  height: calc(var(--read-em) * 2.9);
+  padding: 0;
+}
+
+.music-toggle svg {
+  width: 2.3em;
+  height: 2.3em;
+  fill: currentColor;
+}
+
+.music-toggle[aria-pressed="false"] {
+  color: var(--bone-faint);
+}
+
+.music-toggle[aria-pressed="true"] .silent,
+.music-toggle[aria-pressed="false"] .sounding {
+  display: none;
+}
+
 .head-band {
   display: none;
 }
@@ -1356,7 +1411,9 @@ html[data-input="touch"] .belt-keys {
   outline: none;
 }
 
-.overlay button[data-cursor] {
+/* Touch steers by no cursor, so there the way back looks the same on every screen, wherever
+   the cursor happens to rest. */
+.overlay button[data-cursor]:not(html[data-input="touch"] .head-back) {
   --plate-hi: var(--ember-hot);
   --plate-lo: var(--ember-deep);
   --plate-fill: linear-gradient(rgba(74, 31, 10, 0.72), rgba(26, 11, 6, 0.86));
@@ -1588,13 +1645,14 @@ html[data-input="touch"] .belt-keys {
   grid-template: "head" auto "bay" minmax(0, 1fr) "rail" auto / minmax(0, 1fr);
 }
 
-/* The Archive and the Foundry keep one size whatever list is in view. */
-.overlay:is([data-mode="wiki"], [data-mode="foundry"]) .console {
-  height: 100%;
+.overlay[data-layout="wide"][data-rail="none"] .console {
+  grid-template: "head" auto "bay" minmax(0, 1fr) / minmax(0, 1fr);
 }
 
-.overlay[data-mode="controls"] .console {
-  width: min(54em, 100%);
+/* The Archive, the Foundry and Controls keep one frame whatever is in view, so the way back out
+   of each is in one place. */
+.overlay:is([data-mode="wiki"], [data-mode="foundry"], [data-mode="controls"]) .console {
+  height: 100%;
 }
 
 .overlay[data-layout="wide"] .console-head {
@@ -1602,6 +1660,10 @@ html[data-input="touch"] .belt-keys {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: end;
   column-gap: 2.4em;
+}
+
+.overlay[data-layout="wide"] .console-head:has(.head-back:not(.hidden)) {
+  grid-template-columns: auto auto minmax(0, 1fr);
 }
 
 .overlay[data-layout="wide"] .lede {

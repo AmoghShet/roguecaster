@@ -1760,15 +1760,19 @@
     },
   ];
 
-  // What V3 adds to v1's menu screens, by screen. v1's own lists are compared with the old game
-  // by the tests, so additions are kept here and joined on when a screen is drawn.
-  // `buttons` go in after the screen's first, `beforeLast` before its last.
-  // A button whose action is "toggle-music" is worded by MUSIC_COPY, for the setting as it stands.
+  // What V3 changes in v1's menu screens, by screen. v1's own lists are compared with the old game
+  // by the tests, so changes are kept here and applied when a screen is drawn.
+  // `buttons` go in after the screen's first. `without` are v1's buttons V3 does not draw: a page
+  // cannot close its own tab, so Quit did nothing. `music` puts the music switch in the corner.
   const SCREEN_ADDITIONS = {
-    start: { beforeLast: [{ action: "toggle-music" }] },
+    start: { without: ["quit"], music: true },
     gameover: { stats: ["Marks"] },
-    pause: { buttons: [{ text: "Archive", action: "open-wiki" }, { action: "toggle-music" }] },
+    pause: { buttons: [{ text: "Archive", action: "open-wiki" }], music: true },
   };
+  // A button with one of these actions leads back out of its screen. It is not drawn in the
+  // screen's list: it is the one Back control at the head's left, the same on every screen that
+  // has one, and it carries the button's own words as its spoken name.
+  const BACK_COPY = { label: "Back", actions: ["back-menu", "back-pause"] };
   const MUSIC_COPY = {
     label(on) {
       return on ? "Music: On" : "Music: Off";
@@ -1776,7 +1780,6 @@
   };
   // The Archive opened from the pause screen leads back to it.
   const PAUSE_ARCHIVE = {
-    hint: "Read the file, then step back to the pause hold.",
     buttons: [{ text: "Back To Pause", action: "back-pause" }],
   };
 
@@ -1787,6 +1790,6 @@
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, VIEW_RULES, SIGHTER_RULES, SHADE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
-    MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
+    MUSIC_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();
