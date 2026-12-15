@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Roguecaster dev shot, phone-sized</title>
+    <style>
+      html, body { margin: 0; background: #000; }
+      iframe { display: block; border: 0; }
+    </style>
+  </head>
+  <body>
+    <!-- Dev only. Chrome will not lay a window out narrower than 500 px, so a phone held upright
+         is photographed as a frame of the phone's size inside the window:
+           SHOT_PAGE=phone.html dev/shot.sh "size=390x664&hold=portrait&run=ui&screen=start" out.png 390 664
+         Everything after size= goes to shot.html as it is. A run that reports (upright) also
+         leaves its report in #phoneReport here, where dev/audit.sh reads it. -->
+    <pre id="phoneReport" hidden></pre>
+    <script>
+      const query = new URLSearchParams(location.search);
+      const [width, height] = (query.get("size") || "390x664").split("x").map(Number);
+      query.delete("size");
+      const frame = document.createElement("iframe");
+      frame.width = width;
+      frame.height = height;
+      frame.src = `shot.html?${query}`;
+      document.body.append(frame);
+    </script>
+  </body>
+</html>

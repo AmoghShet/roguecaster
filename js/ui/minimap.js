@@ -1,7 +1,6 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { VIEW_HEIGHT } = RC.data.constants;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { DISTRICTS, SLAG_FLOOR, TWISTS } = RC.data.v3;
   const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
@@ -12,7 +11,7 @@
   const MOST_CELLS = 39;
   const { isFloorCell } = RC.core.grid;
   const { clamp } = RC.core.math;
-  const { requireElement, trackStage, V1_PIXEL_EM } = RC.ui.dom;
+  const { requireElement, V1_PIXEL_EM } = RC.ui.dom;
 
   const PADDING = 6;
   const TAU = Math.PI * 2;
@@ -28,7 +27,13 @@
     const ctx = canvas.getContext("2d");
     const gridLayer = document.createElement("canvas");
     const gridCtx = gridLayer.getContext("2d");
-    const stage = trackStage();
+    const stageNode = requireElement("stage");
+    // The plot's em in CSS pixels: the stage's while it stands on the stage, its own on the
+    // handheld's second screen. Its canvas is drawn at the size that makes it on screen.
+    let em = parseFloat(getComputedStyle(frame).fontSize);
+    new ResizeObserver(() => {
+      em = parseFloat(getComputedStyle(frame).fontSize);
+    }).observe(frame);
     let layout = "";
     let gridDirty = true;
     let shown = null;
@@ -141,7 +146,7 @@
       const boxHeight = viewHeight * cellSize + PADDING * 2;
       const originX = clamp(state.player.x - viewWidth / 2, 0, state.mapWidth - viewWidth);
       const originY = clamp(state.player.y - viewHeight / 2, 0, state.mapHeight - viewHeight);
-      const pixelScale = (stage.height / VIEW_HEIGHT) * window.devicePixelRatio;
+      const pixelScale = em * V1_PIXEL_EM * window.devicePixelRatio;
       const pixelWidth = Math.max(1, Math.round(boxWidth * pixelScale));
       const pixelHeight = Math.max(1, Math.round(boxHeight * pixelScale));
       const nextLayout = `${boxWidth}:${boxHeight}:${pixelWidth}:${pixelHeight}:${state.mapWidth}:${state.mapHeight}`;
@@ -153,8 +158,8 @@
         canvas.style.height = `${boxHeight * V1_PIXEL_EM}em`;
         // The plot's size follows the arena: the touch layout hangs the rig under it, and the
         // HUD's top row stops short of it.
-        frame.parentNode.style.setProperty("--plot-height", boxHeight * V1_PIXEL_EM);
-        frame.parentNode.style.setProperty("--plot-width", boxWidth * V1_PIXEL_EM);
+        stageNode.style.setProperty("--plot-height", boxHeight * V1_PIXEL_EM);
+        stageNode.style.setProperty("--plot-width", boxWidth * V1_PIXEL_EM);
         gridDirty = true;
       }
       const scaleX = pixelWidth / boxWidth;

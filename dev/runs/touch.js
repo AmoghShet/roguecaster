@@ -165,7 +165,7 @@ RCDEV.runs.touch = async function (api, params) {
     state.weaponInventory.push("shotgun");
   }
   pump(2);
-  const rack = document.getElementById("weaponReadout");
+  const rack = document.getElementById("weaponReadoutTouch");
   check("the weapon rack takes a tap", rack.contains(down(5, ...centre(rack))));
   up(5);
   check("a tap on it swaps weapon", state.activeWeaponId === "shotgun", state.activeWeaponId);

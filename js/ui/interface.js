@@ -35,6 +35,8 @@
     RC.ui.createSkin();
     const overlay = RC.ui.createOverlay(sim, hooks);
     const hud = RC.ui.createHud(sim);
+    // Before the plot is made: it reads its own size where it stands.
+    RC.ui.createDeck();
     const minimap = RC.ui.createMinimap(sim);
     wireHoverSound(sim);
 

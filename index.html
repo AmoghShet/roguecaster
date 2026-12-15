@@ -17,15 +17,28 @@
   </head>
   <body>
     <main class="frame" id="frame">
-      <div class="stage" id="stage">
-        <canvas id="game" tabindex="0" aria-label="Roguecaster game canvas"></canvas>
-        <div id="feedback"></div>
-        <div class="crosshair" id="crosshair" aria-hidden="true"></div>
-        <div class="hud" id="hud"></div>
-        <div class="relay-plot plate hidden" id="minimapFrame"><canvas id="minimap" aria-hidden="true"></canvas></div>
-        <section class="overlay hidden" id="overlay" data-mode="hidden"></section>
-        <pre class="debug hidden" id="debug"></pre>
-        <p class="fatal hidden" id="fatal"></p>
+      <div class="lid">
+        <div class="stage" id="stage">
+          <canvas id="game" tabindex="0" aria-label="Roguecaster game canvas"></canvas>
+          <div id="feedback"></div>
+          <div class="crosshair" id="crosshair" aria-hidden="true"></div>
+          <div class="hud" id="hud"></div>
+          <div class="relay-plot plate hidden" id="minimapFrame"><canvas id="minimap" aria-hidden="true"></canvas></div>
+          <section class="overlay hidden" id="overlay" data-mode="hidden"></section>
+          <pre class="debug hidden" id="debug"></pre>
+          <p class="fatal hidden" id="fatal"></p>
+        </div>
+      </div>
+      <div class="hinge" aria-hidden="true"><i></i><i><b>Roguecaster</b></i><i></i></div>
+      <div class="deck" id="deck">
+        <div class="deck-screen">
+          <div class="deck-rail" id="deckRail"></div>
+          <div class="deck-body">
+            <div class="deck-plot" id="deckPlot"></div>
+            <div class="deck-kit" id="deckKit"></div>
+          </div>
+        </div>
+        <div class="deck-pad" id="deckPad"></div>
       </div>
       <div class="touch hidden" id="touch" aria-hidden="true"></div>
       <p class="rotate-notice" id="rotateNotice"></p>
@@ -122,6 +135,7 @@
     <script src="js/audio/audio.js"></script>
 
     <script src="js/ui/dom.js"></script>
+    <script src="js/ui/hold.js"></script>
     <script src="js/ui/skin.js"></script>
     <script src="js/ui/nav.js"></script>
     <script src="js/ui/archive.js"></script>
@@ -129,6 +143,7 @@
     <script src="js/ui/hud.js"></script>
     <script src="js/ui/minimap.js"></script>
     <script src="js/ui/feedback.js"></script>
+    <script src="js/ui/deck.js"></script>
     <script src="js/ui/touch.js"></script>
     <script src="js/ui/death.js"></script>
     <script src="js/ui/interface.js"></script>

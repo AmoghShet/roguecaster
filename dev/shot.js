@@ -44,6 +44,12 @@ const RCDEV = { runs: {} };
     page.querySelectorAll("script").forEach((script) => script.remove());
     document.body.prepend(...page.body.childNodes);
 
+    // ?hold=portrait: the page as a phone held upright has it from its first script on. A desk
+    // browser has no coarse pointer to answer js/ui/hold.js with, so this answers for it.
+    if (params.hold === "portrait") {
+      const matchMedia = window.matchMedia.bind(window);
+      window.matchMedia = (query) => (query.includes("pointer: coarse") ? { matches: true, addEventListener() {} } : matchMedia(query));
+    }
     // The game's own frame loop never starts, so the run decides exactly how much time passes.
     // A run that wants the browser's real frames (live.js) asks for them through RCDEV.requestFrame.
     RCDEV.requestFrame = window.requestAnimationFrame.bind(window);
