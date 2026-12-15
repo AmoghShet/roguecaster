@@ -1326,3 +1326,8 @@ User: "Design for all of these." (enemies past wave 7, modules as answers, biome
 - Order of work: 1 formations + forecast with today's chassis (tests the whole idea for least work), 2 Ram + Mites, 3 muster + cache + intercept, 4 modules, 5 Sighter then Shade, 6 a district.
 - It breaks my earlier "no new thing on the wave of another" at 7 (directives) and 9 (Siegebound); said so in the plan.
 - Movement sketches of the four hostiles shown inline (not a file). Nine decisions listed for the owner in section 10. Waiting on their rulings.
+
+## 2026-12-15 10:11 — Owner's ruling on DEPTH_PLAN.md
+
+User: "I like all of these except the muster (don't understand it). Explain it". So sections 3 to 7 of the plan are liked as designed (formations, forecast, Ram, Mites, Sighter, Shade, module rule, nine modules, cache, district candidates); the muster is undecided pending my explanation. Liking the design is not an instruction to build; they say "build" for that. The Shade was flagged as their call and they did not single it out, so it stands unless they say otherwise.
+Explained the muster as: a quiet gap after the refit and before the wave is cast in, so the player can walk to the ground the forecast calls for (today the wave lands around the frame three seconds after the refit closes). Offered: keep, drop, or decide when the Ram exists (it is not needed before step 3 of the order of work).
