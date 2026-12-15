@@ -1403,3 +1403,27 @@ Run at commit 5dc5059 (formations with the eight old chassis; Breach led by Scou
 - Tests: new tests/sighters.test.js (34). All twenty-four suites pass, run with exit codes checked before the commit.
 - The Mast (plan 4.5, optional) is not built.
 - Left: the pilot's habits and the measurements of section 8; the measured retune of v1's eighteen modules; the interface audit; a phone.
+
+## 2026-12-15 11:36 — Depth branch: checks, a live bug found, and the predictions against the built game
+
+Checks on the built branch (HEAD dafaa36 plus this note's commit):
+- All twenty-four suites pass, run with exit codes checked.
+- Interface audit: 74 scenes at four sizes, 0 issues. It first caught one: with a fourth card and a wager, the wager ran 5 px into Skip Refit at 667 px wide; names are now set smaller when four cards share the row. The audit gained the fullest refit, the muster plate, and a game over that first met one of every kind of record.
+- Soak in node: 30 never-breaking runs to wave 16 (Sighter, Shade, Arrestor, paired formations): no stuck wave, no error. Soak in the real page (dev run loop, ten waves, every licence): plays through death to the game-over screen.
+- LIVE BUG FOUND by that soak, and fixed on this branch (dafaa36): the game-over screen lists what a descent first met, and overlay.js recordLabel had no name for `hostile:<id>` or `elite:<id>`, so it threw before the screen was drawn. v3 as published has the same fault (js/sim/hostiles.js records elite:siegebound, elite:splitfeed and hostile:arrestor; overlay.js on v3 has no name for them): the first game over after a save first meets one of those three should fail to draw. Not touched on v3 or main; the owner decides whether to publish the fix.
+- The scripted player now steps off a Ram's lane and a Sighter's fixed aim and calls a held wave in at once; new habits `cache` and `intercept` (commit before dafaa36). It no longer plays exactly as the pilot of 9ba008b does once a run reaches wave 5.
+Predictions of DEPTH_PLAN section 8 against the built game (balance/measure/depth/, 13 arms + bare):
+- 1 the start is untouched: HOLDS for the rules. With nothing seated, waves 1-6 are the old game to the count (runs ending in each wave 3, 14, 23, 38, 78, 88 of 300, 297, 283, 260, 222, 144, and the same seconds). With modules seated the pilot does slightly better from wave 3 (20 and 32 ending in waves 3 and 4 against 25 and 35), which is the two reworked modules.
+- 2 formations make modules differ: FAILED its mark at step 1 (0 of 18; entry above). Not rerun on the built game.
+- 3 answering pays: FAILS. From wave 7 on a full save (150 seeds, mortal): default 7.43, cache only 7.71, cache and intercept 7.71 (standard error 0.05-0.06). Going to the cache is worth +0.28 waves; the card it pays is worth nothing on top.
+- 4 ignoring it does not pay: HOLDS (seating nothing 7.42, default 7.43), which is also the old finding that modules do not move the pilot.
+- 5 ground depends on the wave: FAILS. Never breaking: a Breach at waves 7-9 costs 1340 holding the Foundry against 605 holding the newest district, but that is the gap the districts already had before Rams. A Gunline at waves 11-13 costs 4871 in the Foundry against 3838 in Slag Deep: the newest district is still the better ground, not the worse. The Sighter does do more there (29% of the damage against 15%).
+- 6 the weapon in hand matters in a Swarm: FAILS. Rifle alone 596 / 778 / 1266 at waves 9-11; rifle and shotgun 522 / 857 / 1518.
+- 7 the cache moves the fight: HOLDS. Time on new ground 33-53% for the pilot that goes for it (0-4% otherwise); it opens the ring in about two waves in three; it lasts longer.
+- 8 each new hostile is its own problem: not run as a leave-one-out. What the runs show: a Ram is 16% of wave 7's roster and 7% of the damage; the Shade is not among the top sources of damage in a Hunt; the pilot's wave 7 is easier than it was (36 of 56 runs end there with nothing seated, against 41 of 56).
+- 9 the curve holds: FAILS at wave 7 by that last figure (borderline, 1.8 standard errors on the base arms).
+Reading:
+- What is built works and is verified for correctness. What the plan claimed about numbers is true for the ground (cache, muster) and not yet for the kit: modules, the intercept and the second weapon still do not change how far this pilot gets, and the four new hostiles are soft against it.
+- Part of that is the instrument. The pilot aims perfectly (Mites are one shot each, on time), reads a painted line the tick it appears (Rams), and faces the nearest hostile it can see (a Shade is always watched). A person does none of those. So these numbers bound what the pilot can say about the new hostiles; they do not say a person will find them soft.
+- Part is real and matches every earlier measurement: nothing seated moves the result. The measured retune of v1's eighteen (plan 5.2) is not done, and the intercept cannot pay until it is.
+Not done: the retune of the eighteen; the Mast (optional); new districts (visuals first, by the plan); README and V3_PLAN not updated for the branch; nothing seen on a phone; models built without look sketches; Mites have no sound of their own.

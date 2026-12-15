@@ -1,6 +1,6 @@
 # Roguecaster: depth plan
 
-Status: design for the owner to rule on, 2026-12-15. Nothing here is built. No number is final; each is a place to start measuring from (V3_PLAN.md 5.6).
+Status: approved by the owner on 2026-12-15 ("I like all of these. Build it in a separate branch") and built on branch `depth` the same day, steps 1 to 5 of section 9. Section 12 says what was built, where it differs from sections 1 to 11, and what the measurements say. No number is final; each is a place to start measuring from (V3_PLAN.md 5.6).
 
 ## 1. The problem, and the one idea
 
@@ -251,3 +251,42 @@ After each: every suite, the interface audit, the measurements in section 8, and
 - **Bodies.** Two clutches of ten Mites on top of a full wave is about fifty hostiles. Unmeasured on a phone.
 - **Answers that become defaults.** Dorsal Sheath may be good in every wave for a clumsy player (half to three quarters of early damage comes from outside the view). Prediction 2's "worst formation" mark is what catches this.
 - **The script cannot judge feel.** It says what the rules reward. Whether a Ram is fun to sidestep is the owner's to judge, at wave 1, with a typed code.
+
+## 12. As built (branch `depth`, 2026-12-15)
+
+Built: sections 3, 4.1 to 4.4, 5.3, 5.4, 6.1 and 6.2. Each has its tests, its Archive file, its first-time note and its typed code. Twenty-four suites pass; the interface audit is clean at four sizes; a bot plays ten waves through the real page to the game-over screen.
+
+### 12.1 Where it differs from the plan
+
+- **The forecast** is the small line above the refit's title ("Next wave // Siege"), not a strip of its own.
+- **A formation's fixed chassis joins only from its wave** (a Gunline before wave 11 holds no Sighter), and a drawn wave is never the formation the next wave is fixed to.
+- **Breach** is led by Rams and Scouts; **Swarm** holds 12 Mites (16 from wave 12, 20 from 17) and Skulkers; the lead stops at the roster's limit of 36.
+- **Barb Mesh** deals 15, not 12, so that a Mite does die biting.
+- **The cache's ring is sometimes in an annex**, since an annex is new ground too.
+- **The Synod Vault's likelier wager is gone** with the rest of the old ground rules; its cache opens tempering.
+- **The scripted player's code for a Ram is `ramrod`**: `ram` sits inside `ironframe`.
+- **Countermeasures licenses** (120 marks each) cannot be bought before a descent has reached wave 7.
+
+### 12.2 Not built
+
+- The retune of the first game's eighteen modules by measurement (5.2), beyond the two reworks.
+- The Mast (4.5), the two districts (6.4, visuals first), and section 7 (the last hostiles closing in; the lone Relay).
+- Look sketches for the four models; a sound for Mites; README and V3_PLAN.
+
+### 12.3 What the measurements say
+
+Scripted player, not a person; figures and arms in WORKING_NOTES (2026-12-15) and `balance/measure/depth/`.
+
+| # | Prediction | Result |
+|---|---|---|
+| 1 | The start is untouched | Holds: with nothing seated, waves 1 to 6 are the old game to the count |
+| 2 | Formations make modules differ | Failed its mark at step 1 (0 of 18): worth moves with the formation, but what speeds killing helps everywhere and what costs it hurts everywhere |
+| 3 | Answering pays | Fails: going to the cache is worth +0.28 waves; the card it pays adds nothing |
+| 4 | Ignoring it does not pay | Holds |
+| 5 | Ground depends on the wave | Fails: the newest district is the better ground in a Breach and in a Gunline alike |
+| 6 | The weapon in hand matters | Fails: a shotgun does not help the pilot in a Swarm |
+| 7 | The cache moves the fight | Holds: 33 to 53% of the time on new ground, from 0 to 4% |
+| 8 | Each new hostile is its own problem | Not run as designed; a Ram is 16% of wave 7 and 7% of its damage |
+| 9 | The curve holds | Fails at wave 7, narrowly: the pilot's wave 7 is easier than it was |
+
+The ground half of the idea measures as designed. The kit half does not yet: nothing seated moves how far the pilot gets, so a card cut for the wave ahead cannot either. Part of that is the pilot (it aims perfectly, reads a painted line at once and always faces the nearest hostile, so Mites, Rams and Shades are soft against it); part is the retune in 12.2, which is the next piece of work and needs the owner's hands as well as the script.

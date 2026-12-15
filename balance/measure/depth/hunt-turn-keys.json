@@ -1,0 +1,443 @@
+{
+  "options": {
+    "label": "depth/hunt-turn-keys",
+    "seeds": 40,
+    "first-seed": 1,
+    "max-wave": 15,
+    "mortal-from": 99,
+    "own": "none",
+    "upgrades": 0,
+    "second": "none",
+    "stall": 0,
+    "heal": 0,
+    "armaments": 1,
+    "sockets": 1,
+    "turn": 2.4,
+    "ground": "any",
+    "wagers": 0,
+    "temper": 0,
+    "seat": "none",
+    "without": "none",
+    "elites": 1,
+    "formation": "hunt",
+    "start-wave": 14,
+    "cache": 0,
+    "intercept": 0
+  },
+  "summary": {
+    "runs": 40,
+    "lastWave": {
+      "mean": 14.825,
+      "error": 0.060078074203489595,
+      "median": 15,
+      "quartiles": [
+        15,
+        15
+      ],
+      "least": 14,
+      "most": 15
+    },
+    "entered": {
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "10": 1,
+      "12": 1,
+      "15": 0.825,
+      "20": 0
+    },
+    "runSeconds": {
+      "median": 192.7416666667122,
+      "quartiles": [
+        154.0416666666814,
+        210.49583333339297
+      ]
+    },
+    "timeInFirstTwoWaves": 0,
+    "killers": {
+      "brute": 0.7,
+      "spitter": 0.2,
+      "skulker": 0.1
+    },
+    "killerKinds": {
+      "in view": 0.6,
+      "out of view, marked": 0.4
+    },
+    "refitsPerRun": 1,
+    "modulesOfferedPerRun": 3,
+    "socketSets": 19,
+    "fullSocketRuns": 0.925,
+    "offered": {
+      "reverbChamber": 14,
+      "nanosplice": 11,
+      "kitingProtocol": 13,
+      "glassChamber": 8,
+      "reservoirMesh": 15,
+      "shotgun": 3,
+      "burstChamber": 10,
+      "ablativePlates": 6,
+      "disruptor": 8,
+      "slipstreamBaffles": 11
+    },
+    "seated": {
+      "kitingProtocol": 6,
+      "disruptor": 4,
+      "reservoirMesh": 1,
+      "burstChamber": 3,
+      "ablativePlates": 2,
+      "slipstreamBaffles": 5,
+      "nanosplice": 2,
+      "glassChamber": 1
+    },
+    "displaced": {
+      "disruptor": 1,
+      "ablativePlates": 2,
+      "reverbChamber": 2,
+      "nanosplice": 1,
+      "burstChamber": 1,
+      "reservoirMesh": 2,
+      "kitingProtocol": 1,
+      "glassChamber": 1
+    },
+    "byWave": [
+      {
+        "wave": 14,
+        "entered": 40,
+        "endedHere": 7,
+        "cachesOpened": 0,
+        "hostiles": 27,
+        "kinds": 9,
+        "roster": {
+          "skulker": 0.3333333333333333,
+          "brute": 0.14351851851851852,
+          "scout": 0.13703703703703704,
+          "spitter": 0.1037037037037037,
+          "shade": 0.07407407407407407,
+          "relay": 0.06481481481481481,
+          "bulwark": 0.05555555555555555,
+          "seeder": 0.05092592592592592,
+          "arrestor": 0.037037037037037035
+        },
+        "elites": 5,
+        "seconds": 99.06666666666233,
+        "healthIn": 1,
+        "healthAtLastKill": 1,
+        "healthAtLastKillQuartiles": [
+          1,
+          1
+        ],
+        "lastGap": 17.549999999999002,
+        "lastGapUpper": 24.933333333335064,
+        "stalledSeconds": 0,
+        "time": {
+          "empty": 0.04389373291937013,
+          "calm": 0.22919184219821898,
+          "retreat": 0.00023238952202123112
+        },
+        "retreatSeconds": 0,
+        "floor": 1814,
+        "visited": 0.04609538390980581,
+        "shape": {
+          "floor": [
+            0.10866100623746325,
+            0.36755694776468,
+            0.5237820459978567
+          ],
+          "stand": [
+            0.35322277789139045,
+            0.5073574522671922,
+            0.13941976984141738
+          ],
+          "killStand": [
+            0.4430379746835443,
+            0.48417721518987344,
+            0.07278481012658228
+          ],
+          "killFall": [
+            0.21624472573839662,
+            0.5770042194092827,
+            0.20675105485232068
+          ]
+        },
+        "fresh": {
+          "floor": 0.05812931058170527,
+          "stand": 0,
+          "killStand": 0,
+          "killFall": 0
+        },
+        "zone": {
+          "floor": {
+            "0": 0.4814936938422224,
+            "1": 0.26213832330393205,
+            "2": 0.25636798285384554
+          },
+          "stand": {
+            "0": 0.9301297663090966,
+            "1": 0.04915967948837123,
+            "2": 0.020710554202532115
+          },
+          "killStand": {
+            "0": 0.939873417721519,
+            "1": 0.04008438818565401,
+            "2": 0.020042194092827006
+          }
+        },
+        "edgesLit": [
+          0.7136868132889624,
+          0.16136663630110246,
+          0.10091282604249939,
+          0.02403372436743572
+        ],
+        "killRange": 1.9226186256724083,
+        "switches": 4.8,
+        "shots": {
+          "rifle": 0.8664047151277013,
+          "shotgun": 0.13359528487229863
+        },
+        "killsBy": {
+          "rifle": 0.49683544303797467,
+          "melee": 0.20042194092827004,
+          "shotgun": 0.19936708860759494,
+          "aux": 0.10337552742616034
+        },
+        "killsByOf": {
+          "shotgun>skulker": 61,
+          "rifle>brute": 66,
+          "rifle>skulker": 121,
+          "shotgun>scout": 27,
+          "melee>skulker": 81,
+          "melee>brute": 34,
+          "shotgun>brute": 31,
+          "shotgun>shade": 16,
+          "rifle>shade": 26,
+          "rifle>spitter": 73,
+          "rifle>seeder": 35,
+          "rifle>arrestor": 28,
+          "shotgun>bulwark": 20,
+          "rifle>relay": 39,
+          "shotgun>relay": 19,
+          "rifle>scout": 57,
+          "melee>scout": 45,
+          "melee>shade": 21,
+          "aux>skulker": 62,
+          "aux>shade": 10,
+          "rifle>bulwark": 26,
+          "melee>seeder": 3,
+          "aux>spitter": 8,
+          "aux>relay": 1,
+          "shotgun>arrestor": 3,
+          "shotgun>seeder": 2,
+          "shotgun>spitter": 10,
+          "aux>scout": 9,
+          "aux>brute": 3,
+          "melee>bulwark": 3,
+          "aux>seeder": 3,
+          "aux>arrestor": 1,
+          "melee>arrestor": 1,
+          "aux>bulwark": 1,
+          "melee>spitter": 2
+        },
+        "hurt": 2668.845000000001,
+        "hurtKind": {
+          "strike": 0.7875533450778259,
+          "shot": 0.13067736411470676,
+          "floor": 0.08176929080746746
+        },
+        "hurtBy": {
+          "brute": 0.26584079158745183,
+          "skulker": 0.2073558174382123,
+          "scout": 0.14517399478096,
+          "spitter": 0.13067736411470676,
+          "bulwark": 0.09495500774514289,
+          "pod:seeder": 0.0778787709923116,
+          "shade": 0.06884861125878143,
+          "relay": 0.005379122267277341,
+          "slag": 0.003890519815155865
+        },
+        "unseen": 0.4479553062516965,
+        "unseenBy": {
+          "brute": 0.2956829083564757,
+          "skulker": 0.25993436001009845,
+          "scout": 0.18934612471598083,
+          "shade": 0.08937137086594295,
+          "spitter": 0.08053521837919718,
+          "bulwark": 0.07452663468821004,
+          "relay": 0.010603382984094923
+        },
+        "unmarked": 0.007441418619379354
+      },
+      {
+        "wave": 15,
+        "entered": 33,
+        "endedHere": 3,
+        "cachesOpened": 0,
+        "hostiles": 28,
+        "kinds": 9,
+        "roster": {
+          "skulker": 0.31528662420382164,
+          "brute": 0.1592356687898089,
+          "scout": 0.13800424628450106,
+          "spitter": 0.11571125265392782,
+          "shade": 0.07006369426751592,
+          "relay": 0.06157112526539278,
+          "bulwark": 0.054140127388535034,
+          "seeder": 0.050955414012738856,
+          "arrestor": 0.03503184713375796
+        },
+        "elites": 6,
+        "seconds": 98.24166666670524,
+        "healthIn": 1,
+        "healthAtLastKill": 1,
+        "healthAtLastKillQuartiles": [
+          1,
+          1
+        ],
+        "lastGap": 11.89166666667613,
+        "lastGapUpper": 21.205000000016877,
+        "stalledSeconds": 0,
+        "time": {
+          "empty": 0.042287555376560614,
+          "calm": 0.1567925048222651,
+          "retreat": 0.0002596604277508108
+        },
+        "retreatSeconds": 0,
+        "floor": 1953,
+        "visited": 0.03602676273803397,
+        "shape": {
+          "floor": [
+            0.1004869753420422,
+            0.37874313983149105,
+            0.5207698848264667
+          ],
+          "stand": [
+            0.3924634885643428,
+            0.503131822710219,
+            0.10440468872543825
+          ],
+          "killStand": [
+            0.5316742081447964,
+            0.3993212669683258,
+            0.06900452488687783
+          ],
+          "killFall": [
+            0.2839366515837104,
+            0.5475113122171946,
+            0.16855203619909503
+          ]
+        },
+        "fresh": {
+          "floor": 0.07055731622478163,
+          "stand": 0.06775547406575239,
+          "killStand": 0.07352941176470588,
+          "killFall": 0.06221719457013575
+        },
+        "zone": {
+          "floor": {
+            "0": 0.44885212955090054,
+            "1": 0.240473061760841,
+            "2": 0.2385869985313442,
+            "3": 0.07208781015691428
+          },
+          "stand": {
+            "0": 0.774593551942684,
+            "1": 0.04820675329079848,
+            "2": 0.10646077537783241,
+            "3": 0.07073891938868516
+          },
+          "killStand": {
+            "0": 0.7861990950226244,
+            "1": 0.04411764705882353,
+            "2": 0.09615384615384616,
+            "3": 0.07352941176470588
+          }
+        },
+        "edgesLit": [
+          0.7001716938338597,
+          0.17749115034868687,
+          0.0925662928969625,
+          0.029770862920490918
+        ],
+        "killRange": 1.8094649955164743,
+        "switches": 8.121212121212121,
+        "shots": {
+          "rifle": 0.8308867886587573,
+          "shotgun": 0.16911321134124271
+        },
+        "killsBy": {
+          "rifle": 0.4468325791855204,
+          "melee": 0.23755656108597284,
+          "shotgun": 0.22850678733031674,
+          "aux": 0.08710407239819004
+        },
+        "killsByOf": {
+          "rifle>skulker": 96,
+          "shotgun>scout": 38,
+          "melee>brute": 45,
+          "melee>scout": 47,
+          "shotgun>skulker": 68,
+          "shotgun>shade": 16,
+          "shotgun>brute": 30,
+          "melee>skulker": 72,
+          "rifle>spitter": 73,
+          "rifle>relay": 36,
+          "rifle>bulwark": 22,
+          "shotgun>bulwark": 20,
+          "rifle>seeder": 32,
+          "rifle>arrestor": 22,
+          "melee>shade": 23,
+          "rifle>scout": 35,
+          "rifle>brute": 61,
+          "rifle>shade": 18,
+          "aux>skulker": 45,
+          "aux>shade": 6,
+          "melee>spitter": 8,
+          "shotgun>relay": 15,
+          "aux>seeder": 3,
+          "aux>brute": 6,
+          "shotgun>spitter": 8,
+          "aux>spitter": 9,
+          "shotgun>arrestor": 4,
+          "melee>seeder": 7,
+          "melee>arrestor": 3,
+          "aux>scout": 7,
+          "melee>bulwark": 4,
+          "shotgun>seeder": 3,
+          "melee>relay": 1,
+          "aux>arrestor": 1
+        },
+        "hurt": 3830.048000000005,
+        "hurtKind": {
+          "strike": 0.7452715424108635,
+          "shot": 0.16988243977412826,
+          "floor": 0.08484601781500829
+        },
+        "hurtBy": {
+          "brute": 0.2958476054717504,
+          "spitter": 0.1698824397741283,
+          "scout": 0.15692952647756708,
+          "skulker": 0.12753637707383228,
+          "bulwark": 0.09139851542100061,
+          "pod:seeder": 0.07345194415153755,
+          "shade": 0.06966981175487592,
+          "slag": 0.011394073663470783,
+          "relay": 0.0038897062118371335
+        },
+        "unseen": 0.4568748560541028,
+        "unseenBy": {
+          "brute": 0.3455052060419416,
+          "scout": 0.21465757442440228,
+          "skulker": 0.15489807889719903,
+          "spitter": 0.11775920222906586,
+          "shade": 0.08688957325120986,
+          "bulwark": 0.07259128904531456,
+          "relay": 0.007699076110866694
+        },
+        "unmarked": 0.0035175142899018016
+      }
+    ]
+  }
+}
