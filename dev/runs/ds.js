@@ -10,11 +10,15 @@
 //        second screen, a stick in a well, Fire and Knife as buttons
 //     f: b's handheld in the HUD's iron, cut corners and hard bevels: 16:9 view edge to edge, a's information on the
 //        second screen, a stick, four buttons, Swap and Pause
+//   &belt=0 (f): the belt empty, so Frag and Shock stand unlit.
 //   &bare=1 leaves the deck out and the view alone on the page (for comparing the shapes).
 RCDEV.runs.ds = async function (api, params) {
   const { sim, state, RC } = api;
   const { player } = state;
   const mock = params.mock || "a";
+  // &belt=0: f with no grenade on the belt.
+  const onBelt = Number(params.belt ?? RC.data.v3.GRENADE_RULES.belt);
+  const belted = onBelt > 0;
   const tall = Number(params.height || 844);
   const inset = tall >= 800 ? { top: 47, bottom: 34 } : { top: 0, bottom: 0 };
   const view = { a: { width: 390, shape: 4 / 3 }, b: { width: 366, shape: 16 / 9 }, c: { width: 390, shape: 1 }, d: { width: 378, shape: 4 / 3 }, f: { width: 380, shape: 16 / 9 } }[mock];
@@ -169,19 +173,22 @@ RCDEV.runs.ds = async function (api, params) {
         linear-gradient(#6f655d, #6f655d) 9px center / 8px 2px no-repeat,
         linear-gradient(#6f655d, #6f655d) calc(100% - 9px) center / 8px 2px no-repeat,
         #09070b;
-      box-shadow: inset 0 0 0 2px #050406, inset 0 0 0 3px #3a3238, 0 0 0 2px #16121a, 0 0 0 3px #51464c; }
+      box-shadow: inset 0 0 0 2px #050406, 0 0 0 2px #3a3238; }
     .fh-stick i { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%;
-      background: linear-gradient(#3d353b, #231d24);
-      box-shadow: inset 0 0 0 2px #6a5d64, inset 0 0 0 4px #1b161d, 0 5px 0 #050406; transform: translate(6px, -18px); }
+      background: #2a242b; box-shadow: inset 0 0 0 2px #6a5d64, 0 3px 0 #050406; transform: translate(6px, -18px); }
     .fh-face { position: absolute; right: 14px; top: 50%; width: 168px; height: 168px; margin-top: -94px; }
     .fh-face span { position: absolute; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%;
       font: 700 10px/1 var(--font-label); letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase; color: var(--bone);
-      background: #1b161d; box-shadow: inset 0 0 0 2px var(--ring, #6a5d64), inset 0 0 0 4px #09070b, 0 5px 0 #050406; }
-    .fh-face .fire { right: 0; top: 53px; color: var(--ink); background: linear-gradient(#ffd08a, #ff8a35 45%, #d9571a);
-      box-shadow: inset 0 0 0 2px #ffe3b8, 0 5px 0 #5a230c; }
+      background: #1b161d; box-shadow: inset 0 0 0 2px var(--ring, #6a5d64), 0 3px 0 #050406; }
+    .fh-face .fire { right: 0; top: 53px; color: var(--ink); background: linear-gradient(#ffa858, #ee7628);
+      box-shadow: inset 0 0 0 2px #ffc98f, 0 3px 0 #5a230c; }
     .fh-face .knife { left: 53px; bottom: 0; --ring: #b0a396; }
     .fh-face .frag { left: 53px; top: 0; --ring: #ff9a3c; }
     .fh-face .shock { left: 0; top: 53px; --ring: #9fd4ff; }
+    /* A grenade button is lit while the belt holds one, and dark iron while it does not. */
+    .fh-face :is(.frag, .shock) { box-shadow: inset 0 0 0 2px var(--ring), 0 3px 0 #050406, 0 0 14px color-mix(in srgb, var(--ring) 38%, transparent); }
+    .fh-face :is(.frag, .shock).unlit { --ring: #3a3238; color: var(--bone-faint); background: #17131a;
+      box-shadow: inset 0 0 0 2px var(--ring), 0 3px 0 #050406; }
     .fh-mid { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 14px; }
     .fh-mid span { display: grid; justify-items: center; gap: 5px; font: 600 8px/1 var(--font-label); letter-spacing: 0.22em; text-indent: 0.22em;
       text-transform: uppercase; color: var(--bone-dim); }
@@ -300,7 +307,7 @@ RCDEV.runs.ds = async function (api, params) {
     const pad = part(
       "fh-pad",
       `<div class="fh-stick"><i></i></div>
-       <div class="fh-face"><span class="frag">Frag</span><span class="shock">Shock</span><span class="fire">Fire</span><span class="knife">Knife</span></div>
+       <div class="fh-face"><span class="frag${belted ? "" : " unlit"}">Frag</span><span class="shock${belted ? "" : " unlit"}">Shock</span><span class="fire">Fire</span><span class="knife">Knife</span></div>
        <div class="fh-mid"><span>Swap</span><span>Pause</span></div>`,
     );
     base.append(glass, pad);
@@ -359,7 +366,7 @@ RCDEV.runs.ds = async function (api, params) {
     state.weaponInventory.push("shotgun");
   }
   state.grenades.endless = true;
-  state.grenades.belt = RC.data.v3.GRENADE_RULES.belt;
+  state.grenades.belt = onBelt;
 
   const { map } = state;
   const floor = (x, y) => x >= 0 && y >= 0 && x < map.width && y < map.height && map.cells[y * map.width + x] === 1 && !sim.isSlagCell(x, y);

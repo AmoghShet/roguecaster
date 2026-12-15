@@ -1543,3 +1543,11 @@ User, in three messages: "just build it as A regular"; then (interrupting) "Buil
 User on F: "mostly just get rid of the brick-like texture that's there and make it like normal."
 - dev/runs/ds.js: the shell and the stick's cap are a plain iron gradient now (no --tile-plate). Everything else in F is as it was. Reshot both heights over the same two files.
 - Read as approval of F's layout apart from the texture; not yet a go-ahead to build (they asked to see the mock-up first), so the build waits on a yes.
+
+## 2026-12-15 17:08 — Mock-up F: grenade buttons light with the belt; a touch flatter
+
+User on the plain-shell F: "This looks a lot better." Two asks: the grenade buttons "only quote-unquote light up when there are ... grenades", so the UI itself says what is available; and "bring the skew[o]morph[ism] down just a tad bit on the buttons and the [analog] stick. Just a tad."
+- dev/runs/ds.js: Frag and Shock carry their coloured ring and a faint glow while the belt holds a grenade; with none they are dark iron with a dim label (`&belt=0` shows it). Buttons and the stick's cap: one ring instead of two, a 3 px step instead of 5, Fire's ember a flatter gradient, the well a single edge.
+- For the build (my reading, told to the user): unlit covers both an empty belt and no belt licence yet, since a button on a shell cannot come and go as the landscape ones do.
+- 2b3ffe5 swept in the plain-shell change; one slip on the way (a second `const belt` in the run) showed as a syntax error in the first reshoot and is fixed.
+- screenshots/portrait/F-grenades-lit-and-unlit.png; F-forged-handheld*.png reshot.
