@@ -1507,3 +1507,16 @@ User: "Yes" to "Should I push the menu changes and the refit fix to the main gam
 - `git push origin depth:main`: d781367 -> ed8a5e7, a fast-forward (fa9f2e9 notes, 7dd2651 menus, 2920992 refit fit, ed8a5e7 notes). Only main was pushed.
 - Live site checked: index.html, styles/main.css and all 97 files under js/ byte-identical to the push; v1/index.html identical; the page loads with no console error. On it: the start menu lists Start Run, Foundry, Archive, Controls; the music switch shows on start and not on the three pages; Back shows on the Foundry, the Archive and Controls at one and the same rect; none of the three has a rail.
 - Still open, told to the user: the fourth cache card can come back (the refit's overflow was weapon cards, not the fourth card); "Main Menu" stays in the pause and game-over lists; 568x320 is not held by the audit; README and V3_PLAN do not describe the depth work.
+
+## 2026-12-15 16:46 — Portrait play ("like a DS"): mock-ups only, nothing built
+
+User: wants the game playable in portrait, "like a Nintendo DS": top half the picture ("more landscape ... or maybe even a square"), bottom half the controls, "without skewing the FOV". Asked what I think and for a few mock-ups.
+- Facts found: the lens is fixed top to bottom (36 degrees; 60 across at 16:9; js/render/renderer.js VERTICAL_FOV), the stage is 16:9 to 21:9 (styles/main.css --stage-height/--stage-width), and portrait on touch today is only a "rotate" notice. Left alone, a 4:3 view would see 47 degrees across and a square 36: a tunnel. The rule portrait needs: narrower than 16:9, hold 60 across and let the view grow top to bottom (47 at 4:3, 60 at 1:1). A taller shape then adds only floor and ceiling; the floor comes into view from 1.4 cells at 4:3 and 1.0 at 1:1, against 1.8 at 16:9.
+- Size: a 390-wide portrait picture is 6.5 px per degree; the same phone in landscape (844 wide, 70 across) is 12. Everything is about half the size. This is the open risk and a still cannot settle it.
+- dev/runs/ds.js (new): the real game in the top of a 390x844 page with a drawn deck. ?run=ds&mock=a|b|c [&height=664 for Safari with its bars] [&bare=1&shape=16x9|4x3|1x1]. It patches mat4.perspective for the lens rule above (dev only; the game is untouched) and moves the HUD's own nodes (strip cells, vitals, plot, rack, sockets) onto the deck, so the numbers are live. Shot with Chrome at --force-device-scale-factor=3 (a copy of dev/shot.sh with that flag, in the scratchpad).
+- Mock-ups, in screenshots/portrait/ (untracked, like the rest of screenshots/):
+  A "Split": 4:3 picture with nothing on it; a rail at the seam (wave, hostiles, health, pause); deck with the plot, weapon rack, belt + Frag/Shock, the three sockets, the ground tag; stick, Fire and Knife under the thumbs. At 390x664 the sockets go and the plot shrinks; it fits.
+  B "Handheld": 16:9 picture in a shell, second screen, a cross pad, four buttons, Swap/Pause.
+  C "Tall view": square picture carrying the HUD (re-set to fit 390 wide), bare deck.
+  Plus the three shapes on one sheet, same seed and moment.
+- My recommendation to the user: A. Not decided by the user yet. Named costs: half-size picture; every menu needs a portrait layout and the audit must hold portrait sizes (the larger share of the work); eyes leave the picture to read the plot.

@@ -1,0 +1,328 @@
+"use strict";
+
+// Mock-ups of portrait play, to decide from: the real game runs in the top of a phone-shaped page
+// and a deck is drawn under it. Nothing on the deck is wired.
+//   ?run=ds&mock=a|b|c[&seed=7][&wave=12][&height=844 (664: the page as Safari shows it, bars up)]
+//     a: 4:3 view, a status rail at the seam, the plot and the kit on the deck
+//     b: 16:9 view in a handheld's shell, a second screen, a pad and four buttons
+//     c: square view carrying the HUD as landscape does, a bare deck for the thumbs
+//   &bare=1 leaves the deck out and the view alone on the page (for comparing the shapes).
+RCDEV.runs.ds = async function (api, params) {
+  const { sim, state, RC } = api;
+  const { player } = state;
+  const mock = params.mock || "a";
+  const tall = Number(params.height || 844);
+  const inset = tall >= 800 ? { top: 47, bottom: 34 } : { top: 0, bottom: 0 };
+  const view = { a: { width: 390, shape: 4 / 3 }, b: { width: 366, shape: 16 / 9 }, c: { width: 390, shape: 1 } }[mock];
+  if (params.shape) {
+    const [across, down] = params.shape.split("x").map(Number);
+    view.width = 390;
+    view.shape = across / down;
+  }
+  view.height = Math.round(view.width / view.shape);
+
+  // Narrower than 16:9, the lens keeps what it sees side to side and sees more above and below.
+  const { mat4 } = RC.core.math;
+  const perspective = mat4.perspective;
+  mat4.perspective = (out, fovY, aspect, near, far) =>
+    perspective(out, aspect < 16 / 9 ? 2 * Math.atan((Math.tan(fovY / 2) * (16 / 9)) / aspect) : fovY, aspect, near, far);
+
+  document.getElementById("frame").dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
+  const root = document.documentElement;
+  root.style.setProperty("--stage-width", `${view.width}px`);
+  root.style.setProperty("--stage-height", `${view.height}px`);
+
+  const style = document.createElement("style");
+  style.textContent = `
+    html, body { background: #000; }
+    #frame, #touch, .rotate-notice { display: none !important; }
+    #phone { position: fixed; left: 0; top: 0; width: 390px; height: ${tall}px; padding: ${inset.top}px 0 ${inset.bottom}px;
+      display: flex; flex-direction: column; background: #050406; overflow: hidden; font-size: 11.5px; --read-em: 11.5px; }
+    #phone .ds-island { position: absolute; left: 50%; top: 11px; width: 122px; height: 35px; margin-left: -61px; border-radius: 18px; background: #000; box-shadow: 0 0 0 1px #17131a; }
+    #phone .ds-home { position: absolute; left: 50%; bottom: 8px; width: 136px; height: 5px; margin-left: -68px; border-radius: 3px; background: rgba(240, 230, 216, 0.5); }
+    #phone .ds-view { position: relative; flex: none; align-self: center; }
+    #phone .label { white-space: nowrap; }
+
+    /* The seam: what is read most, right under the picture. */
+    .ds-rail { flex: none; display: flex; align-items: stretch; height: 46px; background: linear-gradient(#231d24, #120f15);
+      border-top: 2px solid var(--ember-deep); border-bottom: 2px solid #050406; }
+    .ds-rail .strip-cell { display: grid; align-content: center; gap: 0.4em; padding: 0 1em; border-right: 1px solid #050406; }
+    .ds-rail .strip-cell + .strip-cell { border-left: 0; }
+    .ds-rail .strip-pause { display: flex !important; align-items: center; gap: 5px; padding: 0 17px; border-right: 0; border-left: 1px solid #050406; }
+    .ds-rail .strip-pause i { display: block; width: 5px; height: 17px; background: var(--bone); }
+    #phone:not([data-mock="c"]) .hud-vitals { position: static; flex: 1; width: auto; padding: 0 1.1em; display: grid; align-content: center; background: none; clip-path: none; }
+    #phone:not([data-mock="c"]) .hud-vitals::before { display: none; }
+    #phone:not([data-mock="c"]) .hud-vitals .regen-row { display: none; }
+    #phone:not([data-mock="c"]) .hud-vitals .gauge { height: 1em; margin-top: 0.42em; }
+
+    .ds-deck { flex: 1; min-height: 0; display: flex; flex-direction: column;
+      background: radial-gradient(120% 90% at 50% 0%, #1b161d, #0b090d 70%); }
+    .ds-sub { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 12px 12px 0; align-items: start; }
+    #phone:not([data-mock="c"]) .relay-plot { position: static; display: block !important; }
+    .ds-kit { display: grid; gap: 8px; align-content: start; }
+    #phone:not([data-mock="c"]) .touch-rack { position: static; width: auto; }
+    #phone:not([data-mock="c"]) .socket-list { gap: 4px; }
+    #phone:not([data-mock="c"]) .socket { min-height: 2em; grid-template-columns: auto 5.6em minmax(0, 1fr); }
+    .ds-belt { display: grid; grid-template-columns: auto 1fr 1fr; gap: 4px; align-items: stretch; }
+    .ds-pips { display: grid; align-content: center; gap: 0.45em; padding: 0 0.8em 0 0.2em; }
+    .ds-pips span { display: flex; gap: 3px; }
+    .ds-pips i { width: 9px; height: 11px; background: var(--ember-hot); }
+    .ds-throw { display: grid; place-items: center; height: 34px; background: #0c0a0e; font: 700 0.86em/1 var(--font-label);
+      letter-spacing: 0.18em; text-indent: 0.18em; text-transform: uppercase; }
+    .ds-throw.frag { box-shadow: inset 0 0 0 1px #ff9a3c99; color: #ffc48a; }
+    .ds-throw.shock { box-shadow: inset 0 0 0 1px #9fd4ff99; color: #c9e6ff; }
+    @media (max-height: 700px) {
+      #phone[data-mock="a"] .socket-list { display: none; }
+      #phone[data-mock="a"] .relay-plot { font-size: 9.4px; }
+    }
+    .ds-tag { display: flex; align-items: center; gap: 0.7em; padding: 0.55em 0.8em; background: #0c0a0e; box-shadow: inset 0 0 0 1px #2a242b; }
+    .ds-tag b { width: 0.8em; height: 0.8em; background: var(--mint); transform: rotate(45deg); }
+    .ds-tag .twist-name { font: 700 0.86em/1 var(--font-label); letter-spacing: 0.14em; text-transform: uppercase; }
+
+    .ds-thumbs { position: relative; flex: 1; min-height: 0; font-size: 10.6px; }
+    .ds-thumbs .touch-stick { left: 98px; bottom: 96px; top: auto; margin: 0 0 -4.8em -4.8em; }
+    .ds-thumbs .touch-stick i { transform: translate(0.9em, -2.1em); }
+    .ds-thumbs .touch-button.fire { right: 24px; bottom: 58px; top: auto; }
+    .ds-thumbs .touch-button.knife { right: 124px; bottom: 24px; top: auto; }
+    .ds-thumbs .touch-button.frag { right: 128px; bottom: 104px; top: auto; }
+    .ds-thumbs .touch-button.shock { right: 62px; bottom: 164px; top: auto; }
+
+    /* b: a handheld's shell. */
+    #phone[data-mock="b"] { background: #050406; }
+    .ds-lid, .ds-base { flex: none; margin: 0 4px; background: linear-gradient(160deg, #3a3238, #1d181f 55%, #151117);
+      box-shadow: inset 0 1px 0 #5a4e55, inset 0 -1px 0 #09070b, inset 1px 0 0 #2f282e, inset -1px 0 0 #0e0b10; }
+    .ds-lid { border-radius: 14px 14px 3px 3px; padding: 10px 8px 12px; }
+    .ds-base { flex: 1; min-height: 0; border-radius: 3px 3px 16px 16px; padding: 10px 8px 0; display: flex; flex-direction: column; }
+    .ds-screen { position: relative; background: #000; box-shadow: 0 0 0 2px #09070b, 0 0 0 3px #4a4046; overflow: hidden; }
+    .ds-lid .ds-name { margin-top: 9px; text-align: center; font: 700 9px/1 var(--font-display); letter-spacing: 0.46em; text-indent: 0.46em; color: #6f655d; }
+    .ds-hinge { flex: none; height: 13px; margin: 0 4px; display: grid; grid-template-columns: 54px 1fr 54px; gap: 3px;
+      background: #09070b; }
+    .ds-hinge i { background: linear-gradient(#3d353b, #17131a 60%, #2a242b); border-radius: 2px; }
+    .ds-screen.sub { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 8px; background: #0b090d; align-items: start; }
+    .ds-screen.sub .ds-kit { gap: 7px; }
+    .ds-screen.sub .ds-cells { display: flex; gap: 1px; }
+    .ds-screen.sub .strip-cell { display: grid; gap: 0.4em; padding: 0.5em 0.9em 0.5em 0; border: 0; }
+    #phone[data-mock="b"] .hud-vitals { padding: 0; }
+    .ds-pad { position: relative; flex: 1; min-height: 0; }
+    .ds-dpad { position: absolute; left: 26px; top: 50%; width: 118px; height: 118px; margin-top: -66px; }
+    .ds-dpad i { position: absolute; background: linear-gradient(#211c22, #0d0b0f); box-shadow: inset 0 1px 0 #4a4046, 0 2px 0 #050406; border-radius: 5px; }
+    .ds-dpad .v { left: 39px; top: 0; width: 40px; height: 118px; }
+    .ds-dpad .h { left: 0; top: 39px; width: 118px; height: 40px; }
+    .ds-dpad .hub { left: 39px; top: 39px; width: 40px; height: 40px; border-radius: 0; box-shadow: none; background: radial-gradient(#0d0b0f 38%, #1b161d 40%); }
+    .ds-face { position: absolute; right: 18px; top: 50%; width: 148px; height: 148px; margin-top: -84px; }
+    .ds-face span { position: absolute; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+      font: 700 9.5px/1 var(--font-label); letter-spacing: 0.14em; text-indent: 0.14em; text-transform: uppercase; color: var(--bone);
+      background: radial-gradient(circle at 40% 30%, #2f282e, #100d12 70%); box-shadow: inset 0 1px 0 #5a4e55, 0 3px 0 #050406; }
+    .ds-face .fire { right: 0; top: 46px; color: var(--ink); background: radial-gradient(circle at 40% 30%, #ffb563, #ff7a2a 55%, #b9501a); box-shadow: inset 0 1px 0 #ffd9a8, 0 3px 0 #4a1c08; }
+    .ds-face .knife { left: 46px; bottom: 0; }
+    .ds-face .frag { left: 46px; top: 0; box-shadow: inset 0 0 0 2px #ff9a3c99, 0 3px 0 #050406; }
+    .ds-face .shock { left: 0; top: 46px; box-shadow: inset 0 0 0 2px #9fd4ff99, 0 3px 0 #050406; }
+    .ds-mid { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; gap: 16px; }
+    .ds-mid span { display: grid; justify-items: center; gap: 5px; font: 600 8px/1 var(--font-label); letter-spacing: 0.22em; text-indent: 0.22em; text-transform: uppercase; color: var(--bone-faint); }
+    .ds-mid span::before { content: ""; width: 34px; height: 10px; border-radius: 5px; background: linear-gradient(#2f282e, #100d12); box-shadow: inset 0 1px 0 #5a4e55, 0 2px 0 #050406; }
+
+    #phone[data-mock="c"] .strip-cell:has(#scoreLabel, #bestLabel), #phone[data-mock="c"] :is(.hud-rig, .regen-row) { display: none; }
+    #phone[data-mock="c"] .relay-plot { font-size: 6.6px; }
+    #phone[data-mock="c"] .hud-top { max-width: 60%; }
+    #phone[data-mock="c"] .touch-rack { left: 0.9em; right: auto; top: 4.95em; width: 15.5em; }
+    #phone[data-mock="c"] .hud-vitals { left: 0.9em; right: 0.9em; top: auto; bottom: 0.9em; width: auto; }
+    #phone[data-mock="c"] .ground-tag { top: 8.3em; }
+    #phone[data-bare] { height: ${view.height}px; padding: 0; }
+    #phone[data-bare] > :not(.ds-view) { display: none; }
+    #phone[data-mock="a"] :is(.hud-top, .hud-rig), #phone[data-mock="b"] :is(.hud-top, .hud-rig) { display: none; }
+  `;
+  document.head.append(style);
+
+  const phone = document.createElement("div");
+  phone.id = "phone";
+  phone.dataset.mock = mock;
+  if (params.bare) {
+    phone.dataset.bare = "1";
+  }
+  const part = (className, html = "") => {
+    const node = document.createElement("div");
+    node.className = className;
+    node.innerHTML = html;
+    return node;
+  };
+  const get = (id) => document.getElementById(id);
+  const stage = get("stage");
+  const plot = get("minimapFrame");
+  const cell = (id) => get(id).parentNode;
+  const thumbs = (grenades) =>
+    part(
+      "ds-thumbs",
+      `<div class="touch-stick"><i></i></div>
+       <div class="touch-button knife">Knife</div>
+       ${grenades ? '<div class="touch-button grenade frag">Frag</div><div class="touch-button grenade shock">Shock</div>' : ""}
+       <div class="touch-button fire held">Fire</div>`,
+    );
+  const tag = () => part("ds-tag", `<b></b><div><p class="label">Cache</p><p class="twist-name">0 / 8 kills in the ring</p></div>`);
+  const belt = () =>
+    part(
+      "ds-belt",
+      `<div class="ds-pips"><p class="label">Belt</p><span><i></i><i></i></span></div>
+       <div class="ds-throw frag">Frag</div><div class="ds-throw shock">Shock</div>`,
+    );
+  const screen = part("ds-view");
+
+  if (inset.top) {
+    phone.append(part("ds-island"));
+  }
+  if (mock === "a") {
+    const rail = part("ds-rail");
+    rail.append(cell("waveLabel"), cell("enemyLabel"), get("vitals"), document.querySelector(".strip-pause"));
+    const deck = part("ds-deck");
+    const sub = part("ds-sub");
+    const kit = part("ds-kit");
+    kit.append(get("weaponReadoutTouch"), belt(), get("sockets"), tag());
+    sub.append(plot, kit);
+    deck.append(sub, thumbs(false));
+    phone.append(screen, rail, deck);
+  } else if (mock === "b") {
+    const lid = part("ds-lid");
+    screen.classList.add("ds-screen");
+    lid.append(screen, part("ds-name", "ROGUECASTER"));
+    const base = part("ds-base");
+    const sub = part("ds-screen sub");
+    const kit = part("ds-kit");
+    const cells = part("ds-cells");
+    cells.append(cell("waveLabel"), cell("enemyLabel"));
+    kit.append(get("vitals"), cells, get("weaponReadoutTouch"), tag());
+    sub.append(plot, kit);
+    const pad = part(
+      "ds-pad",
+      `<div class="ds-dpad"><i class="v"></i><i class="h"></i><i class="hub"></i></div>
+       <div class="ds-face"><span class="frag">Frag</span><span class="shock">Shock</span><span class="fire">Fire</span><span class="knife">Knife</span></div>
+       <div class="ds-mid"><span>Swap</span><span>Pause</span></div>`,
+    );
+    base.append(sub, pad);
+    phone.append(lid, part("ds-hinge", "<i></i><i></i><i></i>"), base);
+  } else {
+    const deck = part("ds-deck");
+    deck.append(thumbs(true));
+    phone.append(screen, deck);
+    stage.append(plot);
+  }
+  screen.append(stage);
+  if (inset.bottom) {
+    phone.append(part("ds-home"));
+  }
+  document.body.append(phone);
+  await new Promise((resolve) => RCDEV.requestFrame(() => RCDEV.requestFrame(resolve)));
+
+  // The moment: the same descent each time, a pack coming on across open floor, the rifle going off.
+  const seed = Number(params.seed || 7);
+  const fresh = RC.sim.createV3(seed, sim.storage);
+  sim.rng = RC.core.createRng(seed);
+  for (const stream of ["rng", "growthRng", "formationRng", "cacheRng"]) {
+    sim.v3[stream] = fresh[stream];
+  }
+  for (const id of Object.keys(RC.data.v3.FIRST_NOTES)) {
+    sim.tell(`note:${id}`);
+  }
+  sim.tell("prompts");
+  sim.v3.castIn = 0;
+  sim.beginRun();
+  api.pump(3);
+  state.invincible = true;
+  const wave = Number(params.wave || 12);
+  while (state.wave < wave) {
+    for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
+      for (const enemy of [...state.enemies]) {
+        sim.applyAuxDamage(enemy, 1e6);
+      }
+      api.pump(1);
+    }
+    sim.skipBuffDraft();
+    api.pump(2);
+  }
+  api.pump(240);
+
+  const { RUN_BUFF_DEFS, MODULE_VARIANTS } = RC.data.modules;
+  const moduleIds = Object.keys(RUN_BUFF_DEFS);
+  const seat = (lane, variant) => {
+    const id = moduleIds.find((moduleId) => RUN_BUFF_DEFS[moduleId].lane === lane);
+    state.runBuffs[lane] = { id, powerScale: variant.scale, variantId: variant.id, variantLabel: variant.label };
+  };
+  seat("aggression", MODULE_VARIANTS[2]);
+  seat("survival", MODULE_VARIANTS[0]);
+  sim.recomputePlayerStats();
+  if (!state.weaponInventory.includes("shotgun")) {
+    state.weaponInventory.push("shotgun");
+  }
+  state.grenades.endless = true;
+
+  const { map } = state;
+  const floor = (x, y) => x >= 0 && y >= 0 && x < map.width && y < map.height && map.cells[y * map.width + x] === 1 && !sim.isSlagCell(x, y);
+  const roomAt = (cx, cy) => {
+    let room = 0;
+    for (; room < 6; room += 1) {
+      for (let dy = -room - 1; dy <= room + 1; dy += 1) {
+        for (let dx = -room - 1; dx <= room + 1; dx += 1) {
+          if (!floor(cx + dx, cy + dy)) {
+            return room;
+          }
+        }
+      }
+    }
+    return room;
+  };
+  let spot = null;
+  for (let y = 1; y < map.height - 1; y += 1) {
+    for (let x = 1; x < map.width - 1; x += 1) {
+      const room = floor(x, y) ? roomAt(x, y) : -1;
+      if (!spot || room > spot.room) {
+        spot = { x: x + 0.5, y: y + 0.5, room };
+      }
+    }
+  }
+  player.x = spot.x;
+  player.y = spot.y;
+  let far = { distance: 0, angle: 0 };
+  for (let i = 0; i < 32; i += 1) {
+    const angle = (i / 32) * Math.PI * 2;
+    player.angle = angle;
+    const { distance } = sim.castRay(angle);
+    if (distance > far.distance) {
+      far = { distance, angle };
+    }
+  }
+  player.angle = far.angle + Number(params.turn || 0);
+  player.x -= Math.cos(far.angle) * Number(params.back || 0);
+  player.y -= Math.sin(far.angle) * Number(params.back || 0);
+  state.mouseDelta = 0;
+  const at = (distance, side) => [
+    player.x + Math.cos(far.angle) * distance - Math.sin(far.angle) * side,
+    player.y + Math.sin(far.angle) * distance + Math.cos(far.angle) * side,
+  ];
+  state.enemies = [];
+  state.projectiles = [];
+  state.hazards = [];
+  const pack = [
+    ["scout", 3.6, 0],
+    ["brute", 4.8, 1.3],
+    ["scout", 3.3, -1.3],
+    ["bulwark", 6.6, -1.9],
+    ["spitter", 7.4, 2.3],
+    ["mite", 2.5, 0.7],
+    ["mite", 2.9, -0.5],
+    ["mite", 3.4, 1.9],
+  ];
+  for (const [type, distance, side] of pack) {
+    const [x, y] = at(distance, side);
+    if (!sim.canOccupyPoint(x, y, 0.3)) {
+      continue;
+    }
+    const hostile = sim.createEnemy(type, x, y, wave);
+    hostile.facingAngle = Math.atan2(player.y - y, player.x - x);
+    hostile.attackTimer = 99;
+    hostile.speed *= 0.22;
+    state.enemies.push(hostile);
+  }
+  state.invincible = false;
+  api.pump(Number(params.hold || 80));
+  player.health = Math.round(player.maxHealth * 0.72);
+  sim.fireActiveWeapon();
+  api.pump(Number(params.after || 2));
+};
