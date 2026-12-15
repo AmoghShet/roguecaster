@@ -961,7 +961,7 @@
     },
   };
   // The handheld's two small keys (a phone held upright: js/ui/deck.js).
-  const DECK_COPY = { swap: "Swap", pause: "Pause" };
+  const DECK_COPY = { swap: "Swap", pause: "Pause", turn: "Turn" };
 
   const GRENADE_COPY = {
     beltLabel: "Belt",

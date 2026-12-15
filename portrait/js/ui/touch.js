@@ -9,8 +9,10 @@
   // On its side: a thumb landing in this share of the screen's width, from the left, starts the
   // move stick; anywhere else it turns the view.
   const MOVE_ZONE = 0.4;
-  // Upright: the same, but only on the pad under the second screen.
+  // Upright: a thumb on this share of the pad, from the left, takes the stick.
   const PAD_MOVE_ZONE = 0.5;
+  // Upright: how far a roll from one end of the turn wheel to the other turns the view, in radians.
+  const WHEEL_TURN = Math.PI;
   // Upright, the stick is at full tilt this share of its well's width from where the thumb landed.
   const WELL_REACH = 0.4;
   // Stick travel inside this share of its reach is rest.
@@ -20,9 +22,11 @@
   const TURN_PER_STAGE = 3.6;
   const STAGE_SHAPE = 16 / 9;
 
-  // Play by touch: a move stick under the left thumb, drag to turn under the right, and the
-  // controls marked [data-touch]. On its side those are Fire and Knife here, Pause and the weapon
-  // rack in the HUD; upright they are the handheld's own (js/ui/deck.js).
+  // Play by touch: a move stick under the left thumb, a drag to turn, and the controls marked
+  // [data-touch]. On its side the drag is anywhere right of the stick's ground, and the controls
+  // are Fire and Knife here, Pause and the weapon rack in the HUD. Upright the controls are the
+  // handheld's own (js/ui/deck.js), and the drag is on its turn wheel, which rolls with the view.
+  // Either way, a drag that starts on Fire turns too.
   // It switches on at the first touch and stays on; until then the page is a mouse and keyboard game.
   function createTouch(sim) {
     const { hold } = RC.ui;
@@ -41,6 +45,8 @@
     // well: it stays there and tilts to a thumb that may be anywhere on the pad's left.
     const floatingStick = requireElement("touchStick");
     const wellStick = requireElement("deckStick");
+    const wheel = requireElement("deckWheel");
+    const dial = wheel.firstElementChild;
     const fireNodes = [...frame.querySelectorAll('[data-touch="fire"]')];
     const grenadeNodes = [...frame.querySelectorAll('[data-touch="frag"], [data-touch="shock"]')];
 
@@ -53,6 +59,8 @@
     let fire = null;
     // "none": no belt to throw from. "empty": a belt with nothing on it. "ready".
     let belt = "none";
+    // How far the wheel's ridges have been rolled, in pixels.
+    let roll = 0;
 
     function playing() {
       return state.running && !state.paused && state.overlayMode === "hidden";
@@ -71,9 +79,14 @@
       wellStick.firstElementChild.style.transform = "";
     }
 
+    function restLook() {
+      look = null;
+      wheel.classList.remove("held");
+    }
+
     function release() {
       restStick();
-      look = null;
+      restLook();
       fire = null;
       for (const node of fireNodes) {
         node.classList.remove("held");
@@ -150,6 +163,10 @@
         sim.applyMouseTurn();
         sim.throwGrenade("shock");
       },
+      turn(event) {
+        look = { id: event.pointerId, x: event.clientX };
+        wheel.classList.add("held");
+      },
       fire(event) {
         fire = { id: event.pointerId, x: event.clientX };
         for (const node of fireNodes) {
@@ -176,7 +193,7 @@
         actions[control.dataset.touch](event);
       } else if (movesFrom(event)) {
         startStick(event);
-      } else {
+      } else if (!hold.portrait) {
         look = { id: event.pointerId, x: event.clientX };
       }
     });
@@ -188,11 +205,14 @@
       }
       const turning = [look, fire].find((held) => held?.id === event.pointerId);
       if (turning) {
-        // Upright the stage is only the picture in the lid. The thumb turns by the page's width
-        // there, which is the height the same phone's stage has on its side: one feel either way.
-        const span = (hold.portrait ? window.innerWidth : stage.height) * STAGE_SHAPE;
-        state.mouseDelta += ((event.clientX - turning.x) / span) * (TURN_PER_STAGE / TUNING.player.mouseTurnRate);
+        const dragged = event.clientX - turning.x;
+        const turn = hold.portrait ? (dragged / dial.offsetWidth) * WHEEL_TURN : (dragged / (stage.height * STAGE_SHAPE)) * TURN_PER_STAGE;
+        state.mouseDelta += turn / TUNING.player.mouseTurnRate;
         turning.x = event.clientX;
+        if (hold.portrait) {
+          roll += dragged;
+          wheel.style.setProperty("--roll", `${roll}px`);
+        }
       }
     });
 
@@ -200,7 +220,7 @@
       if (stick?.id === event.pointerId) {
         restStick();
       } else if (look?.id === event.pointerId) {
-        look = null;
+        restLook();
       } else if (fire?.id === event.pointerId) {
         fire = null;
         for (const node of fireNodes) {
