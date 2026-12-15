@@ -1392,3 +1392,14 @@ Run at commit 5dc5059 (formations with the eight old chassis; Breach led by Scou
 - Tests: new tests/modules.test.js (54). All twenty-four suites pass (run now with exit codes checked).
 - Not done for step 4: the measured retune of v1's eighteen (plan 5.2). It needs the mortal matrix and the pilot's new habits; the step-1 matrix is in balance/measure/step1 (190 files) and the temporary worktree is removed.
 - FORMATIONS[].answers now include the nine.
+
+## 2026-12-15 11:21 — Depth plan step 5 built: Sighter and Shade (commit 575f52a on `depth`)
+
+- Data: HOSTILES.sighter (behavior line_marksman) and HOSTILES.shade (unseen_stalker, flatSpeed), SIGHTER_RULES, SHADE_RULES, wiki, first-time notes; Gunline's lead takes Sighters from wave 11 and Hunt's a Shade from 14; FORMATION_DEBUTS is now { 7 breach, 9 swarm, 11 gunline, 14 hunt }. `always` in a formation is now pairs [chassis, from wave].
+- Sim: js/sim/sighters.js (hostile.sight { x, y, locked, health, blind }, hostile.beam for the flash, resolveBeam, castRayFrom; events sighterAimed / sighterFired { hit } / sighterStopped { reason }); js/sim/shades.js (isWatched by the edge marks' cone plus a clear line; watched it moves at 0.5 cells a second; "shadeStirred" and a sound while it moves unseen within 9 cells; it reports `shielded` while watched so its model can freeze). enemies.js: the two behaviour cases, kind "beam", flatSpeed.
+- planFormation no longer draws, for a wave, the formation the next wave is fixed to (two Gunlines ran back to back at waves 10 and 11 otherwise).
+- Presentation: js/render/rigs/sighter.js and shade.js (built without a look sketch; both checked on contact sheets), the aim line and the fired beam (actors.js), the aim on the map (minimap.js), sounds sighter_aim / sighter_shot / shade_stir. Codes `sighter`, `shade`. Dev scenes hostiles&show=sighter|shade.
+- js/data/v3.js getModule now draws its table up on first use: tools/build-sfx.js loads that file without the first game's modules, and step 4's commit (416b167) broke it for a while.
+- Tests: new tests/sighters.test.js (34). All twenty-four suites pass, run with exit codes checked before the commit.
+- The Mast (plan 4.5, optional) is not built.
+- Left: the pilot's habits and the measurements of section 8; the measured retune of v1's eighteen modules; the interface audit; a phone.
