@@ -2,12 +2,14 @@
 
 // Mock-ups of portrait play, to decide from: the real game runs in the top of a phone-shaped page
 // and a deck is drawn under it. Nothing on the deck is wired.
-//   ?run=ds&mock=a|b|c|d[&seed=7][&wave=12][&height=844 (664: the page as Safari shows it, bars up)]
+//   ?run=ds&mock=a|b|c|d|f[&seed=7][&wave=12][&height=844 (664: the page as Safari shows it, bars up)]
 //     a: 4:3 view, a status rail at the seam, the plot and the kit on the deck
 //     b: 16:9 view in a handheld's shell, a second screen, a pad and four buttons
 //     c: square view carrying the HUD as landscape does, a bare deck for the thumbs
 //     d: a's layout in b's shell: the rail under the picture on the lid, the plot and the kit on a
 //        second screen, a stick in a well, Fire and Knife as buttons
+//     f: b's handheld in the HUD's iron, cut corners and hard bevels: 16:9 view edge to edge, a's information on the
+//        second screen, a stick, four buttons, Swap and Pause
 //   &bare=1 leaves the deck out and the view alone on the page (for comparing the shapes).
 RCDEV.runs.ds = async function (api, params) {
   const { sim, state, RC } = api;
@@ -15,7 +17,7 @@ RCDEV.runs.ds = async function (api, params) {
   const mock = params.mock || "a";
   const tall = Number(params.height || 844);
   const inset = tall >= 800 ? { top: 47, bottom: 34 } : { top: 0, bottom: 0 };
-  const view = { a: { width: 390, shape: 4 / 3 }, b: { width: 366, shape: 16 / 9 }, c: { width: 390, shape: 1 }, d: { width: 378, shape: 4 / 3 } }[mock];
+  const view = { a: { width: 390, shape: 4 / 3 }, b: { width: 366, shape: 16 / 9 }, c: { width: 390, shape: 1 }, d: { width: 378, shape: 4 / 3 }, f: { width: 380, shape: 16 / 9 } }[mock];
   if (params.shape) {
     const [across, down] = params.shape.split("x").map(Number);
     view.width = 390;
@@ -74,8 +76,8 @@ RCDEV.runs.ds = async function (api, params) {
     .ds-throw.frag { box-shadow: inset 0 0 0 1px #ff9a3c99; color: #ffc48a; }
     .ds-throw.shock { box-shadow: inset 0 0 0 1px #9fd4ff99; color: #c9e6ff; }
     @media (max-height: 700px) {
-      #phone:is([data-mock="a"], [data-mock="d"]) .socket-list { display: none; }
-      #phone:is([data-mock="a"], [data-mock="d"]) .relay-plot { font-size: 9.4px; }
+      #phone:is([data-mock="a"], [data-mock="d"], [data-mock="f"]) .socket-list { display: none; }
+      #phone:is([data-mock="a"], [data-mock="d"], [data-mock="f"]) .relay-plot { font-size: 9.4px; }
       .ds-stick { bottom: 18px; }
       .ds-press.fire { bottom: 28px; }
       .ds-press.knife { bottom: 10px; }
@@ -141,6 +143,50 @@ RCDEV.runs.ds = async function (api, params) {
     #phone[data-mock="d"] .ds-lid { padding: 6px 6px 9px; border-radius: 12px 12px 3px 3px; }
     #phone[data-mock="d"] .ds-rail { height: 44px; border-bottom: 0; }
     #phone[data-mock="d"] .ds-base { padding: 9px 6px 0; }
+    /* f: the handheld in the HUD's iron: plain faces, hard bevels, cut corners, no gloss. */
+    .fh-shell { position: relative; background: linear-gradient(#262027, #17131a);
+      box-shadow: inset 0 2px 0 #51464c, inset 2px 0 0 #3a3238, inset -2px 0 0 #16121a; }
+    .fh-lid { flex: none; padding: 6px 5px 7px; clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%, 0 9px); }
+    .fh-glass { position: relative; background: #000; box-shadow: 0 0 0 2px #09070b, 0 0 0 3px #51464c; }
+    .fh-hinge { flex: none; height: 17px; display: grid; grid-template-columns: 44px 1fr 44px; gap: 3px; padding: 2px 0; background: #050406; }
+    .fh-hinge i { display: grid; place-items: center;
+      background: linear-gradient(#51464c 0 2px, #2a242b 2px 58%, #1b161d 58% calc(100% - 2px), #09070b calc(100% - 2px)); }
+    .fh-hinge b { font: 700 7.5px/1 var(--font-display); letter-spacing: 0.5em; text-indent: 0.5em; text-transform: uppercase; color: #81747b; }
+    .fh-base { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 7px 5px 0;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px)); }
+    .fh-glass.sub { flex: none; background: #0b090d; }
+    .fh-glass.sub .ds-rail { height: 42px; border-top: 0; }
+    .fh-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 8px; align-items: start; }
+    #phone[data-mock="f"] .belt-row { margin: 0; padding: 0 0.2em; }
+    .fh-pad { position: relative; flex: 1; min-height: 0; }
+    .fh-pad::after { --rivet: linear-gradient(135deg, #7b6d72 50%, #241e26 50%); content: ""; position: absolute; inset: 9px 5px 24px; pointer-events: none;
+      background: var(--rivet) left top / 3px 3px no-repeat, var(--rivet) right top / 3px 3px no-repeat,
+        var(--rivet) left bottom / 3px 3px no-repeat, var(--rivet) right bottom / 3px 3px no-repeat; }
+    .fh-stick { position: absolute; left: 22px; top: 50%; width: 128px; height: 128px; margin-top: -74px; border-radius: 50%;
+      background:
+        linear-gradient(#6f655d, #6f655d) center 9px / 2px 8px no-repeat,
+        linear-gradient(#6f655d, #6f655d) center calc(100% - 9px) / 2px 8px no-repeat,
+        linear-gradient(#6f655d, #6f655d) 9px center / 8px 2px no-repeat,
+        linear-gradient(#6f655d, #6f655d) calc(100% - 9px) center / 8px 2px no-repeat,
+        #09070b;
+      box-shadow: inset 0 0 0 2px #050406, inset 0 0 0 3px #3a3238, 0 0 0 2px #16121a, 0 0 0 3px #51464c; }
+    .fh-stick i { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%;
+      background: linear-gradient(#3d353b, #231d24);
+      box-shadow: inset 0 0 0 2px #6a5d64, inset 0 0 0 4px #1b161d, 0 5px 0 #050406; transform: translate(6px, -18px); }
+    .fh-face { position: absolute; right: 14px; top: 50%; width: 168px; height: 168px; margin-top: -94px; }
+    .fh-face span { position: absolute; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%;
+      font: 700 10px/1 var(--font-label); letter-spacing: 0.16em; text-indent: 0.16em; text-transform: uppercase; color: var(--bone);
+      background: #1b161d; box-shadow: inset 0 0 0 2px var(--ring, #6a5d64), inset 0 0 0 4px #09070b, 0 5px 0 #050406; }
+    .fh-face .fire { right: 0; top: 53px; color: var(--ink); background: linear-gradient(#ffd08a, #ff8a35 45%, #d9571a);
+      box-shadow: inset 0 0 0 2px #ffe3b8, 0 5px 0 #5a230c; }
+    .fh-face .knife { left: 53px; bottom: 0; --ring: #b0a396; }
+    .fh-face .frag { left: 53px; top: 0; --ring: #ff9a3c; }
+    .fh-face .shock { left: 0; top: 53px; --ring: #9fd4ff; }
+    .fh-mid { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 14px; }
+    .fh-mid span { display: grid; justify-items: center; gap: 5px; font: 600 8px/1 var(--font-label); letter-spacing: 0.22em; text-indent: 0.22em;
+      text-transform: uppercase; color: var(--bone-dim); }
+    .fh-mid span::before { content: ""; width: 36px; height: 12px; background: #1b161d; box-shadow: inset 0 0 0 2px #6a5d64;
+      clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px); }
     .ds-stick { position: absolute; left: 30px; bottom: 34px; width: 114px; height: 114px; border-radius: 50%;
       background: radial-gradient(circle, #09070b 0 60%, #1b161d 62%, #2f282e 100%);
       box-shadow: inset 0 4px 8px #000, inset 0 -1px 0 #4a4046, 0 1px 0 #4a4046; }
@@ -238,6 +284,27 @@ RCDEV.runs.ds = async function (api, params) {
     const pad = part("ds-pad", `<div class="ds-stick"><i></i></div><div class="ds-press knife">Knife</div><div class="ds-press fire">Fire</div>`);
     base.append(sub, pad);
     phone.append(lid, part("ds-hinge", "<i></i><i></i><i></i>"), base);
+  } else if (mock === "f") {
+    const lid = part("fh-lid fh-shell");
+    screen.classList.add("fh-glass");
+    lid.append(screen);
+    const base = part("fh-base fh-shell");
+    const glass = part("fh-glass sub");
+    const rail = part("ds-rail");
+    rail.append(cell("waveLabel"), cell("enemyLabel"), get("vitals"));
+    const body = part("fh-body");
+    const kit = part("ds-kit");
+    kit.append(get("weaponReadoutTouch"), get("beltRow"), get("sockets"), tag());
+    body.append(plot, kit);
+    glass.append(rail, body);
+    const pad = part(
+      "fh-pad",
+      `<div class="fh-stick"><i></i></div>
+       <div class="fh-face"><span class="frag">Frag</span><span class="shock">Shock</span><span class="fire">Fire</span><span class="knife">Knife</span></div>
+       <div class="fh-mid"><span>Swap</span><span>Pause</span></div>`,
+    );
+    base.append(glass, pad);
+    phone.append(lid, part("fh-hinge", "<i></i><i><b>Roguecaster</b></i><i></i>"), base);
   } else {
     const deck = part("ds-deck");
     deck.append(thumbs(true));
@@ -292,6 +359,7 @@ RCDEV.runs.ds = async function (api, params) {
     state.weaponInventory.push("shotgun");
   }
   state.grenades.endless = true;
+  state.grenades.belt = RC.data.v3.GRENADE_RULES.belt;
 
   const { map } = state;
   const floor = (x, y) => x >= 0 && y >= 0 && x < map.width && y < map.height && map.cells[y * map.width + x] === 1 && !sim.isSlagCell(x, y);
