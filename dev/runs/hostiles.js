@@ -2,7 +2,7 @@
 
 // What V3 does to the hostiles, each moment left live on screen to be photographed.
 //   ?run=hostiles&show=throw|hold|press|low|fail|discharge|cookoff|pod|bulwark|elite|split|ram|mites|sighter|shade
-//     [&wave=12] [&touch=1] [&told=1 to skip the first-time notes]
+//     [&wave=12] [&touch=1] [&told=1 to skip the first-time notes] [&seed=7 for the same descent each time]
 //     elite: &type=brute&mod=siegebound    bulwark: &dazed=1
 RCDEV.runs.hostiles = async function (api, params) {
   const { sim, state, RC } = api;
@@ -14,6 +14,14 @@ RCDEV.runs.hostiles = async function (api, params) {
       sim.tell(`note:${id}`);
     }
     sim.tell("prompts");
+  }
+  if (params.seed) {
+    const seed = Number(params.seed);
+    const fresh = RC.sim.createV3(seed, sim.storage);
+    sim.rng = RC.core.createRng(seed);
+    for (const stream of ["rng", "growthRng", "formationRng", "cacheRng"]) {
+      sim.v3[stream] = fresh[stream];
+    }
   }
   sim.beginRun();
   api.pump(3);
@@ -126,13 +134,15 @@ RCDEV.runs.hostiles = async function (api, params) {
     shade.attackRange = params.behind ? shade.attackRange : 0;
     hold(frames(0.8));
   } else if (show === "mites") {
+    // &near=1 stands the clutch at biting range, where a view that cannot look down must still show it.
+    const first = params.near ? 0.8 : 2.6;
     for (let i = 0; i < 6; i += 1) {
-      const mite = place("mite", ...at(2.6 + (i % 3) * 0.5, (Math.floor(i / 3) - 0.5) * 0.7 + (i % 3) * 0.12));
+      const mite = place("mite", ...at(first + (i % 3) * (params.near ? 0.35 : 0.5), (Math.floor(i / 3) - 0.5) * 0.7 + (i % 3) * 0.12));
       mite.speed = params.still ? 1e-6 : mite.speed;
       mite.attackRange = params.still ? 0 : mite.attackRange;
     }
     park("brute", ...at(4.6, 1.2));
-    hold(params.still ? 30 : frames(0.35));
+    hold(params.still ? 70 : frames(0.35));
   } else if (show === "throw") {
     arrestor();
     hold(frames(0.75));

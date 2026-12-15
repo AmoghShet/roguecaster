@@ -9,7 +9,7 @@
   // Draws the simulation: owns the camera and the arena, and hands enemies, props and the
   // weapon to their own presenters.
 
-  const EYE_HEIGHT = 0.6;
+  const EYE_HEIGHT = RC.data.v3.VIEW_RULES.eye;
   // A frag is felt in the view out to this many cells.
   const BLAST_FELT = 13;
   const AIM_HEIGHT = 0.56;

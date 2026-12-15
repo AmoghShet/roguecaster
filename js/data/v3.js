@@ -457,7 +457,7 @@
     sighter: "The thin beam pointing at you comes from a Sighter. When the beam flashes it hits instantly, however far away it is, so you cannot dodge it afterwards. Get behind a wall before it fires, or shoot the Sighter while it aims to stop it.",
     shade: "A Shade has arrived. It runs fast while you are not looking at it and slows to a crawl while you are. Find it on the map or by the white marks at the screen's edge, look at it, and shoot it.",
     ram: "The enemy that just lowered its head is a Ram. The line on the floor is the path it will charge along, and it cannot turn once it starts. Step off the line and it runs past you into the wall, which stuns it. In a narrow corridor there is nowhere to step, so meet Rams in open rooms.",
-    mite: "Those small green enemies are Mites. They come in groups of six and each one dies to a single shot, but a rifle cannot shoot fast enough to stop a whole group. A shotgun, a grenade, or a corridor that lines them up works better.",
+    mite: "Those small green flying enemies are Mites. They come in groups of six and each one dies to a single shot, but a rifle cannot shoot fast enough to stop a whole group. A shotgun, a grenade, or a corridor that lines them up works better.",
     ring: "You are held inside the ring for four seconds. You can move and fight inside it but not walk out, and it does not hurt you. Kill the Arrestor to end it early: every enemy inside the ring is then stunned.",
     "elite:siegebound": "A Siegebound elite is in this wave: an enemy trimmed in pale white, with spikes at its feet. It cannot be stunned or knocked back. It is a little slower than others of its kind.",
     "elite:splitfeed": "A Splitfeed elite is in this wave: an enemy trimmed in green, carrying a glowing drum. When it dies, a Scout appears where it stood a moment later, so watch the spot.",
@@ -1171,6 +1171,11 @@
     stun: { seconds: 1.8, stagger: 1.8, slow: 0.3 },
     knock: { seconds: 1.6, stagger: 1, slow: 0.3 },
   };
+  // The view: the eye's height off the floor. The view cannot look down, and its field is as
+  // tall as constants.HALF_FOV makes it on a 16:9 screen, so within a cell of the frame nothing
+  // lower than a shin is on screen. A chassis that strikes from close has its body in the band the
+  // view does show at its reach (tests/models.test.js); that is why a Mite flies.
+  const VIEW_RULES = { eye: 0.6 };
   // Mites are cast in clutches of `clutch`, each clutch landing together within `spread` cells.
   // Every `marksEvery`th pays a mark, `killShare` of one counts toward a grenade, and none drops
   // a field tool.
@@ -1208,7 +1213,7 @@
       counter: "Step off the line and it stuns itself on the wall. Hurt it while it is planted and it does not run. Never meet one in a passage.",
     },
     mite: {
-      summary: "Swarm unit. Cast in clutches of six. Each dies to one shot and there is always another.",
+      summary: "Swarm unit. Cast in clutches of six, on the wing at the height of the frame's eye. Each dies to one shot and there is always another.",
       counter: "Spread, a blast, or a passage that lines them up. A rifle alone is one shot behind.",
     },
   };
@@ -1780,7 +1785,7 @@
     FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, DEMO_RULES, MUSTER_RULES, MUSTER_COPY, CACHE_RULES, CACHE_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
-    GRENADE_RULES, GRENADES, GRENADE_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, SIGHTER_RULES, SHADE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
+    GRENADE_RULES, GRENADES, GRENADE_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, VIEW_RULES, SIGHTER_RULES, SHADE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
     MUSIC_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();
