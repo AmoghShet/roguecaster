@@ -1644,3 +1644,13 @@ The user picked B over my recommendation (A, a second stick).
 - Picture of the build: screenshots/portrait/built/5-turn-wheel.png (sent).
 - Not done: the first-run prompts (Move, Fire, Melee) have no line for turning; the wheel's stamp is its only label. Controls text upright is still step 2.
 - Before the commit: 25 suites pass; audit clean (82 scenes x 4 landscape sizes, 0 issues; upright all 61 at 390x664, 390x763, 375x548, 360x640, 430x839). The live test build (portrait/ on origin/main, 8f45efc) still has the pad without the wheel: refreshing it needs the user's yes.
+
+## 2026-12-15 19:44 — Test build refreshed with the turn wheel (portrait/)
+
+User: "Yes" to "Should I push this to the test build at amoghshet.github.io/roguecaster/portrait/, leaving the main game as it is?"
+- origin/main 8f45efc -> 7f2676d: portrait/ rebuilt from depth at d24b866 (Upright play: a turn wheel on the pad). Four files changed, all under portrait/ (js/data/v3.js, js/ui/deck.js, js/ui/touch.js, styles/main.css). Nothing outside portrait/ differs from ed8a5e7.
+- Before the push, from a local copy of the site: every file fetched byte-identical; the page boots upright at 375x812, a run starts, and a made-up touch rolling half the wheel queues a 90 degree turn.
+- After it (live 50 s later): all 101 files under portrait/ byte-identical to the push; the root's index.html, styles/main.css, js/ui/touch.js, js/data/v3.js and v1/index.html identical to ed8a5e7; the live page boots upright with the wheel, its stamp and no console error.
+- A false alarm in my own check: I compared the live root's js/ui/deck.js with ed8a5e7's, and ed8a5e7 has no such file (the live URL is 404, as it should be). Compare only files the root has.
+- Worktree and branch portrait-test removed. origin/main is two commits ahead of anything local (8f45efc, 7f2676d): `git merge -s ours origin/main` before depth is promoted.
+- Waiting on the user's phone for: whether the wheel reads as the way to turn, its rate (pi per wheel width), reach from the buttons, and the smaller second screen.
