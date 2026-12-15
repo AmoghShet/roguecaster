@@ -1331,3 +1331,16 @@ User: "Design for all of these." (enemies past wave 7, modules as answers, biome
 
 User: "I like all of these except the muster (don't understand it). Explain it". So sections 3 to 7 of the plan are liked as designed (formations, forecast, Ram, Mites, Sighter, Shade, module rule, nine modules, cache, district candidates); the muster is undecided pending my explanation. Liking the design is not an instruction to build; they say "build" for that. The Shade was flagged as their call and they did not single it out, so it stands unless they say otherwise.
 Explained the muster as: a quiet gap after the refit and before the wave is cast in, so the player can walk to the ground the forecast calls for (today the wave lands around the frame three seconds after the refit closes). Offered: keep, drop, or decide when the Ram exists (it is not needed before step 3 of the order of work).
+
+## 2026-12-15 10:27 — Building the depth plan on branch `depth`; step 1 (formations, forecast) done
+
+User: "Cool. I like all of these. Build it in a separate branch". So the muster is in too. Branch `depth`, cut from v3 at 9ba008b. Not pushed. Districts (plan 6.4) stay unbuilt: the plan says visuals first.
+Order followed: DEPTH_PLAN.md section 9. Step 1 committed as 5dc5059:
+- `js/data/v3.js`: FORMATION_RULES, FORMATIONS (breach, siege, gunline, hunt, mixed; lead entries are [chassis, weight, most, from wave]), FORMATION_DEBUTS (empty until the new chassis exist), FORMATION_COPY, a first-time guide `forecast`, a code per formation (typed: breach, siege, gunline, hunt, mixed).
+- `js/sim/formations.js` (new): state.formation { active, next, wave }; planFormation(wave) at wave clear (called from v3WaveCleared) and at draft time if none was planned (codes, entries); draftFormation(roster, budget) is the one-line hook in waves.js spawnWaveContent; setFormation(id); getFormationBanner(). Own random stream (v3.formationRng), so other V3 draws do not move.
+- Interface: the forecast is the refit header's eyebrow ("Next wave // Siege"); the wave banner names a led formation ("Wave 8 • Siege"); Archive group "Formations" under World & Terms, each closed until cast (record `formation:<id>`).
+- Breach is led by Scouts until the Ram exists. Hunt's lead may hold 9 Skulkers (7 was under a third of the threat at wave 9).
+- Tests: new tests/formations.test.js (38 checks). tests/hostiles.test.js: "no chassis over its cap" rewritten to "or over what its formation's lead may hold". tests/cheats.test.js: code list. All twenty suites pass.
+- tools/measure.js: --formation <id> (every wave from 7), --start-wave N (beginRunAt), waves reported by number (was by position).
+- Dev server: preview_start cannot run python from this folder (macOS Documents permission; "getcwd: Operation not permitted"), so `.claude/launch.json` stays a url-only entry and the static server is started from Bash in the background: `python3 -m http.server 8766 --bind 127.0.0.1`. dev/runs/ui.js: &formation=siege[,hunt] for photos of the forecast.
+- Prediction 2 running in the background from a detached worktree at 5dc5059 (scratchpad/rc-step1, to be removed after): each of the 18 modules alone and none, through each of the 5 formations, waves 7-10, never breaking, 40 seeds: labels `m-<formation>-<module>`; results land in that worktree's balance/measure and must be copied back.
