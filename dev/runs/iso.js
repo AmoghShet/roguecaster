@@ -31,7 +31,23 @@ RCDEV.runs.iso = async function (api, params) {
     RC.data.v3.OVERHEAD_RULES.cutRadius = Number(params.cut);
   }
   sim.beginRun();
-  sim.setOverhead(true);
+  // &code=1: the view is turned on the way a phone does it, by its code typed into the line on
+  // the pause screen, one letter at a time.
+  if (params.code) {
+    hold(3);
+    sim.pauseRun();
+    const line = document.getElementById("overlayCode");
+    for (const letter of "overhead") {
+      line.value += letter;
+      line.dispatchEvent(new InputEvent("input", { data: letter, bubbles: true }));
+    }
+    if (!sim.overhead) {
+      throw new Error("The code typed on the pause screen did not turn the overhead view on.");
+    }
+    sim.resumeRun();
+  } else {
+    sim.setOverhead(true);
+  }
   hold(3);
   while (state.wave < Number(params.wave || 1)) {
     for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
