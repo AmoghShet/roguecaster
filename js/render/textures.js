@@ -20,6 +20,7 @@
     rigMetal: 12,
     wallSecret: 13,
     floorSlag: 14,
+    wallTop: 15,
   };
   const LAYER_COUNT = Object.keys(LAYERS).length;
 
@@ -633,6 +634,18 @@
     }
   }
 
+  // A wall's top, which only the overhead view sees. Dark plate seamed in four, in the
+  // district's own steel, so that it sits back behind the lit walls and floor.
+  function paintWallTop(layer) {
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const seam = x % 32 === 0 || y % 32 === 0;
+        const grain = 0.8 + fbm(x, y, 57) * 0.4;
+        put(layer, x, y, STEEL_DARK, grain * (seam ? 0.16 : 0.3), 0.25, seam ? 0 : 1);
+      }
+    }
+  }
+
   function paintCeilLamp(layer) {
     paintCeilPanel(layer);
     for (let y = 18; y < 46; y += 1) {
@@ -729,6 +742,7 @@
       rigMetal: paintRigMetal,
       wallSecret: (layer) => paintWallSecret(layer, rng),
       floorSlag: paintFloorSlag,
+      wallTop: paintWallTop,
     };
     const encoded = new Array(LAYER_COUNT);
     for (const [name, index] of Object.entries(LAYERS)) {

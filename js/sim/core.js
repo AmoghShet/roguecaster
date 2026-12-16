@@ -120,6 +120,9 @@
     // The player's turn sensitivity (a setting, so the page that owns the settings keeps it
     // current). Every turn made by hand is scaled by it: sim/player.js pendingTurn.
     sim.turnScale = 1;
+    // Whether the descent is seen from overhead (a code: OVERHEAD_RULES in data/v3.js). It
+    // changes what the keys and the stick mean by "forward": sim/player.js.
+    sim.overhead = false;
     sim.v3 = RC.sim.createV3(seed, storage);
     // V3's rule files listen to the sim's own events (a wave starting, a kill) instead of
     // being called from inside v1's functions. Each registers how here.

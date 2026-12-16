@@ -3497,6 +3497,11 @@ html[data-portrait] :is(.hud-top, .hud-rig, .touch) {
   display: none;
 }
 
+/* Seen from overhead the cursor is the aim, and there is no centre of the view to mark. */
+html[data-view="overhead"] .crosshair {
+  display: none;
+}
+
 html[data-portrait] .wave-banner {
   top: 0.7em;
   bottom: auto;

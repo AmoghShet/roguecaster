@@ -1,0 +1,138 @@
+"use strict";
+
+// The overhead view, as far as the sim knows of it: the code that turns it on, what "forward"
+// means in it, aiming at a point, and that a descent seen that way sets no record.
+// Run: node tests/overhead.test.js   (no dependencies; exits non-zero on any failure)
+
+const { CORE_AND_DATA, SIM, loadV2, createStorage, createChecker } = require("./harness.js");
+
+const RC = loadV2([...CORE_AND_DATA, ...SIM]);
+const { check, report } = createChecker();
+const { OVERHEAD_RULES, CHEATS, CHEAT_COPY, SETTINGS } = RC.data.v3;
+const { normalizeAngle } = RC.core.math;
+
+const near = (a, b, slack = 1e-6) => Math.abs(a - b) < slack;
+
+function startRun(seed = 4) {
+  const sim = RC.sim.createSim({ seed, storage: createStorage() });
+  sim.v3.castIn = 0;
+  sim.beginRun();
+  sim.state.enemies = [];
+  // The middle of the most open ground, so that a step in any direction is a step.
+  const { map, player } = sim.state;
+  const open = (x, y) => x >= 0 && y >= 0 && x < map.width && y < map.height && map.cells[y * map.width + x] === 1;
+  let best = null;
+  for (let y = 2; y < map.height - 2; y += 1) {
+    for (let x = 2; x < map.width - 2; x += 1) {
+      let room = 0;
+      for (let dy = -2; dy <= 2; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          room += open(x + dx, y + dy) ? 1 : 0;
+        }
+      }
+      if (!best || room > best.room) {
+        best = { x: x + 0.5, y: y + 0.5, room };
+      }
+    }
+  }
+  player.x = best.x;
+  player.y = best.y;
+  return sim;
+}
+
+// The way the player moved in one short step with these keys down, as an angle, or null if it did not.
+function stepWith(sim, keys, stick = { move: 0, strafe: 0 }) {
+  const { state } = sim;
+  const from = { x: state.player.x, y: state.player.y };
+  keys.forEach((key) => state.keys.add(key));
+  Object.assign(state.stick, stick);
+  sim.updatePlayer(0.05);
+  keys.forEach((key) => state.keys.delete(key));
+  Object.assign(state.stick, { move: 0, strafe: 0 });
+  const dx = state.player.x - from.x;
+  const dy = state.player.y - from.y;
+  state.player.x = from.x;
+  state.player.y = from.y;
+  return Math.hypot(dx, dy) > 1e-6 ? Math.atan2(dy, dx) : null;
+}
+const sameWay = (a, b) => a !== null && near(normalizeAngle(a - b), 0, 1e-6);
+
+// 1. The view is the sim's to know, and is told
+{
+  const sim = startRun();
+  const heard = [];
+  sim.on("view", ({ overhead }) => heard.push(overhead));
+  check("a descent starts in the frame's own view", sim.overhead === false);
+  check("the view is set and told", sim.setOverhead(true) === true && sim.overhead === true && heard.join() === "true");
+  check("setting it to what it is tells no one", sim.setOverhead(true) === false && heard.length === 1);
+  check("and it is set back", sim.setOverhead(false) === true && heard.join() === "true,false");
+}
+
+// 2. Forward is the way the player faces, or seen from overhead the way the lens looks
+{
+  const sim = startRun();
+  const { player } = sim.state;
+  player.angle = 0.4;
+  check("in the frame's view, W goes the way it faces", sameWay(stepWith(sim, ["KeyW"]), 0.4));
+  check("and D to its right", sameWay(stepWith(sim, ["KeyD"]), 0.4 + Math.PI / 2));
+  const before = player.angle;
+  stepWith(sim, ["KeyE"]);
+  check("and E turns it", player.angle > before);
+
+  sim.setOverhead(true);
+  for (const facing of [0.4, 2.2, -1.9]) {
+    player.angle = facing;
+    check(`from overhead, facing ${facing}, W goes up the picture`, sameWay(stepWith(sim, ["KeyW"]), OVERHEAD_RULES.yaw));
+    check(`and D to the picture's right`, sameWay(stepWith(sim, ["KeyD"]), OVERHEAD_RULES.yaw + Math.PI / 2));
+  }
+  check("S and A go the other ways", sameWay(stepWith(sim, ["KeyS"]), OVERHEAD_RULES.yaw + Math.PI) && sameWay(stepWith(sim, ["KeyA"]), OVERHEAD_RULES.yaw - Math.PI / 2));
+  check("the arrows move the same four ways", sameWay(stepWith(sim, ["ArrowUp"]), OVERHEAD_RULES.yaw) && sameWay(stepWith(sim, ["ArrowRight"]), OVERHEAD_RULES.yaw + Math.PI / 2) && sameWay(stepWith(sim, ["ArrowLeft"]), OVERHEAD_RULES.yaw - Math.PI / 2));
+  player.angle = 1;
+  stepWith(sim, ["KeyE"]);
+  stepWith(sim, ["ArrowRight"]);
+  stepWith(sim, ["KeyQ"]);
+  check("and no key turns the frame", player.angle === 1);
+  check("a stick pushed up goes up the picture too", sameWay(stepWith(sim, [], { move: 1, strafe: 0 }), OVERHEAD_RULES.yaw));
+  check("and pushed right, to the picture's right", sameWay(stepWith(sim, [], { move: 0, strafe: 1 }), OVERHEAD_RULES.yaw + Math.PI / 2));
+  sim.state.mouseDelta = 50;
+  sim.updatePlayer(0);
+  check("a thumb's turn still turns it", near(normalizeAngle(player.angle - 1), sim.pendingTurn() + 50 * RC.data.constants.TUNING.player.mouseTurnRate));
+}
+
+// 3. Aiming at a point of the floor
+{
+  const sim = startRun();
+  const { player } = sim.state;
+  sim.aimAt(player.x + 2, player.y + 2);
+  check("the frame faces the point", near(player.angle, Math.PI / 4));
+  sim.aimAt(player.x - 3, player.y);
+  check("wherever it is", near(Math.abs(player.angle), Math.PI));
+  sim.aimAt(player.x, player.y);
+  check("a point under its own feet turns nothing", near(Math.abs(player.angle), Math.PI));
+  sim.pauseRun();
+  sim.aimAt(player.x, player.y + 5);
+  check("and nothing turns it while the descent is on hold", near(Math.abs(player.angle), Math.PI));
+}
+
+// 4. The code
+{
+  const entry = CHEATS.find((cheat) => cheat.sequence === "overhead");
+  check("the code is in the table, with a line saying what it does", Boolean(entry) && entry.note.length > 20);
+  const sim = startRun();
+  const banners = [];
+  sim.on("banner", ({ text }) => banners.push(text));
+  const type = (word) => [...word].map((letter) => sim.processCheatKey(letter)).pop();
+  check("typed, it turns the view on", type("overhead") === true && sim.overhead === true && banners.pop() === CHEAT_COPY.overhead);
+  check("and the descent sets no record from then", sim.state.overridden === true);
+  check("typed again, it turns the view back", type("overhead") === true && sim.overhead === false && banners.pop() === CHEAT_COPY.eye);
+  sim.setOverhead(true);
+  sim.beginRun();
+  check("a descent begun from overhead sets no record either", sim.state.overridden === true);
+  sim.setOverhead(false);
+  sim.beginRun();
+  check("and one begun in the frame's view does", sim.state.overridden === false);
+  const kept = SETTINGS.find((setting) => setting.id === "overhead");
+  check("it is kept with the settings, as on or off, and not shown with them", kept.hidden === true && kept.steps === 1 && kept.initial === 0);
+}
+
+report("overhead");

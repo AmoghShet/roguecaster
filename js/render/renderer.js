@@ -32,6 +32,13 @@
     vignette: 0.55,
     grain: 0.035,
     chromatic: 0.012,
+    // What the overhead view changes (js/render/scene.js sets them, and unsets them for first
+    // person). fogFrom: where fog is measured from, [x, y, z], or null for the eye. voidColor:
+    // what lies beyond the site, or null for the fog's colour. cut: walls between the lens and
+    // this point are cut open inside `radius` pixels of it on a picture 720 tall; 0 is no cut.
+    fogFrom: null,
+    voidColor: null,
+    cut: { x: 0, y: 0, z: 0, radius: 0 },
   };
 
   function createRenderer(canvas) {
@@ -54,6 +61,8 @@
 
     const surface = textures.createSurfaceTextures(gl);
     const worldBatch = primitives.createPrimitiveBatch(gl, 8192);
+    // What is to show through walls this frame: shapes sent with the colour to show them in.
+    const ghostBatch = primitives.createPrimitiveBatch(gl, 2048);
     const viewBatch = primitives.createPrimitiveBatch(gl, 256);
     const worldParticles = particles.createParticleSystem(gl, 3072);
     const viewParticles = particles.createParticleSystem(gl, 256);
@@ -72,7 +81,8 @@
     const dynPos = new Float32Array(shaders.MAX_DYNAMIC_LIGHTS * 4);
     const dynColor = new Float32Array(shaders.MAX_DYNAMIC_LIGHTS * 3);
     const lights = [];
-    const lens = { aspect: 0, viewmodelFov: VIEWMODEL_FOV };
+    const lens = { aspect: 0, fov: VERTICAL_FOV, viewmodelFov: VIEWMODEL_FOV };
+    const screenPoint = new Float32Array(3);
     let world = null;
     let targets = null;
 
@@ -98,7 +108,7 @@
       const samples = Math.min(look.samples, maxSamples);
       if (width / height !== lens.aspect) {
         lens.aspect = width / height;
-        mat4.perspective(proj, VERTICAL_FOV, lens.aspect, NEAR, FAR);
+        mat4.perspective(proj, lens.fov, lens.aspect, NEAR, FAR);
         mat4.perspective(viewmodelProj, VIEWMODEL_FOV, lens.aspect, 0.02, 8);
       }
       if (targets && targets.width === width && targets.height === height && targets.samples === samples) {
@@ -166,6 +176,7 @@
       gl.uniform3fv(u.uAmbient, look.ambient);
       gl.uniform1f(u.uSiteLight, look.siteLight);
       gl.uniform3fv(u.uCamPos, camPos);
+      gl.uniform3fv(u.uFogFrom, look.fogFrom || camPos);
       gl.uniform3fv(u.uFogColor, look.fogColor);
       gl.uniform1f(u.uFogDensity, look.fogDensity);
       gl.uniform1f(u.uEmissiveBoost, look.emissiveBoost);
@@ -234,6 +245,14 @@
       gl.disable(gl.BLEND);
     }
 
+    // The game lens's field top to bottom, in radians. First person never changes it.
+    function setLens(fov = VERTICAL_FOV) {
+      if (fov !== lens.fov) {
+        lens.fov = fov;
+        lens.aspect = 0;
+      }
+    }
+
     // camera: { x, y, z, yaw, pitch, roll } in world space (y up; yaw is the sim angle).
     // The frame's first call: it also fits the targets and the lens to the canvas as it now stands.
     function setCamera(camera) {
@@ -268,6 +287,26 @@
       return out;
     }
 
+    // Where the line of sight through a point of the picture meets a level plane. nx, ny: the
+    // point, -1 to 1 across and up the picture. Returns null where the line never comes down to it.
+    function floorPoint(out, nx, ny, height) {
+      const tan = Math.tan(lens.fov / 2);
+      const vx = nx * tan * lens.aspect;
+      const vy = ny * tan;
+      const m = cameraWorld;
+      const dx = m[0] * vx + m[4] * vy - m[8];
+      const dy = m[1] * vx + m[5] * vy - m[9];
+      const dz = m[2] * vx + m[6] * vy - m[10];
+      if (dy >= 0) {
+        return null;
+      }
+      const t = (height - camPos[1]) / dy;
+      out[0] = camPos[0] + dx * t;
+      out[1] = height;
+      out[2] = camPos[2] + dz * t;
+      return out;
+    }
+
     function viewmodelToScene(out, x, y, z) {
       mat4.transformPoint(viewPoint, view, x, y, z);
       return mat4.transformPoint(
@@ -285,7 +324,8 @@
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, targets.msaa.framebuffer);
       gl.viewport(0, 0, targets.width, targets.height);
-      gl.clearColor(look.fogColor[0], look.fogColor[1], look.fogColor[2], 1);
+      const beyond = look.voidColor || look.fogColor;
+      gl.clearColor(beyond[0], beyond[1], beyond[2], 1);
       gl.depthMask(true);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
@@ -295,6 +335,19 @@
       bindSceneTextures();
 
       bindLitProgram(programs.world, lightCount);
+      const { cut } = look;
+      if (cut.radius > 0) {
+        projectToScreen(screenPoint, cut.x, cut.y, cut.z);
+        gl.uniform3f(
+          programs.world.uniforms.uCutScreen,
+          (screenPoint[0] * 0.5 + 0.5) * targets.width, (screenPoint[1] * 0.5 + 0.5) * targets.height, (cut.radius * targets.height) / 720,
+        );
+        gl.uniform3f(programs.world.uniforms.uCutAt, cut.x, cut.y, cut.z);
+        // The way the lens looks, out of the view matrix's third row.
+        gl.uniform3f(programs.world.uniforms.uCutDir, -view[2], -view[6], -view[10]);
+      } else {
+        gl.uniform3f(programs.world.uniforms.uCutScreen, 0, 0, 0);
+      }
       gl.bindVertexArray(world.mesh.vao);
       gl.drawArrays(gl.TRIANGLES, 0, world.mesh.vertexCount);
       drawCalls += 1;
@@ -302,6 +355,20 @@
       bindLitProgram(programs.prim, lightCount);
       gl.uniform1f(programs.prim.uniforms.uRigLayer, textures.LAYERS.rigMetal);
       gl.uniform1f(programs.prim.uniforms.uTexelDensity, look.rigTexelDensity);
+      // What shows through walls is drawn now, while the world is all that has been drawn: only
+      // where the world is in front of a shape, and the brighter of the two is kept, so a shape's
+      // overlapping parts do not add up.
+      gl.uniform1f(programs.prim.uniforms.uGhost, 1);
+      gl.depthFunc(gl.GREATER);
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      gl.blendEquation(gl.MAX);
+      drawCalls += ghostBatch.draw();
+      gl.blendEquation(gl.FUNC_ADD);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.depthFunc(gl.LEQUAL);
+      gl.uniform1f(programs.prim.uniforms.uGhost, 0);
       drawCalls += worldBatch.draw();
 
       gl.enable(gl.BLEND);
@@ -310,7 +377,7 @@
       gl.blendFunc(gl.DST_COLOR, gl.ZERO);
       gl.useProgram(programs.shadow.program);
       gl.uniformMatrix4fv(programs.shadow.uniforms.uViewProj, false, viewProj);
-      gl.uniform3fv(programs.shadow.uniforms.uCamPos, camPos);
+      gl.uniform3fv(programs.shadow.uniforms.uFogFrom, look.fogFrom || camPos);
       gl.uniform1f(programs.shadow.uniforms.uFogDensity, look.fogDensity);
       drawCalls += shadows.draw();
 
@@ -370,6 +437,7 @@
       drawCalls += 1;
 
       worldBatch.clear();
+      ghostBatch.clear();
       viewBatch.clear();
       shadows.clear();
       return { drawCalls, width: targets.width, height: targets.height };
@@ -381,13 +449,16 @@
       lens,
       surface,
       worldBatch,
+      ghostBatch,
       viewBatch,
       worldParticles,
       viewParticles,
       shadows,
       cameraWorld,
       setWorld,
+      setLens,
       setCamera,
+      floorPoint,
       viewmodelToScene,
       projectToScreen,
       addLight,

@@ -5,7 +5,7 @@
   const { requireElement } = RC.ui.dom;
 
   const MENU_OVERLAYS = ["foundry", "wiki", "controls", "settings"];
-  const { SETTINGS_KEY, SETTINGS } = RC.data.v3;
+  const { SETTINGS_KEY, SETTINGS, OVERHEAD_RULES } = RC.data.v3;
   // The most time one frame may stand for, in seconds. v1 stopped at 0.033 and ran slow below 30
   // frames a second. A screen held to 30 (a phone or laptop saving battery) shows every frame for
   // a hair longer than that, so there the game was always a little slow and dropped a step every
@@ -32,6 +32,17 @@
   };
   keepTurnScale();
   settings.onChange(keepTurnScale);
+  // The overhead view's code is kept on the device, so it outlasts the descent it was typed in.
+  sim.setOverhead(settings.position("overhead") === 1);
+  document.documentElement.dataset.view = sim.overhead ? "overhead" : "eye";
+  sim.on("view", ({ overhead }) => {
+    settings.place("overhead", overhead ? 1 : 0);
+    document.documentElement.dataset.view = overhead ? "overhead" : "eye";
+    // The cursor is the overhead view's aim, so it is let go.
+    if (overhead) {
+      document.exitPointerLock();
+    }
+  });
   const renderer = RC.render.createRenderer(canvas);
   const feedback = RC.ui.createFeedback();
   const death = RC.ui.createDeath(sim);
@@ -57,9 +68,28 @@
       return;
     }
     canvas.focus();
+    if (sim.overhead) {
+      return;
+    }
     // Chrome refuses a re-lock for about a second after Escape; the next click on the view asks again.
     canvas.requestPointerLock()?.catch(() => {});
   });
+
+  // Seen from overhead, the frame aims at the floor under the cursor. The cursor stays where it
+  // is on the picture while the player moves under it, so the aim is taken again every frame.
+  const cursor = { x: 0, y: 0, known: false };
+  const aimPoint = new Float32Array(3);
+  function aimAtCursor() {
+    if (!sim.overhead || !cursor.known) {
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const across = ((cursor.x - rect.left) / rect.width) * 2 - 1;
+    const up = 1 - ((cursor.y - rect.top) / rect.height) * 2;
+    if (renderer.floorPoint(aimPoint, across, up, OVERHEAD_RULES.aimHeight)) {
+      sim.aimAt(aimPoint[0], aimPoint[2]);
+    }
+  }
 
   // Mouse 1 or Space is down.
   let triggerHeld = false;
@@ -172,6 +202,10 @@
       return;
     }
     sim.requestGameplayFocus();
+    cursor.x = event.clientX;
+    cursor.y = event.clientY;
+    cursor.known = true;
+    aimAtCursor();
     sim.applyMouseTurn();
     if (event.button === 2) {
       sim.performMelee();
@@ -197,7 +231,7 @@
   document.addEventListener("pointerlockchange", () => {
     const wasLocked = pointerLocked;
     pointerLocked = document.pointerLockElement === canvas;
-    if (wasLocked && !pointerLocked && state.running && !state.paused && !state.gameOver) {
+    if (wasLocked && !pointerLocked && state.running && !state.paused && !state.gameOver && !sim.overhead) {
       sim.pauseRun("pointerlock");
     }
   });
@@ -206,6 +240,9 @@
     if (pointerLocked && state.running && !state.paused) {
       state.mouseDelta += event.movementX;
     }
+    cursor.x = event.clientX;
+    cursor.y = event.clientY;
+    cursor.known = true;
   });
 
   // A katana cut that lands holds the world still for a moment as the blade arrives:
@@ -238,6 +275,7 @@
 
     audio.update(frameDt);
     touch.update();
+    aimAtCursor();
     // The rifle keeps firing at its own rate while Mouse 1 or Space is held. The other weapons
     // fire once per press: each of their shots is a decision.
     if (triggerHeld && state.running && !state.paused && state.overlayMode === "hidden" && state.activeWeaponId === "rifle") {

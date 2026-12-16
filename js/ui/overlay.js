@@ -749,12 +749,13 @@
     }
 
     // A setting is a row: its name, a bar with a segment for each step, and what it now reads.
+    const shownSettings = settings.definitions.filter((definition) => !definition.hidden);
     function settingReads(definition) {
       return SETTINGS_COPY[definition.reads](settings.value(definition.id));
     }
 
     function renderSettings() {
-      settingsNode.innerHTML = settings.definitions
+      settingsNode.innerHTML = shownSettings
         .map((definition, index) => {
           const position = settings.position(definition.id);
           const bar = Array.from({ length: definition.steps }, (_, step) => `<i${step < position ? ' class="on"' : ""}></i>`).join("");
@@ -887,7 +888,7 @@
       "start-run": () => sim.beginRun(),
       "restart-run": () => sim.beginRun(),
       "open-settings": () => sim.showOverlay("settings"),
-      "reset-settings": () => settings.reset(),
+      "reset-settings": () => shownSettings.forEach(({ id }) => settings.restore(id)),
       "open-foundry": () => sim.showOverlay("foundry"),
       "foundry-after-run": () => {
         sim.returnToMainMenu();

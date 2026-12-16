@@ -119,6 +119,18 @@
     }
   }
 
+  // The rig's parts in one flat colour, for the pass that shows a shape through a wall
+  // (render/renderer.js, ghostBatch). The strength rides where a part's glow does.
+  function emitRigFlat(instance, batch, tags, color, strength) {
+    for (const part of instance.def.parts) {
+      if (part.when && !tags[part.when]) {
+        continue;
+      }
+      partWorldMatrix(instance.partMatrix, instance, part);
+      batch.add(part.shape, instance.partMatrix, color, strength, 0, 0, 0);
+    }
+  }
+
   // Debris: a destroyed rig's parts carry on as loose bodies. Each keeps its orientation-and-size
   // matrix (translation removed) and tumbles under gravity until it cools and shrinks away.
   function createDebrisField() {
@@ -230,5 +242,5 @@
     return { shatter, add, update, emit, shift, clear, pieces };
   }
 
-  RC.render.rig = { defineRig, createRigInstance, resetPose, updateRig, emitRig, createDebrisField };
+  RC.render.rig = { defineRig, createRigInstance, resetPose, updateRig, emitRig, emitRigFlat, createDebrisField };
 })();

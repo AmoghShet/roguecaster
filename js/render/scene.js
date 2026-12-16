@@ -19,7 +19,9 @@
   const SLUMP_ROLL = 0.38;
   // What is left of the site's fixed lighting in a blackout.
   const BLACKOUT_LIGHT = 0.05;
-  const { DISTRICTS } = RC.data.v3;
+  const { DISTRICTS, OVERHEAD_RULES } = RC.data.v3;
+  // How far a shake of 1 moves the overhead lens, in cells.
+  const OVERHEAD_SHAKE = 0.25;
 
   // death: the death sequence's clock (js/ui/death.js): { active, fall, derez, black }.
   function createScene(renderer, sim, feedback, death) {
@@ -28,7 +30,8 @@
     const actors = RC.render.actors.createActors(renderer, sim, draw);
     const props = RC.render.createProps(renderer, sim, draw, actors);
     const viewmodel = createViewmodel(renderer, sim, draw);
-    const impacts = RC.render.createImpacts(renderer, sim, draw, viewmodel, feedback);
+    const figure = RC.render.createFigure(renderer, sim, draw);
+    const impacts = RC.render.createImpacts(renderer, sim, draw, () => (sim.overhead ? figure.muzzleWorld() : viewmodel.muzzleWorld()), feedback);
     const showcase = RC.render.createShowcase(renderer);
 
     let time = 0;
@@ -60,12 +63,17 @@
       actors.reset();
       props.reset();
       viewmodel.reset();
+      figure.reset();
       feedback.reset();
       hitFlash = 0;
     });
     sim.on("runEnded", () => {
       feedback.reset();
-      viewmodel.shatter();
+      if (sim.overhead) {
+        figure.shatter();
+      } else {
+        viewmodel.shatter();
+      }
       draw.shake(0.06, 0.55);
       hitFlash = HIT_FLASH * 2.5;
     });
@@ -175,6 +183,49 @@
     }
 
     // Behind the menus the view only looks slowly from side to side.
+    // The picture's look in first person, kept to go back to, and the look the overhead view
+    // takes in its place: its own lens, fog measured from the player, walls cut open round it.
+    const EYE_LOOK = { fogDensity: renderer.look.fogDensity, chromatic: renderer.look.chromatic };
+    const playerAt = new Float32Array(3);
+    function lookFrom(overhead, x = 0, z = 0) {
+      const { look } = renderer;
+      playerAt[0] = x;
+      playerAt[1] = OVERHEAD_RULES.aimHeight;
+      playerAt[2] = z;
+      renderer.setLens(overhead ? OVERHEAD_RULES.fov : undefined);
+      look.fogDensity = overhead ? OVERHEAD_RULES.fogDensity : EYE_LOOK.fogDensity;
+      look.chromatic = overhead ? OVERHEAD_RULES.chromatic : EYE_LOOK.chromatic;
+      look.voidColor = overhead ? OVERHEAD_RULES.voidColor : null;
+      look.fogFrom = overhead ? playerAt : null;
+      look.cut.radius = overhead ? OVERHEAD_RULES.cutRadius : 0;
+      look.cut.x = x;
+      look.cut.y = OVERHEAD_RULES.aimHeight;
+      look.cut.z = z;
+    }
+
+    // The overhead view: the lens hangs over the player and follows it exactly, and the player
+    // is a figure on the floor.
+    function overheadCamera(dt, alpha, live) {
+      const { player } = sim.state;
+      const x = lerp(prevPlayer.x, player.x, alpha);
+      const y = lerp(prevPlayer.y, player.y, alpha);
+      const { pitch, yaw, distance, aimHeight } = OVERHEAD_RULES;
+      const level = Math.cos(pitch) * distance;
+      const shake = draw.shakeAmount * OVERHEAD_SHAKE;
+      const shakeX = (Math.random() - 0.5) * shake;
+      const shakeY = (Math.random() - 0.5) * shake;
+      lookFrom(true, x, y);
+      renderer.setCamera({
+        x: x - Math.cos(yaw) * level + shakeX,
+        y: aimHeight + Math.sin(pitch) * distance + shakeY,
+        z: y - Math.sin(yaw) * level + shakeX,
+        yaw,
+        pitch: -pitch,
+        roll: 0,
+      });
+      figure.draw(dt, time, x, y, player.angle + (live ? sim.pendingTurn() : 0));
+    }
+
     function menuCamera(x, y, yaw) {
       renderer.setCamera({ x, y: EYE_HEIGHT, z: y, yaw: yaw + Math.sin(time * 0.11) * 0.42, pitch: 0, roll: 0 });
     }
@@ -197,8 +248,12 @@
         const blend = live ? alpha : 1;
         draw.update(ownDt);
         if (menu) {
+          lookFrom(false);
           menuCamera(state.player.x, state.player.y, state.player.angle);
+        } else if (sim.overhead) {
+          overheadCamera(ownDt, blend, live);
         } else {
+          lookFrom(false);
           updateCamera(ownDt, blend, live);
           if (api.weaponShown) {
             viewmodel.draw(ownDt, time, camera);
@@ -208,6 +263,7 @@
         props.draw(dt, blend, time);
         impacts.draw(dt);
       } else {
+        lookFrom(false);
         menuCamera(world.BACKDROP_VIEW.x, world.BACKDROP_VIEW.y, 0.14);
       }
       if (showcase.active) {
@@ -227,11 +283,14 @@
       renderer.viewParticles.update(dt);
 
       hitFlash = Math.max(0, hitFlash - ownDt * 1.8);
+      // Seen from overhead, "ahead" for the marks at the picture's edges is up the picture, and
+      // the marks for threats outside a first-person view have nothing to say.
+      const overhead = sim.overhead && hasArena && !menu;
       feedback.update(dt, {
         project: renderer.projectToScreen,
-        playerAngle: state.player.angle,
+        playerAngle: overhead ? OVERHEAD_RULES.yaw : state.player.angle,
         spread: viewmodel.spread,
-        visible: live,
+        visible: live && !overhead,
         edges: state.edges,
       });
 
@@ -245,7 +304,8 @@
     }
 
     // weaponShown: the Archive's district pictures are taken with the weapon out of the view.
-    const api = { beforeStep, frame, showcase: showcase.set, weaponShown: true };
+    // ghostOf(enemy): how far a hostile shows through walls in the overhead view, for dev tools.
+    const api = { beforeStep, frame, showcase: showcase.set, weaponShown: true, ghostOf: actors.ghostOf };
     return api;
   }
 

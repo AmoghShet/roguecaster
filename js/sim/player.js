@@ -7,6 +7,7 @@
   const { POWERUP_DEFS, POWERUP_STAT_EFFECTS, pickupTypeForRoll } = RC.data.powerups;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
   const { RUN_BUFF_DEFS, getRunBuffOutputScale } = RC.data.modules;
+  const { OVERHEAD_RULES } = RC.data.v3;
   const { STATUS } = RC.data.copy;
   const { clamp, lerp, distance, normalizeAngle } = RC.core.math;
 
@@ -288,6 +289,29 @@
     return (1 - (1 - slowed) * (1 - state.player.holdResist)) * this.getArmamentSpeedMultiplier();
   };
 
+  // V3: the view the descent is seen in. Told as "view" { overhead }.
+  proto.setOverhead = function (on) {
+    if (this.overhead === on) {
+      return false;
+    }
+    this.overhead = on;
+    this.emit("view", { overhead: on });
+    return true;
+  };
+
+  // V3: faces the player toward a point of the floor, where a turn would be taken. The overhead
+  // view's cursor aims with this.
+  proto.aimAt = function (x, y) {
+    const state = this.state;
+    if (!state.running || state.paused || state.gameOver) {
+      return;
+    }
+    const { player } = state;
+    if (x !== player.x || y !== player.y) {
+      player.angle = Math.atan2(y - player.y, x - player.x);
+    }
+  };
+
   // The turn a mouse or a thumb has asked for that has not reached a step yet, in radians.
   proto.pendingTurn = function () {
     return this.state.mouseDelta * TUNING.player.mouseTurnRate * this.turnScale;
@@ -309,21 +333,28 @@
     player.meleeCooldown = Math.max(0, player.meleeCooldown - dt);
     state.weaponSwapTimer = Math.max(0, state.weaponSwapTimer - dt);
 
+    // V3: seen from overhead, the left and right arrows step sideways and no key turns: the
+    // cursor aims (aimAt).
+    const { overhead } = this;
     const move = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) + state.stick.move;
-    const strafe = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0) + state.stick.strafe;
+    const strafe = (keys.has("KeyD") || (overhead && keys.has("ArrowRight")) ? 1 : 0) - (keys.has("KeyA") || (overhead && keys.has("ArrowLeft")) ? 1 : 0) + state.stick.strafe;
     // A stick pushed part way walks. Keys, and a stick at full tilt, run: for them this is exactly 1.
     const throttle = Math.min(1, Math.hypot(move, strafe));
-    const turn =
-      (keys.has("KeyE") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyQ") || keys.has("ArrowLeft") ? 1 : 0);
+    const turn = overhead
+      ? 0
+      : (keys.has("KeyE") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyQ") || keys.has("ArrowLeft") ? 1 : 0);
 
     player.angle += this.pendingTurn() + turn * dt * TUNING.player.keyTurnRate * this.turnScale;
     player.angle = normalizeAngle(player.angle);
     state.mouseDelta = 0;
 
-    const forwardX = Math.cos(player.angle);
-    const forwardY = Math.sin(player.angle);
-    const rightX = Math.cos(player.angle + Math.PI / 2);
-    const rightY = Math.sin(player.angle + Math.PI / 2);
+    // "Forward" is the way the player faces, or seen from overhead the way the lens looks, so
+    // that forward is up the picture whichever way the frame is aiming.
+    const heading = overhead ? OVERHEAD_RULES.yaw : player.angle;
+    const forwardX = Math.cos(heading);
+    const forwardY = Math.sin(heading);
+    const rightX = Math.cos(heading + Math.PI / 2);
+    const rightY = Math.sin(heading + Math.PI / 2);
     const dx = forwardX * move + rightX * strafe;
     const dy = forwardY * move + rightY * strafe;
     const magnitude = Math.hypot(dx, dy) || 1;

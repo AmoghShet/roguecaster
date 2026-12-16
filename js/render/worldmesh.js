@@ -39,6 +39,7 @@
     const wallTrims = new Uint8Array(width * height * 4);
     const floors = new Uint8Array(width * height);
     const ceilings = new Uint8Array(width * height);
+    const tops = new Uint8Array(width * height);
     const lights = [];
     const ventCandidates = [];
     const lampCandidates = [];
@@ -49,6 +50,7 @@
     for (let cy = 0; cy < height; cy += 1) {
       for (let cx = 0; cx < width; cx += 1) {
         if (!isFloorCell(grid, cx, cy)) {
+          tops[cy * width + cx] = zoneOf(cx, cy) * LAYER_COUNT + LAYERS.wallTop;
           continue;
         }
         const set = zoneOf(cx, cy) * LAYER_COUNT;
@@ -126,7 +128,7 @@
     }
     lights.push(...slagLights);
 
-    return { wallFaces, wallTrims, floors, ceilings, lights };
+    return { wallFaces, wallTrims, floors, ceilings, tops, lights };
   }
 
   function buildWorldMesh(gl, grid, decor) {
@@ -147,10 +149,13 @@
 
     for (let cy = 0; cy < height; cy += 1) {
       for (let cx = 0; cx < width; cx += 1) {
+        const cell = cy * width + cx;
         if (!isFloorCell(grid, cx, cy)) {
+          // A wall's top. No eye inside the site can see one: it is there for the overhead view,
+          // where without it a wall is a hollow box.
+          quad([cx, WALL_HEIGHT, cy], [cx, WALL_HEIGHT, cy + 1], [cx + 1, WALL_HEIGHT, cy + 1], [cx + 1, WALL_HEIGHT, cy], [0, 1, 0], decor.tops[cell]);
           continue;
         }
-        const cell = cy * width + cx;
         quad([cx, 0, cy], [cx, 0, cy + 1], [cx + 1, 0, cy + 1], [cx + 1, 0, cy], [0, 1, 0], decor.floors[cell]);
         quad(
           [cx, WALL_HEIGHT, cy],

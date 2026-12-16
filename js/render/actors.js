@@ -2,10 +2,10 @@
   "use strict";
   const RC = globalThis.RC;
   const { clamp, lerp, damp, smoothstep, stepSpring, mat4 } = RC.core.math;
-  const { createRigInstance, updateRig, emitRig, createDebrisField } = RC.render.rig;
+  const { createRigInstance, updateRig, emitRig, emitRigFlat, createDebrisField } = RC.render.rig;
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, mix, fx } = RC.render.draw;
-  const { getChassis } = RC.data.v3;
+  const { getChassis, OVERHEAD_RULES } = RC.data.v3;
 
   const CAST_TIME = 0.75;
   const CAST_DEPTH = 0.35;
@@ -93,6 +93,8 @@
         tint: rgb(enemy.color),
         anim: createAnim(),
         seed: fx(0, 40),
+        // How far it shows through a wall in the overhead view, 0 to 1 (showThroughWalls).
+        ghost: 0,
         age: 0,
         gait: fx(0, Math.PI * 2),
         walk: 0,
@@ -143,6 +145,21 @@
       visual.strike = 1 - smoothstep(0, 1, t);
       if (t >= 1 && !visual.hold) {
         visual.strikeTimer = -1;
+      }
+    }
+
+    // Seen from overhead, a wall can hide a hostile that has the frame in plain sight. One that
+    // is near, or is winding up or carrying out an attack, is sent to the pass that shows a shape
+    // through walls (OVERHEAD_RULES.ghost): pale when it is only near, in its own warning colour
+    // when it is attacking. Any other hostile a wall hides stays hidden.
+    function showThroughWalls(visual, enemy, telegraph, dt) {
+      const { near, fade, pale, warned, spared } = OVERHEAD_RULES.ghost;
+      const { player } = sim.state;
+      const attacking = enemy.attackState === "windup" || enemy.attackState === "burst_pause" || Boolean(enemy.charge) || Boolean(enemy.sight);
+      const close = !spared.includes(enemy.type) && Math.hypot(enemy.x - player.x, enemy.y - player.y) <= near;
+      visual.ghost = clamp(visual.ghost + ((attacking || close ? 1 : -1) * dt) / fade, 0, 1);
+      if (visual.ghost > 0) {
+        emitRigFlat(visual.instance, renderer.ghostBatch, visual.style.tags, attacking ? scaled(telegraph.color, warned) : pale, visual.ghost);
       }
     }
 
@@ -250,6 +267,9 @@
       style.flash = clamp(enemy.flash / 0.14, 0, 1) * 0.3;
       style.heat = (1 - cast) * (1 - cast);
       emitRig(visual.instance, renderer.worldBatch, style);
+      if (sim.overhead) {
+        showThroughWalls(visual, enemy, telegraph, dt);
+      }
 
       renderer.shadows.add(x, z, visual.model.shadow * scale * 2, 0.6 * rise);
       if (cast < 1) {
@@ -356,6 +376,11 @@
     });
 
     return {
+      // How far a hostile shows through walls in the overhead view, 0 to 1.
+      ghostOf(enemy) {
+        return visuals.get(enemy.id)?.ghost ?? 0;
+      },
+
       beforeStep() {
         prev.clear();
         for (const enemy of sim.state.enemies) {

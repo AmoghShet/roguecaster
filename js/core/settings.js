@@ -67,10 +67,9 @@
         const { steps } = define(id);
         return place(id, Math.max(0, Math.min(steps, positions[id] + direction)));
       },
-      reset() {
-        for (const definition of definitions) {
-          place(definition.id, initialPosition(definition));
-        }
+      // Back to where the setting started.
+      restore(id) {
+        return place(id, initialPosition(define(id)));
       },
       onChange(listener) {
         listeners.push(listener);

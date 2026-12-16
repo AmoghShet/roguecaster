@@ -320,8 +320,9 @@
   // state.invincible: the "ironframe" test code is on; damagePlayer does nothing while it is.
   // state.rapidFire: the "rapidfire" test code is on.
   // state.fullPlot: the "nofog" test code is on; the chart then counts every cell as charted.
-  // state.overridden: a test code has been typed into this descent, or began it. Such a descent
-  // sets no best score and no deepest wave, so codes cannot open what those open.
+  // state.overridden: a test code has been typed into this descent, or began it, or it is seen
+  // from overhead (a code too, and one that outlasts a descent). Such a descent sets no best
+  // score and no deepest wave, so codes cannot open what those open.
   RC.sim.wiring.push((sim) => {
     sim.state.newRecords = [];
     sim.state.invincible = false;
@@ -333,7 +334,12 @@
       sim.state.invincible = false;
       sim.state.rapidFire = false;
       sim.state.fullPlot = false;
-      sim.state.overridden = false;
+      sim.state.overridden = sim.overhead && !sim.v3.classic;
+    });
+    sim.on("view", ({ overhead }) => {
+      if (overhead && sim.state.running) {
+        sim.state.overridden = true;
+      }
     });
     // The first time a save that has bought nothing holds the marks for a licence, it is told so.
     sim.on("enemyKilled", () => {

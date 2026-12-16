@@ -164,7 +164,12 @@
       );
     }
 
+    // Seen from overhead there is no weapon held up to the lens: the figure (render/figure.js)
+    // answers the sim's shots and swings, and this does not.
     sim.on("shotFired", ({ weaponId }) => {
+      if (sim.overhead) {
+        return;
+      }
       const feel = FEEL[weaponId];
       muzzleFeel = feel;
       muzzleFlash = feel.flash;
@@ -188,10 +193,15 @@
     });
 
     sim.on("meleeSwing", () => {
-      swipeTimer = 0;
+      if (!sim.overhead) {
+        swipeTimer = 0;
+      }
     });
 
     sim.on("katanaCut", ({ number, broke }) => {
+      if (sim.overhead) {
+        return;
+      }
       // A cut made while the last is still playing starts from where that one has the blade.
       katanaCut = { number, age: 0, broke, start: katanaCut ? weapons.katana.instance.katanaPose : null };
     });

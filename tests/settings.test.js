@@ -26,7 +26,7 @@ const throws = (action) => {
 {
   const storage = createStorage();
   const settings = RC.core.createSettings(storage, SETTINGS_KEY, SETTINGS);
-  check("the four settings, in the page's order", SETTINGS.map(({ id }) => id).join() === "master,music,sounds,turn");
+  check("the four settings the page shows, in its order", SETTINGS.filter(({ hidden }) => !hidden).map(({ id }) => id).join() === "master,music,sounds,turn");
   check("a new device has the game as it was", near(settings.value("master"), 1) && near(settings.value("music"), 1) && near(settings.value("sounds"), 1) && near(settings.value("turn"), 1));
   check("every setting starts on a whole step", SETTINGS.every(({ min, max, steps, initial }) => near(((initial - min) / (max - min)) * steps, Math.round(((initial - min) / (max - min)) * steps))));
   check("nothing is written until something changes", storage.getItem(SETTINGS_KEY) === null);
@@ -43,8 +43,8 @@ const throws = (action) => {
 
   check("turn sensitivity runs from 0.5 to 2.5 in tenths", [0, 5, 6, 20].map((position) => (settings.place("turn", position), settings.value("turn").toFixed(1))).join() === "0.5,1.0,1.1,2.5");
   settings.place("master", 3);
-  settings.reset();
-  check("Reset puts every bar back where it started", SETTINGS.every(({ id, initial }) => near(settings.value(id), initial)));
+  SETTINGS.forEach(({ id }) => settings.restore(id));
+  check("each can be put back where it started", SETTINGS.every(({ id, initial }) => near(settings.value(id), initial)));
   check("and that is kept", SETTINGS.every(({ id, initial }) => near(RC.core.createSettings(storage, SETTINGS_KEY, SETTINGS).value(id), initial)));
 
   check("an unknown setting is an error", throws(() => settings.value("brightness")) && throws(() => settings.place("brightness", 1)));

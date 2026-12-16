@@ -1484,6 +1484,10 @@
     },
   };
   const CHEAT_COPY = {
+    overhead: "Overhead view",
+    overheadStatus: "Seen from overhead. Aim with the cursor. Type the code again to go back.",
+    eye: "Frame view",
+    eyeStatus: "Back behind the frame's eyes.",
     override(label) {
       return `${label} override`;
     },
@@ -1569,6 +1573,31 @@
   // letters and then that many digits ("wave07"), which apply() is given as a number.
   const CHEAT_MARKS = 99999;
   // What the "rapidfire" code does to every weapon's cycle time.
+  // The overhead view: the same descent seen from a lens that hangs over the frame, behind a
+  // code (SETTINGS_ISO_PLAN.md). The lens is `distance` cells from the frame, `pitch` above the
+  // floor, looking along `yaw` (the sim's angle, 0 being +x: so the floor's tiles are diamonds)
+  // through a lens `fov` tall, which is long enough to flatten the picture.
+  const OVERHEAD_RULES = {
+    pitch: (38 * Math.PI) / 180,
+    yaw: (135 * Math.PI) / 180,
+    distance: 17,
+    fov: (20 * Math.PI) / 180,
+    // The height above the floor the lens is aimed at, the cursor aims on, and the wall cut is
+    // centred on: about the frame's chest.
+    aimHeight: 0.55,
+    // Fog is measured from the frame and is thin: the room stays lit, a big arena's far side dims.
+    fogDensity: 0.02,
+    voidColor: [0.012, 0.01, 0.016],
+    chromatic: 0.003,
+    // Walls between the lens and the frame are cut open in a circle this many pixels across its
+    // radius, on a picture 720 tall.
+    cutRadius: 120,
+    // A hostile a wall hides shows through it as a faint shape when it is within `near` cells of
+    // the frame (in `pale`), or winding up or carrying out an attack (in its own warning colour).
+    // `fade`: seconds to come and go. `spared`: hostiles the nearness rule leaves hidden.
+    ghost: { near: 3, fade: 0.2, pale: [0.34, 0.33, 0.4], warned: 0.75, spared: ["shade"] },
+  };
+
   const CHEAT_CYCLE = 0.25;
   const CHEATS = [
     { sequence: "lance", note: "Rigs the Lance in the second slot.", apply: (sim) => forceArmament(sim, "lance") },
@@ -1608,6 +1637,17 @@
         sim.emit("sfx", { soundId: "pickupCollect" });
         sim.emit("banner", { text: state.rapidFire ? CHEAT_COPY.rapid : CHEAT_COPY.rapidLifted });
         sim.emit("status", { text: state.rapidFire ? CHEAT_COPY.rapidStatus(1 / CHEAT_CYCLE) : CHEAT_COPY.rapidLiftedStatus });
+      },
+    },
+    {
+      // Typed again, the view goes back. It is kept on the device, so it outlasts the descent.
+      sequence: "overhead",
+      note: "The descent seen from overhead. Typed again, the view goes back to the frame's own.",
+      apply(sim) {
+        sim.setOverhead(!sim.overhead);
+        sim.emit("sfx", { soundId: "pickupCollect" });
+        sim.emit("banner", { text: sim.overhead ? CHEAT_COPY.overhead : CHEAT_COPY.eye });
+        sim.emit("status", { text: sim.overhead ? CHEAT_COPY.overheadStatus : CHEAT_COPY.eyeStatus });
       },
     },
     {
@@ -1785,6 +1825,8 @@
     { id: "music", label: "Music", min: 0, max: 1, steps: 20, initial: 1, reads: "percent" },
     { id: "sounds", label: "Sounds", min: 0, max: 1, steps: 20, initial: 1, reads: "percent" },
     { id: "turn", label: "Turn sensitivity", min: 0.5, max: 2.5, steps: 20, initial: 1, reads: "times" },
+    // Kept with the settings and not shown with them: whether the overhead view's code is on.
+    { id: "overhead", hidden: true, min: 0, max: 1, steps: 1, initial: 0 },
   ];
   const SETTINGS_COPY = {
     open: "Settings",
@@ -1813,6 +1855,6 @@
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, DECK_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, VIEW_RULES, SIGHTER_RULES, SHADE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
-    SETTINGS_KEY, SETTINGS, SETTINGS_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
+    SETTINGS_KEY, SETTINGS, SETTINGS_COPY, OVERHEAD_RULES, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();

@@ -35,7 +35,8 @@
   const FACES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
   // What a shot leaves behind: the tracer, sparks where it lands, a scorch on the wall.
-  function createImpacts(renderer, sim, draw, viewmodel, feedback) {
+  // muzzle(): where the weapon in hand ends, [x, y, z] in the world, for what leaves it.
+  function createImpacts(renderer, sim, draw, muzzle, feedback) {
     const tracers = [];
     const decals = [];
     const matrix = mat4.create();
@@ -128,13 +129,13 @@
         scorch(x, y, height, shotgun ? fx(0.04, 0.055) : fx(0.055, 0.07));
       }
 
-      const muzzle = viewmodel.muzzleWorld();
+      const from = muzzle();
       if (options.weaponId === "lance") {
         // The whole line shows at once and burns out where it stands. It is drawn widening with
         // distance, so it is one thickness on screen and does not swell over the muzzle.
-        const length = Math.hypot(x - muzzle[0], height - muzzle[1], y - muzzle[2]);
+        const length = Math.hypot(x - from[0], height - from[1], y - from[2]);
         tracers.push({
-          ax: muzzle[0], ay: muzzle[1], az: muzzle[2], bx: x, by: height, bz: y,
+          ax: from[0], ay: from[1], az: from[2], bx: x, by: height, bz: y,
           age: 0, life: options.life, width: options.width * LANCE_ARC * length, color: rgb(options.color), lance: true,
         });
         draw.sparks(renderer.worldParticles, x, height, y, impact, 14, 3.4, Math.cos(back), 0.3, Math.sin(back));
@@ -143,9 +144,9 @@
       }
       if (shotgun) {
         // Each pellet shows its whole line at once and where it landed, so the blast reads as a fan.
-        const length = Math.hypot(x - muzzle[0], height - muzzle[1], y - muzzle[2]);
+        const length = Math.hypot(x - from[0], height - from[1], y - from[2]);
         tracers.push({
-          ax: muzzle[0], ay: muzzle[1], az: muzzle[2], bx: x, by: height, bz: y,
+          ax: from[0], ay: from[1], az: from[2], bx: x, by: height, bz: y,
           age: 0, life: (options.life ?? 0.12) * PELLET_LINGER, spread: (options.width ?? 2.6) * PELLET_ARC * length,
           color: rgb(options.color ?? "#ffdca8"),
         });
@@ -156,7 +157,7 @@
         return;
       }
       tracers.push({
-        ax: muzzle[0], ay: muzzle[1], az: muzzle[2], bx: x, by: height, bz: y,
+        ax: from[0], ay: from[1], az: from[2], bx: x, by: height, bz: y,
         age: 0, life: (options.life ?? 0.12) * 0.75, width: (options.width ?? 2.6) * 0.001, color: rgb(options.color ?? "#ffdca8"),
       });
     });

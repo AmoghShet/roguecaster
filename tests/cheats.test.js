@@ -33,7 +33,7 @@ function type(sim, word) {
 // 1. The table
 {
   const all = [...CHEAT_CODES, ...CHEATS].map((entry) => entry.sequence);
-  check("there is a code for each new weapon, the frame, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,rapidfire,grenades,arrestor,ramrod,sighter,shade,mites,purge,wave,demo,nofog,breach,siege,gunline,hunt,swarm,mixed,unlockall,tutorial,resetall");
+  check("there is a code for each new weapon, the frame, the view, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,rapidfire,overhead,grenades,arrestor,ramrod,sighter,shade,mites,purge,wave,demo,nofog,breach,siege,gunline,hunt,swarm,mixed,unlockall,tutorial,resetall");
   check("none is longer than the typed buffer, digits and all", CHEATS.every((entry) => entry.sequence.length + (entry.digits || 0) <= MAX_CHEAT_SEQUENCE_LENGTH));
   check("no code is part of another", all.every((a) => all.every((b) => a === b || !b.includes(a))));
 }

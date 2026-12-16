@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const { AUDIO_LIBRARY, ALT_MUSIC_TRACK_IDS, MUSIC_FADES, SFX_PITCH_VARIANCE, SFX_SPATIAL } = RC.data.audio;
-  const { SOUNDS, DEATH_SOUND } = RC.data.v3;
+  const { SOUNDS, DEATH_SOUND, OVERHEAD_RULES } = RC.data.v3;
   const { clamp, lerp } = RC.core.math;
 
   const STEAL_FADE = 0.012;
@@ -102,10 +102,14 @@
       const dx = source.x - player.x;
       const dy = source.y - player.y;
       const distance = Math.hypot(dx, dy);
-      const forwardX = Math.cos(player.angle);
-      const forwardY = Math.sin(player.angle);
+      // Left and right are the player's own, or seen from overhead the picture's: there a hostile
+      // on the picture's left belongs in the left ear whichever way the frame is aiming, and
+      // nothing is behind.
+      const facing = sim.overhead ? OVERHEAD_RULES.yaw : player.angle;
+      const forwardX = Math.cos(facing);
+      const forwardY = Math.sin(facing);
       const side = dy * forwardX - dx * forwardY;
-      const behind = distance > 0 ? clamp(-(dx * forwardX + dy * forwardY) / distance, 0, 1) : 0;
+      const behind = distance > 0 && !sim.overhead ? clamp(-(dx * forwardX + dy * forwardY) / distance, 0, 1) : 0;
       const span = clamp(
         (distance - SFX_SPATIAL.fullDistance) / (SFX_SPATIAL.farDistance - SFX_SPATIAL.fullDistance),
         0,

@@ -23,6 +23,7 @@ uniform float uWallHeight;
 uniform vec2 uLightGridInvSize;
 uniform vec3 uAmbient;
 uniform vec3 uCamPos;
+uniform vec3 uFogFrom;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
 uniform int uDynCount;
@@ -73,8 +74,9 @@ float surfaceAo(vec3 P, vec3 Ng) {
   return ao * mix(junction, 1.0, vertical);
 }
 
+// Fog thickens with distance from uFogFrom: the eye in first person, the player from overhead.
 vec3 applyFog(vec3 color, vec3 P) {
-  float dist = length(P - uCamPos);
+  float dist = length(P - uFogFrom);
   float fog = 1.0 - exp(-pow(dist * uFogDensity, 1.5));
   return mix(color, uFogColor, fog);
 }
@@ -124,9 +126,24 @@ in float vLayer;
 uniform sampler2DArray uAlbedoTex;
 uniform sampler2DArray uNormalTex;
 uniform float uEmissiveBoost;
+// The overhead view's see-through walls. uCutScreen: the player's place on the picture in pixels
+// and the cut's radius (0 = no cut, which is first person). uCutAt: the player's place in the
+// world. uCutDir: the way the lens looks.
+uniform vec3 uCutScreen;
+uniform vec3 uCutAt;
+uniform vec3 uCutDir;
 out vec4 outColor;
 
 void main() {
+  // Inside the circle, what stands between the lens and the player is not drawn: all of it near
+  // the middle, every other block of pixels at the rim. The floor is never cut.
+  if (uCutScreen.z > 0.0 && vPos.y > 0.04) {
+    float away = distance(gl_FragCoord.xy, uCutScreen.xy);
+    if (away < uCutScreen.z && dot(vPos - uCutAt, uCutDir) < -0.3
+      && (away < uCutScreen.z * 0.74 || mod(floor(gl_FragCoord.x * 0.5) + floor(gl_FragCoord.y * 0.5), 2.0) < 1.0)) {
+      discard;
+    }
+  }
   vec3 Ng = normalize(vNormal);
   vec3 T;
   vec3 B;
@@ -192,9 +209,16 @@ uniform sampler2DArray uAlbedoTex;
 uniform sampler2DArray uNormalTex;
 uniform float uRigLayer;
 uniform float uEmissiveBoost;
+// 1 for the pass that shows a hostile through a wall: its shape, flat, in the colour it was
+// sent with, as strong as that colour's fourth number.
+uniform float uGhost;
 out vec4 outColor;
 
 void main() {
+  if (uGhost > 0.5) {
+    outColor = vec4(vColor.rgb * vColor.a, 1.0);
+    return;
+  }
   vec3 Ng = normalize(vNormal);
   vec3 T;
   vec3 B;
@@ -260,14 +284,14 @@ void main() {
 in vec2 aCorner;
 in vec4 aBlob;
 uniform mat4 uViewProj;
-uniform vec3 uCamPos;
+uniform vec3 uFogFrom;
 uniform float uFogDensity;
 out vec2 vCorner;
 out float vStrength;
 
 void main() {
   vec3 world = vec3(aBlob.x + aCorner.x * aBlob.z, 0.012, aBlob.y + aCorner.y * aBlob.z);
-  float dist = length(world - uCamPos);
+  float dist = length(world - uFogFrom);
   vCorner = aCorner;
   vStrength = aBlob.w * exp(-pow(dist * uFogDensity, 1.5));
   gl_Position = uViewProj * vec4(world, 1.0);
