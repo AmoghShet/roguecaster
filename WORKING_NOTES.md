@@ -1819,3 +1819,10 @@ Step 2's main build was committed as ecf7705. After it, uncommitted until the ch
 - Fix: the pass has its own program, `ghost` (GHOST_VS, GHOST_FS in shaders.js; uGrow), made with the same attribute locations so the same batch draws through it. PRIM_VS and PRIM_FS are, as text, exactly what they were before the overhead view (checked against 2eebfc8), so `uGhost` is gone too. renderer.js draws the ghost pass before binding the prim program.
 - Rule for later: nothing is added to PRIM_VS, PRIM_FS, WORLD_VS or the lighting for an overhead-only effect without running T3; prefer a separate program.
 - T6's check is built: dev/runs/iso.js `&report=1` now gives { hostiles, figureSeen, of }: four points up the figure's body, each compared between a frame with the figure and the next without it (scene.figureShown, a dev switch). Open room, corridor, pillar (seed 9) and Quench Hall pillar (seed 4 wave 9): 4 of 4. Control with `&cut=0` at the pillar: 0 of 4, so the check can fail.
+
+## 2026-12-17 01:46 — Step 2 done and committed locally (2303afc + this); waiting on the owner for a test address
+
+- Final checks on the committed code: T3 byte-identical at seeds 3, 7, 11; all node suites pass; figure check 4 of 4 (pillar), 0 of 4 with the cut off. The full audit last ran clean before the outline got its own shader (render-only change since); run dev/audit.sh again before any push.
+- Death from overhead seen in the harness (`run=iso&alone=1&die=20`): the figure flares and comes apart, the Frame Collapse screen follows, no error. `&die=<frame>` stays in dev/runs/iso.js for step 3's work on the death.
+- The Browser pane does not run requestAnimationFrame while hidden: a script awaiting frames there never returns. Use the headless harness for anything timed.
+- Next, all the owner's: (1) a test address for settings + the overhead view (plan D7), (2) step 3 needs a picture strip approved per motion before each is built, (3) the code word is still my pick, "overhead" (D2).

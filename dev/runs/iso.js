@@ -8,6 +8,7 @@
 //   &wave: the arena as it has grown by that wave (seed 4, wave 9 is in the Quench Hall).
 //   &alone=1: no hostiles, for a look at the figure. &calm=1: hostiles that stand and do not strike,
 //             so the picture has no hit flash over it.
+//   &die=<frame>: the frame is killed on that frame, for a look at how it comes apart.
 //   &hide=<type>: one hostile of that type stood behind the nearest wall to the lens, for the
 //                 pass that shows a hostile through a wall. &far=1 stands it out of the near rule.
 RCDEV.runs.iso = async function (api, params) {
@@ -140,6 +141,10 @@ RCDEV.runs.iso = async function (api, params) {
   const frames = Number(params.frames || 95);
   for (let i = 1; i <= frames; i += 1) {
     player.health = player.maxHealth;
+    if (Number(params.die) === i) {
+      state.invincible = false;
+      sim.damagePlayer(9999, { x: player.x + 1, y: player.y });
+    }
     if (params.shoot && i % 9 === 0 && state.enemies.length) {
       const target = state.enemies[((i / 9) | 0) % state.enemies.length];
       player.angle = Math.atan2(target.y - player.y, target.x - player.x);
