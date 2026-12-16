@@ -176,7 +176,10 @@ RCDEV.runs.iso = async function (api, params) {
     },
     throw() {
       state.grenades.endless = true;
-      sim.throwGrenade("frag");
+      state.grenades.belt = 2;
+      if (!sim.throwGrenade("frag")) {
+        throw new Error("The staged throw did not happen.");
+      }
     },
     swap: () => sim.cycleWeapons(1),
   };

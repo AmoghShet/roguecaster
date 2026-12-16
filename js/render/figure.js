@@ -15,9 +15,11 @@
   // `swing` is the knife's, `cut` the katana's: a cut's are close enough to read as one fan.
   // `sheet`: how thick the sheet a cut sweeps is drawn.
   const TRAIL = { swing: { steps: 7, spacing: 0.03 }, cut: { steps: 14, spacing: 0.016 }, width: 0.03, sheet: 0.006 };
-  // A throw: the free hand goes back over the shoulder, then through. Seconds, and the shares of
-  // them spent going back and coming through. Places are forward, up and right of the root.
-  const THROW = { time: 0.34, back: 0.4, through: 0.72, from: [-0.14, 0.74, -0.24], to: [0.52, 0.66, -0.08] };
+  // A throw: the free hand goes out and up ahead, and comes back to the weapon. The sim lets a
+  // grenade go the instant it is asked for, so there is no drawing back first: the hand would
+  // still be going back with the grenade already in the air. Seconds, the share of them spent
+  // going out, and where out is: forward, up and right of the root.
+  const THROW = { time: 0.3, out: 0.3, to: [0.6, 0.78, -0.1] };
   const ARM_WIDTH = 0.058;
 
   // The player's frame in the overhead view: the figure, the weapon in its hands, the ring it
@@ -344,25 +346,14 @@
       draw.shape(SHAPES.cube, hand[0], hand[1], hand[2], -facing, ARM_WIDTH * 1.25, ARM_WIDTH * 1.25, ARM_WIDTH * 1.25, style.colors.frame, 0);
     }
 
-    // The free hand's place during a throw, k 0..1 through it: back over the shoulder, through,
-    // and back to where it was (which `left` holds on the way in).
+    // The free hand's place during a throw, k 0..1 through it: out ahead, fast, and back to
+    // where it was (which `left` holds on the way in).
     function throwHand(k) {
-      const back = mat4.transformPoint(point, root, THROW.from[0], THROW.from[1], THROW.from[2]);
-      const bx = back[0];
-      const by = back[1];
-      const bz = back[2];
       const out = mat4.transformPoint(point, root, THROW.to[0], THROW.to[1], THROW.to[2]);
-      const [a, b, share] = k < THROW.back
-        ? [left, [bx, by, bz], smoothstep(0, 1, k / THROW.back)]
-        : k < THROW.through
-          ? [[bx, by, bz], out, ((k - THROW.back) / (THROW.through - THROW.back)) ** 2]
-          : [out, left, smoothstep(0, 1, (k - THROW.through) / (1 - THROW.through))];
-      const x = lerp(a[0], b[0], share);
-      const y = lerp(a[1], b[1], share);
-      const z = lerp(a[2], b[2], share);
-      left[0] = x;
-      left[1] = y;
-      left[2] = z;
+      const away = k < THROW.out ? 1 - (1 - k / THROW.out) ** 2 : 1 - smoothstep(0, 1, (k - THROW.out) / (1 - THROW.out));
+      left[0] = lerp(left[0], out[0], away);
+      left[1] = lerp(left[1], out[1], away);
+      left[2] = lerp(left[2], out[2], away);
     }
 
     // Where the weapon in hand will strike, drawn on the air ahead as a dashed line: to the first
