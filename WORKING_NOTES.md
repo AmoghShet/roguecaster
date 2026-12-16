@@ -1734,3 +1734,11 @@ User: does not want the light to come only from the player; liked how vibrant th
 - My recommendations sent: lights at full, no pool; 38 degrees with the cut; keep the long view honest by fog from the player only if play proves too easy.
 - Pictures: screenshots/iso/round3/1-angles-open-room, 2-angles-quench-hall, 3-angles-corridor, 4-lighting-foundry, 5-lighting-quench-hall, 6-see-through-walls (sent; each frame labelled in the picture). scratchpad/stack.sh stacks frames under labels.
 - Decided so far for the isometric mode: design B; 38 degrees (user: "i like the look of 38"). Open: lighting (after these pictures), B's visibility, then the go-ahead and order of building (Settings first was my proposal; not confirmed).
+
+## 2026-12-17 00:00 — Isometric: lighting settled; the user proposes an adjustable camera angle
+
+User: "Keep the lighting bright like the original. No pool of light around the player." Then: "What if we just gave the player the option to control it so they can go and keep it to any angle between 38 degrees and 55 degrees? What do you think? Don't build yet."
+- Decided: site lights at full, no pool of light (spike: dark=1, lamp off, which is its default now).
+- My answer on the angle (no build): yes while the mode is a test behind the code, as a tuning tool rather than a promised feature. Reasons: the angle is one number in the camera and everything that depends on it is already a function of it (the wall cut, the cursor-to-floor aim); playing at several angles is better evidence than pictures. Conditions I named: default 38; angle only (no zoom, no turning the camera); the cut and the aim checked at both ends of the range; when the mode leaves the code, decide then whether one angle is locked. Any run that is measured against first-person play keeps one angle for the whole set.
+- Where I would put it: a row on the Settings page, "Camera angle", shown only while the isometric mode is on, kept per device with the rest.
+- Decided so far for the mode: design B, lights at full, walls cut open round the player, angle 38 by default. Open: the angle control (their idea, my yes), B's visibility, the go-ahead and build order.
