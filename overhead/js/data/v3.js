@@ -1597,6 +1597,11 @@
     // up or carrying out an attack (at full). What it has sent at the frame shows the same way.
     // `fade`: seconds to come and go. `spared`: hostiles the nearness rule leaves hidden.
     ghost: { near: 3, fade: 0.2, line: 0.028, color: [1, 0.09, 0.06], faint: 0.55, spared: ["shade"] },
+    // The line of the frame's aim: dashes `dash` cells long and `gap` apart, starting `from` cells
+    // ahead of it at `height`, running to the first wall, to the weapon's reach, or `length` at
+    // most. It dims over `fade` cells to `faint` of its `glow`. A weapon whose shots scatter by
+    // more than `cone` radians to a side shows the two edges of the scatter and no middle line.
+    aim: { from: 0.8, dash: 0.16, gap: 0.13, width: 0.014, glow: 1.1, fade: 6, faint: 0.3, height: 0.5, cone: 0.03, length: 12 },
   };
 
   const CHEAT_CYCLE = 0.25;

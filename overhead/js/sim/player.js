@@ -333,24 +333,21 @@
     player.meleeCooldown = Math.max(0, player.meleeCooldown - dt);
     state.weaponSwapTimer = Math.max(0, state.weaponSwapTimer - dt);
 
-    // V3: seen from overhead, the left and right arrows step sideways and no key turns: the
-    // cursor aims (aimAt).
-    const { overhead } = this;
     const move = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) + state.stick.move;
-    const strafe = (keys.has("KeyD") || (overhead && keys.has("ArrowRight")) ? 1 : 0) - (keys.has("KeyA") || (overhead && keys.has("ArrowLeft")) ? 1 : 0) + state.stick.strafe;
+    const strafe = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0) + state.stick.strafe;
     // A stick pushed part way walks. Keys, and a stick at full tilt, run: for them this is exactly 1.
     const throttle = Math.min(1, Math.hypot(move, strafe));
-    const turn = overhead
-      ? 0
-      : (keys.has("KeyE") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyQ") || keys.has("ArrowLeft") ? 1 : 0);
+    const turn = (keys.has("KeyE") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyQ") || keys.has("ArrowLeft") ? 1 : 0);
 
     player.angle += this.pendingTurn() + turn * dt * TUNING.player.keyTurnRate * this.turnScale;
     player.angle = normalizeAngle(player.angle);
     state.mouseDelta = 0;
 
-    // "Forward" is the way the player faces, or seen from overhead the way the lens looks, so
-    // that forward is up the picture whichever way the frame is aiming.
-    const heading = overhead ? OVERHEAD_RULES.yaw : player.angle;
+    // V3: "forward" is the way the player faces, or seen from overhead the way the lens looks, so
+    // that forward is up the picture whichever way the frame is aiming. Every key means the same
+    // in both views: the turn keys turn the frame, which from overhead is how it is aimed
+    // without a mouse.
+    const heading = this.overhead ? OVERHEAD_RULES.yaw : player.angle;
     const forwardX = Math.cos(heading);
     const forwardY = Math.sin(heading);
     const rightX = Math.cos(heading + Math.PI / 2);
