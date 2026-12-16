@@ -1716,3 +1716,10 @@ User on the first mock-ups: "This looks good. Maybe lower the angle of the camer
 - Cost of the lower camera, by geometry: a 1.5-cell wall hides 1.05 cells of floor behind it at 55 degrees, 1.5 at 45, 1.9 at 38. A wall cut-away (walls between the camera and the player drawn low or faded) is now required for step 1, not optional. Seen in the first tries: a pillar hid the whole fight at 36 degrees.
 - My picks, put to the user: 45 degrees; design A's body, with the mask a size larger; B is the closest to a Scout in outline, so the easiest to lose in a crowd.
 - Pictures: screenshots/iso/4-camera-45-degrees.png, 5-camera-38-degrees.png, 6-player-designs-front.png, 7-player-designs-game-camera.png, 8-player-designs-from-behind.png (sent). Left to right in the line-ups: A, B, C.
+
+## 2026-12-16 19:37 — Isometric: the user picks design B; the angle is still open
+
+User: "Which is the 45-degree screenshot, which is the 38-degree screenshot? Also, I like the idea of B more".
+- Of the five pictures sent before, the first was 45 degrees and the second 38; nothing on the pictures said so. Sent again as one picture with the angle written on each half, with B as the player: screenshots/iso/9-design-B-at-45-and-38-labelled.png. From now on, a picture that is one of a compared set carries its label in the picture itself.
+- B (the runner) goes forward, against my pick of A. Seen in the new picture: B is dark and hunched like the hostiles and is hard to find in the scrum by the wall. To keep B and fix that: a paler or ember-trimmed coat, a brighter spine and mask, an ember ring on the floor under it. Not built.
+- Still to hear: 45 or 38 degrees. Settings page: mocked, no objection, no go-ahead yet.
