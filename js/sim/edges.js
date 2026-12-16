@@ -46,23 +46,12 @@
     return null;
   }
 
-  function readEdges(sim) {
+  // The hostiles worth a mark when they are out of view, as { at, level, urgent }: `at` is the
+  // hostile, or one still arriving. state.threats.
+  function readThreats(sim) {
     const state = sim.state;
     const { player } = state;
-    const edges = createEdges();
-    const mark = (hostile, level, urgent) => {
-      const point = showsAt(sim, hostile, EDGE_RULES.near);
-      if (!point) {
-        return;
-      }
-      const bearing = normalizeAngle(Math.atan2(point.y - player.y, point.x - player.x) - player.angle);
-      if (Math.abs(bearing) <= EDGE_RULES.cone) {
-        return;
-      }
-      const edge = edges[Math.abs(bearing) > EDGE_RULES.behind ? "behind" : bearing > 0 ? "right" : "left"];
-      edge.level = Math.max(edge.level, level);
-      edge.urgent = edge.urgent || urgent;
-    };
+    const threats = [];
     const nearness = (hostile) => {
       const steps = sim.getFlowValueAt(hostile.x, hostile.y);
       return steps <= EDGE_RULES.near ? lerp(1, EDGE_RULES.faint, clamp((steps - 1) / (EDGE_RULES.near - 1), 0, 1)) : 0;
@@ -74,29 +63,54 @@
       const windingUp = hostile.attackState === "windup" && sim.hasClearPath(hostile.x, hostile.y, player.x, player.y);
       const level = windingUp ? 1 : nearness(hostile);
       if (level > 0) {
-        mark(hostile, level, windingUp);
+        threats.push({ at: hostile, level, urgent: windingUp });
       }
     }
     for (const hostile of state.arriving.hostiles) {
       const level = nearness(hostile);
       if (level > 0) {
-        mark(hostile, level, false);
+        threats.push({ at: hostile, level, urgent: false });
       }
+    }
+    return threats;
+  }
+
+  function readEdges(sim, threats) {
+    const { player } = sim.state;
+    const edges = createEdges();
+    for (const { at, level, urgent } of threats) {
+      const point = showsAt(sim, at, EDGE_RULES.near);
+      if (!point) {
+        continue;
+      }
+      const bearing = normalizeAngle(Math.atan2(point.y - player.y, point.x - player.x) - player.angle);
+      if (Math.abs(bearing) <= EDGE_RULES.cone) {
+        continue;
+      }
+      const edge = edges[Math.abs(bearing) > EDGE_RULES.behind ? "behind" : bearing > 0 ? "right" : "left"];
+      edge.level = Math.max(edge.level, level);
+      edge.urgent = edge.urgent || urgent;
     }
     return edges;
   }
 
   RC.sim.wiring.push((sim) => {
     sim.state.edges = createEdges();
+    sim.state.threats = [];
     sim.on("runReset", () => {
       sim.state.edges = createEdges();
+      sim.state.threats = [];
     });
     sim.on("tick", () => {
       if (sim.v3.classic) {
         return;
       }
       const before = sim.state.edges;
-      const edges = readEdges(sim);
+      const threats = readThreats(sim);
+      sim.state.threats = threats;
+      // Seen from overhead nothing is out of view by the way the frame faces. The picture has
+      // its own edges, and the threats off them are marked there (render/scene.js).
+      const edges = sim.overhead ? createEdges() : readEdges(sim, threats);
       sim.state.edges = edges;
       for (const side of SIDES) {
         if (edges[side].level > 0 && before[side].level === 0) {

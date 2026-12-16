@@ -20,7 +20,7 @@ Two things, asked for together on 2026-12-16:
 | Lighting | The room's own lights at full, as in first person. No pool of light on the player. |
 | Walls in front of the player | Cut open round the player. |
 | Player figure | Design B, "the runner": lean, hunched on long legs, the icon's oval for a face. |
-| Hostiles behind walls | Shown through the wall as a faint tint, but only when near the player or attacking the player. Otherwise a wall hides them. |
+| Hostiles behind walls | Shown through the wall as a red outline, but only when near the player or attacking the player. Otherwise a wall hides them. |
 | Mute switch | Goes, once there is a settings page. |
 
 ## 2. What does not change
@@ -136,14 +136,15 @@ A hostile hidden by a wall is tinted when either is true:
 - **It is near.** Within 3 cells of the player. A Scout covers that in a little over a second, the slower hostiles in about two, so nothing reaches the player without having been shown.
 - **It is attacking the player.** From the start of its wind-up to the end of the attack, at any distance: a Ram that has planted at the far end of a hall, a Sighter taking its lock, a Spitter about to fire. This is the wind-up the sim already has and already shows in first person as a glow; nothing new is decided per hostile. What it has sent at the player (a bolt, a lob, a ring) is tinted in flight too, for the same reason.
 
-How it looks:
+How it looks (changed by the owner on 2026-12-17, after seeing the first build: a pale solid shape read as a white block; `screenshots/iso/built/5-through-a-wall-three-looks.png`):
 
-- **Near**: a pale, faint shape of the hostile. It says "something is there".
-- **Attacking**: the same shape in the hostile's own warning colour, brightening as the wind-up runs. It says "this is about to hit you".
+- **A red line round the hostile's shape**, with nothing filled in.
+- **Near**: the line is dim. It says "something is there".
+- **Attacking**: the line is at full strength. It says "this is about to hit you".
 - It fades in and out over a fifth of a second, so nothing pops at the edge of the 3 cells.
-- Only the part of a hostile that a wall hides is tinted. A hostile in the open is drawn as it always is, and one hostile is never tinted through another.
+- Only the part of a hostile that a wall hides is outlined. A hostile in the open is drawn as it always is.
 
-How it is built: the hostiles' models are drawn a second time, straight after the world and before anything else, wherever the world is in front of them. Each model carries a strength for this (a value its draw data has spare, set by the rule above), and the pass draws nothing where that is zero. One more draw of what is already sent to the card, in the isometric view only.
+How it is built: the hostiles' models are drawn twice more, straight after the world and before anything else, wherever the world is in front of them. The first draw marks their shapes in a stencil and paints nothing; the second draws them grown by the line's width, wherever no mark is. What is left is one line round the whole figure. The picture's depth buffer gains a stencil for this; first person draws nothing into it. The pass has its own small shader: the first build added a branch to the shader every model shares, and T3 caught first-person pixels moving.
 
 **The Shade is the exception** (section 7, D8). Its whole design is that it moves while unseen. The plan keeps it out of the "near" rule: a Shade behind a wall is tinted only while it strikes.
 

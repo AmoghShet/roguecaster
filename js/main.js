@@ -77,15 +77,31 @@
 
   // Seen from overhead, the frame aims at the floor under the cursor. The cursor stays where it
   // is on the picture while the player moves under it, so the aim is taken again every frame.
+  // Only a mouse has a cursor: a finger steers through the pad, and where it last touched the
+  // page is not an aim.
   const cursor = { x: 0, y: 0, known: false };
   const aimPoint = new Float32Array(3);
+  function trackCursor(event) {
+    cursor.known = event.pointerType === "mouse";
+    cursor.x = event.clientX;
+    cursor.y = event.clientY;
+  }
+  document.addEventListener("pointermove", trackCursor);
+  document.addEventListener("pointerdown", trackCursor);
+
   function aimAtCursor() {
-    if (!sim.overhead || !cursor.known) {
+    if (!sim.overhead) {
+      feedback.aimAt(0, 0);
+      return;
+    }
+    if (!cursor.known) {
+      feedback.aimAt(null);
       return;
     }
     const rect = canvas.getBoundingClientRect();
     const across = ((cursor.x - rect.left) / rect.width) * 2 - 1;
     const up = 1 - ((cursor.y - rect.top) / rect.height) * 2;
+    feedback.aimAt(across, up);
     if (renderer.floorPoint(aimPoint, across, up, OVERHEAD_RULES.aimHeight)) {
       sim.aimAt(aimPoint[0], aimPoint[2]);
     }
@@ -202,9 +218,6 @@
       return;
     }
     sim.requestGameplayFocus();
-    cursor.x = event.clientX;
-    cursor.y = event.clientY;
-    cursor.known = true;
     aimAtCursor();
     sim.applyMouseTurn();
     if (event.button === 2) {
@@ -240,9 +253,6 @@
     if (pointerLocked && state.running && !state.paused) {
       state.mouseDelta += event.movementX;
     }
-    cursor.x = event.clientX;
-    cursor.y = event.clientY;
-    cursor.known = true;
   });
 
   // A katana cut that lands holds the world still for a moment as the blade arrives:

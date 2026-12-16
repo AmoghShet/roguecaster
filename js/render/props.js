@@ -8,7 +8,7 @@
   const KILLBOX_COLOR = RC.data.v3.TWISTS.killbox.color;
   const CACHE_COLOR = RC.data.v3.CACHE_RULES.color;
   const MORTAR = RC.data.v3.ARMAMENTS.mortar;
-  const { GRENADES } = RC.data.v3;
+  const { GRENADES, OVERHEAD_RULES } = RC.data.v3;
   // A shell leaves from this far ahead of the frame and this high, and lands at SHELL_LAND.
   const SHELL_START = 0.45;
   const SHELL_LEAVE = 0.5;
@@ -435,6 +435,14 @@
       }
     }
 
+    // Seen from overhead, what a hostile has sent at the frame shows through a wall as the
+    // hostile's own wind-up does (OVERHEAD_RULES.ghost).
+    function throughWalls(shape, shapeMatrix) {
+      if (sim.overhead) {
+        renderer.ghostBatch.add(shape, shapeMatrix, OVERHEAD_RULES.ghost.color, 1, 0, 0, 0);
+      }
+    }
+
     function drawProjectiles(dt, alpha, time) {
       for (const projectile of sim.state.projectiles) {
         const before = prev.get(projectile.id);
@@ -450,10 +458,13 @@
         mat4.rotateZ(matrix, base, -Math.PI / 2);
         mat4.scale(matrix, matrix, 0.07, 0.3, 0.07);
         renderer.worldBatch.add(SHAPES.spike, matrix, tint, 2.2, 0, 0, 0);
+        throughWalls(SHAPES.spike, matrix);
         mat4.scale(matrix, base, 0.1, 0.16, 0.02);
         renderer.worldBatch.add(SHAPES.cube, matrix, tint, 1.3, 0, 0, 0);
+        throughWalls(SHAPES.cube, matrix);
         mat4.scale(matrix, base, 0.1, 0.02, 0.16);
         renderer.worldBatch.add(SHAPES.cube, matrix, tint, 1.3, 0, 0, 0);
+        throughWalls(SHAPES.cube, matrix);
         renderer.addLight(x, BOLT_HEIGHT, z, scaled(tint, 1.7), 2.3);
         if (dt > 0 && Math.random() < dt * 60) {
           renderer.worldParticles.spawn({
@@ -488,7 +499,14 @@
           lob.age += dt;
           const k = clamp(lob.age / LOB_TIME, 0, 1);
           const arc = Math.sin(k * Math.PI) * 0.55;
-          drawPod(lerp(lob.x, hazard.x, k), lerp(lob.y, 0, k) + arc, lerp(lob.z, hazard.y, k), tint, 3, time * 6, hazard.id);
+          const podX = lerp(lob.x, hazard.x, k);
+          const podY = lerp(lob.y, 0, k) + arc;
+          const podZ = lerp(lob.z, hazard.y, k);
+          drawPod(podX, podY, podZ, tint, 3, time * 6, hazard.id);
+          mat4.identity(matrix);
+          mat4.translate(matrix, matrix, podX, podY + 0.1, podZ);
+          mat4.scale(matrix, matrix, 0.22, 0.2, 0.22);
+          throughWalls(SHAPES.hex, matrix);
           draw.floorRing(hazard.x, hazard.y, hazard.radius, tint, 1.2, time * 3, 12, 0.04);
           if (lob.age >= LOB_TIME) {
             draw.sparks(renderer.worldParticles, hazard.x, 0.08, hazard.y, tint, 14, 2.2, 0, 0.5, 0);

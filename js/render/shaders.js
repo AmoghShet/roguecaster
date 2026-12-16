@@ -198,6 +198,50 @@ void main() {
 }
 `;
 
+  // The pass that shows a shape through a wall (render/renderer.js). The same shapes as PRIM_VS
+  // draws, flat, in the colour each was sent with, as strong as that colour's fourth number.
+  // It has its own program, and PRIM_VS is not touched for it: a branch added there moved
+  // first-person pixels.
+  // uGrow: above 0, every shape is grown by this much on each side, whatever its proportions. The
+  // line round a shape is what the grown shapes leave outside the true ones. A grown shape
+  // reaches under the floor, and that part is no wall's to show.
+  const GHOST_VS = `${HEADER}
+in vec3 aPos;
+in vec4 aM0;
+in vec4 aM1;
+in vec4 aM2;
+in vec4 aM3;
+in vec4 aColor;
+uniform mat4 uViewProj;
+uniform float uGrow;
+out float vHeight;
+out vec4 vColor;
+
+void main() {
+  mat4 M = mat4(aM0, aM1, aM2, aM3);
+  vec4 world = M * vec4(aPos, 1.0);
+  vec3 scale2 = vec3(dot(aM0.xyz, aM0.xyz), dot(aM1.xyz, aM1.xyz), dot(aM2.xyz, aM2.xyz));
+  vec3 outward = sign(aPos) * inversesqrt(scale2) * uGrow;
+  world.xyz += aM0.xyz * outward.x + aM1.xyz * outward.y + aM2.xyz * outward.z;
+  vHeight = world.y;
+  vColor = aColor;
+  gl_Position = uViewProj * world;
+}
+`;
+
+  const GHOST_FS = `${HEADER}
+in float vHeight;
+in vec4 vColor;
+out vec4 outColor;
+
+void main() {
+  if (vHeight < 0.0) {
+    discard;
+  }
+  outColor = vec4(vColor.rgb * vColor.a, 1.0);
+}
+`;
+
   const PRIM_FS = `${HEADER}
 ${LIGHTING}
 in vec3 vPos;
@@ -209,16 +253,9 @@ uniform sampler2DArray uAlbedoTex;
 uniform sampler2DArray uNormalTex;
 uniform float uRigLayer;
 uniform float uEmissiveBoost;
-// 1 for the pass that shows a hostile through a wall: its shape, flat, in the colour it was
-// sent with, as strong as that colour's fourth number.
-uniform float uGhost;
 out vec4 outColor;
 
 void main() {
-  if (uGhost > 0.5) {
-    outColor = vec4(vColor.rgb * vColor.a, 1.0);
-    return;
-  }
   vec3 Ng = normalize(vNormal);
   vec3 T;
   vec3 B;
@@ -445,6 +482,8 @@ void main() {
     WORLD_FS,
     PRIM_VS,
     PRIM_FS,
+    GHOST_VS,
+    GHOST_FS,
     PARTICLE_VS,
     PARTICLE_FS,
     SHADOW_VS,

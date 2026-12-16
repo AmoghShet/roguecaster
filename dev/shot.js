@@ -76,7 +76,7 @@ const RCDEV = { runs: {} };
         const nothing = () => {};
         window.RC.ui = {
           dom: { requireElement: (id) => document.getElementById(id) || document.body.appendChild(Object.assign(document.createElement("div"), { id })) },
-          createFeedback: () => ({ reset: nothing, hitConfirm: nothing, damageNumber: nothing, damageIndicator: nothing, update: nothing }),
+          createFeedback: () => ({ reset: nothing, hitConfirm: nothing, damageNumber: nothing, damageIndicator: nothing, aimAt: nothing, update: nothing }),
           createInterface: () => ({ update: nothing, handleKey: () => false }),
           createTouch: () => ({ active: false, update: nothing }),
           createDeath: () => ({ active: false, fall: 0, derez: 0, black: 0, update: nothing, whenDone: (callback) => callback() }),

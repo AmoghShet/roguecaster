@@ -37,6 +37,7 @@ function startRun(seed = 4) {
   }
   player.x = best.x;
   player.y = best.y;
+  sim.rebuildFlowField();
   return sim;
 }
 
@@ -133,6 +134,31 @@ const sameWay = (a, b) => a !== null && near(normalizeAngle(a - b), 0, 1e-6);
   check("and one begun in the frame's view does", sim.state.overridden === false);
   const kept = SETTINGS.find((setting) => setting.id === "overhead");
   check("it is kept with the settings, as on or off, and not shown with them", kept.hidden === true && kept.steps === 1 && kept.initial === 0);
+}
+
+// 5. Out of view: the frame's sides are not the picture's
+{
+  const sim = startRun();
+  const { state } = sim;
+  const hostile = sim.createEnemy("brute", state.player.x - 1.2, state.player.y, 1);
+  hostile.speed = 1e-6;
+  hostile.attackRange = 0;
+  hostile.attackTimer = 999;
+  hostile.health = hostile.maxHealth = 5000;
+  state.enemies.push(hostile);
+  state.player.angle = 0;
+  const lit = [];
+  sim.on("edgeLit", ({ side }) => lit.push(side));
+  sim.step();
+  check("in the frame's view, a hostile at its back lights that side", state.edges.behind.level > 0 && lit.join() === "behind");
+  check("and is listed as a threat", state.threats.length === 1 && state.threats[0].at === hostile && state.threats[0].level > 0);
+  sim.setOverhead(true);
+  sim.step();
+  check("from overhead the frame has no back: none of its sides is lit", ["left", "right", "behind"].every((side) => state.edges[side].level === 0));
+  check("but the threat is still listed, for the picture's own edges", state.threats.length === 1 && state.threats[0].at === hostile);
+  sim.setOverhead(false);
+  sim.step();
+  check("and back in the frame's view its side lights again", state.edges.behind.level > 0 && lit.join() === "behind,behind");
 }
 
 report("overhead");

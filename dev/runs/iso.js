@@ -21,9 +21,13 @@ RCDEV.runs.iso = async function (api, params) {
     }
   };
 
-  // &fog=<density>: the overhead view's fog, for tuning it by eye.
+  // &fog=<density>: the overhead view's fog, for tuning it by eye. &cut=<pixels>: the radius walls
+  // are cut open by; 0 leaves them whole, which is how the report's own check is checked.
   if (params.fog) {
     RC.data.v3.OVERHEAD_RULES.fogDensity = Number(params.fog);
+  }
+  if (params.cut !== undefined) {
+    RC.data.v3.OVERHEAD_RULES.cutRadius = Number(params.cut);
   }
   sim.beginRun();
   sim.setOverhead(true);
@@ -144,19 +148,50 @@ RCDEV.runs.iso = async function (api, params) {
     api.pump(1);
   }
 
-  // &report=1: what the pass that shows hostiles through walls made of each hostile, for a test
-  // that reads the page (--dump-dom) in place of a picture.
+  // &report=1: for a test that reads the page (--dump-dom) in place of a picture.
+  //   hostiles    what the pass that shows hostiles through walls made of each
+  //   figureSeen  how many of FIGURE_POINTS, up the figure's body, the picture shows: at each, the
+  //               frame drawn with the figure differs from the next drawn without it
   if (params.report) {
+    const hostiles = state.enemies.map((enemy) => ({
+      type: enemy.type,
+      cells: Number(Math.hypot(enemy.x - player.x, enemy.y - player.y).toFixed(2)),
+      attackState: enemy.attackState,
+      ghost: Number(RC.debug.scene.ghostOf(enemy).toFixed(2)),
+    }));
+    const FIGURE_POINTS = [0.25, 0.4, 0.55, 0.7];
+    const PATCH = 5;
+    const DIFFERENT = 14;
+    const game = document.getElementById("game");
+    const copy = document.createElement("canvas");
+    copy.width = game.width;
+    copy.height = game.height;
+    const context = copy.getContext("2d", { willReadFrequently: true });
+    const point = [0, 0, 0];
+    const patches = () => {
+      api.pump(1);
+      context.drawImage(game, 0, 0);
+      return FIGURE_POINTS.map((height) => {
+        RC.debug.renderer.projectToScreen(point, player.x, height, player.y);
+        const x = Math.round((point[0] * 0.5 + 0.5) * game.width) - (PATCH >> 1);
+        const y = Math.round((0.5 - point[1] * 0.5) * game.height) - (PATCH >> 1);
+        return context.getImageData(x, y, PATCH, PATCH).data;
+      });
+    };
+    const shown = patches();
+    RC.debug.scene.figureShown = false;
+    const gone = patches();
+    RC.debug.scene.figureShown = true;
+    const figureSeen = shown.filter((patch, at) => {
+      let sum = 0;
+      for (let i = 0; i < patch.length; i += 1) {
+        sum += Math.abs(patch[i] - gone[at][i]);
+      }
+      return sum / patch.length > DIFFERENT;
+    }).length;
     const pre = document.createElement("pre");
     pre.id = "isoReport";
-    pre.textContent = JSON.stringify(
-      state.enemies.map((enemy) => ({
-        type: enemy.type,
-        cells: Number(Math.hypot(enemy.x - player.x, enemy.y - player.y).toFixed(2)),
-        attackState: enemy.attackState,
-        ghost: Number(RC.debug.scene.ghostOf(enemy).toFixed(2)),
-      })),
-    );
+    pre.textContent = JSON.stringify({ hostiles, figureSeen, of: FIGURE_POINTS.length });
     document.body.append(pre);
   }
 };

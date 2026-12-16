@@ -1101,11 +1101,23 @@ html[data-input="touch"] .belt-keys {
   transform-origin: center bottom;
 }
 
+/* Only the overhead view has a top edge to be off: between the wave plate and the map. */
+.edge-mark.top {
+  left: 54%;
+  right: 22%;
+  top: 0;
+  height: 2.6%;
+  background: linear-gradient(to bottom, var(--bands));
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+  transform-origin: center top;
+}
+
 .edge-mark.urgent.left,
 .edge-mark.urgent.right {
   animation: edge-urgent-side 0.3s steps(2, jump-none) infinite;
 }
 
+.edge-mark.urgent.top,
 .edge-mark.urgent.bottom {
   animation: edge-urgent-low 0.3s steps(2, jump-none) infinite;
 }

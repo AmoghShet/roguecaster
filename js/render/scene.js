@@ -146,6 +146,40 @@
       }
     });
 
+    const MARK_SIDES = ["left", "right", "bottom", "top"];
+    const marks = Object.fromEntries(MARK_SIDES.map((side) => [side, { level: 0, urgent: false }]));
+    const markPoint = [0, 0, 0];
+    function raiseMark(side, level, urgent) {
+      marks[side].level = Math.max(marks[side].level, level);
+      marks[side].urgent = marks[side].urgent || urgent;
+    }
+
+    // The marks at the picture's edges. In the frame's own view the sim's sides are the
+    // picture's, with what is behind marked at the bottom. Seen from overhead a threat is marked
+    // on the edge it is off, and one on the picture needs no mark.
+    function readMarks(overhead) {
+      for (const side of MARK_SIDES) {
+        marks[side].level = 0;
+        marks[side].urgent = false;
+      }
+      const { edges, threats } = sim.state;
+      if (!overhead) {
+        raiseMark("left", edges.left.level, edges.left.urgent);
+        raiseMark("right", edges.right.level, edges.right.urgent);
+        raiseMark("bottom", edges.behind.level, edges.behind.urgent);
+        return marks;
+      }
+      for (const { at, level, urgent } of threats) {
+        renderer.projectToScreen(markPoint, at.x, OVERHEAD_RULES.aimHeight, at.y);
+        const [across, up] = markPoint;
+        if (Math.abs(across) <= 1 && Math.abs(up) <= 1) {
+          continue;
+        }
+        raiseMark(Math.abs(across) >= Math.abs(up) ? (across > 0 ? "right" : "left") : up > 0 ? "top" : "bottom", level, urgent);
+      }
+      return marks;
+    }
+
     function updateCamera(dt, alpha, live) {
       const state = sim.state;
       const player = state.player;
@@ -197,6 +231,7 @@
       look.chromatic = overhead ? OVERHEAD_RULES.chromatic : EYE_LOOK.chromatic;
       look.voidColor = overhead ? OVERHEAD_RULES.voidColor : null;
       look.fogFrom = overhead ? playerAt : null;
+      look.ghostLine = OVERHEAD_RULES.ghost.line;
       look.cut.radius = overhead ? OVERHEAD_RULES.cutRadius : 0;
       look.cut.x = x;
       look.cut.y = OVERHEAD_RULES.aimHeight;
@@ -223,7 +258,9 @@
         pitch: -pitch,
         roll: 0,
       });
-      figure.draw(dt, time, x, y, player.angle + (live ? sim.pendingTurn() : 0));
+      if (api.figureShown) {
+        figure.draw(dt, time, x, y, player.angle + (live ? sim.pendingTurn() : 0));
+      }
     }
 
     function menuCamera(x, y, yaw) {
@@ -283,15 +320,14 @@
       renderer.viewParticles.update(dt);
 
       hitFlash = Math.max(0, hitFlash - ownDt * 1.8);
-      // Seen from overhead, "ahead" for the marks at the picture's edges is up the picture, and
-      // the marks for threats outside a first-person view have nothing to say.
+      // Seen from overhead, "ahead" for the marks of a hit is up the picture.
       const overhead = sim.overhead && hasArena && !menu;
       feedback.update(dt, {
         project: renderer.projectToScreen,
         playerAngle: overhead ? OVERHEAD_RULES.yaw : state.player.angle,
         spread: viewmodel.spread,
-        visible: live && !overhead,
-        edges: state.edges,
+        visible: live,
+        marks: readMarks(overhead),
       });
 
       return renderer.render({
@@ -305,7 +341,8 @@
 
     // weaponShown: the Archive's district pictures are taken with the weapon out of the view.
     // ghostOf(enemy): how far a hostile shows through walls in the overhead view, for dev tools.
-    const api = { beforeStep, frame, showcase: showcase.set, weaponShown: true, ghostOf: actors.ghostOf };
+    // figureShown: dev/runs/iso.js draws a frame without the figure, to find what of it a wall hides.
+    const api = { beforeStep, frame, showcase: showcase.set, weaponShown: true, figureShown: true, ghostOf: actors.ghostOf };
     return api;
   }
 

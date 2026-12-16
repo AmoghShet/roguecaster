@@ -1592,10 +1592,11 @@
     // Walls between the lens and the frame are cut open in a circle this many pixels across its
     // radius, on a picture 720 tall.
     cutRadius: 120,
-    // A hostile a wall hides shows through it as a faint shape when it is within `near` cells of
-    // the frame (in `pale`), or winding up or carrying out an attack (in its own warning colour).
+    // A hostile a wall hides shows through it as a line round its shape, `line` cells wide, when
+    // it is within `near` cells of the frame (at `faint` of the line's full strength), or winding
+    // up or carrying out an attack (at full). What it has sent at the frame shows the same way.
     // `fade`: seconds to come and go. `spared`: hostiles the nearness rule leaves hidden.
-    ghost: { near: 3, fade: 0.2, pale: [0.34, 0.33, 0.4], warned: 0.75, spared: ["shade"] },
+    ghost: { near: 3, fade: 0.2, line: 0.028, color: [1, 0.09, 0.06], faint: 0.55, spared: ["shade"] },
   };
 
   const CHEAT_CYCLE = 0.25;

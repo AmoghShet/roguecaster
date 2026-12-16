@@ -36,9 +36,11 @@
     // person). fogFrom: where fog is measured from, [x, y, z], or null for the eye. voidColor:
     // what lies beyond the site, or null for the fog's colour. cut: walls between the lens and
     // this point are cut open inside `radius` pixels of it on a picture 720 tall; 0 is no cut.
+    // ghostLine: how wide, in cells, the line is round a shape that shows through a wall.
     fogFrom: null,
     voidColor: null,
     cut: { x: 0, y: 0, z: 0, radius: 0 },
+    ghostLine: 0,
   };
 
   function createRenderer(canvas) {
@@ -47,6 +49,7 @@
     const programs = {
       world: glx.createProgram(gl, "world", shaders.WORLD_VS, shaders.WORLD_FS, { aPos: 0, aNormal: 1, aLayer: 2 }),
       prim: glx.createProgram(gl, "prim", shaders.PRIM_VS, shaders.PRIM_FS, sharedPrimAttributes),
+      ghost: glx.createProgram(gl, "ghost", shaders.GHOST_VS, shaders.GHOST_FS, sharedPrimAttributes),
       particle: glx.createProgram(gl, "particle", shaders.PARTICLE_VS, shaders.PARTICLE_FS, {
         aCorner: 0,
         aCenter: 1,
@@ -327,7 +330,7 @@
       const beyond = look.voidColor || look.fogColor;
       gl.clearColor(beyond[0], beyond[1], beyond[2], 1);
       gl.depthMask(true);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
       gl.enable(gl.CULL_FACE);
@@ -352,23 +355,37 @@
       gl.drawArrays(gl.TRIANGLES, 0, world.mesh.vertexCount);
       drawCalls += 1;
 
-      bindLitProgram(programs.prim, lightCount);
-      gl.uniform1f(programs.prim.uniforms.uRigLayer, textures.LAYERS.rigMetal);
-      gl.uniform1f(programs.prim.uniforms.uTexelDensity, look.rigTexelDensity);
-      // What shows through walls is drawn now, while the world is all that has been drawn: only
-      // where the world is in front of a shape, and the brighter of the two is kept, so a shape's
-      // overlapping parts do not add up.
-      gl.uniform1f(programs.prim.uniforms.uGhost, 1);
+      // What shows through walls is drawn now, while the world is all that has been drawn, and
+      // only where the world is in front of a shape. It shows as a line round it: the shapes are
+      // first marked in the stencil and not drawn, then drawn grown by the line's width wherever
+      // no mark is. A figure of many parts gets one line round the whole of it that way, and the
+      // brighter of two lines is kept where they cross.
+      gl.useProgram(programs.ghost.program);
+      gl.uniformMatrix4fv(programs.ghost.uniforms.uViewProj, false, viewProj);
       gl.depthFunc(gl.GREATER);
       gl.depthMask(false);
+      gl.enable(gl.STENCIL_TEST);
+      gl.stencilFunc(gl.ALWAYS, 1, 0xff);
+      gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+      gl.colorMask(false, false, false, false);
+      gl.uniform1f(programs.ghost.uniforms.uGrow, 0);
+      drawCalls += ghostBatch.draw();
+      gl.colorMask(true, true, true, true);
+      gl.stencilFunc(gl.NOTEQUAL, 1, 0xff);
+      gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+      gl.uniform1f(programs.ghost.uniforms.uGrow, look.ghostLine);
       gl.enable(gl.BLEND);
       gl.blendEquation(gl.MAX);
       drawCalls += ghostBatch.draw();
       gl.blendEquation(gl.FUNC_ADD);
       gl.disable(gl.BLEND);
+      gl.disable(gl.STENCIL_TEST);
       gl.depthMask(true);
       gl.depthFunc(gl.LEQUAL);
-      gl.uniform1f(programs.prim.uniforms.uGhost, 0);
+
+      bindLitProgram(programs.prim, lightCount);
+      gl.uniform1f(programs.prim.uniforms.uRigLayer, textures.LAYERS.rigMetal);
+      gl.uniform1f(programs.prim.uniforms.uTexelDensity, look.rigTexelDensity);
       drawCalls += worldBatch.draw();
 
       gl.enable(gl.BLEND);

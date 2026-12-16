@@ -9,8 +9,6 @@
   const INDICATOR_LIFE = 0.68;
   const NUMBER_HEIGHT = 0.95;
   const EDGES = ["top", "bottom", "left", "right"];
-  // The sim's edges (sim/edges.js), and the side of the view each is marked on.
-  const MARK_SIDES = { left: "left", right: "right", behind: "bottom" };
   // A mark comes up at once and goes down over a moment, so it does not flicker as a hostile
   // crosses a line. Per second.
   const MARK_FADE = 3.5;
@@ -27,6 +25,7 @@
     const numbers = [];
     const indicators = [];
     const projected = [0, 0, 0];
+    const aim = { across: 0, up: 0, known: true };
     let confirmTimer = 0;
     let confirmLife = 0.12;
 
@@ -37,7 +36,7 @@
       return node;
     }
     const edges = Object.fromEntries(EDGES.map((side) => [side, element(`damage-edge ${side}`)]));
-    const marks = Object.entries(MARK_SIDES).map(([side, at]) => ({ side, node: element(`edge-mark ${at}`), shown: 0 }));
+    const marks = EDGES.map((side) => ({ side, node: element(`edge-mark ${side}`), shown: 0 }));
     const confirm = element("hit-confirm");
     confirm.innerHTML = "<i></i><i></i><i></i><i></i>";
     const numberLayer = element("damage-numbers");
@@ -76,6 +75,17 @@
         confirm.classList.toggle("kill", kill);
       },
 
+      // Where the aim is on the picture, -1 to 1 across and up: the middle of the frame's own
+      // view, the cursor over the overhead one. aimAt(null) when there is nothing to aim by, and
+      // then no hit is ticked.
+      aimAt(across, up) {
+        aim.known = across !== null;
+        if (aim.known) {
+          aim.across = across;
+          aim.up = up;
+        }
+      },
+
       damageIndicator(worldAngle) {
         indicators.push({ worldAngle, life: INDICATOR_LIFE });
         if (indicators.length > MAX_INDICATORS) {
@@ -94,7 +104,8 @@
         }
       },
 
-      // view: { project(out, x, y, z) -> [ndcX, ndcY, w], playerAngle, spread, visible, edges }
+      // view: { project(out, x, y, z) -> [ndcX, ndcY, w], playerAngle, spread, visible, marks }
+      // marks: { level, urgent } for each side of the picture.
       update(dt, view) {
         const emPixels = stage.height / VIEW_HEIGHT / V1_PIXEL_EM;
         for (let i = numbers.length - 1; i >= 0; i -= 1) {
@@ -142,14 +153,16 @@
         }
 
         for (const mark of marks) {
-          const { level, urgent } = view.edges[mark.side];
+          const { level, urgent } = view.marks[mark.side];
           mark.shown = Math.max(level, mark.shown - dt * MARK_FADE);
           write.style(mark.node, "opacity", (view.visible ? mark.shown : 0).toFixed(2));
           write.flag(mark.node, "urgent", urgent);
         }
 
         confirmTimer = Math.max(0, confirmTimer - dt * 1.8);
-        write.variable(confirm, "--k", (confirmTimer / confirmLife).toFixed(2));
+        write.style(confirm, "left", `${((aim.across * 0.5 + 0.5) * 100).toFixed(2)}%`);
+        write.style(confirm, "top", `${((0.5 - aim.up * 0.5) * 100).toFixed(2)}%`);
+        write.variable(confirm, "--k", (aim.known ? confirmTimer / confirmLife : 0).toFixed(2));
         write.variable(crosshair, "--spread", clamp(view.spread, 0, 1.2).toFixed(2));
         write.style(crosshair, "visibility", view.visible ? "visible" : "hidden");
       },
