@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Roguecaster // overhead test</title>
+    <base href="../" />
+    <meta name="theme-color" content="#050406" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Roguecaster" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="icons/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="stylesheet" href="overhead/styles/main.css" />
+  </head>
+  <body>
+    <main class="frame" id="frame">
+      <div class="lid">
+        <div class="stage" id="stage">
+          <canvas id="game" tabindex="0" aria-label="Roguecaster game canvas"></canvas>
+          <div id="feedback"></div>
+          <div class="crosshair" id="crosshair" aria-hidden="true"></div>
+          <div class="hud" id="hud"></div>
+          <div class="relay-plot plate hidden" id="minimapFrame"><canvas id="minimap" aria-hidden="true"></canvas></div>
+          <section class="overlay hidden" id="overlay" data-mode="hidden"></section>
+          <pre class="debug hidden" id="debug"></pre>
+          <p class="fatal hidden" id="fatal"></p>
+        </div>
+      </div>
+      <div class="hinge" aria-hidden="true"><i></i><i><b>Roguecaster</b></i><i></i></div>
+      <div class="deck" id="deck">
+        <div class="deck-screen">
+          <div class="deck-rail" id="deckRail"></div>
+          <div class="deck-body">
+            <div class="deck-plot" id="deckPlot"></div>
+            <div class="deck-kit" id="deckKit"></div>
+          </div>
+        </div>
+        <div class="deck-pad" id="deckPad"></div>
+      </div>
+      <div class="touch hidden" id="touch" aria-hidden="true"></div>
+      <p class="rotate-notice" id="rotateNotice"></p>
+    </main>
+
+    <script src="overhead/js/core/namespace.js"></script>
+    <script src="overhead/js/core/math.js"></script>
+    <script src="overhead/js/core/rng.js"></script>
+    <script src="overhead/js/core/grid.js"></script>
+    <script src="overhead/js/core/settings.js"></script>
+
+    <script src="overhead/js/data/constants.js"></script>
+    <script src="overhead/js/data/weapons.js"></script>
+    <script src="overhead/js/data/powerups.js"></script>
+    <script src="overhead/js/data/enemies.js"></script>
+    <script src="overhead/js/data/upgrades.js"></script>
+    <script src="overhead/js/data/modules.js"></script>
+    <script src="overhead/js/data/waves.js"></script>
+    <script src="overhead/js/data/archive.js"></script>
+    <script src="overhead/js/data/audio.js"></script>
+    <script src="overhead/js/data/cheats.js"></script>
+    <script src="overhead/js/data/copy.js"></script>
+    <script src="overhead/js/data/v3.js"></script>
+
+    <script src="overhead/js/sim/core.js"></script>
+    <script src="overhead/js/sim/arena.js"></script>
+    <script src="overhead/js/sim/player.js"></script>
+    <script src="overhead/js/sim/combat.js"></script>
+    <script src="overhead/js/sim/enemies.js"></script>
+    <script src="overhead/js/sim/waves.js"></script>
+    <script src="overhead/js/sim/meta.js"></script>
+    <script src="overhead/js/sim/v3.js"></script>
+    <script src="overhead/js/sim/ground.js"></script>
+    <script src="overhead/js/sim/twists.js"></script>
+    <script src="overhead/js/sim/formations.js"></script>
+    <script src="overhead/js/sim/muster.js"></script>
+    <script src="overhead/js/sim/caches.js"></script>
+    <script src="overhead/js/sim/modules.js"></script>
+    <script src="overhead/js/sim/refit.js"></script>
+    <script src="overhead/js/sim/districts.js"></script>
+    <script src="overhead/js/sim/annexes.js"></script>
+    <script src="overhead/js/sim/armaments.js"></script>
+    <script src="overhead/js/sim/seals.js"></script>
+    <script src="overhead/js/sim/hostiles.js"></script>
+    <script src="overhead/js/sim/rams.js"></script>
+    <script src="overhead/js/sim/mites.js"></script>
+    <script src="overhead/js/sim/sighters.js"></script>
+    <script src="overhead/js/sim/shades.js"></script>
+    <script src="overhead/js/sim/arrivals.js"></script>
+    <script src="overhead/js/sim/grenades.js"></script>
+    <script src="overhead/js/sim/chart.js"></script>
+    <script src="overhead/js/sim/edges.js"></script>
+    <script src="overhead/js/sim/starts.js"></script>
+    <script src="overhead/js/sim/notes.js"></script>
+
+    <script src="overhead/js/render/gl.js"></script>
+    <script src="overhead/js/render/shaders.js"></script>
+    <script src="overhead/js/render/textures.js"></script>
+    <script src="overhead/js/render/lightgrid.js"></script>
+    <script src="overhead/js/render/worldmesh.js"></script>
+    <script src="overhead/js/render/primitives.js"></script>
+    <script src="overhead/js/render/particles.js"></script>
+    <script src="overhead/js/render/rig.js"></script>
+    <script src="overhead/js/render/rigs/kit.js"></script>
+    <script src="overhead/js/render/rigs/scout.js"></script>
+    <script src="overhead/js/render/rigs/brute.js"></script>
+    <script src="overhead/js/render/rigs/spitter.js"></script>
+    <script src="overhead/js/render/rigs/skulker.js"></script>
+    <script src="overhead/js/render/rigs/relay.js"></script>
+    <script src="overhead/js/render/rigs/bulwark.js"></script>
+    <script src="overhead/js/render/rigs/seeder.js"></script>
+    <script src="overhead/js/render/rigs/arrestor.js"></script>
+    <script src="overhead/js/render/rigs/ram.js"></script>
+    <script src="overhead/js/render/rigs/mite.js"></script>
+    <script src="overhead/js/render/rigs/sighter.js"></script>
+    <script src="overhead/js/render/rigs/shade.js"></script>
+    <script src="overhead/js/render/rigs/rifle.js"></script>
+    <script src="overhead/js/render/rigs/shotgun.js"></script>
+    <script src="overhead/js/render/rigs/lance.js"></script>
+    <script src="overhead/js/render/rigs/mortar.js"></script>
+    <script src="overhead/js/render/rigs/katana.js"></script>
+    <script src="overhead/js/render/rigs/blade.js"></script>
+    <script src="overhead/js/render/rigs/frame.js"></script>
+    <script src="overhead/js/render/renderer.js"></script>
+    <script src="overhead/js/render/draw.js"></script>
+    <script src="overhead/js/render/actors.js"></script>
+    <script src="overhead/js/render/props.js"></script>
+    <script src="overhead/js/render/viewmodel.js"></script>
+    <script src="overhead/js/render/figure.js"></script>
+    <script src="overhead/js/render/impacts.js"></script>
+    <script src="overhead/js/render/world.js"></script>
+    <script src="overhead/js/render/showcase.js"></script>
+    <script src="overhead/js/render/scene.js"></script>
+
+    <script src="overhead/js/audio/sfx-data.js"></script>
+    <script src="overhead/js/audio/sfx-data-v3.js"></script>
+    <script src="overhead/js/audio/audio.js"></script>
+
+    <script src="overhead/js/ui/dom.js"></script>
+    <script src="overhead/js/ui/hold.js"></script>
+    <script src="overhead/js/ui/skin.js"></script>
+    <script src="overhead/js/ui/nav.js"></script>
+    <script src="overhead/js/ui/archive.js"></script>
+    <script src="overhead/js/ui/overlay.js"></script>
+    <script src="overhead/js/ui/hud.js"></script>
+    <script src="overhead/js/ui/minimap.js"></script>
+    <script src="overhead/js/ui/feedback.js"></script>
+    <script src="overhead/js/ui/deck.js"></script>
+    <script src="overhead/js/ui/touch.js"></script>
+    <script src="overhead/js/ui/death.js"></script>
+    <script src="overhead/js/ui/interface.js"></script>
+
+    <script src="overhead/js/main.js"></script>
+  </body>
+</html>

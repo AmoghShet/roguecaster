@@ -1,0 +1,337 @@
+(function () {
+  "use strict";
+  const RC = globalThis.RC;
+  const { STEP } = RC.sim;
+  const { requireElement } = RC.ui.dom;
+
+  const MENU_OVERLAYS = ["foundry", "wiki", "controls", "settings"];
+  const { SETTINGS_KEY, SETTINGS, OVERHEAD_RULES } = RC.data.v3;
+  // The most time one frame may stand for, in seconds. v1 stopped at 0.033 and ran slow below 30
+  // frames a second. A screen held to 30 (a phone or laptop saving battery) shows every frame for
+  // a hair longer than that, so there the game was always a little slow and dropped a step every
+  // second or two. This much room keeps it in real time down to 10 frames a second.
+  const LONGEST_FRAME = 0.1;
+
+  const canvas = requireElement("game");
+  const debugNode = requireElement("debug");
+  const fatalNode = requireElement("fatal");
+
+  window.addEventListener("error", (event) => {
+    fatalNode.textContent = event.message;
+    fatalNode.classList.remove("hidden");
+  });
+
+  const seed = (Math.random() * 0x100000000) >>> 0;
+  const sim = RC.sim.createSim({ seed, storage: localStorage });
+  const settings = RC.core.createSettings(localStorage, SETTINGS_KEY, SETTINGS);
+  if (sim.takeOldMusicSwitch()) {
+    settings.place("music", 0);
+  }
+  const keepTurnScale = () => {
+    sim.turnScale = settings.value("turn");
+  };
+  keepTurnScale();
+  settings.onChange(keepTurnScale);
+  // The overhead view's code is kept on the device, so it outlasts the descent it was typed in.
+  sim.setOverhead(settings.position("overhead") === 1);
+  document.documentElement.dataset.view = sim.overhead ? "overhead" : "eye";
+  sim.on("view", ({ overhead }) => {
+    settings.place("overhead", overhead ? 1 : 0);
+    document.documentElement.dataset.view = overhead ? "overhead" : "eye";
+    // The cursor is the overhead view's aim, so it is let go.
+    if (overhead) {
+      document.exitPointerLock();
+    }
+  });
+  const renderer = RC.render.createRenderer(canvas);
+  const feedback = RC.ui.createFeedback();
+  const death = RC.ui.createDeath(sim);
+  const scene = RC.render.createScene(renderer, sim, feedback, death);
+  const audio = RC.audio.createAudio(sim, settings);
+  const ui = RC.ui.createInterface(sim, {
+    showcase: scene.showcase,
+    readout: () => debugNode.classList.toggle("hidden"),
+    afterDeath: death.whenDone,
+    settings,
+  });
+  const touch = RC.ui.createTouch(sim);
+  const state = sim.state;
+  let pointerLocked = false;
+
+  sim.on("pointer", ({ lock }) => {
+    // The lock is how a mouse turns the view; phones have no such thing to ask for.
+    if (touch.active) {
+      return;
+    }
+    if (!lock) {
+      document.exitPointerLock();
+      return;
+    }
+    canvas.focus();
+    if (sim.overhead) {
+      return;
+    }
+    // Chrome refuses a re-lock for about a second after Escape; the next click on the view asks again.
+    canvas.requestPointerLock()?.catch(() => {});
+  });
+
+  // Seen from overhead, the frame aims at the floor under the cursor. The cursor stays where it
+  // is on the picture while the player moves under it, so the aim is taken again every frame.
+  // Only a mouse has a cursor: a finger steers through the pad, and where it last touched the
+  // page is not an aim.
+  const cursor = { x: 0, y: 0, known: false };
+  const aimPoint = new Float32Array(3);
+  function trackCursor(event) {
+    cursor.known = event.pointerType === "mouse";
+    cursor.x = event.clientX;
+    cursor.y = event.clientY;
+  }
+  document.addEventListener("pointermove", trackCursor);
+  document.addEventListener("pointerdown", trackCursor);
+
+  function aimAtCursor() {
+    if (!sim.overhead) {
+      feedback.aimAt(0, 0);
+      return;
+    }
+    if (!cursor.known) {
+      feedback.aimAt(null);
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const across = ((cursor.x - rect.left) / rect.width) * 2 - 1;
+    const up = 1 - ((cursor.y - rect.top) / rect.height) * 2;
+    feedback.aimAt(across, up);
+    if (renderer.floorPoint(aimPoint, across, up, OVERHEAD_RULES.aimHeight)) {
+      sim.aimAt(aimPoint[0], aimPoint[2]);
+    }
+  }
+
+  // Mouse 1 or Space is down.
+  let triggerHeld = false;
+
+  function handleKeyDown(event) {
+    // A key typed into the pause hold's code line is text, not a control.
+    if (event.target instanceof HTMLInputElement) {
+      return;
+    }
+    if (!event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      sim.processCheatKey(event.key);
+    }
+
+    if (event.code === "Space" || event.code === "Tab") {
+      event.preventDefault();
+    }
+
+    if (event.code === "Backquote") {
+      debugNode.classList.toggle("hidden");
+      return;
+    }
+
+    if (event.code === "Escape") {
+      if (!state.running && MENU_OVERLAYS.includes(state.overlayMode)) {
+        sim.showOverlay("start");
+        return;
+      }
+      if (state.pendingBuffChoice) {
+        sim.chooseOfferedBuff(state.pendingBuffChoice, "card");
+        return;
+      }
+      if (state.paused && (state.overlayMode === "wiki" || state.overlayMode === "settings")) {
+        sim.showOverlay("pause");
+        return;
+      }
+      if (state.paused) {
+        sim.resumeRun();
+        return;
+      }
+      if (state.running && !state.gameOver && !pointerLocked) {
+        sim.pauseRun();
+        return;
+      }
+    }
+
+    if (ui.handleKey(event) || !state.running || state.paused) {
+      return;
+    }
+
+    if (event.code === "Digit1") {
+      sim.switchWeapon(sim.state.weaponInventory[0]);
+    } else if (event.code === "Digit2") {
+      sim.switchWeapon(sim.state.weaponInventory[1]);
+    } else if (event.code === "Tab") {
+      sim.cycleWeapons(1);
+    } else if (event.code === "Space") {
+      if (!event.repeat) {
+        triggerHeld = true;
+        sim.applyMouseTurn();
+        sim.fireActiveWeapon();
+      }
+    } else if (event.code === "KeyV") {
+      sim.applyMouseTurn();
+      sim.performMelee();
+    } else if (event.code === "KeyR") {
+      if (!event.repeat) {
+        sim.callWave();
+      }
+    } else if (event.code === "KeyF" || event.code === "KeyG") {
+      if (!event.repeat) {
+        sim.applyMouseTurn();
+        sim.throwGrenade(event.code === "KeyF" ? "frag" : "shock");
+      }
+    } else {
+      state.keys.add(event.code);
+    }
+  }
+
+  window.addEventListener("keydown", handleKeyDown);
+  window.addEventListener("keyup", (event) => {
+    state.keys.delete(event.code);
+    if (event.code === "Space") {
+      triggerHeld = false;
+    }
+  });
+  window.addEventListener("mouseup", (event) => {
+    if (event.button === 0) {
+      triggerHeld = false;
+    }
+  });
+  // A mouse press counts as the gesture sound needs; a finger only counts once it lifts.
+  window.addEventListener("pointerdown", () => audio.unlock(), { passive: true });
+  window.addEventListener("pointerup", () => audio.unlock(), { passive: true });
+  window.addEventListener("keydown", () => audio.unlock(), { capture: true });
+  window.addEventListener("blur", () => {
+    triggerHeld = false;
+    sim.pauseRun("pointerlock");
+  });
+  // A phone sent to its home screen hides the page without ever blurring the window.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      sim.pauseRun("pointerlock");
+    }
+  });
+
+  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+
+  canvas.addEventListener("mousedown", (event) => {
+    if (!state.running || state.paused) {
+      return;
+    }
+    sim.requestGameplayFocus();
+    aimAtCursor();
+    sim.applyMouseTurn();
+    if (event.button === 2) {
+      sim.performMelee();
+    } else if (event.button === 0) {
+      triggerHeld = true;
+      sim.fireActiveWeapon();
+    }
+  });
+
+  canvas.addEventListener(
+    "wheel",
+    (event) => {
+      if (!state.running || state.paused) {
+        return;
+      }
+      event.preventDefault();
+      sim.requestGameplayFocus();
+      sim.cycleWeapons(event.deltaY > 0 ? 1 : -1);
+    },
+    { passive: false },
+  );
+
+  document.addEventListener("pointerlockchange", () => {
+    const wasLocked = pointerLocked;
+    pointerLocked = document.pointerLockElement === canvas;
+    if (wasLocked && !pointerLocked && state.running && !state.paused && !state.gameOver && !sim.overhead) {
+      sim.pauseRun("pointerlock");
+    }
+  });
+
+  document.addEventListener("mousemove", (event) => {
+    if (pointerLocked && state.running && !state.paused) {
+      state.mouseDelta += event.movementX;
+    }
+  });
+
+  // A katana cut that lands holds the world still for a moment as the blade arrives:
+  // [frames until the blade is there, frames held], by cut number.
+  const KATANA_STOP = [null, [1, 2], [3, 2], [4, 3], [6, 5]];
+  let hitStop = { wait: 0, hold: 0 };
+  sim.on("katanaCut", ({ number, hit }) => {
+    if (hit) {
+      hitStop = { wait: KATANA_STOP[number][0], hold: KATANA_STOP[number][1] };
+    }
+  });
+
+  // A frag that kills holds the world for a moment too.
+  sim.on("grenadeBurst", ({ grenade }) => {
+    if (grenade.kills > 0) {
+      hitStop = { wait: 0, hold: 3 };
+    }
+  });
+
+  let last = 0;
+  let accumulator = 0;
+  let smoothedMs = 16.7;
+  let smoothedWork = 0;
+
+  function tick(timestamp) {
+    const began = performance.now();
+    const elapsed = last ? timestamp - last : 16.7;
+    last = timestamp;
+    const frameDt = Math.min(elapsed / 1000, LONGEST_FRAME);
+
+    audio.update(frameDt);
+    touch.update();
+    aimAtCursor();
+    // The rifle keeps firing at its own rate while Mouse 1 or Space is held. The other weapons
+    // fire once per press: each of their shots is a decision.
+    if (triggerHeld && state.running && !state.paused && state.overlayMode === "hidden" && state.activeWeaponId === "rifle") {
+      sim.applyMouseTurn();
+      sim.fireActiveWeapon();
+    }
+
+    if (hitStop.wait > 0) {
+      hitStop.wait -= 1;
+      accumulator += frameDt;
+    } else if (hitStop.hold > 0) {
+      hitStop.hold -= 1;
+    } else {
+      accumulator += frameDt;
+    }
+    while (accumulator >= STEP) {
+      scene.beforeStep();
+      if (!sim.step()) {
+        accumulator = 0;
+        break;
+      }
+      accumulator -= STEP;
+    }
+
+    ui.update();
+    death.update(frameDt);
+    const stats = scene.frame(frameDt, accumulator / STEP);
+
+    smoothedMs += (elapsed - smoothedMs) * 0.05;
+    // "script" is this page's own work in a frame. A frame far longer than its script is waiting
+    // on the graphics chip or on the browser, not on the game's code.
+    smoothedWork += (performance.now() - began - smoothedWork) * 0.05;
+    if (!debugNode.classList.contains("hidden")) {
+      debugNode.textContent =
+        `${(1000 / smoothedMs).toFixed(0)} fps  ${smoothedMs.toFixed(1)} ms  script ${smoothedWork.toFixed(1)} ms\n` +
+        `${stats.width}x${stats.height}  ${stats.drawCalls} draws  screen x${window.devicePixelRatio}\n` +
+        `${renderer.worldParticles.count} particles  ${state.enemies.length} enemies\n` +
+        `seed ${seed}  wave ${state.wave}  map ${state.mapWidth}x${state.mapHeight}`;
+    }
+  }
+
+  function frame(timestamp) {
+    tick(timestamp);
+    requestAnimationFrame(frame);
+  }
+
+  RC.debug = { sim, renderer, scene, audio, feedback, settings, seed, tick };
+  requestAnimationFrame(frame);
+})();
