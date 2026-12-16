@@ -390,7 +390,24 @@ RCDEV.runs.upright = async function (api, params) {
     up(12);
     pump(1);
     check("it fires when the thumb lifts, the way it was pointed", shots.join() === "shotgun" && turnFrom(state.player.angle, yaw - Math.PI / 2) < 0.02, shots.join());
+    // And a grenade's button holds it, which shows where it will land, until the thumb lifts.
+    state.grenades.endless = true;
+    state.grenades.belt = 2;
+    state.time += 2;
+    const flying = state.grenades.flying.length;
+    const fragNode = node('.deck-button[data-touch="frag"]');
+    down(14, ...centre(fragNode));
+    pump(2);
+    check("from overhead, Frag held is a grenade in hand, not yet thrown", state.grenades.held === "frag" && state.grenades.flying.length === flying, `held ${state.grenades.held}`);
+    up(14);
+    pump(1);
+    check("and the thumb lifting throws it", state.grenades.held === null && state.grenades.flying.length === flying + 1);
     sim.setOverhead(false);
+    state.time += 2;
+    down(15, ...centre(fragNode));
+    pump(1);
+    check("in the frame's own view Frag throws at the press", state.grenades.held === null && state.grenades.flying.length === flying + 2);
+    up(15);
     state.player.fireCooldown = 0;
     shots.length = 0;
     down(13, fx, fy);
