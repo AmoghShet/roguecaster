@@ -20,6 +20,7 @@ Two things, asked for together on 2026-12-16:
 | Lighting | The room's own lights at full, as in first person. No pool of light on the player. |
 | Walls in front of the player | Cut open round the player. |
 | Player figure | Design B, "the runner": lean, hunched on long legs, the icon's oval for a face. |
+| Hostiles behind walls | Shown through the wall as a faint tint, but only when near the player or attacking the player. Otherwise a wall hides them. |
 | Mute switch | Goes, once there is a settings page. |
 
 ## 2. What does not change
@@ -128,7 +129,23 @@ It is not a true isometric projection. It is a long lens from far off (about 20 
 - It is a few lines in the world's fragment shader and three values the renderer sets each frame: the player's place on the picture, the player's place in the world, and the way the camera looks. With the radius at zero, which is what first person uses, it does nothing.
 - The mock-up did exactly this through a patch applied as the shaders compiled, so the method is proven on a pillar and in a one-cell corridor.
 
-**What the cut does not fix.** A hostile standing in the strip behind a wall, away from the player, is hidden until it leaves the strip. Section 8 (R2) says how that is measured and what is built if it matters.
+**Hostiles behind walls.** The cut shows the player. It does not show a hostile standing in the strip a wall hides somewhere else in the room, and that hostile can see the player perfectly well. The owner's rule (2026-12-17): such a hostile is drawn through the wall as a faint tint, but only when it matters. Walls go on hiding everything else, so the overhead view does not hand the player the whole map.
+
+A hostile hidden by a wall is tinted when either is true:
+
+- **It is near.** Within 3 cells of the player. A Scout covers that in a little over a second, the slower hostiles in about two, so nothing reaches the player without having been shown.
+- **It is attacking the player.** From the start of its wind-up to the end of the attack, at any distance: a Ram that has planted at the far end of a hall, a Sighter taking its lock, a Spitter about to fire. This is the wind-up the sim already has and already shows in first person as a glow; nothing new is decided per hostile. What it has sent at the player (a bolt, a lob, a ring) is tinted in flight too, for the same reason.
+
+How it looks:
+
+- **Near**: a pale, faint shape of the hostile. It says "something is there".
+- **Attacking**: the same shape in the hostile's own warning colour, brightening as the wind-up runs. It says "this is about to hit you".
+- It fades in and out over a fifth of a second, so nothing pops at the edge of the 3 cells.
+- Only the part of a hostile that a wall hides is tinted. A hostile in the open is drawn as it always is, and one hostile is never tinted through another.
+
+How it is built: the hostiles' models are drawn a second time, straight after the world and before anything else, wherever the world is in front of them. Each model carries a strength for this (a value its draw data has spare, set by the rule above), and the pass draws nothing where that is zero. One more draw of what is already sent to the card, in the isometric view only.
+
+**The Shade is the exception** (section 7, D8). Its whole design is that it moves while unseen. The plan keeps it out of the "near" rule: a Shade behind a wall is tinted only while it strikes.
 
 ### 4.4 Steering
 
@@ -218,7 +235,7 @@ Nothing is changed in step one. These are the places the view changes what a rul
 - No zoom, no turning the camera, no angle setting.
 - No rooms that light up as you enter, no fog of war.
 - No second stick for aiming on a phone, until the mode has been played on one.
-- No outline of hostiles through walls, unless R2 shows it is needed.
+- No showing of every hostile through every wall. The tint of 4.3 is for the near and the attacking only.
 - No change to any hostile, weapon or wave for this view.
 
 ## 5. Predictions and tests
@@ -232,7 +249,7 @@ Written before building, so the results can disagree with them.
 | P1 | The Music bar changes loudness on an iPhone. | The owner's phone, on a test build. |
 | P2 | At 1.0× every input turns exactly as far as today. | A sim test: the angle turned for a given mouse, drag and key input is unchanged; at 2.0× it doubles. |
 | P3 | The isometric view is easier: the same player gets about two waves further. | The owner plays five runs in each view; the wave each ends on. If it is not easier, the reason is likely aim or hidden hostiles, and P4 says which. |
-| P4 | Fewer than one hit in ten comes from a hostile that was hidden behind a wall when it struck. | Counted by the game during the same runs: for each hit, whether a wall stood between the camera and the hostile. Printed on the debug overlay. |
+| P4 | With the tint rule of 4.3, no hit comes from a hostile the player was never shown; and walls still hide something: on average at least a fifth of the hostiles on the picture are hidden and untinted. | Counted by the game during the same runs: for each hit, whether the hostile had been in view or tinted during its wind-up; and each second, how many hostiles on the picture are hidden with no tint. Printed on the debug overlay. If the first fails the rule has a hole; if the second is near zero, 3 cells is too generous. |
 | P5 | The isometric view costs no frames: one more value per frame and some wall-top triangles. | Frame time on the owner's phone and on this Mac, both views, same seed. |
 
 **Tests**
@@ -251,9 +268,9 @@ Each step ends in something that can be looked at or played. Nothing is pushed w
 | Step | What | Done when |
 |---|---|---|
 | 1 | **Settings.** The store, the three levels, sensitivity, the page on its side and upright, the gear, the old switch carried over and removed. | T1, T2 (`turnScale`), T4, T5 pass; all suites and the audit pass; a test build is on the owner's phone and P1 holds. Then to the main game. |
-| 2 | **Isometric, playable.** The code; camera and lens; wall tops; fog from the player; see-through walls; the two sim inputs; mouse aim and screen-relative keys; the figure in one walking pose holding the rifle; shots from its muzzle; the screen changes of 4.7. | A run can be played from the first wave to death on a desk and on a phone; T2, T3, T6 pass. To a test address, not the main game. |
+| 2 | **Isometric, playable.** The code; camera and lens; wall tops; fog from the player; see-through walls; the tint for hostiles behind walls; the two sim inputs; mouse aim and screen-relative keys; the figure in one walking pose holding the rifle; shots from its muzzle; the screen changes of 4.7. | A run can be played from the first wave to death on a desk and on a phone; T2, T3, T6 pass. To a test address, not the main game. |
 | 3 | **The figure.** Every weapon in hand; the motions of 4.6, each from an approved strip; the break-apart death; the changes that make B stand out. | The owner has approved each strip and played with all six weapons. |
-| 4 | **Play and decide.** Five runs each view (P3, P4). Then, as the numbers say: outlines through walls, the Shade, a second stick on phones, and whether the mode goes to the main game behind its code. | The owner has the numbers and has decided. |
+| 4 | **Play and decide.** Five runs each view (P3, P4). Then, as the numbers say: the tint's 3 cells, the Shade, a second stick on phones, and whether the mode goes to the main game behind its code. | The owner has the numbers and has decided. |
 
 Steps 2 to 4 go to a test address first, as the portrait build did, because they touch code both views share (the world mesh, the lighting shader, how the sim reads movement). The code keeps the view hidden either way; the test address is for the risk to first person.
 
@@ -270,11 +287,13 @@ Each has the answer the plan assumes. Only D2 has none.
 | D5 | The first isometric build has no new phone controls; it uses the stick and the wheel or drag that exist. | Yes. |
 | D6 | A second stick for aiming on phones. | Decided in step 4, after play. |
 | D7 | Isometric steps go to a test address before the main game. | Yes. |
+| D8 | The Shade is left out of the "near" rule for the tint, and shows through a wall only while it strikes. | Yes. |
+| D9 | "Near" for the tint is 3 cells. | Yes, to be tuned in step 4. |
 
 ## 8. Risks
 
 - **R1 It removes the ambush.** Seeing all round takes away what a wave landing behind you did. The owner chose bright lighting over a darkness that closes round the player, knowing this. P3 measures it. If the mode is much easier, the first thing to try is darkness only far from the player, which leaves the room lit.
-- **R2 Hostiles hidden behind walls.** The cut shows the player, not a hostile two rooms off or one hugging the near wall of this room. P4 measures it. If it matters, hostiles behind a wall are drawn through it as a flat tint: the hostiles' models drawn a second time where they are hidden. That is one more draw of what is already sent, not new art.
+- **R2 Hostiles hidden behind walls.** Answered by the tint of 4.3, which shows the near and the attacking and nothing else. The risk that remains is the number: too small a "near" and a fast hostile arrives unannounced, too large and walls hide nothing, since the picture is only about 10 cells deep. P4 measures both ends.
 - **R3 Animation is a matter of taste, and words fail.** Hence the strip-first rule in 4.6.
 - **R4 Aiming with a wheel at a figure seen from above may feel wrong.** It works, and is how the first phone test is done; D6 is the answer if it is poor.
 - **R5 A change to shared code breaks first person.** T3 is the guard, with the suites and the audit.
