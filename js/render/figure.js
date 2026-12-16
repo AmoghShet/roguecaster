@@ -1,62 +1,153 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { clamp, damp, stepSpring, mat4 } = RC.core.math;
-  const { createRigInstance, updateRig, emitRig, resetPose, createDebrisField } = RC.render.rig;
-  const { scaled } = RC.render.draw;
-  const { FEEL, createWeaponStyle } = RC.render.viewmodel;
+  const { clamp, lerp, damp, smoothstep, stepSpring, mat4 } = RC.core.math;
+  const { createRigInstance, updateRig, emitRig, createDebrisField } = RC.render.rig;
+  const { SHAPES } = RC.render.primitives;
+  const { scaled, fx } = RC.render.draw;
+  const { FEEL, EMBER, TRAIL_COLOR, WIND_RELEASE, LANCE_WIND_UP, createWeaponStyle, createBladeStyle, lightWeapon } = RC.render.viewmodel;
   const { OVERHEAD_RULES } = RC.data.v3;
   const HALF_PI = Math.PI / 2;
-  // The first-person rifle's own grip (rigs/rifle.js, its "gun" joint), which is where the figure
-  // holds it. Its model is in view space: -Z forward, +X right.
-  const RIFLE_GRIP = [0.115, -0.118, -0.3];
   const RING = { radius: 0.4, segments: 40, width: 0.016, glow: 0.55 };
+  // The streak a blade leaves: where it stood at this many earlier moments of the move, each this
+  // share of the move apart. First person draws its streaks a hand's length from the eye; these
+  // are seen from seventeen cells, so they are drawn this wide.
+  // `swing` is the knife's, `cut` the katana's: a cut's are close enough to read as one fan.
+  // `sheet`: how thick the sheet a cut sweeps is drawn.
+  const TRAIL = { swing: { steps: 7, spacing: 0.03 }, cut: { steps: 14, spacing: 0.016 }, width: 0.03, sheet: 0.006 };
+  // A throw: the free hand goes back over the shoulder, then through. Seconds, and the shares of
+  // them spent going back and coming through. Places are forward, up and right of the root.
+  const THROW = { time: 0.34, back: 0.4, through: 0.72, from: [-0.14, 0.74, -0.24], to: [0.52, 0.66, -0.08] };
+  const ARM_WIDTH = 0.058;
 
   // The player's frame in the overhead view: the figure, the weapon in its hands, the ring it
-  // stands in. First person draws none of this (render/viewmodel.js is the frame seen from
-  // inside). It is told where the player is and animates from what the sim says happened.
+  // stands in, the line of its aim. First person draws none of this (render/viewmodel.js is the
+  // frame seen from inside).
+  //
+  // The weapon in its hands is first person's own model, moved by first person's own motion:
+  // every weapon's model is built round the eye, so here it hangs from a point at the base of
+  // the figure's neck (rigs/frame.js, carry), and a recoil, a pump, a cut or a swing plays out in
+  // front of the figure as it does in front of the eye. The figure's arms are drawn from its
+  // shoulders to wherever the weapon's hands are.
   function createFigure(renderer, sim, draw) {
-    const { frame, rifle } = RC.render.rigs;
+    const { frame, blade, katana } = RC.render.rigs;
     const body = createRigInstance(frame.rig);
-    const gun = createRigInstance(rifle.rig);
-    const gunJoint = rifle.rig.index.get("gun");
-    const gripJoint = frame.rig.index.get(frame.grip.joint);
+    const shoulders = frame.shoulders.map((name) => frame.rig.index.get(name));
     const style = { colors: frame.colors, channels: { base: 1, eye: 1, trim: 1 }, tags: {}, flash: 0, rim: 0.22, heat: 0 };
-    const gunStyle = createWeaponStyle("rifle", {});
+    const weapons = {};
+    for (const id of Object.keys(FEEL)) {
+      const model = RC.render.rigs[id];
+      const joint = (name) => model.rig.index.get(name);
+      weapons[id] = {
+        id,
+        model,
+        instance: createRigInstance(model.rig),
+        gun: joint("gun"),
+        // A gun is held at its grip and under its barrel. The katana is the hand itself.
+        right: joint("armR") ?? joint("gun"),
+        left: joint("armL"),
+        style: createWeaponStyle(id, {}),
+      };
+    }
+    const katanaBlade = katana.rig.index.get(katana.blade);
+    const knife = createRigInstance(blade.rig);
+    const knifeGrip = blade.rig.index.get(blade.grip);
+    const knifeStyle = createBladeStyle({});
     const wreck = createDebrisField();
+    const shards = createDebrisField();
+    const cells = createDebrisField();
     const wreckRng = RC.core.rngFromSource(Math.random);
     const root = mat4.create();
-    const hand = mat4.create();
+    const carry = mat4.create();
+    const flare = mat4.create();
+    const sheet = mat4.create();
     const muzzle = new Float32Array(3);
-    const kick = { x: 0, v: 0 };
+    const point = new Float32Array(3);
+    const right = new Float32Array(3);
+    const left = new Float32Array(3);
+    const trailA = new Float32Array((TRAIL.cut.steps + 1) * 3);
+    const trailB = new Float32Array((TRAIL.cut.steps + 1) * 3);
+    const gun = { kick: { x: 0, v: 0 }, climb: { x: 0, v: 0 }, twist: { x: 0, v: 0 } };
     const flinch = { x: 0, v: 0 };
+    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1, cut: null };
+    let shown = weapons.rifle;
+    let lastActiveId = "rifle";
+    let swapFrom = weapons.rifle;
     let gait = 0;
     let walk = 0;
     let last = null;
+    let heat = 0;
+    let wind = 0;
     let flash = 0;
     let flashFeel = FEEL.rifle;
+    let flareRoll = 0;
+    let pumpPending = false;
+    let turn = 0;
+    // Seconds into the knife's swing and into a throw, or -1. The katana cut being played:
+    // { number, age, broke, start }, or null.
+    let swipe = -1;
+    let throwing = -1;
+    let cut = null;
     let broken = false;
 
     function reset() {
       wreck.clear();
+      shards.clear();
+      cells.clear();
       broken = false;
       last = null;
       gait = 0;
       walk = 0;
+      heat = 0;
+      wind = 0;
       flash = 0;
-      kick.x = 0;
-      kick.v = 0;
-      flinch.x = 0;
-      flinch.v = 0;
+      turn = 0;
+      swipe = -1;
+      throwing = -1;
+      cut = null;
+      pumpPending = false;
+      for (const spring of [gun.kick, gun.climb, gun.twist, flinch]) {
+        spring.x = 0;
+        spring.v = 0;
+      }
+      shown = weapons[sim.state.activeWeaponId];
+      swapFrom = shown;
+      lastActiveId = shown.id;
     }
 
     sim.on("shotFired", ({ weaponId }) => {
       if (!sim.overhead) {
         return;
       }
-      flashFeel = FEEL[weaponId];
-      flash = flashFeel.flash;
-      kick.v += 1.6;
+      const feel = FEEL[weaponId];
+      flashFeel = feel;
+      flash = feel.flash;
+      flareRoll = fx(0, Math.PI);
+      heat = Math.min(1, heat + feel.heat);
+      gun.kick.v += feel.kick;
+      gun.climb.v += feel.climb;
+      gun.twist.v += fx(-feel.twist, feel.twist);
+      if (weaponId === "shotgun") {
+        pumpPending = true;
+      } else if (feel.cell) {
+        eject(feel);
+      }
+    });
+    sim.on("meleeSwing", () => {
+      if (sim.overhead) {
+        swipe = 0;
+      }
+    });
+    sim.on("katanaCut", ({ number, broke }) => {
+      if (sim.overhead) {
+        // A cut made while the last is still playing starts from where that one has the blade.
+        cut = { number, age: 0, broke, start: cut ? weapons.katana.instance.katanaPose : null };
+      }
+    });
+    sim.on("grenadeThrown", () => {
+      if (sim.overhead) {
+        throwing = 0;
+      }
     });
     sim.on("playerDamaged", ({ amount }) => {
       if (sim.overhead) {
@@ -66,6 +157,8 @@
     sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
       if (reason === "stage") {
         wreck.shift(offsetX, offsetY);
+        shards.shift(offsetX, offsetY);
+        cells.shift(offsetX, offsetY);
         last = null;
       }
     });
@@ -73,6 +166,18 @@
     // Where the weapon in its hands ends, as of the last draw.
     function muzzleWorld() {
       return muzzle;
+    }
+
+    function eject(feel) {
+      const port = mat4.transformPoint(point, shown.instance.world[shown.gun], ...shown.model.port);
+      const { angle } = sim.state.player;
+      const out = fx(0.9, 1.5);
+      const along = fx(-0.2, 0.3);
+      cells.add(
+        SHAPES.hex, feel.cell, [port[0], port[1], port[2]],
+        [-Math.sin(angle) * out + Math.cos(angle) * along, fx(1.1, 1.8), Math.cos(angle) * out + Math.sin(angle) * along],
+        [fx(-14, 14), fx(-14, 14), fx(-14, 14)], scaled(feel.light, 0.16), 1.6, fx(1.1, 1.6),
+      );
     }
 
     // The frame's death: it comes apart where it stands, as a hostile does.
@@ -84,7 +189,219 @@
       const { x, y, angle } = sim.state.player;
       const burst = { x, z: y, pushX: -Math.cos(angle) * 0.5, pushZ: -Math.sin(angle) * 0.5, force: 0.6 };
       wreck.shatter(body, style, wreckRng, burst);
-      wreck.shatter(gun, gunStyle, wreckRng, burst);
+      wreck.shatter(shown.instance, shown.style, wreckRng, burst);
+    }
+
+    function place(out, matrix) {
+      out[0] = matrix[12];
+      out[1] = matrix[13];
+      out[2] = matrix[14];
+      return out;
+    }
+
+    function keep(points, index, matrix, offset) {
+      mat4.transformPoint(point, matrix, offset[0], offset[1], offset[2]);
+      points.set(point, index * 3);
+    }
+
+    function streak(points, index, width, emissive) {
+      const a = index * 3;
+      draw.beam(points[a], points[a + 1], points[a + 2], points[a + 3], points[a + 4], points[a + 5], width, TRAIL_COLOR, emissive);
+    }
+
+    // The knife's swing, t 0..1 through it: the fist, the blade and the streak of its edge.
+    // Leaves the free hand's place in `left`. Returns how far the gun is rolled aside for it.
+    function drawSwipe(t) {
+      const { steps, spacing } = TRAIL.swing;
+      // Oldest first, so the rig is left standing at the present moment.
+      for (let i = steps; i >= 0; i -= 1) {
+        blade.pose(knife, Math.max(0, t - i * spacing));
+        updateRig(knife, carry);
+        keep(trailA, i, knife.world[knifeGrip], blade.point);
+        keep(trailB, i, knife.world[knifeGrip], blade.belly);
+      }
+      const hot = Math.sin(Math.PI * t);
+      knifeStyle.channels.edge = 0.3 + hot * 0.5;
+      emitRig(knife, renderer.worldBatch, knifeStyle);
+      for (let i = 0; i < steps; i += 1) {
+        const fade = (1 - i / steps) * hot;
+        if (fade >= 0.02) {
+          streak(trailA, i, TRAIL.width * (0.4 + fade), 1.5 * fade * fade);
+          streak(trailB, i, TRAIL.width * (0.3 + fade * 0.6), 0.8 * fade * fade);
+        }
+      }
+      renderer.addLight(trailB[0], trailB[1], trailB[2], scaled(EMBER, 0.25 + hot * 0.7), 2.4);
+      place(left, knife.world[knifeGrip]);
+      return smoothstep(0, 0.15, t) * (1 - smoothstep(0.6, 1, t));
+    }
+
+    // Advances the katana cut being played and poses the blade for it, with the fan its edge has
+    // swept. Returns whether the katana is still to be shown.
+    function playCut(dt, x, z, facing) {
+      const { instance, style: katanaStyle } = weapons.katana;
+      cut.age += dt;
+      const t = cut.age / katana.cutTime(cut.number);
+      const from = katana.sweepFrom(cut.number);
+      const to = katana.sweepTo(cut.number);
+      // A blade that broke on this cut comes apart as it crosses the front; one that did not is
+      // carried back to rest.
+      const breakAt = katana.crossing(cut.number);
+      if (t >= (cut.broke ? breakAt : 1)) {
+        const { broke } = cut;
+        if (broke) {
+          anim.cut = { number: cut.number, t: breakAt, start: cut.start };
+          katana.animate(instance, anim);
+          updateRig(instance, carry);
+          shards.shatter(instance, katanaStyle, wreckRng, { x, z, pushX: Math.cos(facing) * 0.9, pushZ: Math.sin(facing) * 0.9, force: 0.5 });
+        }
+        cut = null;
+        anim.cut = null;
+        return !broke;
+      }
+      anim.cut = { number: cut.number, t, start: cut.start };
+      if (t > from && t < to + 0.12) {
+        const { steps, spacing } = TRAIL.cut;
+        for (let i = steps; i >= 0; i -= 1) {
+          anim.cut.t = Math.max(from, t - i * spacing);
+          katana.animate(instance, anim);
+          updateRig(instance, carry);
+          keep(trailA, i, instance.world[katanaBlade], katana.tip);
+          keep(trailB, i, instance.world[katanaBlade], katana.root);
+        }
+        anim.cut.t = t;
+        const hot = Math.sin(Math.PI * clamp((t - from) / (to + 0.12 - from), 0, 1));
+        // What the blade has swept, as one sheet between each place it stood and the next. The
+        // blade keeps its angle through a cut, so each piece is a slanted box: one edge the
+        // point's travel, the other the blade, less of it the older the piece, so that the
+        // sheet narrows to the point's path as it cools.
+        for (let i = 1; i <= steps; i += 1) {
+          const fade = (1 - i / (steps + 1)) * hot;
+          if (fade < 0.03) {
+            continue;
+          }
+          const a = i * 3;
+          const b = a - 3;
+          const tx = trailA[b] - trailA[a];
+          const ty = trailA[b + 1] - trailA[a + 1];
+          const tz = trailA[b + 2] - trailA[a + 2];
+          const bx = (trailA[a] - trailB[a]) * fade;
+          const by = (trailA[a + 1] - trailB[a + 1]) * fade;
+          const bz = (trailA[a + 2] - trailB[a + 2]) * fade;
+          const nx = ty * bz - tz * by;
+          const ny = tz * bx - tx * bz;
+          const nz = tx * by - ty * bx;
+          const thin = TRAIL.sheet / (Math.hypot(nx, ny, nz) || 1);
+          sheet.set([
+            tx, ty, tz, 0,
+            nx * thin, ny * thin, nz * thin, 0,
+            bx, by, bz, 0,
+            trailA[a] + tx / 2 - bx / 2, trailA[a + 1] + ty / 2 - by / 2, trailA[a + 2] + tz / 2 - bz / 2, 1,
+          ]);
+          renderer.worldBatch.add(SHAPES.cube, sheet, TRAIL_COLOR, 1.6 * fade * fade, 0, 0, 0);
+        }
+        renderer.addLight(trailA[0], trailA[1], trailA[2], scaled(EMBER, 0.15 + hot * 0.45), 2.4);
+      }
+      return true;
+    }
+
+    // An arm, from a shoulder to a hand: two lengths bent at an elbow that hangs down and out to
+    // the arm's own side. A hand further off than the arm is long is still reached, by an arm
+    // that much longer: a cut carries the hand well past the body, and the arm never lets go.
+    function drawArm(shoulder, hand, side, facing) {
+      const sx = body.world[shoulder][12];
+      const sy = body.world[shoulder][13];
+      const sz = body.world[shoulder][14];
+      const dx = hand[0] - sx;
+      const dy = hand[1] - sy;
+      const dz = hand[2] - sz;
+      const span = Math.hypot(dx, dy, dz);
+      if (span < 0.01) {
+        return;
+      }
+      const stretch = Math.max(1, span / ((frame.arm.upper + frame.arm.fore) * 0.98));
+      const upper = frame.arm.upper * stretch;
+      const fore = frame.arm.fore * stretch;
+      const along = (upper * upper - fore * fore + span * span) / (2 * span);
+      const out = Math.sqrt(Math.max(0, upper * upper - along * along));
+      const ux = dx / span;
+      const uy = dy / span;
+      const uz = dz / span;
+      // Down and outward, with what of it lies along the arm taken off.
+      let px = -Math.sin(facing) * side * 0.5;
+      let py = -1;
+      let pz = Math.cos(facing) * side * 0.5;
+      const lies = px * ux + py * uy + pz * uz;
+      px -= ux * lies;
+      py -= uy * lies;
+      pz -= uz * lies;
+      const length = Math.hypot(px, py, pz) || 1;
+      const ex = sx + ux * along + (px / length) * out;
+      const ey = sy + uy * along + (py / length) * out;
+      const ez = sz + uz * along + (pz / length) * out;
+      draw.beam(sx, sy, sz, ex, ey, ez, ARM_WIDTH, style.colors.frame, 0);
+      draw.beam(ex, ey, ez, hand[0], hand[1], hand[2], ARM_WIDTH * 1.15, style.colors.armor, 0);
+      draw.shape(SHAPES.cube, ex, ey, ez, -facing, ARM_WIDTH * 1.3, ARM_WIDTH * 1.3, ARM_WIDTH * 1.3, style.colors.steel, 0);
+      draw.shape(SHAPES.cube, hand[0], hand[1], hand[2], -facing, ARM_WIDTH * 1.25, ARM_WIDTH * 1.25, ARM_WIDTH * 1.25, style.colors.frame, 0);
+    }
+
+    // The free hand's place during a throw, k 0..1 through it: back over the shoulder, through,
+    // and back to where it was (which `left` holds on the way in).
+    function throwHand(k) {
+      const back = mat4.transformPoint(point, root, THROW.from[0], THROW.from[1], THROW.from[2]);
+      const bx = back[0];
+      const by = back[1];
+      const bz = back[2];
+      const out = mat4.transformPoint(point, root, THROW.to[0], THROW.to[1], THROW.to[2]);
+      const [a, b, share] = k < THROW.back
+        ? [left, [bx, by, bz], smoothstep(0, 1, k / THROW.back)]
+        : k < THROW.through
+          ? [[bx, by, bz], out, ((k - THROW.back) / (THROW.through - THROW.back)) ** 2]
+          : [out, left, smoothstep(0, 1, (k - THROW.through) / (1 - THROW.through))];
+      const x = lerp(a[0], b[0], share);
+      const y = lerp(a[1], b[1], share);
+      const z = lerp(a[2], b[2], share);
+      left[0] = x;
+      left[1] = y;
+      left[2] = z;
+    }
+
+    // Where the weapon in hand will strike, drawn on the air ahead as a dashed line: to the first
+    // wall, or as far as the weapon reaches. A weapon that scatters shows the two edges of its
+    // scatter, and one that lands a shell shows where it lands.
+    function drawAim(x, z, facing, weapon) {
+      const { from, dash, gap, width, glow, fade, faint, height, cone, length } = OVERHEAD_RULES.aim;
+      const half = sim.getWeaponSpread(weapon.id) / 2;
+      const lines = half >= cone ? [facing - half, facing + half] : [facing];
+      let landing = null;
+      for (const angle of lines) {
+        const wall = sim.castRayFrom(x, z, angle);
+        let reach = Math.min(wall, weapon.maxRange ?? weapon.range ?? length, length);
+        if (weapon.wallInset !== undefined) {
+          reach = Math.max(0, Math.min(reach, wall - weapon.wallInset));
+          landing = reach;
+        }
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        for (let at = from; at < reach; at += dash + gap) {
+          const end = Math.min(at + dash, reach);
+          const near = 1 - clamp((at - from) / fade, 0, 1);
+          draw.beam(x + cos * at, height, z + sin * at, x + cos * end, height, z + sin * end, width, style.colors.glow, glow * (faint + (1 - faint) * near * near));
+        }
+      }
+      if (landing !== null) {
+        draw.floorRing(x + Math.cos(facing) * landing, z + Math.sin(facing) * landing, weapon.patch.radius, style.colors.glow, glow * 0.6, 0, 28, width);
+      }
+    }
+
+    function drawFlare(k) {
+      const [width, length] = flashFeel.flare;
+      const at = shown.model.muzzle;
+      const color = scaled(flashFeel.light, 0.22);
+      mat4.translate(flare, shown.instance.world[shown.gun], at[0], at[1], at[2] - length * k);
+      mat4.rotateZ(flare, flare, flareRoll);
+      mat4.rotateX(flare, flare, -HALF_PI);
+      mat4.scale(flare, flare, width * 2 * k, length * 2 * k, width * 2 * k);
+      renderer.worldBatch.add(SHAPES.spike, flare, color, 6 * k, 0, 0, 0);
     }
 
     // x, z: where the player stands this frame. facing: the way it aims.
@@ -94,41 +411,142 @@
         wreck.emit(renderer.worldBatch);
         return;
       }
+      const state = sim.state;
+      const weapon = sim.getCurrentWeapon();
       if (dt > 0 && last) {
         const moved = Math.hypot(x - last.x, z - last.z);
         gait += (moved / frame.stride) * Math.PI;
         walk = damp(walk, clamp(moved / dt / 2.2, 0, 1), 10, dt);
-        stepSpring(kick, 0, 260, 22, dt);
-        stepSpring(flinch, 0, 240, 17, dt);
-        flash = Math.max(0, flash - dt);
       }
       last = { x, z };
+      stepSpring(gun.kick, 0, 260, 22, dt);
+      stepSpring(gun.climb, 0, 230, 19, dt);
+      stepSpring(gun.twist, 0, 210, 16, dt);
+      stepSpring(flinch, 0, 240, 17, dt);
+      heat = Math.max(0, heat - dt * 0.45);
+      flash = Math.max(0, flash - dt);
 
       mat4.identity(root);
       mat4.translate(root, root, x, 0, z);
       mat4.rotateY(root, root, -facing);
-      frame.animate(body, { time, gait, walk, kick: clamp(kick.x * 0.03, -0.1, 0.25), flinch: clamp(flinch.x * 0.03, -1, 1) });
+      // A first-person model looks down -Z with +X to its right; the figure looks down +X with
+      // +Z to its right.
+      mat4.translate(carry, root, frame.carry[0], frame.carry[1], frame.carry[2]);
+      mat4.rotateY(carry, carry, -HALF_PI);
+      mat4.scale(carry, carry, frame.hold, frame.hold, frame.hold);
+
+      // The old weapon drops for the first half of a swap, the new one rises for the second.
+      if (weapon.id !== lastActiveId) {
+        swapFrom = weapons[lastActiveId];
+        lastActiveId = weapon.id;
+      }
+      const swap = clamp(1 - state.weaponSwapTimer / weapon.swapTime, 0, 1);
+      shown = swap < 0.5 ? swapFrom : weapons[weapon.id];
+      if (swap >= 1) {
+        swapFrom = shown;
+      }
+      const lower = swap >= 1 ? 0 : 1 - Math.abs(swap * 2 - 1);
+
+      let stow = 0;
+      if (swipe >= 0) {
+        swipe += dt;
+        if (swipe >= blade.duration) {
+          swipe = -1;
+        } else {
+          stow = drawSwipe(swipe / blade.duration);
+        }
+      }
+      // A cut carries on to its end, even when the blade broke on it and the other weapon is
+      // already the one in hand.
+      anim.cut = null;
+      if (cut) {
+        if (playCut(dt, x, z, facing)) {
+          shown = weapons.katana;
+        } else if (shown === weapons.katana) {
+          shown = weapons[weapon.id];
+        }
+      }
+
+      const cycle = sim.getWeaponCycleTime();
+      const cooldown = state.player.fireCooldown;
+      const cycled = cooldown > 0 ? 1 - clamp(cooldown / cycle, 0, 1) : 1;
+      let pump = 0;
+      if (shown.id === "shotgun" && cycled > 0.16 && cycled < 0.5) {
+        pump = Math.sin(((cycled - 0.16) / 0.34) * Math.PI);
+      }
+      if (pumpPending && (cycled >= 0.22 || shown.id !== "shotgun")) {
+        pumpPending = false;
+        if (shown.id === "shotgun") {
+          eject(FEEL.shotgun);
+        }
+      }
+      const { windUp } = state.armament;
+      wind = windUp === null ? damp(wind, 0, WIND_RELEASE, dt) : 1 - clamp(windUp / LANCE_WIND_UP, 0, 1);
+
+      anim.time = time;
+      anim.bobPhase = gait;
+      anim.bobAmount = walk;
+      anim.kick = gun.kick.x;
+      anim.climb = gun.climb.x;
+      anim.twist = gun.twist.x;
+      anim.lower = smoothstep(0, 1, lower);
+      anim.stow = stow;
+      anim.pump = pump;
+      anim.wind = wind;
+      anim.cycled = shown.id === "mortar" ? sim.getMortarReadiness() : cycled;
+      shown.model.animate(shown.instance, anim);
+      updateRig(shown.instance, carry);
+
+      place(right, shown.instance.world[shown.right]);
+      if (swipe < 0) {
+        if (shown.left === undefined) {
+          mat4.transformPoint(left, root, frame.idleHand[0], frame.idleHand[1], frame.idleHand[2]);
+        } else {
+          place(left, shown.instance.world[shown.left]);
+        }
+        if (throwing >= 0) {
+          throwing += dt;
+          if (throwing >= THROW.time) {
+            throwing = -1;
+          } else {
+            throwHand(throwing / THROW.time);
+          }
+        }
+      }
+      // The shoulders turn after the hand that leads: the knife's while it swings, else the
+      // weapon's. How far right of its place at rest that hand is, across the way the frame faces.
+      const lead = swipe >= 0 ? left : right;
+      const across = (lead[0] - x) * -Math.sin(facing) + (lead[2] - z) * Math.cos(facing);
+      turn = damp(turn, clamp((across - (swipe >= 0 ? -0.05 : 0.09)) * 1.1, -0.85, 0.85), 22, dt);
+
+      frame.animate(body, { time, gait, walk, kick: clamp(gun.kick.x * 1.2, -0.1, 0.25), flinch: clamp(flinch.x * 0.03, -1, 1), twist: turn });
       updateRig(body, root);
       emitRig(body, renderer.worldBatch, style);
 
-      const [gx, gy, gz] = frame.grip.at;
-      mat4.translate(hand, body.world[gripJoint], gx, gy, gz);
-      mat4.rotateY(hand, hand, -HALF_PI);
-      mat4.translate(hand, hand, -RIFLE_GRIP[0], -RIFLE_GRIP[1], -RIFLE_GRIP[2]);
-      resetPose(gun);
-      updateRig(gun, hand);
-      emitRig(gun, renderer.worldBatch, gunStyle);
-      mat4.transformPoint(muzzle, gun.world[gunJoint], rifle.muzzle[0], rifle.muzzle[1], rifle.muzzle[2]);
+      lightWeapon(shown, sim, { heat, cycled: anim.cycled, wind, cutting: Boolean(anim.cut), broke: Boolean(cut && cut.broke), time });
+      emitRig(shown.instance, renderer.worldBatch, shown.style);
+      drawArm(shoulders[0], right, 1, facing);
+      drawArm(shoulders[1], left, -1, facing);
+      mat4.transformPoint(muzzle, shown.instance.world[shown.gun], shown.model.muzzle[0], shown.model.muzzle[1], shown.model.muzzle[2]);
 
       renderer.shadows.add(x, z, frame.shadow, 0.6);
       draw.floorRing(x, z, RING.radius, style.colors.glow, RING.glow, 0, RING.segments, RING.width);
+      drawAim(x, z, facing, weapon);
+      if (windUp !== null) {
+        renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(FEEL.lance.light, wind * wind * 0.5), 3.2);
+      }
       if (flash > 0) {
         const k = flash / flashFeel.flash;
         renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(flashFeel.light, k * k), 6);
+        drawFlare(k ** 2.5);
       }
+      cells.update(dt);
+      cells.emit(renderer.worldBatch);
+      shards.update(dt);
+      shards.emit(renderer.worldBatch);
     }
 
-    return { draw: drawFigure, muzzleWorld, shatter, reset, aimHeight: OVERHEAD_RULES.aimHeight };
+    return { draw: drawFigure, muzzleWorld, shatter, reset };
   }
 
   RC.render.createFigure = createFigure;

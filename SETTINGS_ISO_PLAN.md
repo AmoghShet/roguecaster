@@ -154,8 +154,8 @@ How it is built: the hostiles' models are drawn twice more, straight after the w
 |---|---|---|
 | Aim | Mouse moves the view (pointer locked) | The figure aims at the floor under the cursor (pointer free, a reticle for a cursor) |
 | Move | W A S D relative to where you face | W A S D relative to the screen: W is up the picture |
-| Arrow keys | Up and down move, left and right turn | All four move |
-| Q and E | Turn | Unused |
+| Arrow keys | Up and down move, left and right turn | The same: up and down move (up the picture), left and right turn the figure |
+| Q and E | Turn | Turn the figure |
 | Fire, knife, grenades, swap, call, pause | As now | As now |
 
 Two additions to the sim, both inputs:
@@ -164,6 +164,8 @@ Two additions to the sim, both inputs:
 - **Aim at a point** (`sim.aimAt(x, y)`): faces the player toward a floor point, under the same conditions a turn is allowed today. The page works the point out from the cursor (`renderer` gains "the floor under this pixel").
 
 Turn sensitivity does not apply to the mouse here; pointing has no speed.
+
+**Keys alone** (changed 2026-12-17, after the owner's first playtest: first person can be played without a mouse, and the first build of this view could not). Every key means what it means in first person; only "forward" is up the picture. The turn keys turn the figure, which is how it is aimed with no mouse. The cursor aims from the moment the mouse moves or is pressed; a turn key takes the aim from it until the mouse moves again.
 
 **Touch.** Both phone layouts work in this view without new controls, because the stick already feeds the same movement the keys do and so follows the screen, and the turn wheel (upright) or the drag (on its side) still turn the figure. That is enough to try the mode on a phone. Whether a second stick that points the figure would be better is decided after it has been played (section 7, D6).
 
@@ -204,11 +206,14 @@ Each line is a pose or a short motion driven by something the sim already report
 | Hit | `playerDamaged` | A flinch away from the source. |
 | Death | `runEnded` | The figure breaks into its parts, as a hostile does. The camera holds; the screen's wash-out stays as it is. |
 
+**Built 2026-12-17, ahead of approval**, because the owner's playtest found the rifle shown for every weapon and no knife motion, and asked for it fixed. To keep to what was already approved, no motion was invented: each weapon is first person's own model, hung from a point at the figure's neck where first person has its eye, and moved by first person's own motion (the katana's four cuts and the knife's hook were both settled from strips in first person). The figure's arms are drawn from its shoulders to the weapon's hands. Strips of every motion seen from the game's camera went to the owner with the build (`screenshots/iso/built/7-motions.png`); they are the approval step.
+
 **Each motion is approved from a picture before it is finished**: a strip of the figure at the start, middle and end of the move, seen from the game's camera. The melee and katana animations of the first-person game each took several wrong builds from words alone; a strip settled both.
 
 ### 4.7 What is on the screen
 
 - **Crosshair**: hidden. The cursor is the reticle.
+- **The line of aim** (added 2026-12-17: the owner could not see where the figure pointed, and a phone has no cursor at all): a dashed ember line from the figure to the first wall, or as far as the weapon in hand reaches. The shotgun shows the two edges of its scatter, the mortar the ring where its shell lands, the katana its reach.
 - **Damage numbers**: unchanged; they already sit on the hostile.
 - **Hit confirm** (the tick at the crosshair): shown at the reticle.
 - **Damage direction marks**: point across the screen from the figure to the source, not round a first-person view.

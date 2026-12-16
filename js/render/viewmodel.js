@@ -67,6 +67,43 @@
     },
   };
 
+  // The knife's colours and lit edge. tags: arm = the arm that swings it, as first person sees it.
+  function createBladeStyle(tags) {
+    return {
+      colors: { ...SHARED_COLORS, dark: [0.07, 0.068, 0.08], steel: [0.5, 0.48, 0.5], blade: [0.36, 0.36, 0.4], hot: EMBER },
+      channels: { base: 1, edge: 1 },
+      tags,
+      flash: 0,
+      rim: 0.1,
+      heat: 0,
+    };
+  }
+
+  // What a weapon's lit parts show of its state: heat 0..1, cycled 0..1, wind 0..1, cutting (a
+  // katana cut is playing), broke (the katana broke on that cut).
+  function lightWeapon(weapon, sim, now) {
+    const { channels } = weapon.style;
+    channels.heat = now.heat * now.heat * 1.4;
+    channels.charge = now.cycled < 1 ? 0.15 + 0.6 * now.cycled : 1;
+    channels.wind = 0.05 + now.wind * now.wind * 1.6;
+    channels.edge = now.cutting ? 0.5 : 0.1;
+    if (weapon.id !== "katana") {
+      return;
+    }
+    // The blade glows a third further for each cut spent, hottest and unsteady with one
+    // left, and a guard mark goes out with each.
+    const most = RC.data.v3.ARMAMENTS.katana.edge;
+    const left = now.broke ? 0 : sim.state.armament.katana.edge;
+    const spent = most - left;
+    const glow = spent >= most - 1 ? 1.1 + 0.4 * Math.sin(now.time * 31) : 0.55;
+    for (let third = 1; third <= 3; third += 1) {
+      channels[`seg${third}`] = spent >= third ? glow : 0;
+    }
+    for (let mark = 1; mark <= most; mark += 1) {
+      channels[`pip${mark}`] = mark <= left ? 1 : 0.03;
+    }
+  }
+
   // tags: hand = the firing arm, grip = the support arm. The Archive shows a weapon with neither.
   function createWeaponStyle(id, tags) {
     return {
@@ -102,14 +139,7 @@
     const blade = RC.render.rigs.blade;
     const bladeInstance = createRigInstance(blade.rig);
     const bladeGrip = blade.rig.index.get(blade.grip);
-    const bladeStyle = {
-      colors: { ...SHARED_COLORS, dark: [0.07, 0.068, 0.08], steel: [0.5, 0.48, 0.5], blade: [0.36, 0.36, 0.4], hot: EMBER },
-      channels: { base: 1, edge: 1 },
-      tags: {},
-      flash: 0,
-      rim: 0.1,
-      heat: 0,
-    };
+    const bladeStyle = createBladeStyle({ arm: true });
     const trailPoint = new Float32Array((TRAIL_STEPS + 1) * 3);
     const trailBelly = new Float32Array((TRAIL_STEPS + 1) * 3);
     const cells = createDebrisField();
@@ -445,24 +475,7 @@
         anim.cycled = shown.id === "mortar" ? sim.getMortarReadiness() : cycled;
         shown.model.animate(shown.instance, anim);
         updateRig(shown.instance, renderer.cameraWorld);
-        shown.style.channels.heat = heat * heat * 1.4;
-        shown.style.channels.charge = anim.cycled < 1 ? 0.15 + 0.6 * anim.cycled : 1;
-        shown.style.channels.wind = 0.05 + wind * wind * 1.6;
-        shown.style.channels.edge = anim.cut ? 0.5 : 0.1;
-        if (shown === weapons.katana) {
-          // The blade glows a third further for each cut spent, hottest and unsteady with one
-          // left, and a guard mark goes out with each.
-          const most = RC.data.v3.ARMAMENTS.katana.edge;
-          const left = katanaCut && katanaCut.broke ? 0 : state.armament.katana.edge;
-          const spent = most - left;
-          const glow = spent >= most - 1 ? 1.1 + 0.4 * Math.sin(time * 31) : 0.55;
-          for (let third = 1; third <= 3; third += 1) {
-            shown.style.channels[`seg${third}`] = spent >= third ? glow : 0;
-          }
-          for (let mark = 1; mark <= most; mark += 1) {
-            shown.style.channels[`pip${mark}`] = mark <= left ? 1 : 0.03;
-          }
-        }
+        lightWeapon(shown, sim, { heat, cycled: anim.cycled, wind, cutting: Boolean(anim.cut), broke: Boolean(katanaCut && katanaCut.broke), time });
         shown.style.tags.grip = swipeTimer < 0;
         emitRig(shown.instance, renderer.viewBatch, shown.style);
 
@@ -497,5 +510,5 @@
     };
   }
 
-  RC.render.viewmodel = { FEEL, createViewmodel, createWeaponStyle };
+  RC.render.viewmodel = { FEEL, EMBER, TRAIL_COLOR, WIND_RELEASE, LANCE_WIND_UP, createViewmodel, createWeaponStyle, createBladeStyle, lightWeapon };
 })();

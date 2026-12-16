@@ -42,6 +42,7 @@
   // back along -X to the elbow, the upper arm runs from there back to the body, and the blade points
   // on outward, away from the body. In the grip's own space the
   // blade runs down -Y from the fist with its edge toward +X, so the edge leads.
+  // Parts tagged "arm" are the arm first person sees; the overhead figure has its own.
   const bladeRig = defineRig({
     joints: [
       { name: "root", pos: [0, 0, 0] },
@@ -52,13 +53,13 @@
       { name: "grip", parent: "wrist", pos: [0, 0, 0] },
     ],
     parts: [
-      { joint: "forearm", shape: "cube", size: [0.058, 0.058, 0.4], offset: [0, 0, 0.24], color: "plate" },
-      { joint: "forearm", shape: "cube", size: [0.066, 0.014, 0.06], offset: [0, 0.03, 0.13], color: "steel" },
-      { joint: "forearm", shape: "cube", size: [0.066, 0.014, 0.06], offset: [0, 0.03, 0.28], color: "steel" },
-      { joint: "forearm", shape: "hex", size: [0.074, 0.036, 0.074], offset: [0, 0, 0.045], rot: [HALF_PI, 0, 0], color: "steel" },
-      { joint: "upper", shape: "cube", size: [0.066, 0.066, UPPER_LENGTH], offset: [0, 0, UPPER_LENGTH / 2], color: "plate" },
-      { joint: "upper", shape: "cube", size: [0.08, 0.08, 0.08], color: "steel" },
-      { joint: "upper", shape: "cube", size: [0.074, 0.014, 0.07], offset: [0, 0.034, 0.16], color: "steel" },
+      { joint: "forearm", shape: "cube", size: [0.058, 0.058, 0.4], offset: [0, 0, 0.24], color: "plate", when: "arm" },
+      { joint: "forearm", shape: "cube", size: [0.066, 0.014, 0.06], offset: [0, 0.03, 0.13], color: "steel", when: "arm" },
+      { joint: "forearm", shape: "cube", size: [0.066, 0.014, 0.06], offset: [0, 0.03, 0.28], color: "steel", when: "arm" },
+      { joint: "forearm", shape: "hex", size: [0.074, 0.036, 0.074], offset: [0, 0, 0.045], rot: [HALF_PI, 0, 0], color: "steel", when: "arm" },
+      { joint: "upper", shape: "cube", size: [0.066, 0.066, UPPER_LENGTH], offset: [0, 0, UPPER_LENGTH / 2], color: "plate", when: "arm" },
+      { joint: "upper", shape: "cube", size: [0.08, 0.08, 0.08], color: "steel", when: "arm" },
+      { joint: "upper", shape: "cube", size: [0.074, 0.014, 0.07], offset: [0, 0.034, 0.16], color: "steel", when: "arm" },
       { joint: "grip", shape: "cube", size: [0.062, 0.078, 0.07], color: "glove" },
       { joint: "grip", shape: "hex", size: [0.032, 0.03, 0.032], offset: [0, 0.052, 0], color: "steel" },
       { joint: "grip", shape: "cube", size: [0.088, 0.016, 0.03], offset: [0.004, -GUARD_Y, 0], color: "steel" },

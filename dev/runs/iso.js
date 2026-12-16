@@ -9,6 +9,11 @@
 //   &alone=1: no hostiles, for a look at the figure. &calm=1: hostiles that stand and do not strike,
 //             so the picture has no hit flash over it.
 //   &die=<frame>: the frame is killed on that frame, for a look at how it comes apart.
+//   &weapon=<id>: that weapon in hand. &near=<cells>: the lens that far from the figure (17 in
+//                 the game), for a close look.
+//   &act=fire|knife|cut|throw|swap at frame &at (20): the figure does that. &edge=<1..4> picks
+//                 which katana cut. &strip=0,2,4,...: the frames after it to lay out as a strip
+//                 (&columns across), in place of the one picture at the end.
 //   &hide=<type>: one hostile of that type stood behind the nearest wall to the lens, for the
 //                 pass that shows a hostile through a wall. &far=1 stands it out of the near rule.
 RCDEV.runs.iso = async function (api, params) {
@@ -29,6 +34,9 @@ RCDEV.runs.iso = async function (api, params) {
   }
   if (params.cut !== undefined) {
     RC.data.v3.OVERHEAD_RULES.cutRadius = Number(params.cut);
+  }
+  if (params.near) {
+    RC.data.v3.OVERHEAD_RULES.distance = Number(params.near);
   }
   sim.beginRun();
   // &code=1: the view is turned on the way a phone does it, by its code typed into the line on
@@ -154,9 +162,37 @@ RCDEV.runs.iso = async function (api, params) {
   }
   player.angle = params.face !== undefined ? (Number(params.face) * Math.PI) / 180 : state.enemies.length ? Math.atan2(state.enemies[0].y - player.y, state.enemies[0].x - player.x) : yaw + Math.PI;
 
-  const frames = Number(params.frames || 95);
+  if (params.weapon && params.weapon !== "rifle") {
+    sim.acquireWeapon(params.weapon);
+    state.activeWeaponId = params.weapon;
+    state.weaponSwapTimer = 0;
+  }
+  const acts = {
+    fire: () => sim.fireActiveWeapon(),
+    knife: () => sim.performMelee(),
+    cut() {
+      state.armament.katana.edge = RC.data.v3.ARMAMENTS.katana.edge - Number(params.edge || 1) + 1;
+      sim.fireActiveWeapon();
+    },
+    throw() {
+      state.grenades.endless = true;
+      sim.throwGrenade("frag");
+    },
+    swap: () => sim.cycleWeapons(1),
+  };
+  const actAt = Number(params.at || 20);
+  const strip = params.strip ? params.strip.split(",").map(Number) : [];
+  const frames = strip.length ? actAt + Math.max(...strip) : Number(params.frames || 95);
   for (let i = 1; i <= frames; i += 1) {
     player.health = player.maxHealth;
+    if (params.act && i === actAt) {
+      acts[params.act]();
+    }
+    if (strip.includes(i - actAt)) {
+      api.pump(1);
+      api.capture(`${params.act}${params.act === "cut" ? ` ${params.edge || 1}` : ""} +${i - actAt}`);
+      continue;
+    }
     if (Number(params.die) === i) {
       state.invincible = false;
       sim.damagePlayer(9999, { x: player.x + 1, y: player.y });
@@ -210,9 +246,28 @@ RCDEV.runs.iso = async function (api, params) {
       }
       return sum / patch.length > DIFFERENT;
     }).length;
+    // aim: who holds the aim. A mouse moved over the picture aims the figure at that point; a
+    // turn key then turns it from there and the still cursor does not pull it back; the mouse
+    // moved again takes the aim back. Angles in degrees.
+    const degrees = () => Math.round((player.angle * 180) / Math.PI);
+    const rect = game.getBoundingClientRect();
+    const mouseTo = (across, down) => {
+      document.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", clientX: rect.left + rect.width * across, clientY: rect.top + rect.height * down, bubbles: true }));
+      api.pump(2);
+      return degrees();
+    };
+    const aim = { cursorRight: mouseTo(0.8, 0.5) };
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE", key: "e", bubbles: true }));
+    api.pump(10);
+    aim.afterTenFramesOfE = degrees();
+    window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyE", key: "e", bubbles: true }));
+    api.pump(10);
+    aim.tenFramesAfterLettingGo = degrees();
+    aim.cursorLeft = mouseTo(0.2, 0.5);
+    aim.cursorRightAgain = mouseTo(0.8, 0.5);
     const pre = document.createElement("pre");
     pre.id = "isoReport";
-    pre.textContent = JSON.stringify({ hostiles, figureSeen, of: FIGURE_POINTS.length });
+    pre.textContent = JSON.stringify({ hostiles, figureSeen, of: FIGURE_POINTS.length, aim });
     document.body.append(pre);
   }
 };

@@ -340,6 +340,19 @@ RCDEV.runs.upright = async function (api, params) {
   check("a held stick is let go", state.stick.move === 0 && !stickNode.classList.contains("held"));
   up(1);
   check("the hold is on the handheld", menuFaults() === "", menuFaults() || tallest());
+  // A code is typed into the hold's line, a letter at a time. The view's code is one that reaches
+  // for the pointer, which a phone has no lock on.
+  const typeCode = (word) => {
+    const line = node("#overlayCode");
+    for (const letter of word) {
+      line.value += letter;
+      line.dispatchEvent(new InputEvent("input", { data: letter, bubbles: true }));
+    }
+  };
+  typeCode("overhead");
+  check("the overhead view's code, typed in the hold, turns the view on", sim.overhead && document.documentElement.dataset.view === "overhead" && settings.position("overhead") === 1);
+  typeCode("overhead");
+  check("and typed again turns it back", !sim.overhead && document.documentElement.dataset.view === "eye" && settings.position("overhead") === 0);
   node('button[data-action="resume-run"]').click();
   pump(3);
   check("Resume brings the pad back", !state.paused && lit("#deckPad") && lit("#deckRail"));

@@ -49,6 +49,11 @@ const RCDEV = { runs: {} };
     if (params.hold === "portrait") {
       const matchMedia = window.matchMedia.bind(window);
       window.matchMedia = (query) => (query.includes("pointer: coarse") ? { matches: true, addEventListener() {} } : matchMedia(query));
+      // An iPhone's browser has no pointer lock, not even the calls for one. Code that makes one
+      // unguarded must fail here as it does there.
+      delete Document.prototype.exitPointerLock;
+      delete Document.prototype.pointerLockElement;
+      delete Element.prototype.requestPointerLock;
     }
     // ?seed=<n>: the same arena and the same dice every time, for pictures that are compared.
     // The game draws its seed, and its effects their scatter, from Math.random.

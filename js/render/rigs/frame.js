@@ -25,22 +25,16 @@
     ];
   }
 
-  function arm(side, z) {
+  // Only the shoulders are in the rig. Each arm is drawn from its shoulder to wherever the hand
+  // is on the weapon that frame (render/figure.js), so it follows a cut or a swing wherever it goes.
+  function shoulder(side, z) {
     const bulk = 0.07;
     return {
-      joints: [
-        { name: `arm${side}`, parent: "torso", pos: [0.12, 0.15, z * 0.17] },
-        { name: `fore${side}`, parent: `arm${side}`, pos: [0, -0.18, 0] },
-      ],
-      parts: [
-        { joint: `arm${side}`, shape: "hex", size: [bulk * 1.35, bulk * 1.2, bulk * 1.35], rot: [HALF_PI, 0, 0], color: "steel" },
-        { joint: `arm${side}`, shape: "cube", size: [bulk * 0.8, 0.18, bulk * 0.8], offset: [0, -0.09, 0], color: "frame" },
-        { joint: `fore${side}`, shape: "cube", size: [bulk, 0.2, bulk], offset: [0, -0.1, 0], color: "armor" },
-        { joint: `fore${side}`, shape: "cube", size: [bulk * 0.75, bulk * 0.6, bulk * 0.75], offset: [0, -0.214, 0], color: "steel" },
-      ],
+      joints: [{ name: `arm${side}`, parent: "torso", pos: [0.12, 0.15, z * 0.17] }],
+      parts: [{ joint: `arm${side}`, shape: "hex", size: [bulk * 1.35, bulk * 1.2, bulk * 1.35], rot: [HALF_PI, 0, 0], color: "steel" }],
     };
   }
-  const arms = SIDES.map(([side, z]) => arm(side, z));
+  const arms = SIDES.map(([side, z]) => shoulder(side, z));
 
   const frameRig = defineRig({
     joints: [
@@ -76,7 +70,8 @@
     ],
   });
 
-  // anim: { time, gait, walk 0..1, kick: recoil travel, flinch: -1..1 }
+  // anim: { time, gait, walk 0..1, kick: recoil travel, flinch: -1..1, twist: how far the
+  // shoulders are turned after the weapon hand, in radians to the right }
   function animateFrame(instance, anim) {
     resetPose(instance);
     const p = instance.pose;
@@ -86,13 +81,11 @@
     p.pelvis.ty = anim.walk * 0.02 * Math.cos(anim.gait * 2) - 0.012 * anim.walk + idle * breath * 0.005;
     p.torso.rz = -0.3 + idle * breath * 0.012 + anim.kick * 0.5 + anim.flinch * 0.25;
     p.torso.tx = -anim.kick * 0.25;
+    // A positive turn about Y carries +X toward -Z, which is to the left.
+    p.torso.ry = -anim.twist;
     p.head.rz = 0.26 - anim.kick * 0.3;
-    p.armR.rz = 0.85 - anim.kick;
-    p.armR.ry = 0.1;
-    p.foreR.rz = 0.9;
-    p.armL.rz = 1.15 - anim.kick;
-    p.armL.ry = -0.4;
-    p.foreL.rz = 0.45;
+    // The head keeps to the aim while the shoulders turn.
+    p.head.ry = anim.twist * 0.7;
   }
 
   RC.render.rigs.frame = {
@@ -100,8 +93,17 @@
     animate: animateFrame,
     stride: 0.5,
     shadow: 0.4,
-    // Where its hands hold a weapon: the joint, and the place on it.
-    grip: { joint: "torso", at: [0.38, 0.0, 0.08] },
+    // Where a weapon hangs from: the point that is the eye to a first-person weapon's model, at
+    // the base of the figure's neck. With it there, a weapon at rest sits in front of the chest.
+    // `hold`: how much larger than first person's the weapon and its motion are drawn, since
+    // they are seen from seventeen cells and not from a hand's length.
+    carry: [0.005, 0.59, -0.064],
+    hold: 1.25,
+    // The shoulder joints, right then left, and each arm's two lengths.
+    shoulders: ["armR", "armL"],
+    arm: { upper: 0.2, fore: 0.24 },
+    // Where a hand with nothing to hold hangs: forward, up, right of the root.
+    idleHand: [0.1, 0.4, -0.24],
     colors: {
       frame: [0.1, 0.095, 0.115], steel: [0.36, 0.35, 0.38], blade: [0.9, 0.87, 0.82],
       armor: [0.44, 0.36, 0.34], plate: [0.2, 0.165, 0.19], glow: [1.0, 0.46, 0.13],

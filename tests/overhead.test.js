@@ -87,12 +87,20 @@ const sameWay = (a, b) => a !== null && near(normalizeAngle(a - b), 0, 1e-6);
     check(`and D to the picture's right`, sameWay(stepWith(sim, ["KeyD"]), OVERHEAD_RULES.yaw + Math.PI / 2));
   }
   check("S and A go the other ways", sameWay(stepWith(sim, ["KeyS"]), OVERHEAD_RULES.yaw + Math.PI) && sameWay(stepWith(sim, ["KeyA"]), OVERHEAD_RULES.yaw - Math.PI / 2));
-  check("the arrows move the same four ways", sameWay(stepWith(sim, ["ArrowUp"]), OVERHEAD_RULES.yaw) && sameWay(stepWith(sim, ["ArrowRight"]), OVERHEAD_RULES.yaw + Math.PI / 2) && sameWay(stepWith(sim, ["ArrowLeft"]), OVERHEAD_RULES.yaw - Math.PI / 2));
+  check("the up and down arrows move as W and S do", sameWay(stepWith(sim, ["ArrowUp"]), OVERHEAD_RULES.yaw) && sameWay(stepWith(sim, ["ArrowDown"]), OVERHEAD_RULES.yaw + Math.PI));
+  // The view can be played on keys alone: the keys that turn the frame's own view aim it here.
+  const turned = (key) => {
+    player.angle = 1;
+    const moved = stepWith(sim, [key]);
+    return { by: normalizeAngle(player.angle - 1), moved };
+  };
+  const step = 0.05 * RC.data.constants.TUNING.player.keyTurnRate;
+  check("E and the right arrow turn the frame one way, and move it nowhere", ["KeyE", "ArrowRight"].every((key) => near(turned(key).by, step) && turned(key).moved === null));
+  check("Q and the left arrow turn it the other", ["KeyQ", "ArrowLeft"].every((key) => near(turned(key).by, -step) && turned(key).moved === null));
+  sim.turnScale = 2;
+  check("and turn sensitivity scales them, as in the frame's own view", near(turned("KeyE").by, step * 2));
+  sim.turnScale = 1;
   player.angle = 1;
-  stepWith(sim, ["KeyE"]);
-  stepWith(sim, ["ArrowRight"]);
-  stepWith(sim, ["KeyQ"]);
-  check("and no key turns the frame", player.angle === 1);
   check("a stick pushed up goes up the picture too", sameWay(stepWith(sim, [], { move: 1, strafe: 0 }), OVERHEAD_RULES.yaw));
   check("and pushed right, to the picture's right", sameWay(stepWith(sim, [], { move: 0, strafe: 1 }), OVERHEAD_RULES.yaw + Math.PI / 2));
   sim.state.mouseDelta = 50;

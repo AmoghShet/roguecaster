@@ -40,7 +40,7 @@
     document.documentElement.dataset.view = overhead ? "overhead" : "eye";
     // The cursor is the overhead view's aim, so it is let go.
     if (overhead) {
-      document.exitPointerLock();
+      sim.exitPointerLock();
     }
   });
   const renderer = RC.render.createRenderer(canvas);
@@ -64,7 +64,10 @@
       return;
     }
     if (!lock) {
-      document.exitPointerLock();
+      // A phone's browser may have no pointer lock at all, not even the call that ends one.
+      if (document.pointerLockElement) {
+        document.exitPointerLock();
+      }
       return;
     }
     canvas.focus();
@@ -78,11 +81,13 @@
   // Seen from overhead, the frame aims at the floor under the cursor. The cursor stays where it
   // is on the picture while the player moves under it, so the aim is taken again every frame.
   // Only a mouse has a cursor: a finger steers through the pad, and where it last touched the
-  // page is not an aim.
-  const cursor = { x: 0, y: 0, known: false };
+  // page is not an aim. A turn key takes the aim from the cursor, so that the view can be played
+  // on keys alone; the cursor has it back when the mouse next moves or is pressed.
+  const TURN_KEYS = ["KeyQ", "KeyE", "ArrowLeft", "ArrowRight"];
+  const cursor = { x: 0, y: 0, aims: false };
   const aimPoint = new Float32Array(3);
   function trackCursor(event) {
-    cursor.known = event.pointerType === "mouse";
+    cursor.aims = event.pointerType === "mouse";
     cursor.x = event.clientX;
     cursor.y = event.clientY;
   }
@@ -94,7 +99,7 @@
       feedback.aimAt(0, 0);
       return;
     }
-    if (!cursor.known) {
+    if (!cursor.aims) {
       feedback.aimAt(null);
       return;
     }
@@ -180,6 +185,9 @@
         sim.throwGrenade(event.code === "KeyF" ? "frag" : "shock");
       }
     } else {
+      if (TURN_KEYS.includes(event.code)) {
+        cursor.aims = false;
+      }
       state.keys.add(event.code);
     }
   }
