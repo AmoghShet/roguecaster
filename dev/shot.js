@@ -50,6 +50,18 @@ const RCDEV = { runs: {} };
       const matchMedia = window.matchMedia.bind(window);
       window.matchMedia = (query) => (query.includes("pointer: coarse") ? { matches: true, addEventListener() {} } : matchMedia(query));
     }
+    // ?seed=<n>: the same arena and the same dice every time, for pictures that are compared.
+    // The game draws its seed, and its effects their scatter, from Math.random.
+    if (params.seed) {
+      let a = Number(params.seed) >>> 0;
+      Math.random = () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
     // The game's own frame loop never starts, so the run decides exactly how much time passes.
     // A run that wants the browser's real frames (live.js) asks for them through RCDEV.requestFrame.
     RCDEV.requestFrame = window.requestAnimationFrame.bind(window);
