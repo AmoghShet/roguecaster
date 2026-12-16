@@ -1673,3 +1673,14 @@ User: "Yes" to "Should I push this to the test build at amoghshet.github.io/rogu
 - After it (live 40 s later): all 101 files under portrait/ byte-identical to the push; the root's index.html, styles/main.css, js/ui/touch.js, js/data/v3.js and v1/index.html identical to ed8a5e7.
 - Worktree and branch portrait-test removed. origin/main is three commits ahead of anything local (8f45efc, 7f2676d, a852094): `git merge -s ours origin/main` before depth is promoted.
 - Waiting on the user's phone for: whether "higher" meant the wheel's place (what I built) or its rate, and how the wheel now sits against Frag.
+
+## 2026-12-16 19:10 — Portrait play published to the main game
+
+User: "Okay, this is perfect. Push this to the main." (after the test build with the dark Swap key and the higher wheel).
+- 4ce5405 on depth: `git merge -s ours origin/main`, joining main's three portrait/ commits (8f45efc, 7f2676d, a852094) and keeping this branch's tree, so portrait/ is gone. Tree hash the same before and after (dd052b0c0402); the only difference from the tested commit c775d6f is WORKING_NOTES.md. (`git merge -F -` does not read stdin: the message went in from a file.)
+- Pushed `depth:main`: origin/main a852094 -> 4ce5405, a fast-forward. origin has no depth branch; main is the only ref pushed.
+- Before the push: the working tree served locally boots at 1024x768 with no failed request or console error, a run starts, the deck stays hidden on a desk window.
+- After it (live 30 s later): index.html, styles/main.css, manifest.webmanifest and all 99 files under js/ byte-identical to the push; v1/ unchanged since ed8a5e7; the portrait/ test address answers 404. The live page boots with no console error at 1024x768 (landscape layout, deck hidden) and at 375x812 with touch emulation (upright: a run starts, the pad shows with the wheel and its stamp).
+- What the main game now has that it did not at ed8a5e7: upright play (the handheld), its menus, the turn wheel, the dark Swap key; the installed app's manifest allows any orientation.
+- Still open upright: Foundry, Archive and Controls show "Turn the phone on its side"; the refit is a full-page sheet; the first-run prompts have no line for turning; Controls text describes the landscape layout. README and V3_PLAN do not describe portrait play.
+- Local depth = origin/main = 4ce5405 until this notes commit, which is local only.
