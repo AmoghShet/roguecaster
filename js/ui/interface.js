@@ -31,6 +31,7 @@
   // { kind: "enemy" | "weapon", id, anchor: { x, y }, height } in stage fractions, or null to clear.
   // hooks.readout(): shows or hides the frame readout.
   // hooks.afterDeath(callback): runs the callback once the death sequence has played.
+  // hooks.settings: the player's settings (js/core/settings.js), for the Settings page.
   function createInterface(sim, hooks) {
     RC.ui.createSkin();
     const overlay = RC.ui.createOverlay(sim, hooks);

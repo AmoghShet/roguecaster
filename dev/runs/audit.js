@@ -291,6 +291,9 @@ RCDEV.runs.audit = async function (api, params) {
   api.click('button[data-action="open-controls"]');
   check("controls");
   api.click('button[data-action="back-menu"]');
+  api.click('button[data-action="open-settings"]');
+  check("settings");
+  api.click('button[data-action="back-menu"]');
 
   // 2. The Foundry and the Archive on a save with things bought, switched off and on.
   established();
@@ -364,6 +367,9 @@ RCDEV.runs.audit = async function (api, params) {
   check("pause");
   api.click('button[data-action="open-wiki"]');
   check("pause, archive", { keys: false });
+  api.click('button[data-action="back-pause"]');
+  api.click('button[data-action="open-settings"]');
+  check("pause, settings");
   api.click('button[data-action="back-pause"]');
   sim.resumeRun();
 

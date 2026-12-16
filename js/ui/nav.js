@@ -13,7 +13,7 @@
     KeyD: [1, 0],
   };
   const CONFIRM = new Set(["Enter", "NumpadEnter", "Space"]);
-  const KEY_FIELDS = ["action", "offerId", "slotKey", "upgradeId", "licenceId", "licenceToggle", "calibrationToggle", "seal", "startWeapon", "startWave", "startBuy", "weaponSlot", "shelf", "wager", "temperLane", "category", "entry"];
+  const KEY_FIELDS = ["action", "setting", "offerId", "slotKey", "upgradeId", "licenceId", "licenceToggle", "calibrationToggle", "seal", "startWeapon", "startWave", "startBuy", "weaponSlot", "shelf", "wager", "temperLane", "category", "entry"];
   // Lists that show what an item holds as soon as the cursor lands on it.
   const PREVIEW_ON_MOVE = ".codex-tab, .codex-entry";
   // A screen that cuts into play ignores confirms this long: Space and Mouse 1 are also fire, and a
@@ -31,7 +31,9 @@
   // One cursor for the overlay, shared by keyboard and mouse: the control carrying [data-cursor],
   // which the pointer moves too. `screen` names what is on show; the cursor goes to that screen's
   // [data-cursor-home] when the screen changes and otherwise stays on the control it was on.
-  function createNav(root, sim) {
+  // adjust(control, direction): a control marked [data-setting] is a bar, and with the cursor on
+  // one, left and right are a step down and a step up it, not a move.
+  function createNav(root, sim, adjust) {
     let screen = null;
     let cursorKey = null;
     let armedAt = 0;
@@ -162,6 +164,8 @@
     return {
       sync,
       clear,
+      // Brings the cursor to a control a finger has taken hold of: a touch sends no mouse move.
+      place,
       // Returns whether the key belonged to the overlay.
       handleKey(event) {
         if (screen === null) {
@@ -170,7 +174,12 @@
         const step = MOVES[event.code];
         if (step) {
           event.preventDefault();
-          move(step[0], step[1]);
+          const at = current(controls());
+          if (step[0] !== 0 && at?.dataset.setting !== undefined) {
+            adjust(at, step[0]);
+          } else {
+            move(step[0], step[1]);
+          }
           return true;
         }
         if (CONFIRM.has(event.code)) {

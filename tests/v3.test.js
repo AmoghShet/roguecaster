@@ -190,22 +190,7 @@ LICENCES.sample = { label: "Sample", cost: 30 };
   check("classic: a calibration bought always counts", classic.getUpgradeLevelInForce("aggressionLicense") === 1);
 }
 
-// 4d. Music on or off
-{
-  const storage = createStorage();
-  const sim = createSim(9, storage);
-  const heard = [];
-  sim.on("musicSetting", ({ on }) => heard.push(on));
-  check("music is on in a new save", sim.isMusicOn() === true);
-  check("switching it off is told and kept", sim.setMusicOn(false) === true && heard.join() === "false" && createSim(10, storage).isMusicOn() === false);
-  check("switching it off twice changes nothing", sim.setMusicOn(false) === false && heard.length === 1);
-  check("and it switches back on", sim.setMusicOn(true) === true && sim.isMusicOn() && heard.join() === "false,true");
-  sim.setMusicOn(false);
-  sim.resetEverything();
-  check("a wiped save has its music back", sim.isMusicOn() && heard[heard.length - 1] === true);
-}
-
-// 4e. The menus: one way back, music in the corner, no Quit
+// 4d. The menus: one way back, Settings in the corner, no Quit (the settings themselves: tests/settings.test.js)
 {
   const { SCREEN_ADDITIONS, BACK_COPY, PAUSE_ARCHIVE } = RC.data.v3;
   const { OVERLAY_MODES } = RC.data.copy;
@@ -217,8 +202,8 @@ LICENCES.sample = { label: "Sample", cost: 30 };
   const actions = (mode) => listed(mode).map((button) => button.action);
   check("v1's start screen still lists Quit, and V3 does not draw it", OVERLAY_MODES.start.buttons.some((button) => button.action === "quit") && !actions("start").includes("quit"));
   check("the start screen lists four ways on", actions("start").join() === "start-run,open-foundry,open-wiki,open-controls");
-  check("music is no line of any menu", Object.keys(OVERLAY_MODES).every((mode) => !actions(mode).includes("toggle-music")));
-  check("its switch shows on the start and pause screens", Object.keys(SCREEN_ADDITIONS).filter((mode) => SCREEN_ADDITIONS[mode].music).join() === "start,pause");
+  check("Settings is no line of any menu", Object.keys(OVERLAY_MODES).every((mode) => !actions(mode).includes("open-settings")));
+  check("its corner control shows on the start and pause screens", Object.keys(SCREEN_ADDITIONS).filter((mode) => SCREEN_ADDITIONS[mode].settings).join() === "start,pause");
   for (const mode of ["foundry", "wiki", "controls"]) {
     const back = OVERLAY_MODES[mode].buttons.filter((button) => BACK_COPY.actions.includes(button.action));
     check(`${mode}: one way back, and nothing else in its list`, back.length === 1 && listed(mode).length === 0);

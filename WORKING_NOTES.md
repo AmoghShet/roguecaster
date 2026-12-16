@@ -1761,3 +1761,21 @@ User, on the plan's "hidden enemies" risk: "Make it such that enemies get drawn 
 - My one exception, as an assumption the owner can overrule (D8): the Shade is out of the "near" rule, since its design is moving unseen; tinted only while it strikes.
 - How: draw the hostiles' batch a second time right after the world mesh and before anything else, depth test GREATER, no depth write, strength per model in the spare instance value aFx.w (shaders.js: "aFx = (hit flash, rim strength, cast heat, unused)"). Because only the world is in the depth buffer at that point, a hostile is never tinted through another hostile. Not built.
 - P4 changed to measure both ends: no hit from a hostile never shown; and at least a fifth of on-picture hostiles hidden and untinted on average.
+
+## 2026-12-17 01:02 — Building SETTINGS_ISO_PLAN step 1: the Settings page (not pushed)
+
+User: "proceed with building" (the code's word still unanswered: I will use "overhead" when step 2 needs one, and say so).
+Built so far for step 1:
+- js/core/settings.js: createSettings(storage, key, definitions). Keeps each setting's position (whole steps up its bar) in one entry, `roguecaster-settings`; value(id), position(id), place(id, position), nudge(id, +-1), reset(), onChange(listener). A stored step off the bar, or a stored setting the game does not have, throws at load. Loaded after core/grid.js (index.html, tests/harness.js).
+- js/data/v3.js: SETTINGS_KEY, SETTINGS (master, music, sounds: 0 to 1 in 20 steps; turn: 0.5 to 2.5 in 20 steps; all start at the game as it was), SETTINGS_COPY. SCREEN_ADDITIONS start/pause: `music: true` became `settings: true`. MUSIC_COPY gone.
+- Audio: createAudio(sim, settings). heard(id) = value squared. Sounds: master.gain = sounds^2 x master^2. Music: setMusicLevel(level) still takes the game's level and multiplies in music^2 x master^2, so fades keep their shape. Music at 0 pauses the element.
+- Sensitivity: sim.turnScale (set by main.js from the setting). sim.pendingTurn() is the one place a pending mouse or thumb turn becomes radians; applyMouseTurn, updatePlayer (keys too) and the scene's preview all use it.
+- The old switch: sim.takeOldMusicSwitch() (once; then the field is out of the save). isMusicOn, setMusicOn and the musicSetting event are gone; resetEverything no longer touches music.
+- The page: overlay mode "settings" (wide on its side, Back in the head; held upright it takes the compact handheld layout with a bay row, and Back is a breaker on the lower screen). Rows are `button.setting[data-setting]` so the one menu cursor lands on them; nav.js takes left/right on such a row as a step down/up (createNav's third argument) and has place() for a finger's press. A press on a bar sets it, a drag carries on anywhere (window listeners, no pointer capture: a made-up pointer cannot be captured). The cursor starts on the first row, not on Reset. Escape leaves it (main.js). The corner control is `#overlaySettings.corner-gear`.
+- Upright: `html[data-portrait] .overlay[data-mode="settings"]`: rows two lines each; on pages 600 px tall or less one line each.
+- Harness: `run=ui&screen=settings`; audit visits "settings" and "pause, settings"; upright.js opens it from the gear, drags the Music bar with a made-up finger, resets, goes back (71 checks, all pass at the five sizes). dev/runs/settings.js (the mock-up) removed.
+- Tests: tests/settings.test.js (30 checks: store, turnScale, old switch); v3.test.js's music section replaced.
+- Tried with a real mouse and keys in the Browser pane at 1024x768: gear opens it, a click mid-bar gives 50%, arrows step, Escape leaves, the sound gain equals sounds^2 x master^2.
+- Mistakes met: a row as a 1fr grid row stretched (bay-section's template); the start button node goes stale after a visit to Settings (the menu is drawn again).
+- Not checkable here: what an iPhone does with the Music bar (plan P1).
+- Before the commit: 26 suites pass (settings is new); audit clean (84 scenes x 4 landscape sizes, 0 issues; upright all 71 at the five sizes). Pictures of the built page: screenshots/settings/built/. Step 1 is complete locally and not pushed; a test build on the phone (plan P1) needs the user's yes.

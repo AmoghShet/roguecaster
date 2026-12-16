@@ -1766,19 +1766,39 @@
   // What V3 changes in v1's menu screens, by screen. v1's own lists are compared with the old game
   // by the tests, so changes are kept here and applied when a screen is drawn.
   // `buttons` go in after the screen's first. `without` are v1's buttons V3 does not draw: a page
-  // cannot close its own tab, so Quit did nothing. `music` puts the music switch in the corner.
+  // cannot close its own tab, so Quit did nothing. `settings` puts the way to Settings in the corner.
   const SCREEN_ADDITIONS = {
-    start: { without: ["quit"], music: true },
+    start: { without: ["quit"], settings: true },
     gameover: { stats: ["Marks"] },
-    pause: { buttons: [{ text: "Archive", action: "open-wiki" }], music: true },
+    pause: { buttons: [{ text: "Archive", action: "open-wiki" }], settings: true },
   };
   // A button with one of these actions leads back out of its screen. It is not drawn in the
   // screen's list: it is the one Back control at the head's left, the same on every screen that
   // has one, and it carries the button's own words as its spoken name.
   const BACK_COPY = { label: "Back", actions: ["back-menu", "back-pause"] };
-  const MUSIC_COPY = {
-    label(on) {
-      return on ? "Music: On" : "Music: Off";
+  // The player's settings (js/core/settings.js keeps them, the Settings page shows them). Each is
+  // a bar of `steps` equal steps from `min` to `max`; `initial` is the game as it was before it
+  // had settings. A volume is the bar's share, and what is heard is its square (js/audio/audio.js).
+  const SETTINGS_KEY = "roguecaster-settings";
+  const SETTINGS = [
+    { id: "master", label: "Master volume", min: 0, max: 1, steps: 20, initial: 1, reads: "percent" },
+    { id: "music", label: "Music", min: 0, max: 1, steps: 20, initial: 1, reads: "percent" },
+    { id: "sounds", label: "Sounds", min: 0, max: 1, steps: 20, initial: 1, reads: "percent" },
+    { id: "turn", label: "Turn sensitivity", min: 0.5, max: 2.5, steps: 20, initial: 1, reads: "times" },
+  ];
+  const SETTINGS_COPY = {
+    open: "Settings",
+    eyebrow: "Settings",
+    title: "Settings",
+    body: "Levels for what you hear, and how fast the view turns. Kept on this device.",
+    reset: "Reset to defaults",
+    back: "Back",
+    backToPause: "Back To Pause",
+    percent(value) {
+      return `${Math.round(value * 100)}%`;
+    },
+    times(value) {
+      return `${value.toFixed(1)}\u00D7`;
     },
   };
   // The Archive opened from the pause screen leads back to it.
@@ -1793,6 +1813,6 @@
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, DECK_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, VIEW_RULES, SIGHTER_RULES, SHADE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
-    MUSIC_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
+    SETTINGS_KEY, SETTINGS, SETTINGS_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();

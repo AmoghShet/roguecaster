@@ -117,6 +117,9 @@
     sim.storage = storage;
     sim.listeners = new Map();
     sim.state = createState(storage);
+    // The player's turn sensitivity (a setting, so the page that owns the settings keeps it
+    // current). Every turn made by hand is scaled by it: sim/player.js pendingTurn.
+    sim.turnScale = 1;
     sim.v3 = RC.sim.createV3(seed, storage);
     // V3's rule files listen to the sim's own events (a wave starting, a kill) instead of
     // being called from inside v1's functions. Each registers how here.

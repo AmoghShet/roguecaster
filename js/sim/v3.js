@@ -12,7 +12,7 @@
   const CACHE_SALT = 0x27d4eb2f;
 
   function emptySave() {
-    return { version: V3_SAVE_VERSION, licences: {}, disabled: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle", startWave: 1, musicOff: false };
+    return { version: V3_SAVE_VERSION, licences: {}, disabled: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle", startWave: 1 };
   }
 
   // A save that cannot be read is treated as a new one, as v1 does with its own entries.
@@ -35,8 +35,16 @@
       seal: parsed.seal || 0,
       startWeapon: parsed.startWeapon || "rifle",
       startWave: parsed.startWave || 1,
-      musicOff: parsed.musicOff === true,
     };
+  }
+
+  // A save from before the Settings page may carry the music switch that page replaced.
+  function readOldMusicSwitch(storage) {
+    try {
+      return JSON.parse(storage.getItem(V3_SAVE_KEY) || "null")?.musicOff === true;
+    } catch {
+      return false;
+    }
   }
 
   // Everything V3 keeps beside v1's state: what the player owns and has met (saved), ids for V3's
@@ -52,6 +60,7 @@
       formationRng: RC.core.createRng((seed ^ FORMATION_SALT) >>> 0),
       cacheRng: RC.core.createRng((seed ^ CACHE_SALT) >>> 0),
       save: readSave(storage),
+      oldMusicOff: readOldMusicSwitch(storage),
       nextId: 1,
       // The v1 comparison tests turn this on: V2 as it was. No districts, no warning before a wave
       // arrives, no daze when a Relay dies.
@@ -76,19 +85,16 @@
     this.storage.setItem(V3_SAVE_KEY, JSON.stringify(this.v3.save));
   };
 
-  // The player's choice of music or none. Sounds are not touched by it.
-  proto.isMusicOn = function () {
-    return !this.v3.save.musicOff;
-  };
-
-  proto.setMusicOn = function (on) {
-    if (this.isMusicOn() === on) {
-      return false;
+  // Whether this save had its music switched off before there were settings. Asked once, by
+  // the page as it sets its settings up: the answer becomes Music at zero there, and the old
+  // switch is gone from the save from then on.
+  proto.takeOldMusicSwitch = function () {
+    const off = this.v3.oldMusicOff;
+    this.v3.oldMusicOff = false;
+    if (off) {
+      this.saveV3();
     }
-    this.v3.save.musicOff = !on;
-    this.saveV3();
-    this.emit("musicSetting", { on });
-    return true;
+    return off;
   };
 
   // Whether the save has bought the licence.
@@ -275,7 +281,6 @@
     this.storage.setItem(STORAGE_KEYS.best, "0");
     this.storage.setItem(STORAGE_KEYS.deepestWave, "0");
     this.v3.save = emptySave();
-    this.emit("musicSetting", { on: true });
     state.newRecords = [];
     this.saveMetaProgress();
     this.saveV3();

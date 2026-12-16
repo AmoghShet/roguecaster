@@ -18,7 +18,8 @@
 
   // Sound effects: decoded once from sfx-data.js and played through WebAudio, placed around the
   // player when the sim gives them a source. Music: one streaming element, exactly as v1.
-  function createAudio(sim) {
+  // settings: the player's levels (js/core/settings.js): master, music, sounds.
+  function createAudio(sim, settings) {
     // v1's sounds and V3's are kept in separate tables and separate generated files.
     const library = { ...AUDIO_LIBRARY.sfx, ...SOUNDS };
     const sfxData = { ...RC.audio.sfxData, ...RC.audio.sfxDataV3 };
@@ -57,13 +58,25 @@
     // route its media through WebAudio at all.
     let musicGain = null;
 
+    // What is heard of a bar set part way is that share squared: half the bar is about half as
+    // loud. A straight line would put nearly all of the change in the bar's bottom fifth.
+    function heard(id) {
+      return settings.value(id) ** 2;
+    }
+
+    // level: where the game has the music (its fades, its wind-down), before the player's levels.
     function setMusicLevel(level) {
       musicLevel = level;
+      const out = level * heard("music") * heard("master");
       if (musicGain) {
-        musicGain.gain.value = level;
+        musicGain.gain.value = out;
       } else {
-        music.volume = level;
+        music.volume = out;
       }
+    }
+
+    function setSoundLevel() {
+      master.gain.value = heard("sounds") * heard("master");
     }
 
     // Decoding needs a context but no gesture: an offline one does it at load, so the very first
@@ -165,10 +178,10 @@
       node.start(context.currentTime + (options.delay || 0));
     }
 
-    // The one place the music is set playing: with music switched off (the save's choice) it is
-    // never started, and everything else here carries on as if it were playing unheard.
+    // The one place the music is set playing: with Music at zero it is never started, and
+    // everything else here carries on as if it were playing unheard.
     function playElement() {
-      if (sim.isMusicOn()) {
+      if (settings.position("music") > 0) {
         music.play().catch(() => {});
       }
     }
@@ -255,11 +268,22 @@
       playSfx("frameDerez", { delay: DEATH_SOUND.derezDelay });
       windMusicDown();
     });
-    sim.on("musicSetting", ({ on }) => {
-      if (!on) {
-        music.pause();
-      } else if (unlocked && currentMusicId && !musicPaused && !windDown) {
-        playElement();
+    settings.onChange((id) => {
+      if (!unlocked) {
+        return;
+      }
+      if (id === "sounds" || id === "master") {
+        setSoundLevel();
+      }
+      if (id === "music" || id === "master") {
+        setMusicLevel(musicLevel);
+      }
+      if (id === "music") {
+        if (settings.position("music") === 0) {
+          music.pause();
+        } else if (music.paused && currentMusicId && !musicPaused && !windDown) {
+          playElement();
+        }
       }
     });
     sim.on("music", ({ action }) => {
@@ -295,6 +319,7 @@
         context = new AudioContext();
         master = context.createGain();
         master.connect(context.destination);
+        setSoundLevel();
         music.volume = 0;
         if (music.volume !== 0) {
           musicGain = context.createGain();

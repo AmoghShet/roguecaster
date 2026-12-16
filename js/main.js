@@ -4,7 +4,8 @@
   const { STEP } = RC.sim;
   const { requireElement } = RC.ui.dom;
 
-  const MENU_OVERLAYS = ["foundry", "wiki", "controls"];
+  const MENU_OVERLAYS = ["foundry", "wiki", "controls", "settings"];
+  const { SETTINGS_KEY, SETTINGS } = RC.data.v3;
   // The most time one frame may stand for, in seconds. v1 stopped at 0.033 and ran slow below 30
   // frames a second. A screen held to 30 (a phone or laptop saving battery) shows every frame for
   // a hair longer than that, so there the game was always a little slow and dropped a step every
@@ -22,15 +23,25 @@
 
   const seed = (Math.random() * 0x100000000) >>> 0;
   const sim = RC.sim.createSim({ seed, storage: localStorage });
+  const settings = RC.core.createSettings(localStorage, SETTINGS_KEY, SETTINGS);
+  if (sim.takeOldMusicSwitch()) {
+    settings.place("music", 0);
+  }
+  const keepTurnScale = () => {
+    sim.turnScale = settings.value("turn");
+  };
+  keepTurnScale();
+  settings.onChange(keepTurnScale);
   const renderer = RC.render.createRenderer(canvas);
   const feedback = RC.ui.createFeedback();
   const death = RC.ui.createDeath(sim);
   const scene = RC.render.createScene(renderer, sim, feedback, death);
-  const audio = RC.audio.createAudio(sim);
+  const audio = RC.audio.createAudio(sim, settings);
   const ui = RC.ui.createInterface(sim, {
     showcase: scene.showcase,
     readout: () => debugNode.classList.toggle("hidden"),
     afterDeath: death.whenDone,
+    settings,
   });
   const touch = RC.ui.createTouch(sim);
   const state = sim.state;
@@ -80,7 +91,7 @@
         sim.chooseOfferedBuff(state.pendingBuffChoice, "card");
         return;
       }
-      if (state.paused && state.overlayMode === "wiki") {
+      if (state.paused && (state.overlayMode === "wiki" || state.overlayMode === "settings")) {
         sim.showOverlay("pause");
         return;
       }
@@ -273,6 +284,6 @@
     requestAnimationFrame(frame);
   }
 
-  RC.debug = { sim, renderer, scene, audio, feedback, seed, tick };
+  RC.debug = { sim, renderer, scene, audio, feedback, settings, seed, tick };
   requestAnimationFrame(frame);
 })();

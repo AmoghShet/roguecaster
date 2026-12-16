@@ -69,7 +69,7 @@ RCDEV.runs.upright = async function (api, params) {
     const picture = box("#stage");
     // The menu's glass: from where the second screen starts in play, down to the base's foot.
     const glass = { left: box(".deck-screen").left, right: box(".deck-screen").right, top: box(".deck-screen").top, bottom: box("#deck").bottom - 16 };
-    const sheet = [node("#overlayGuide"), node("#overlayRail")].filter(shown);
+    const sheet = [node("#overlayGuide"), node("#overlayContent"), node("#overlayRail")].filter(shown);
     if (getComputedStyle(node("#deck")).visibility !== "visible" || !lit(".hinge")) {
       faults.push("the shell is down");
     }
@@ -83,7 +83,8 @@ RCDEV.runs.upright = async function (api, params) {
       faults.push(`the title is off the picture (${[head.left, head.top, head.right, head.bottom].map((n) => n.toFixed(1))} in ${[picture.left, picture.top, picture.right, picture.bottom].map((n) => n.toFixed(1))})`);
     }
     const buttons = [...document.querySelectorAll("#overlayActions button")];
-    const rows = ["#startRecord", "#overlayStats", "#overlayGuide", "#overlayHint"].map(node).concat(buttons, node("#overlayCode")).filter(shown);
+    const settingRows = [...document.querySelectorAll("#settingsSection .setting")];
+    const rows = ["#startRecord", "#overlayStats", "#overlayGuide"].map(node).concat(settingRows, node("#overlayHint"), buttons, node("#overlayCode")).filter(shown);
     for (const row of [node("#overlayRail"), ...rows]) {
       if (!within(row.getBoundingClientRect(), glass)) {
         faults.push(`${called(row)} is off the second screen`);
@@ -96,6 +97,12 @@ RCDEV.runs.upright = async function (api, params) {
       }
     });
     const finger = 2.9 * parseFloat(getComputedStyle(node("#overlay")).fontSize) - 0.5;
+    for (const row of settingRows.filter(shown)) {
+      const bar = row.querySelector(".setting-bar");
+      if (bar.offsetHeight < 16 || row.scrollWidth > row.clientWidth || row.querySelector(".setting-name").scrollWidth > row.querySelector(".setting-name").clientWidth) {
+        faults.push(`${called(row)} has a bar ${bar.offsetHeight} px tall or is cut`);
+      }
+    }
     for (const button of buttons) {
       if (button.offsetHeight < finger) {
         faults.push(`${called(button)} is ${button.offsetHeight} px tall`);
@@ -118,7 +125,30 @@ RCDEV.runs.upright = async function (api, params) {
   check("Start Run is what a finger there lands on", start.contains(down(1, ...centre(start))));
   up(1);
   check("the first touch switches touch play on", document.documentElement.dataset.input === "touch");
-  start.click();
+
+  // Settings, from the gear in the corner: on the handheld, each bar worked by a finger.
+  const { settings } = RC.debug;
+  const gear = node('button[data-action="open-settings"]');
+  check("the gear is on the picture's corner", within(gear.getBoundingClientRect(), box("#stage")) && gear.contains(document.elementFromPoint(...centre(gear))));
+  gear.click();
+  check("Settings is on the handheld", state.overlayMode === "settings" && menuFaults() === "", menuFaults() || `${document.querySelectorAll("#settingsSection .setting").length} rows, ${tallest()}`);
+  const musicBar = node('[data-setting="music"] .setting-bar').getBoundingClientRect();
+  down(8, musicBar.left + musicBar.width * 0.25, musicBar.top + musicBar.height / 2);
+  check("a finger on a bar sets it there", settings.position("music") === 5 && Math.abs(settings.value("music") - 0.25) < 1e-9, `music at ${settings.value("music")}`);
+  move(8, musicBar.left + musicBar.width * 0.6, musicBar.top + 60);
+  window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 8, pointerType: "touch", clientX: musicBar.left + musicBar.width * 0.6, clientY: musicBar.top + 60, bubbles: true }));
+  check("and a drag carries it on, off the bar too", settings.position("music") === 12, `position ${settings.position("music")}`);
+  window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 8, pointerType: "touch", bubbles: true }));
+  check("the row reads what it is set to", node('[data-setting="music"] .setting-value').textContent === "60%" && node('[data-setting="music"]').querySelectorAll(".setting-bar .on").length === 12);
+  down(8, ...centre(node('[data-setting="turn"] .setting-name')));
+  window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 8, pointerType: "touch", bubbles: true }));
+  check("a press on a row's name changes nothing", settings.position("turn") === 5);
+  node('button[data-action="reset-settings"]').click();
+  check("Reset puts every bar back", settings.definitions.every(({ id, initial }) => Math.abs(settings.value(id) - initial) < 1e-9));
+  node('button[data-action="back-menu"]').click();
+  check("Back returns to the start menu", state.overlayMode === "start" && menuFaults() === "", menuFaults());
+  // The start menu was drawn again on the way back from Settings: its buttons are new nodes.
+  node('button[data-action="start-run"]').click();
   pump(5);
   check("the run starts", state.running && document.title !== "failed");
 

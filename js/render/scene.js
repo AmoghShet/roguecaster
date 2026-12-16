@@ -4,7 +4,6 @@
   const { clamp, lerp, damp, stepSpring } = RC.core.math;
   const { rgb, fx, createDraw } = RC.render.draw;
   const { FEEL, createViewmodel } = RC.render.viewmodel;
-  const { TUNING } = RC.data.constants;
 
   // Draws the simulation: owns the camera and the arena, and hands enemies, props and the
   // weapon to their own presenters.
@@ -145,7 +144,7 @@
       const x = lerp(prevPlayer.x, player.x, alpha);
       const y = lerp(prevPlayer.y, player.y, alpha);
       // Mouse turn not yet consumed by a sim step is shown at once, so aim never lags a frame.
-      const yaw = player.angle + (live ? state.mouseDelta * TUNING.player.mouseTurnRate : 0);
+      const yaw = player.angle + (live ? sim.pendingTurn() : 0);
 
       const travelled = Math.hypot(x - camera.lastX, y - camera.lastY);
       const moving = travelled > 0.0004 ? 1 : 0;

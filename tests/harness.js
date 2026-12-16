@@ -15,6 +15,7 @@ const CORE_AND_DATA = [
   "core/rng.js",
   "core/math.js",
   "core/grid.js",
+  "core/settings.js",
   "data/constants.js",
   "data/weapons.js",
   "data/powerups.js",

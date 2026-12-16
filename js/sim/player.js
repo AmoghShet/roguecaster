@@ -288,11 +288,16 @@
     return (1 - (1 - slowed) * (1 - state.player.holdResist)) * this.getArmamentSpeedMultiplier();
   };
 
-  // Mouse turn that has not reached a step yet. The picture already shows it, so an action taken
-  // between steps (a shot, a strike) calls this first and goes where the player is looking.
+  // The turn a mouse or a thumb has asked for that has not reached a step yet, in radians.
+  proto.pendingTurn = function () {
+    return this.state.mouseDelta * TUNING.player.mouseTurnRate * this.turnScale;
+  };
+
+  // The picture already shows a pending turn, so an action taken between steps (a shot, a
+  // strike) calls this first and goes where the player is looking.
   proto.applyMouseTurn = function () {
     const state = this.state;
-    state.player.angle = normalizeAngle(state.player.angle + state.mouseDelta * TUNING.player.mouseTurnRate);
+    state.player.angle = normalizeAngle(state.player.angle + this.pendingTurn());
     state.mouseDelta = 0;
   };
 
@@ -311,7 +316,7 @@
     const turn =
       (keys.has("KeyE") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyQ") || keys.has("ArrowLeft") ? 1 : 0);
 
-    player.angle += state.mouseDelta * TUNING.player.mouseTurnRate + turn * dt * TUNING.player.keyTurnRate;
+    player.angle += this.pendingTurn() + turn * dt * TUNING.player.keyTurnRate * this.turnScale;
     player.angle = normalizeAngle(player.angle);
     state.mouseDelta = 0;
 

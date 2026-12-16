@@ -6,7 +6,7 @@
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, REFIT, HUD } = RC.data.copy;
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, CACHE_COPY, HOSTILES, ELITES, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, MUSIC_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, SETTINGS_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES,
     GRENADES, DISTRICT_COPY, STARTS, START_RULES, ENTRY_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
@@ -24,6 +24,7 @@
     foundry: "wide",
     wiki: "wide",
     controls: "wide",
+    settings: "wide",
     intermission: "wide",
     directive: "compact",
   };
@@ -31,6 +32,7 @@
     controls: "controlsSection",
     foundry: "shopSection",
     wiki: "wikiSection",
+    settings: "settingsSection",
     intermission: "intermissionSection",
   };
 
@@ -139,6 +141,7 @@
           </div>
         </section>
         <section class="codex hidden" id="wikiSection"></section>
+        <section class="settings bay-section plate riveted hidden" id="settingsSection"></section>
         <section class="refit hidden" id="intermissionSection">
           <div class="offer-grid" id="buffOffers"></div>
           <div class="socket-rail" id="slottedBuffs"></div>
@@ -154,12 +157,8 @@
       </aside>
     </div>
     <div class="record-strip plate hidden" id="startRecord"></div>
-    <button type="button" class="music-toggle hidden" id="overlayMusic" data-action="toggle-music" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 9h4l5-4v14l-5-4H3z" />
-        <path class="sounding" d="M15 9.5h2v5h-2zM19 7h2v10h-2z" />
-        <path class="silent" d="M14.6 9.4l1.4-1.4 2.5 2.5L21 8l1.4 1.4-2.5 2.6 2.5 2.6L21 16l-2.5-2.5L16 16l-1.4-1.4 2.5-2.6z" />
-      </svg>
+    <button type="button" class="corner-gear hidden" id="overlaySettings" data-action="open-settings" aria-label="${escapeHtml(SETTINGS_COPY.open)}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6 1.7.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.7 2.6.5v3.4l-2.6.5-.7 1.7 1.5 2.2-2.4 2.4-2.2-1.5-1.7.7-.5 2.6h-3.4l-.5-2.6-1.7-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.7L2 13.7v-3.4l2.6-.5.7-1.7-1.5-2.2 2.4-2.4 2.2 1.5 1.7-.7zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z" /></svg>
     </button>`;
   }
 
@@ -208,7 +207,8 @@
 
   // hooks: { showcase(request), readout(), afterDeath(callback) }, see createInterface.
   function createOverlay(sim, hooks) {
-    const { showcase } = hooks;
+    const { showcase, settings } = hooks;
+    const { hold } = RC.ui;
     const root = requireElement("overlay");
     const stage = requireElement("stage");
     root.innerHTML = shellMarkup();
@@ -223,7 +223,8 @@
     const guideToggle = requireElement("overlayGuideToggle");
     const backNode = requireElement("overlayBack");
     const railNode = requireElement("overlayRail");
-    const musicNode = requireElement("overlayMusic");
+    const gearNode = requireElement("overlaySettings");
+    const settingsNode = requireElement("settingsSection");
     const codeNode = requireElement("overlayCode");
     const run = { marksAtStart: sim.state.bankedPoints };
     sim.on("runReset", () => {
@@ -242,7 +243,7 @@
     const sections = Object.fromEntries(
       Object.entries(SECTION_BY_MODE).map(([mode, id]) => [mode, requireElement(id)]),
     );
-    const nav = RC.ui.createNav(root, sim);
+    const nav = RC.ui.createNav(root, sim, (row, direction) => changeSetting(row.dataset.setting, settings.position(row.dataset.setting) + direction));
     const archive = RC.ui.createArchive(root, showcase, () => nav.sync("wiki"), (record) => sim.hasRecord(record), (id) => sim.hasLicence(id));
     let shownMode = null;
     let shopLevels = null;
@@ -344,6 +345,11 @@
     }
 
     function describeMode(mode) {
+      if (mode === "settings") {
+        // Reached from the start menu or from the pause hold, and it leads back to whichever.
+        const back = sim.state.running ? { text: SETTINGS_COPY.backToPause, action: "back-pause" } : { text: SETTINGS_COPY.back, action: "back-menu" };
+        return { eyebrow: "", title: SETTINGS_COPY.title, body: SETTINGS_COPY.body, hint: "", stats: [], buttons: [back, { text: SETTINGS_COPY.reset, action: "reset-settings" }] };
+      }
       if (mode === "directive") {
         const note = sim.state.notes.directive;
         return { ...describeDirective(sim.state.twists.next), guide: note ? FIRST_GUIDES[note] : "", help: [FIRST_GUIDES.directive] };
@@ -742,8 +748,51 @@
       lastPrimedOffer = state.pendingBuffChoice;
     }
 
+    // A setting is a row: its name, a bar with a segment for each step, and what it now reads.
+    function settingReads(definition) {
+      return SETTINGS_COPY[definition.reads](settings.value(definition.id));
+    }
+
+    function renderSettings() {
+      settingsNode.innerHTML = settings.definitions
+        .map((definition, index) => {
+          const position = settings.position(definition.id);
+          const bar = Array.from({ length: definition.steps }, (_, step) => `<i${step < position ? ' class="on"' : ""}></i>`).join("");
+          // The cursor starts on the first row, not on Reset.
+          return `<button type="button" class="setting"${index === 0 ? " data-cursor-home" : ""} data-setting="${escapeHtml(definition.id)}" role="slider" aria-label="${escapeHtml(definition.label)}"
+            aria-valuemin="0" aria-valuemax="${definition.steps}" aria-valuenow="${position}" aria-valuetext="${escapeHtml(settingReads(definition))}">
+            <span class="setting-name">${escapeHtml(definition.label)}</span><span class="setting-bar">${bar}</span><span class="setting-value">${escapeHtml(settingReads(definition))}</span>
+          </button>`;
+        })
+        .join("");
+    }
+
+    // The row as it stands is repainted, not rebuilt: a finger may be holding its bar.
+    function paintSetting(id) {
+      const row = settingsNode.querySelector(`[data-setting="${id}"]`);
+      if (!row) {
+        return;
+      }
+      const definition = settings.definitions.find((each) => each.id === id);
+      const position = settings.position(id);
+      [...row.querySelector(".setting-bar").children].forEach((segment, step) => segment.classList.toggle("on", step < position));
+      row.querySelector(".setting-value").textContent = settingReads(definition);
+      row.setAttribute("aria-valuenow", String(position));
+      row.setAttribute("aria-valuetext", settingReads(definition));
+    }
+    settings.onChange(paintSetting);
+
+    // A change to what is heard is answered with a sound at the new level.
+    function changeSetting(id, position) {
+      const { steps } = settings.definitions.find((each) => each.id === id);
+      if (settings.place(id, Math.max(0, Math.min(steps, position))) && (id === "sounds" || id === "master")) {
+        sim.playSfx("moduleSelect");
+      }
+    }
+
     const PANEL_RENDERERS = {
       start: renderRecord,
+      settings: renderSettings,
       foundry: renderShop,
       wiki: () => archive.open(),
       intermission: renderIntermissionPanel,
@@ -776,7 +825,10 @@
       }
       const view = describeMode(mode);
       root.classList.remove("hidden");
-      root.dataset.layout = LAYOUT_BY_MODE[mode];
+      // Held upright, Settings is on the handheld like the menus a run needs: its title on the
+      // picture, its rows and its way back on the second screen under the thumbs.
+      const onHandheld = hold.portrait && mode === "settings";
+      root.dataset.layout = onHandheld ? "compact" : LAYOUT_BY_MODE[mode];
       contentNode.classList.toggle("hidden", !SECTION_BY_MODE[mode]);
       for (const [sectionMode, node] of Object.entries(sections)) {
         node.classList.toggle("hidden", sectionMode !== mode);
@@ -810,7 +862,7 @@
         ...(mode === "pause" && sim.state.seal.level ? [SEAL_COPY.statLabel] : []),
       ]);
       const added = SCREEN_ADDITIONS[mode] || {};
-      const back = view.buttons.find((button) => BACK_COPY.actions.includes(button.action));
+      const back = onHandheld ? null : view.buttons.find((button) => BACK_COPY.actions.includes(button.action));
       const [firstButton, ...otherButtons] = view.buttons.filter((button) => button !== back && !added.without?.includes(button.action));
       const listed = firstButton ? [firstButton, ...(added.buttons || []), ...otherButtons] : [];
       backNode.classList.toggle("hidden", !back);
@@ -821,9 +873,7 @@
       // A screen whose only button was its way back has no rail, and says its news in its lede.
       railNode.classList.toggle("hidden", listed.length === 0);
       root.dataset.rail = listed.length ? "on" : "none";
-      musicNode.classList.toggle("hidden", !added.music);
-      musicNode.setAttribute("aria-pressed", String(sim.isMusicOn()));
-      musicNode.setAttribute("aria-label", MUSIC_COPY.label(sim.isMusicOn()));
+      gearNode.classList.toggle("hidden", !added.settings);
       renderButtons(listed);
       PANEL_RENDERERS[mode]?.();
       if (mode !== shownMode) {
@@ -836,10 +886,8 @@
     const ACTIONS = {
       "start-run": () => sim.beginRun(),
       "restart-run": () => sim.beginRun(),
-      "toggle-music": () => {
-        sim.setMusicOn(!sim.isMusicOn());
-        render(shownMode);
-      },
+      "open-settings": () => sim.showOverlay("settings"),
+      "reset-settings": () => settings.reset(),
       "open-foundry": () => sim.showOverlay("foundry"),
       "foundry-after-run": () => {
         sim.returnToMainMenu();
@@ -870,6 +918,39 @@
       }
       sim.playSfx("moduleSelect", { volumeScale: 0.55 });
       action();
+    });
+
+    // A press on a bar sets it to where the press is, and a drag from there carries on doing so
+    // wherever on the page it goes. A press on the rest of a row only brings the cursor to it.
+    let heldSetting = null;
+    function setFromPointer(event) {
+      const bar = heldSetting.querySelector(".setting-bar").getBoundingClientRect();
+      const { steps } = settings.definitions.find((each) => each.id === heldSetting.dataset.setting);
+      changeSetting(heldSetting.dataset.setting, Math.round(((event.clientX - bar.left) / bar.width) * steps));
+    }
+    settingsNode.addEventListener("pointerdown", (event) => {
+      if (!event.target.closest(".setting-bar")) {
+        return;
+      }
+      heldSetting = event.target.closest("[data-setting]");
+      nav.place(heldSetting);
+      setFromPointer(event);
+    });
+    window.addEventListener("pointermove", (event) => {
+      if (heldSetting) {
+        setFromPointer(event);
+      }
+    });
+    for (const type of ["pointerup", "pointercancel"]) {
+      window.addEventListener(type, () => {
+        heldSetting = null;
+      });
+    }
+    // Turning the phone moves Settings between its two layouts.
+    hold.onChange(() => {
+      if (shownMode === "settings") {
+        render("settings");
+      }
     });
 
     function shopHint(text) {

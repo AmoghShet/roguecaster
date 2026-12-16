@@ -1,6 +1,6 @@
 "use strict";
 
-// Interface screens. ?run=ui&screen=start|hud|pause|refit|socket|foundry|archive|controls|gameover|directive
+// Interface screens. ?run=ui&screen=start|hud|pause|refit|socket|foundry|archive|controls|settings|gameover|directive
 //   &twists=blackout,hunter   the wave's twists, for hud, pause and directive (and "paid" marks on refit)
 //   hud:      &hp=<health>  &tools=<count 0-3>  &seat=1 (seat modules)  &banner=0  &hit=1 (combat feedback)
 //   hud:      &second=lance (the second armament; the shotgun if not given)  &active=1 (it is in hand)
@@ -19,7 +19,7 @@
 RCDEV.runs.ui = async function (api, params) {
   const { sim, state, RC } = api;
   const screen = params.screen || "start";
-  const menu = { foundry: "open-foundry", archive: "open-wiki", controls: "open-controls" };
+  const menu = { foundry: "open-foundry", archive: "open-wiki", controls: "open-controls", settings: "open-settings" };
 
   function seatModules() {
     const { RUN_BUFF_DEFS, MODULE_VARIANTS } = RC.data.modules;
