@@ -1590,18 +1590,43 @@
     voidColor: [0.012, 0.01, 0.016],
     chromatic: 0.003,
     // Walls between the lens and the frame are cut open in a circle this many pixels across its
-    // radius, on a picture 720 tall.
+    // radius, on a picture 720 tall. In a corridor the cut is carried along the run of floor the
+    // frame stands in, up to `reach` cells each way, opening and closing at `ease` a second.
     cutRadius: 120,
+    run: { reach: 7, ease: 7 },
+    // The lens looks at a point this many cells down the picture from the frame.
+    drop: 1,
     // A hostile a wall hides shows through it as a line round its shape, `line` cells wide, when
     // it is within `near` cells of the frame (at `faint` of the line's full strength), or winding
     // up or carrying out an attack (at full). What it has sent at the frame shows the same way.
     // `fade`: seconds to come and go. `spared`: hostiles the nearness rule leaves hidden.
-    ghost: { near: 3, fade: 0.2, line: 0.028, color: [1, 0.09, 0.06], faint: 0.55, spared: ["shade"] },
+    // `lines`: how strongly the line of an attack, and of the frame's own aim, shows through a wall.
+    ghost: { near: 3, fade: 0.2, line: 0.028, color: [1, 0.09, 0.06], faint: 0.55, spared: ["shade"], lines: 0.7 },
+    // A Sighter's line is drawn this many times wider than first person draws it, which is 2 to
+    // 3 pixels from here. While it aims, a ring in its colour closes on the frame from the first
+    // of these radii to the second, and thickens at the lock.
+    sight: { wide: 3.2, ring: [1.1, 0.55] },
+    // A strike with at least `slow` seconds of wind-up can be walked out of, so its ring closes
+    // on where the strike will land: the hostile's reach and the `slack` the sim allows it
+    // (sim/enemies.js, resolveEnemyAttack). A faster strike keeps the small ring round its body:
+    // there is no walking out of it, and a ring would promise there was.
+    strike: { slow: 0.4, slack: 0.12 },
+    // A hostile attacking from beyond the picture's edge is pointed at by a chevron on the floor,
+    // `at` cells from the frame and `size` cells long, in its attack's colour.
+    pointer: { at: 1.05, size: 0.24, width: 0.04 },
+    // A lobbed weapon (a grenade, a mortar shell) aimed with a cursor lands at the cursor's
+    // distance, between `least` cells and the weapon's own range. Without a cursor it lands at
+    // its range, as in the frame's own view.
+    lob: { least: 2 },
+    // A blade's swing shows the sector it tests, at its reach, for this many seconds.
+    reach: { time: 0.2, width: 0.03 },
     // The line of the frame's aim: dashes `dash` cells long and `gap` apart, starting `from` cells
     // ahead of it at `height`, running to the first wall, to the weapon's reach, or `length` at
     // most. It dims over `fade` cells to `faint` of its `glow`. A weapon whose shots scatter by
     // more than `cone` radians to a side shows the two edges of the scatter and no middle line.
-    aim: { from: 0.8, dash: 0.16, gap: 0.13, width: 0.014, glow: 1.1, fade: 6, faint: 0.3, height: 0.5, cone: 0.03, length: 12 },
+    // Past the first hostile a shot would stop at, the line is at `spent` of what it would be.
+    // While the lance winds up, two guides close on the line from `guide` radians to each side.
+    aim: { from: 0.8, dash: 0.16, gap: 0.13, width: 0.014, glow: 1.1, fade: 6, faint: 0.3, height: 0.5, cone: 0.03, length: 12, spent: 0.35, guide: 0.2 },
   };
 
   const CHEAT_CYCLE = 0.25;

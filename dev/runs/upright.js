@@ -357,6 +357,52 @@ RCDEV.runs.upright = async function (api, params) {
   pump(3);
   check("Resume brings the pad back", !state.paused && lit("#deckPad") && lit("#deckRail"));
 
+  // Seen from overhead, Fire aims: the frame points the way the thumb goes from where it landed.
+  {
+    const { yaw } = RC.data.v3.OVERHEAD_RULES;
+    const turnFrom = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    const [fx, fy] = centre(fireNode);
+    sim.setOverhead(true);
+    state.activeWeaponId = "rifle";
+    state.player.angle = yaw + 2;
+    down(11, fx, fy);
+    move(11, fx, fy - 40);
+    pump(1);
+    check("from overhead, a thumb pushed up from Fire points the frame up the picture", turnFrom(state.player.angle, yaw) < 0.02, `off by ${turnFrom(state.player.angle, yaw).toFixed(3)}`);
+    move(11, fx + 40, fy);
+    pump(1);
+    check("and pushed right, to the picture's right", turnFrom(state.player.angle, yaw + Math.PI / 2) < 0.02);
+    move(11, fx + 5, fy + 4);
+    pump(1);
+    check("back near where it landed, it leaves the aim alone", turnFrom(state.player.angle, yaw + Math.PI / 2) < 0.02);
+    up(11);
+    const shots = [];
+    sim.on("shotFired", ({ weaponId }) => shots.push(weaponId));
+    state.weaponInventory = ["rifle", "shotgun"];
+    state.activeWeaponId = "shotgun";
+    state.weaponSwapTimer = 0;
+    state.player.fireCooldown = 0;
+    down(12, fx, fy);
+    pump(2);
+    check("a weapon that fires once does not fire at the press", shots.length === 0, shots.join());
+    move(12, fx - 40, fy);
+    pump(1);
+    up(12);
+    pump(1);
+    check("it fires when the thumb lifts, the way it was pointed", shots.join() === "shotgun" && turnFrom(state.player.angle, yaw - Math.PI / 2) < 0.02, shots.join());
+    sim.setOverhead(false);
+    state.player.fireCooldown = 0;
+    shots.length = 0;
+    down(13, fx, fy);
+    pump(1);
+    check("in the frame's own view it fires at the press, as it always has", shots.join() === "shotgun", shots.join());
+    up(13);
+    state.activeWeaponId = "rifle";
+    state.weaponInventory = ["rifle"];
+    state.weaponSwapTimer = 0;
+    pump(2);
+  }
+
   // The hold at its fullest: two directives and a seal to read out, over its four breakers and
   // the line for a code.
   state.twists.active = ["blackout", "hunter"];

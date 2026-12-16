@@ -64,6 +64,8 @@
       props.reset();
       viewmodel.reset();
       figure.reset();
+      corridor.back = 0;
+      corridor.ahead = 0;
       feedback.reset();
       hitFlash = 0;
     });
@@ -133,6 +135,53 @@
     });
 
     sim.on("damageNumber", ({ x, y, amount, options }) => feedback.damageNumber(x, y, amount, options));
+
+    // Seen from overhead, a hostile can begin an attack from beyond the picture's edge. Whether
+    // that is where the frame's hits come from decides whether those hostiles need changing for
+    // this view, so it is counted: for each hit, whether its attacker was on the picture when the
+    // attack began. Read through overheadTally(), which the page's readout prints.
+    const tally = { hits: 0, unseen: 0, byType: {} };
+    const begunOff = new Map();
+    const tallyPoint = [0, 0, 0];
+    function offPicture(x, y) {
+      renderer.projectToScreen(tallyPoint, x, OVERHEAD_RULES.aimHeight, y);
+      return Math.abs(tallyPoint[0]) > 1 || Math.abs(tallyPoint[1]) > 1;
+    }
+    sim.on("enemyAttackStarted", ({ enemy }) => {
+      if (sim.overhead) {
+        begunOff.set(`hostile ${enemy.id}`, offPicture(enemy.x, enemy.y));
+      }
+    });
+    sim.on("projectileSpawned", ({ projectile, enemy }) => {
+      if (sim.overhead) {
+        begunOff.set(`shot ${projectile.id}`, { off: begunOff.get(`hostile ${enemy.id}`) ?? offPicture(enemy.x, enemy.y), type: enemy.type });
+      }
+    });
+    // Counted: a hostile's strike, charge or beam, and its shot. Not counted: what the frame
+    // does to itself, and ground that burns.
+    sim.on("playerDamaged", ({ source }) => {
+      if (!sim.overhead || !source) {
+        return;
+      }
+      const hostile = source.sighter ?? (source.attackState === undefined ? null : source);
+      const shot = begunOff.get(`shot ${source.id}`);
+      if (!hostile && (source.vx === undefined || !shot)) {
+        return;
+      }
+      const off = hostile ? begunOff.get(`hostile ${hostile.id}`) ?? offPicture(hostile.x, hostile.y) : shot.off;
+      const type = hostile ? hostile.type : shot.type;
+      tally.hits += 1;
+      if (off) {
+        tally.unseen += 1;
+        tally.byType[type] = (tally.byType[type] ?? 0) + 1;
+      }
+    });
+    sim.on("runReset", () => {
+      tally.hits = 0;
+      tally.unseen = 0;
+      tally.byType = {};
+      begunOff.clear();
+    });
 
     sim.on("playerDamaged", ({ amount, source }) => {
       const { player } = sim.state;
@@ -233,9 +282,60 @@
       look.fogFrom = overhead ? playerAt : null;
       look.ghostLine = OVERHEAD_RULES.ghost.line;
       look.cut.radius = overhead ? OVERHEAD_RULES.cutRadius : 0;
-      look.cut.x = x;
-      look.cut.y = OVERHEAD_RULES.aimHeight;
-      look.cut.z = z;
+      look.cut.from[0] = x - corridor.dx * corridor.back;
+      look.cut.from[1] = OVERHEAD_RULES.aimHeight;
+      look.cut.from[2] = z - corridor.dy * corridor.back;
+      look.cut.to[0] = x + corridor.dx * corridor.ahead;
+      look.cut.to[1] = OVERHEAD_RULES.aimHeight;
+      look.cut.to[2] = z + corridor.dy * corridor.ahead;
+    }
+
+    // The corridor the figure stands in: the straight run of floor with wall to both sides of
+    // it, as [dx, dy] and how many cells of it lie behind and ahead along that. Null in a room.
+    // The wall on the lens's side of such a run hides its whole floor, so the cut that shows
+    // the figure is carried along the run: what a first-person eye would see down the hall, and
+    // no side passage.
+    function corridorAt(x, y) {
+      const cx = Math.floor(x);
+      const cy = Math.floor(y);
+      let best = null;
+      for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        const walled = (step) =>
+          sim.isFloorCell(cx + dx * step, cy + dy * step) &&
+          !sim.isFloorCell(cx + dx * step + dy, cy + dy * step + dx) &&
+          !sim.isFloorCell(cx + dx * step - dy, cy + dy * step - dx);
+        if (!walled(0)) {
+          continue;
+        }
+        let ahead = 0;
+        while (ahead < OVERHEAD_RULES.run.reach && walled(ahead + 1)) {
+          ahead += 1;
+        }
+        let back = 0;
+        while (back < OVERHEAD_RULES.run.reach && walled(-back - 1)) {
+          back += 1;
+        }
+        if (!best || ahead + back > best.ahead + best.back) {
+          // From the figure to the far edge of the last cell each way.
+          const within = dx ? x - cx - 0.5 : y - cy - 0.5;
+          best = { dx, dy, ahead: ahead + 0.5 - within, back: back + 0.5 + within };
+        }
+      }
+      return best;
+    }
+
+    // The run the cut follows, eased so that a wall opens and closes over a moment. A run in a
+    // new direction waits for the old one to close.
+    const corridor = { dx: 1, dy: 0, back: 0, ahead: 0 };
+    function followCorridor(dt, x, y) {
+      const at = corridorAt(x, y);
+      const same = at && at.dx === corridor.dx && at.dy === corridor.dy;
+      corridor.back = damp(corridor.back, same ? at.back : 0, OVERHEAD_RULES.run.ease, dt);
+      corridor.ahead = damp(corridor.ahead, same ? at.ahead : 0, OVERHEAD_RULES.run.ease, dt);
+      if (at && !same && corridor.back + corridor.ahead < 0.05) {
+        corridor.dx = at.dx;
+        corridor.dy = at.dy;
+      }
     }
 
     // The overhead view: the lens hangs over the player and follows it exactly, and the player
@@ -244,11 +344,14 @@
       const { player } = sim.state;
       const x = lerp(prevPlayer.x, player.x, alpha);
       const y = lerp(prevPlayer.y, player.y, alpha);
-      const { pitch, yaw, distance, aimHeight } = OVERHEAD_RULES;
-      const level = Math.cos(pitch) * distance;
+      const { pitch, yaw, distance, aimHeight, drop } = OVERHEAD_RULES;
+      // The lens looks at a point `drop` cells down the picture from the figure, and hangs back
+      // from there. A pitched view shows far more floor above the figure than below it.
+      const level = Math.cos(pitch) * distance + drop;
       const shake = draw.shakeAmount * OVERHEAD_SHAKE;
       const shakeX = (Math.random() - 0.5) * shake;
       const shakeY = (Math.random() - 0.5) * shake;
+      followCorridor(dt, x, y);
       lookFrom(true, x, y);
       renderer.setCamera({
         x: x - Math.cos(yaw) * level + shakeX,
@@ -342,7 +445,8 @@
     // weaponShown: the Archive's district pictures are taken with the weapon out of the view.
     // ghostOf(enemy): how far a hostile shows through walls in the overhead view, for dev tools.
     // figureShown: dev/runs/iso.js draws a frame without the figure, to find what of it a wall hides.
-    const api = { beforeStep, frame, showcase: showcase.set, weaponShown: true, figureShown: true, ghostOf: actors.ghostOf };
+    // overheadTally(): hits taken this descent from overhead, and how many of them began off the picture.
+    const api = { beforeStep, frame, showcase: showcase.set, weaponShown: true, figureShown: true, ghostOf: actors.ghostOf, overheadTally: () => tally };
     return api;
   }
 

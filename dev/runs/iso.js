@@ -11,7 +11,7 @@
 //   &die=<frame>: the frame is killed on that frame, for a look at how it comes apart.
 //   &weapon=<id>: that weapon in hand. &near=<cells>: the lens that far from the figure (17 in
 //                 the game), for a close look.
-//   &act=fire|knife|cut|throw|swap at frame &at (20): the figure does that. &edge=<1..4> picks
+//   &act=fire|knife|cut|throw|swap|hold at frame &at (20): the figure does that. &edge=<1..4> picks
 //                 which katana cut. &strip=0,2,4,...: the frames after it to lay out as a strip
 //                 (&columns across), in place of the one picture at the end.
 //   &hide=<type>: one hostile of that type stood behind the nearest wall to the lens, for the
@@ -37,6 +37,14 @@ RCDEV.runs.iso = async function (api, params) {
   }
   if (params.near) {
     RC.data.v3.OVERHEAD_RULES.distance = Number(params.near);
+  }
+  // &circle=1: the cut stays a circle in a corridor too, as it was, for a picture to compare with.
+  if (params.circle) {
+    RC.data.v3.OVERHEAD_RULES.run.ease = 0;
+  }
+  // &drop=<cells>: how far down the picture from the figure the lens looks.
+  if (params.drop !== undefined) {
+    RC.data.v3.OVERHEAD_RULES.drop = Number(params.drop);
   }
   sim.beginRun();
   // &code=1: the view is turned on the way a phone does it, by its code typed into the line on
@@ -182,6 +190,16 @@ RCDEV.runs.iso = async function (api, params) {
       }
     },
     swap: () => sim.cycleWeapons(1),
+    // A grenade held and not let go, for a look at its landing ring. &lob=<cells>: the distance
+    // a cursor would be giving.
+    hold() {
+      state.grenades.endless = true;
+      state.grenades.belt = 2;
+      sim.lobReach = params.lob === undefined ? null : Number(params.lob);
+      if (!sim.holdGrenade("frag")) {
+        throw new Error("The staged grenade could not be held.");
+      }
+    },
   };
   const actAt = Number(params.at || 20);
   const strip = params.strip ? params.strip.split(",").map(Number) : [];
@@ -270,7 +288,8 @@ RCDEV.runs.iso = async function (api, params) {
     aim.cursorRightAgain = mouseTo(0.8, 0.5);
     const pre = document.createElement("pre");
     pre.id = "isoReport";
-    pre.textContent = JSON.stringify({ hostiles, figureSeen, of: FIGURE_POINTS.length, aim });
+    // tally: the scene's count of hits on the frame and of those begun off the picture.
+    pre.textContent = JSON.stringify({ hostiles, figureSeen, of: FIGURE_POINTS.length, aim, tally: RC.debug.scene.overheadTally() });
     document.body.append(pre);
   }
 };

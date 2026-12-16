@@ -169,4 +169,52 @@ const sameWay = (a, b) => a !== null && near(normalizeAngle(a - b), 0, 1e-6);
   check("and back in the frame's view its side lights again", state.edges.behind.level > 0 && lit.join() === "behind,behind");
 }
 
+// 6. Where a lobbed weapon lands
+{
+  const { GRENADE_RULES, ARMAMENTS } = RC.data.v3;
+  const sim = startRun();
+  const { state } = sim;
+  state.grenades.endless = true;
+  state.grenades.belt = 2;
+  state.player.angle = 0;
+  const wall = sim.castRay(0).distance;
+  const whole = Math.max(0, Math.min(GRENADE_RULES.range, wall - GRENADE_RULES.wallInset));
+  const landed = () => {
+    const thrown = state.grenades.flying.at(-1);
+    return Math.hypot(thrown.x - thrown.fromX, thrown.y - thrown.fromY);
+  };
+  const throwOne = () => {
+    state.time += 1;
+    return sim.throwGrenade("frag");
+  };
+  sim.lobReach = 2.5;
+  check("in the frame's own view a grenade flies its whole range, cursor or no cursor", throwOne() && near(landed(), whole));
+  sim.setOverhead(true);
+  sim.lobReach = null;
+  check("from overhead with no cursor it does the same", throwOne() && near(landed(), whole));
+  const closer = Math.min(2.5, whole);
+  sim.lobReach = 2.5;
+  check("with a cursor it lands at the cursor's distance", throwOne() && near(landed(), closer), `${landed()} against ${closer}`);
+  sim.lobReach = 0.3;
+  check("but no nearer than the least a throw goes", throwOne() && near(landed(), Math.min(OVERHEAD_RULES.lob.least, whole)));
+  sim.lobReach = 40;
+  check("and no farther than it flies", throwOne() && near(landed(), whole));
+  check("a mortar shell follows the same rule", near(sim.getLobReach(ARMAMENTS.mortar.range, ARMAMENTS.mortar.wallInset), Math.max(0, Math.min(ARMAMENTS.mortar.range, wall - ARMAMENTS.mortar.wallInset))));
+
+  // Held, then thrown
+  state.time += 1;
+  const before = state.grenades.flying.length;
+  check("a grenade can be held", sim.holdGrenade("shock") === true && state.grenades.held === "shock" && state.grenades.flying.length === before);
+  check("and is thrown when let go", sim.releaseGrenade() === true && state.grenades.held === null && state.grenades.flying.length === before + 1 && state.grenades.flying.at(-1).type === "shock");
+  check("letting go of nothing throws nothing", sim.releaseGrenade() === false && state.grenades.flying.length === before + 1);
+  state.time += 1;
+  sim.holdGrenade("frag");
+  sim.pauseRun();
+  check("a screen coming up takes it out of hand", state.grenades.held === null);
+  sim.resumeRun();
+  state.grenades.belt = 0;
+  state.grenades.endless = false;
+  check("with none on the belt there is none to hold", sim.holdGrenade("frag") === false && state.grenades.held === null);
+}
+
 report("overhead");

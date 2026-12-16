@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { TUNING } = RC.data.constants;
   const { TOUCH } = RC.data.copy;
-  const { GRENADES } = RC.data.v3;
+  const { GRENADES, OVERHEAD_RULES } = RC.data.v3;
   const { requireElement, escapeHtml, trackStage } = RC.ui.dom;
 
   // On its side: a thumb landing in this share of the screen's width, from the left, starts the
@@ -21,12 +21,16 @@
   // the stage's height, so a wider screen does not turn any slower under the thumb.
   const TURN_PER_STAGE = 3.6;
   const STAGE_SHAPE = 16 / 9;
+  // Seen from overhead, a thumb on Fire aims once it has gone this many pixels from where it
+  // came down. Inside that it is a press, and the frame keeps facing as it was.
+  const FIRE_AIM_SLACK = 12;
 
   // Play by touch: a move stick under the left thumb, a drag to turn, and the controls marked
   // [data-touch]. On its side the drag is anywhere right of the stick's ground, and the controls
   // are Fire and Knife here, Pause and the weapon rack in the HUD. Upright the controls are the
   // handheld's own (js/ui/deck.js), and the drag is on its turn wheel, which rolls with the view.
-  // Either way, a drag that starts on Fire turns too.
+  // Either way, a drag that starts on Fire turns too. Seen from overhead that drag points the
+  // frame instead (aimFromFire).
   // It switches on at the first touch and stays on; until then the page is a mouse and keyboard game.
   function createTouch(sim) {
     const { hold } = RC.ui;
@@ -58,6 +62,8 @@
     let stick = null;
     let look = null;
     let fire = null;
+    // The touch that holds a grenade, seen from overhead.
+    let holding = null;
     // "none": no belt to throw from. "empty": a belt with nothing on it. "ready".
     let belt = "none";
     // Whether there is a second weapon for the Swap key to bring up: "none" or "ready".
@@ -91,6 +97,7 @@
       restStick();
       restLook();
       fire = null;
+      holding = null;
       for (const node of fireNodes) {
         node.classList.remove("held");
       }
@@ -143,6 +150,36 @@
       sim.fireActiveWeapon();
     }
 
+    // Seen from overhead, Fire is also what aims: held and pushed, it points the frame the way
+    // the thumb has gone from where it came down, as that way lies on the picture. The rifle
+    // fires as it is aimed. A weapon that fires once fires when the thumb lifts, so that its one
+    // shot goes where it was pointed and not where the frame happened to face at the press.
+    function firesWhileHeld() {
+      return !sim.overhead || state.activeWeaponId === "rifle";
+    }
+
+    // A grenade's button throws it. Seen from overhead it holds it, which shows where it will
+    // land, and the thumb lifting throws it.
+    function lob(event, type) {
+      sim.applyMouseTurn();
+      if (!sim.overhead) {
+        sim.throwGrenade(type);
+      } else if (sim.holdGrenade(type)) {
+        holding = event.pointerId;
+      }
+    }
+
+    function aimFromFire(event) {
+      const across = event.clientX - fire.fromX;
+      const down = event.clientY - fire.fromY;
+      if (Math.hypot(across, down) < FIRE_AIM_SLACK) {
+        return;
+      }
+      // The floor lies back from the lens, so a step up the picture is a longer step on it.
+      const angle = OVERHEAD_RULES.yaw + Math.atan2(across, -down / Math.sin(OVERHEAD_RULES.pitch));
+      sim.aimAt(state.player.x + Math.cos(angle), state.player.y + Math.sin(angle));
+    }
+
     const actions = {
       pause() {
         sim.pauseRun();
@@ -154,28 +191,28 @@
         sim.applyMouseTurn();
         sim.performMelee();
       },
-      frag() {
-        sim.applyMouseTurn();
-        sim.throwGrenade("frag");
+      frag(event) {
+        lob(event, "frag");
       },
       // The plate that counts a muster down is also what calls the wave in.
       call() {
         sim.callWave();
       },
-      shock() {
-        sim.applyMouseTurn();
-        sim.throwGrenade("shock");
+      shock(event) {
+        lob(event, "shock");
       },
       turn(event) {
         look = { id: event.pointerId, x: event.clientX };
         wheel.classList.add("held");
       },
       fire(event) {
-        fire = { id: event.pointerId, x: event.clientX };
+        fire = { id: event.pointerId, x: event.clientX, fromX: event.clientX, fromY: event.clientY };
         for (const node of fireNodes) {
           node.classList.add("held");
         }
-        shoot();
+        if (firesWhileHeld()) {
+          shoot();
+        }
       },
     };
 
@@ -206,6 +243,10 @@
         pushStick(event.clientX, event.clientY);
         return;
       }
+      if (sim.overhead && fire?.id === event.pointerId) {
+        aimFromFire(event);
+        return;
+      }
       const turning = [look, fire].find((held) => held?.id === event.pointerId);
       if (turning) {
         const dragged = event.clientX - turning.x;
@@ -224,7 +265,13 @@
         restStick();
       } else if (look?.id === event.pointerId) {
         restLook();
+      } else if (holding === event.pointerId) {
+        holding = null;
+        sim.releaseGrenade();
       } else if (fire?.id === event.pointerId) {
+        if (event.type === "pointerup" && !firesWhileHeld() && playing()) {
+          shoot();
+        }
         fire = null;
         for (const node of fireNodes) {
           node.classList.remove("held");
@@ -267,7 +314,7 @@
       // Once a frame: Fire held down keeps firing as fast as the weapon allows, and the controls
       // that have nothing to act on yet are shown dark.
       update() {
-        if (fire && playing()) {
+        if (fire && playing() && firesWhileHeld()) {
           shoot();
         }
         const next = !active || !sim.hasGrenadeBelt() ? "none" : state.grenades.belt === 0 ? "empty" : "ready";

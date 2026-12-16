@@ -35,11 +35,12 @@
     // What the overhead view changes (js/render/scene.js sets them, and unsets them for first
     // person). fogFrom: where fog is measured from, [x, y, z], or null for the eye. voidColor:
     // what lies beyond the site, or null for the fog's colour. cut: walls between the lens and
-    // this point are cut open inside `radius` pixels of it on a picture 720 tall; 0 is no cut.
+    // the line from `from` to `to` ([x, y, z] each; the same point twice for a circle) are cut
+    // open inside `radius` pixels of it on a picture 720 tall; 0 is no cut.
     // ghostLine: how wide, in cells, the line is round a shape that shows through a wall.
     fogFrom: null,
     voidColor: null,
-    cut: { x: 0, y: 0, z: 0, radius: 0 },
+    cut: { from: [0, 0, 0], to: [0, 0, 0], radius: 0 },
     ghostLine: 0,
   };
 
@@ -340,12 +341,15 @@
       bindLitProgram(programs.world, lightCount);
       const { cut } = look;
       if (cut.radius > 0) {
-        projectToScreen(screenPoint, cut.x, cut.y, cut.z);
+        projectToScreen(screenPoint, cut.from[0], cut.from[1], cut.from[2]);
         gl.uniform3f(
           programs.world.uniforms.uCutScreen,
           (screenPoint[0] * 0.5 + 0.5) * targets.width, (screenPoint[1] * 0.5 + 0.5) * targets.height, (cut.radius * targets.height) / 720,
         );
-        gl.uniform3f(programs.world.uniforms.uCutAt, cut.x, cut.y, cut.z);
+        projectToScreen(screenPoint, cut.to[0], cut.to[1], cut.to[2]);
+        gl.uniform2f(programs.world.uniforms.uCutScreenTo, (screenPoint[0] * 0.5 + 0.5) * targets.width, (screenPoint[1] * 0.5 + 0.5) * targets.height);
+        gl.uniform3fv(programs.world.uniforms.uCutAt, cut.from);
+        gl.uniform3fv(programs.world.uniforms.uCutTo, cut.to);
         // The way the lens looks, out of the view matrix's third row.
         gl.uniform3f(programs.world.uniforms.uCutDir, -view[2], -view[6], -view[10]);
       } else {

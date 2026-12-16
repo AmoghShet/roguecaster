@@ -126,20 +126,26 @@ in float vLayer;
 uniform sampler2DArray uAlbedoTex;
 uniform sampler2DArray uNormalTex;
 uniform float uEmissiveBoost;
-// The overhead view's see-through walls. uCutScreen: the player's place on the picture in pixels
-// and the cut's radius (0 = no cut, which is first person). uCutAt: the player's place in the
-// world. uCutDir: the way the lens looks.
+// The overhead view's see-through walls. The cut runs along a line on the floor, from uCutAt to
+// uCutTo in the world: the two are the player's own place in a room, which makes the cut a
+// circle, and the ends of the corridor it stands in otherwise. uCutScreen and uCutScreenTo: the
+// same two places on the picture in pixels, and with the first the cut's radius (0 = no cut,
+// which is first person). uCutDir: the way the lens looks.
 uniform vec3 uCutScreen;
+uniform vec2 uCutScreenTo;
 uniform vec3 uCutAt;
+uniform vec3 uCutTo;
 uniform vec3 uCutDir;
 out vec4 outColor;
 
 void main() {
-  // Inside the circle, what stands between the lens and the player is not drawn: all of it near
-  // the middle, every other block of pixels at the rim. The floor is never cut.
+  // Within the radius of the line, what stands between the lens and the line is not drawn: all
+  // of it near the middle, every other block of pixels at the rim. The floor is never cut.
   if (uCutScreen.z > 0.0 && vPos.y > 0.04) {
-    float away = distance(gl_FragCoord.xy, uCutScreen.xy);
-    if (away < uCutScreen.z && dot(vPos - uCutAt, uCutDir) < -0.3
+    vec2 run = uCutScreenTo - uCutScreen.xy;
+    float along = clamp(dot(gl_FragCoord.xy - uCutScreen.xy, run) / max(dot(run, run), 0.0001), 0.0, 1.0);
+    float away = distance(gl_FragCoord.xy, uCutScreen.xy + run * along);
+    if (away < uCutScreen.z && dot(vPos - mix(uCutAt, uCutTo, along), uCutDir) < -0.3
       && (away < uCutScreen.z * 0.74 || mod(floor(gl_FragCoord.x * 0.5) + floor(gl_FragCoord.y * 0.5), 2.0) < 1.0)) {
       discard;
     }

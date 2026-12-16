@@ -4,9 +4,10 @@
   const { clamp, lerp, damp, smoothstep, stepSpring, mat4 } = RC.core.math;
   const { createRigInstance, updateRig, emitRig, createDebrisField } = RC.render.rig;
   const { SHAPES } = RC.render.primitives;
-  const { scaled, fx } = RC.render.draw;
+  const { rgb, scaled, fx } = RC.render.draw;
   const { FEEL, EMBER, TRAIL_COLOR, WIND_RELEASE, LANCE_WIND_UP, createWeaponStyle, createBladeStyle, lightWeapon } = RC.render.viewmodel;
-  const { OVERHEAD_RULES } = RC.data.v3;
+  const { OVERHEAD_RULES, GRENADE_RULES, GRENADES, ARMAMENTS } = RC.data.v3;
+  const { MELEE_RANGE, MELEE_ARC } = RC.data.constants;
   const HALF_PI = Math.PI / 2;
   const RING = { radius: 0.4, segments: 40, width: 0.016, glow: 0.55 };
   // The streak a blade leaves: where it stood at this many earlier moments of the move, each this
@@ -91,6 +92,8 @@
     let throwing = -1;
     let cut = null;
     let broken = false;
+    // The reach of the blade last swung, and the seconds since: { range, age }, or null.
+    let swung = null;
 
     function reset() {
       wreck.clear();
@@ -107,6 +110,7 @@
       swipe = -1;
       throwing = -1;
       cut = null;
+      swung = null;
       pumpPending = false;
       for (const spring of [gun.kick, gun.climb, gun.twist, flinch]) {
         spring.x = 0;
@@ -138,12 +142,14 @@
     sim.on("meleeSwing", () => {
       if (sim.overhead) {
         swipe = 0;
+        swung = { range: MELEE_RANGE, age: 0 };
       }
     });
     sim.on("katanaCut", ({ number, broke }) => {
       if (sim.overhead) {
         // A cut made while the last is still playing starts from where that one has the blade.
         cut = { number, age: 0, broke, start: cut ? weapons.katana.instance.katanaPose : null };
+        swung = { range: ARMAMENTS.katana.range, age: 0 };
       }
     });
     sim.on("grenadeThrown", () => {
@@ -359,29 +365,73 @@
     // Where the weapon in hand will strike, drawn on the air ahead as a dashed line: to the first
     // wall, or as far as the weapon reaches. A weapon that scatters shows the two edges of its
     // scatter, and one that lands a shell shows where it lands.
-    function drawAim(x, z, facing, weapon) {
-      const { from, dash, gap, width, glow, fade, faint, height, cone, length } = OVERHEAD_RULES.aim;
+    // The line says what the shot will do. Past the first hostile a shot stops at it is all but
+    // out (the lance's goes through, and keeps its line). A weapon whose damage falls with
+    // distance fades as that does. While the lance winds up, two guides close on the line. The
+    // line shows through walls, as an attack's does.
+    function drawAim(x, z, facing, weapon, winding) {
+      const { from, dash, gap, width, glow, fade, faint, height, cone, length, spent, guide } = OVERHEAD_RULES.aim;
       const half = sim.getWeaponSpread(weapon.id) / 2;
       const lines = half >= cone ? [facing - half, facing + half] : [facing];
+      if (winding !== null) {
+        lines.push(facing - guide * (1 - winding), facing + guide * (1 - winding));
+      }
+      const pierces = weapon.maxTargets !== undefined;
       let landing = null;
       for (const angle of lines) {
         const wall = sim.castRayFrom(x, z, angle);
         let reach = Math.min(wall, weapon.maxRange ?? weapon.range ?? length, length);
         if (weapon.wallInset !== undefined) {
-          reach = Math.max(0, Math.min(reach, wall - weapon.wallInset));
+          reach = sim.getLobReach(weapon.range, weapon.wallInset);
           landing = reach;
         }
+        const stops = lines.length === 1 && !pierces && landing === null ? sim.findRayEnemyHits(angle, reach, weapon.id)[0]?.distance ?? Infinity : Infinity;
         const cos = Math.cos(angle);
         const sin = Math.sin(angle);
         for (let at = from; at < reach; at += dash + gap) {
           const end = Math.min(at + dash, reach);
           const near = 1 - clamp((at - from) / fade, 0, 1);
-          draw.beam(x + cos * at, height, z + sin * at, x + cos * end, height, z + sin * end, width, style.colors.glow, glow * (faint + (1 - faint) * near * near));
+          const falls = weapon.falloffRange === undefined ? 1 : lerp(1, weapon.minDamageScale, clamp((at - weapon.fullDamageRange) / (weapon.falloffRange - weapon.fullDamageRange), 0, 1));
+          const strength = glow * (faint + (1 - faint) * near * near) * falls * (at > stops ? spent : 1);
+          draw.beam(x + cos * at, height, z + sin * at, x + cos * end, height, z + sin * end, width, style.colors.glow, strength);
+          draw.beam(x + cos * at, height, z + sin * at, x + cos * end, height, z + sin * end, width, style.colors.glow, OVERHEAD_RULES.ghost.lines * (strength / glow), renderer.ghostBatch);
         }
       }
       if (landing !== null) {
         draw.floorRing(x + Math.cos(facing) * landing, z + Math.sin(facing) * landing, weapon.patch.radius, style.colors.glow, glow * 0.6, 0, 28, width);
       }
+    }
+
+    // What a blade's swing really tests: an arc at its reach, as wide as the sim's own sector.
+    // The swing drawn in the figure's hands is first person's, which is not to scale from above.
+    function drawReach(dt, x, z, facing) {
+      swung.age += dt;
+      const left = 1 - swung.age / OVERHEAD_RULES.reach.time;
+      if (left <= 0) {
+        swung = null;
+        return;
+      }
+      const steps = 8;
+      const point = (step) => {
+        const angle = facing + (step / steps - 0.5) * MELEE_ARC;
+        return [x + Math.cos(angle) * swung.range, z + Math.sin(angle) * swung.range];
+      };
+      for (let step = 0; step < steps; step += 1) {
+        const [ax, az] = point(step);
+        const [bx, bz] = point(step + 1);
+        draw.beam(ax, 0.04, az, bx, 0.04, bz, OVERHEAD_RULES.reach.width, TRAIL_COLOR, 2 * left * left);
+      }
+    }
+
+    // A grenade in hand: where it will come down, and how far its burst reaches.
+    function drawLanding(x, z, facing, type) {
+      const reach = sim.getLobReach(GRENADE_RULES.range, GRENADE_RULES.wallInset);
+      const { glow, width } = OVERHEAD_RULES.aim;
+      const tint = rgb(GRENADES[type].color);
+      const lx = x + Math.cos(facing) * reach;
+      const lz = z + Math.sin(facing) * reach;
+      draw.floorRing(lx, lz, GRENADES[type].radius, tint, glow, 0, 36, width * 1.6);
+      draw.floorRing(lx, lz, 0.12, tint, glow * 1.4, 0, 8, width * 1.6);
     }
 
     function drawFlare(k) {
@@ -522,7 +572,13 @@
 
       renderer.shadows.add(x, z, frame.shadow, 0.6);
       draw.floorRing(x, z, RING.radius, style.colors.glow, RING.glow, 0, RING.segments, RING.width);
-      drawAim(x, z, facing, weapon);
+      drawAim(x, z, facing, weapon, windUp === null ? null : wind);
+      if (swung) {
+        drawReach(dt, x, z, facing);
+      }
+      if (state.grenades.held) {
+        drawLanding(x, z, facing, state.grenades.held);
+      }
       if (windUp !== null) {
         renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(FEEL.lance.light, wind * wind * 0.5), 3.2);
       }

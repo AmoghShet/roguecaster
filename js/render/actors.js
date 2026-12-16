@@ -79,6 +79,7 @@
     const debris = createDebrisField();
     const debrisRng = RC.core.rngFromSource(Math.random);
     const root = mat4.create();
+    const onPicture = [0, 0, 0];
     const spike = mat4.create();
     const links = new Map();
     let frameId = 0;
@@ -148,6 +149,36 @@
       }
     }
 
+    // Winding up or carrying out an attack: a strike or a shot, a Ram planted or running, a
+    // Sighter taking its aim.
+    function isAttacking(enemy) {
+      return enemy.attackState === "windup" || enemy.attackState === "burst_pause" || Boolean(enemy.charge) || Boolean(enemy.sight);
+    }
+
+    // Seen from overhead, a hostile can start an attack from beyond the picture's edge, and a
+    // Sighter nearly always does. Each one that is, is pointed at by a chevron on the floor by
+    // the frame, in its attack's colour: where it is, which a mark at the picture's edge cannot say.
+    function pointAt(enemy, telegraph) {
+      renderer.projectToScreen(onPicture, enemy.x, OVERHEAD_RULES.aimHeight, enemy.y);
+      if (Math.abs(onPicture[0]) <= 1 && Math.abs(onPicture[1]) <= 1) {
+        return;
+      }
+      const { at, size, width } = OVERHEAD_RULES.pointer;
+      const { player } = sim.state;
+      const angle = Math.atan2(enemy.y - player.y, enemy.x - player.x);
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const tipX = player.x + cos * (at + size);
+      const tipZ = player.y + sin * (at + size);
+      for (const side of [-1, 1]) {
+        draw.beam(
+          tipX, 0.04, tipZ,
+          player.x + cos * at - sin * side * size * 0.75, 0.04, player.y + sin * at + cos * side * size * 0.75,
+          width, telegraph.color, 1.4 + telegraph.progress * 2.2,
+        );
+      }
+    }
+
     // Seen from overhead, a wall can hide a hostile that has the frame in plain sight. One that
     // is near, or is winding up or carrying out an attack, is sent to the pass that shows a shape
     // through walls (OVERHEAD_RULES.ghost): faint when it is only near, at full strength when it
@@ -155,7 +186,7 @@
     function showThroughWalls(visual, enemy, dt) {
       const { near, fade, color, faint, spared } = OVERHEAD_RULES.ghost;
       const { player } = sim.state;
-      const attacking = enemy.attackState === "windup" || enemy.attackState === "burst_pause" || Boolean(enemy.charge) || Boolean(enemy.sight);
+      const attacking = isAttacking(enemy);
       const close = !spared.includes(enemy.type) && Math.hypot(enemy.x - player.x, enemy.y - player.y) <= near;
       visual.ghost = clamp(visual.ghost + ((attacking || close ? 1 : -1) * dt) / fade, 0, 1);
       if (visual.ghost > 0) {
@@ -163,12 +194,24 @@
       }
     }
 
+    // The line of an attack. Seen from overhead it shows through any wall that stands in front
+    // of it, as the attacker does: an attack is never the thing a wall hides.
+    function attackLine(ax, ay, az, bx, by, bz, width, color, emissive) {
+      draw.beam(ax, ay, az, bx, by, bz, width, color, emissive);
+      if (sim.overhead) {
+        draw.beam(ax, ay, az, bx, by, bz, width, color, OVERHEAD_RULES.ghost.lines, renderer.ghostBatch);
+      }
+    }
+
     function drawTelegraph(enemy, visual, telegraph, x, z) {
       const reach = visual.model.shadow * visual.scale;
-      draw.floorRing(x, z, reach * (1.5 - telegraph.progress * 0.5), telegraph.color, 0.2 + telegraph.progress * 0.8, visual.age * 2.4);
+      const { strike, sight } = OVERHEAD_RULES;
+      const walkable = sim.overhead && enemy.attackKind === "standard" && !enemy.ranged && enemy.attackDuration >= strike.slow;
+      const ring = walkable ? (enemy.attackRange + strike.slack) * (1.3 - telegraph.progress * 0.3) : reach * (1.5 - telegraph.progress * 0.5);
+      draw.floorRing(x, z, ring, telegraph.color, 0.2 + telegraph.progress * 0.8, visual.age * 2.4, walkable ? 22 : 10);
       renderer.addLight(x, visual.model.core * visual.scale, z, scaled(telegraph.color, telegraph.progress * 1.3), 1.9);
       if (enemy.attackKind === "lunge") {
-        draw.beam(
+        attackLine(
           x, 0.03, z,
           x + Math.cos(enemy.aimAngle) * 1.1, 0.03, z + Math.sin(enemy.aimAngle) * 1.1,
           0.035, telegraph.color, 0.6 + telegraph.progress * 2,
@@ -176,7 +219,17 @@
       } else if (enemy.sight) {
         // A Sighter's aim: a thin line from its lens to where it points, brighter once it is fixed.
         const height = visual.model.core * visual.scale;
-        draw.beam(x, height, z, enemy.sight.x, 0.5, enemy.sight.y, enemy.sight.locked ? 0.03 : 0.014, telegraph.color, enemy.sight.locked ? 3 : 0.5 + telegraph.progress * 1.2);
+        const wide = sim.overhead ? sight.wide : 1;
+        attackLine(x, height, z, enemy.sight.x, 0.5, enemy.sight.y, (enemy.sight.locked ? 0.03 : 0.014) * wide, telegraph.color, enemy.sight.locked ? 3 : 0.5 + telegraph.progress * 1.2);
+        if (sim.overhead) {
+          // The Sighter itself is rarely on the picture, so the frame is marked as its target:
+          // a ring that closes on it through the aim, and thickens when the aim is fixed.
+          const { player } = sim.state;
+          draw.floorRing(
+            player.x, player.y, sight.ring[0] + (sight.ring[1] - sight.ring[0]) * telegraph.progress,
+            telegraph.color, enemy.sight.locked ? 3 : 0.5 + telegraph.progress * 1.2, -visual.age * 1.5, 20, enemy.sight.locked ? 0.06 : 0.025,
+          );
+        }
       } else if (enemy.charge) {
         // A Ram's line: the two edges of the lane its body will sweep, from where it stands to
         // where the line meets a wall.
@@ -185,7 +238,7 @@
         const sideX = -Math.sin(angle) * enemy.size;
         const sideZ = Math.cos(angle) * enemy.size;
         for (const side of [-1, 1]) {
-          draw.beam(
+          attackLine(
             x + sideX * side, 0.03, z + sideZ * side,
             x + sideX * side + Math.cos(angle) * left, 0.03, z + sideZ * side + Math.sin(angle) * left,
             0.035, telegraph.color, 0.45 + telegraph.progress * 1.1,
@@ -269,6 +322,9 @@
       emitRig(visual.instance, renderer.worldBatch, style);
       if (sim.overhead) {
         showThroughWalls(visual, enemy, dt);
+        if (isAttacking(enemy)) {
+          pointAt(enemy, telegraph);
+        }
       }
 
       renderer.shadows.add(x, z, visual.model.shadow * scale * 2, 0.6 * rise);

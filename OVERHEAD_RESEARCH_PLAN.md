@@ -114,15 +114,15 @@ Filled in as built. "Checked" means: first person byte-identical at three seeds,
 
 | | Built | Checked | Note |
 |---|---|---|---|
-| A1 | | | |
-| A2 | | | |
-| B1 | | | |
-| B2 | | | |
-| B3 | | | |
-| C1 | | | |
-| C2 | | | |
-| C3 | | | |
-| C4 | | | |
-| D1 | | | |
-| E1 | | | |
-| F1 | | | |
+| A1 | yes | yes | Corridor seen before and after on seed 9. The run eases open over about a third of a second. |
+| A2 | yes | yes | Through a wall a line shows as its outline, a hollow dash. |
+| B1 | yes | yes | Sighter staged aiming from off the picture and from behind walls. |
+| B2 | yes | yes | A chevron on the floor by the figure, not at the picture's edge: the HUD's plates sit in the corners, and the eye is on the figure. |
+| B3 | yes | sim events only | Last line of the readout from overhead. Not yet seen counting in a real run. |
+| C1 | yes | yes | Brute and Bulwark (0.4 s of wind-up or more). |
+| C2 | yes | yes | An arc at the blade's reach, for a fifth of a second. |
+| C3 | yes | yes | The lance's guides were built but not pictured. |
+| C4 | yes | yes | F and G on a desk, Frag and Shock on a phone: hold shows, release throws. |
+| D1 | yes | yes | One cell. Unmeasured, as the plan says. |
+| E1 | yes | harness | Six new upright checks pass. Not felt on a real phone: that is the owner's to judge. |
+| F1 | yes | yes | Eleven sim checks. First person's throw is the old arithmetic exactly. |
