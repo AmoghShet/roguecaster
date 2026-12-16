@@ -1,20 +1,18 @@
 "use strict";
 
 // A spike, for pictures only: the game as it is, seen from above. Nothing here is the build.
-//   dev/shot.html?run=iso&ui=off[&figure=a|b|c][&pitch=42][&yaw=45][&dist=17][&fov=20][&fog=0.009]
-//                 [&dark=0.55][&lamp=6][&glow=1][&shoot=1][&types=...][&frames=150][&face=<degrees the player faces>]
+//   dev/shot.html?run=iso&ui=off[&figure=a|b|c][&pitch=42][&yaw=135][&dist=17][&fov=20][&fog=0.009]
+//                 [&dark=1][&lamp=0][&glow=1][&shoot=1][&types=...][&frames=95][&face=<degrees the player faces>]
+//                 [&spot=room|corridor|pillar][&wave=<n>][&seed=<n>]
+//   &dark=<0..1> turns the site's own lights down; &lamp=<cells> gives the player a pool of light
+//   &spot: where the fight is staged. pillar puts a block between the lens and the player.
+//   &pre=1&cut=<pixels>  walls between the lens and the player are cut open round the player
+//                        (dev/runs/iso.pre.js adds the cut to the shaders as they compile)
 //   &lineup=1[&out=2]  the three player designs side by side, close, with no fight
-// It stages dev/runs/fight.js, swaps the renderer's camera for one that hangs over the player,
-// leaves the first-person weapon out, and stands a player figure where the player is.
+// It swaps the renderer's camera for one that hangs over the player, leaves the first-person
+// weapon out, and stands a player figure where the player is.
 RCDEV.runs.iso = async function (api, params) {
-  const { RC, state } = api;
-  await new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "dev/runs/fight.js";
-    script.onload = resolve;
-    script.onerror = reject;
-    document.head.append(script);
-  });
+  const { RC, sim, state } = api;
 
   const { renderer, scene } = RC.debug;
   const { mat4 } = RC.core.math;
@@ -24,7 +22,7 @@ RCDEV.runs.iso = async function (api, params) {
   const SIDES = [["L", -1], ["R", 1]];
   const radians = (degrees) => (degrees * Math.PI) / 180;
   const pitch = -radians(Number(params.pitch || 42));
-  const yaw = radians(Number(params.yaw || 45));
+  const yaw = radians(Number(params.yaw || 135));
   const dist = Number(params.dist || 17);
 
   // A long lens from far off, for the flat look of an isometric game.
@@ -261,7 +259,6 @@ RCDEV.runs.iso = async function (api, params) {
     gait += 0.16;
     const facing = params.face === undefined ? state.player.angle : radians(Number(params.face));
     if (lineup) {
-      state.enemies.length = 0;
       // Side by side across the picture.
       Object.values(figures).forEach((figure, i) => {
         const across = (i - 1) * 1.15;
@@ -270,10 +267,10 @@ RCDEV.runs.iso = async function (api, params) {
     } else {
       stand(chosen, camera.x, camera.z, facing, 0.6);
     }
-    if (params.lamp !== "0") {
+    if (Number(params.lamp || 0) > 0) {
       // The frame carries its own pool of light.
       const glow = Number(params.glow || 1);
-      renderer.addLight(camera.x, 1.1, camera.z, [1.5 * glow, 1.05 * glow, 0.72 * glow], Number(params.lamp || 6));
+      renderer.addLight(camera.x, 1.1, camera.z, [1.5 * glow, 1.05 * glow, 0.72 * glow], Number(params.lamp));
     }
     // The world's mesh has no tops to its walls (no first-person eye could see one): dark slabs
     // stand in for them here, over every solid cell near the player.
@@ -304,11 +301,135 @@ RCDEV.runs.iso = async function (api, params) {
   };
   scene.weaponShown = false;
   renderer.look.fogDensity = Number(params.fog || 0.009);
-  // The site's own lights are turned down, so the frame's pool of light is what the eye follows.
-  const dark = Number(params.dark || 0.55);
+  const dark = Number(params.dark || 1);
   let site = renderer.look.siteLight;
   Object.defineProperty(renderer.look, "siteLight", { get: () => site * dark, set: (value) => { site = value; } });
 
-  // No contact sheet: the page is left showing the live view.
-  await RCDEV.runs.fight(api, { ...params, types: lineup ? "mite" : params.types, frames: params.frames || (lineup ? "12" : "150"), every: "100000" });
+  // The cut: each time a lit program is put to use, it is told where the player is.
+  const canvas = document.getElementById("game");
+  const gl = canvas.getContext("webgl2");
+  const cutRadius = Number(params.cut || 0);
+  const cutUniforms = new Map();
+  const screen = [0, 0, 0];
+  const useProgram = gl.useProgram.bind(gl);
+  gl.useProgram = (program) => {
+    useProgram(program);
+    if (!program) {
+      return;
+    }
+    if (!cutUniforms.has(program)) {
+      cutUniforms.set(program, ["uCutScreen", "uCutAt", "uCutDir"].map((name) => gl.getUniformLocation(program, name)));
+    }
+    const [at, where, way] = cutUniforms.get(program);
+    if (!at) {
+      return;
+    }
+    const { player } = state;
+    renderer.projectToScreen(screen, player.x, 0.55, player.y);
+    gl.uniform3f(at, (screen[0] * 0.5 + 0.5) * canvas.width, (screen[1] * 0.5 + 0.5) * canvas.height, state.running ? (cutRadius * canvas.height) / 720 : 0);
+    gl.uniform3f(where, player.x, 0.55, player.y);
+    gl.uniform3f(way, Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
+  };
+
+  // The stage: a spot of the kind asked for, hostiles round it, and a fight for a while.
+  const { player } = state;
+  const hold = (frames) => {
+    for (let i = 0; i < frames; i += 1) {
+      player.health = player.maxHealth;
+      api.pump(1);
+    }
+  };
+  sim.beginRun();
+  hold(3);
+  while (state.wave < Number(params.wave || 1)) {
+    for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
+      for (const enemy of [...state.enemies]) {
+        sim.applyAuxDamage(enemy, 1e6);
+      }
+      hold(1);
+    }
+    sim.skipBuffDraft();
+    hold(30);
+  }
+  // Walls that a new stage of the arena has just dropped are still sinking.
+  hold(Number(params.wave || 1) > 1 ? 200 : 0);
+  state.enemies = [];
+
+  const { map } = state;
+  const open = (x, y) => x >= 0 && y >= 0 && x < map.width && y < map.height && map.cells[y * map.width + x] === 1;
+  const room = (x, y, reach) => {
+    let count = 0;
+    for (let dy = -reach; dy <= reach; dy += 1) {
+      for (let dx = -reach; dx <= reach; dx += 1) {
+        count += open(x + dx, y + dy) ? 1 : 0;
+      }
+    }
+    return count;
+  };
+  const run = (x, y, dx, dy) => {
+    let length = 0;
+    while (open(x + dx * (length + 1), y + dy * (length + 1))) {
+      length += 1;
+    }
+    return length;
+  };
+  // One grid step toward the lens.
+  const cx = Math.round(-Math.cos(yaw));
+  const cy = Math.round(-Math.sin(yaw));
+  const scores = {
+    room: (x, y) => room(x, y, 4),
+    corridor(x, y) {
+      const across = [run(x, y, 0, 1) + run(x, y, 0, -1), run(x, y, 1, 0) + run(x, y, -1, 0)];
+      const along = [run(x, y, 1, 0) + run(x, y, -1, 0), run(x, y, 0, 1) + run(x, y, 0, -1)];
+      const way = across[0] <= across[1] ? 0 : 1;
+      return across[way] <= 1 && Math.min(run(x, y, way ? 0 : 1, way ? 1 : 0), run(x, y, way ? 0 : -1, way ? -1 : 0)) >= 3 ? along[way] : -1;
+    },
+    // A block between the lens and the spot, with floor on its other sides and room to fight.
+    pillar: (x, y) => (!open(x + cx, y + cy) && open(x + cx, y) && open(x, y + cy) && open(x + 2 * cx, y + 2 * cy) ? room(x, y, 3) : -1),
+  };
+  const score = scores[params.spot || "room"];
+  let best = null;
+  for (let y = 2; y < map.height - 2; y += 1) {
+    for (let x = 2; x < map.width - 2; x += 1) {
+      const worth = open(x, y) ? score(x, y) : -1;
+      if (worth >= 0 && (!best || worth > best.worth)) {
+        best = { x: x + 0.5, y: y + 0.5, worth };
+      }
+    }
+  }
+  if (!best) {
+    throw new Error(`This arena has no spot of the kind "${params.spot}". Try another &seed.`);
+  }
+  player.x = best.x;
+  player.y = best.y;
+
+  const types = lineup ? [] : (params.types || "scout,brute,spitter,skulker,relay,bulwark").split(",");
+  types.forEach((type, i) => {
+    // Round the player, the first of them where the lens sees the player's face.
+    for (let turn = 0; turn < 16; turn += 1) {
+      const angle = yaw + Math.PI + (i - (types.length - 1) / 2) * 0.75 + turn * 0.4;
+      const reach = 2.4 + (i % 3) * 0.6;
+      const x = player.x + Math.cos(angle) * reach;
+      const y = player.y + Math.sin(angle) * reach;
+      if (sim.canOccupyPoint(x, y, 0.3) && sim.hasClearPath(player.x, player.y, x, y)) {
+        const enemy = sim.createEnemy(type, x, y, 8);
+        enemy.health = enemy.maxHealth = 4000;
+        enemy.attackTimer = 0.2 + i * 0.12;
+        state.enemies.push(enemy);
+        break;
+      }
+    }
+  });
+  player.angle = state.enemies.length ? Math.atan2(state.enemies[0].y - player.y, state.enemies[0].x - player.x) : yaw + Math.PI;
+
+  const frames = Number(params.frames || (lineup ? 12 : 95));
+  for (let i = 1; i <= frames; i += 1) {
+    player.health = player.maxHealth;
+    if (params.shoot && i % 9 === 0 && state.enemies.length) {
+      const target = state.enemies[((i / 9) | 0) % state.enemies.length];
+      player.angle = Math.atan2(target.y - player.y, target.x - player.x);
+      sim.fireActiveWeapon();
+    }
+    api.pump(1);
+  }
 };

@@ -50,6 +50,14 @@ const RCDEV = { runs: {} };
       const matchMedia = window.matchMedia.bind(window);
       window.matchMedia = (query) => (query.includes("pointer: coarse") ? { matches: true, addEventListener() {} } : matchMedia(query));
     }
+    // ?pre=1: dev/runs/<run>.pre.js is loaded before the game's own scripts, for a run that has
+    // to be in place before the game sets itself up (a spike that alters shaders as they compile).
+    if (params.pre) {
+      if (!/^[a-z0-9-]+$/.test(params.run || "")) {
+        throw new Error("shot.html needs ?run=<name> (lowercase letters, digits, dashes).");
+      }
+      await loadScript(`dev/runs/${params.run}.pre.js`);
+    }
     // ?seed=<n>: the same arena and the same dice every time, for pictures that are compared.
     // The game draws its seed, and its effects their scatter, from Math.random.
     if (params.seed) {
