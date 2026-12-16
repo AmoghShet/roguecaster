@@ -123,6 +123,9 @@
     // Whether the descent is seen from overhead (a code: OVERHEAD_RULES in data/v3.js). It
     // changes what the keys and the stick mean by "forward": sim/player.js.
     sim.overhead = false;
+    // Seen from overhead with a cursor to aim by: how far off the cursor is, in cells, which is
+    // where a lobbed weapon lands (getLobReach). Null with no cursor, and in the frame's own view.
+    sim.lobReach = null;
     sim.v3 = RC.sim.createV3(seed, storage);
     // V3's rule files listen to the sim's own events (a wave starting, a kill) instead of
     // being called from inside v1's functions. Each registers how here.

@@ -325,6 +325,14 @@
     state.mouseDelta = 0;
   };
 
+  // V3: how far ahead a lobbed weapon lands. Its range, or short of the first wall. Seen from
+  // overhead with a cursor to aim by, no farther than the cursor (sim.lobReach) and no nearer
+  // than OVERHEAD_RULES.lob.least, so that where it lands can be chosen and seen.
+  proto.getLobReach = function (range, wallInset) {
+    const wanted = this.overhead && this.lobReach !== null ? clamp(this.lobReach, Math.min(OVERHEAD_RULES.lob.least, range), range) : range;
+    return Math.max(0, Math.min(wanted, this.castRay(this.state.player.angle).distance - wallInset));
+  };
+
   proto.updatePlayer = function (dt) {
     const state = this.state;
     const player = state.player;

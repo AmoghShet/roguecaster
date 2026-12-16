@@ -10,11 +10,12 @@
   //   kills     kills counted toward the next one
   //   flying    grenades in the air: { id, type, fromX, fromY, x, y, age, flight } (x, y: where it lands)
   //   readyAt   the game time the next can be thrown
+  //   held      the kind in hand, shown where it will land, until it is let go (the overhead view)
   //   endless   the "grenades" test code: the belt works whatever the save or the wave, and a
   //             throw spends nothing
   //   bursting  a blast is being worked out: what it kills does not count toward the belt
   function createGrenadeState() {
-    return { belt: 0, kills: 0, flying: [], readyAt: 0, endless: false, bursting: false };
+    return { belt: 0, kills: 0, flying: [], readyAt: 0, endless: false, bursting: false, held: null };
   }
 
   // Whether this descent has a belt at all.
@@ -25,6 +26,28 @@
   // The first wave whose kills count toward the belt.
   proto.getGrenadeFirstWave = function () {
     return this.hasLicence("primedBelt") ? GRENADE_RULES.primedFromWave : GRENADE_RULES.fromWave;
+  };
+
+  // The overhead view throws in two steps: a grenade is held, which shows where it will land,
+  // and thrown when it is let go. Returns whether there was one to hold.
+  proto.holdGrenade = function (type) {
+    if (!GRENADES[type]) {
+      throw new Error(`There is no grenade "${type}".`);
+    }
+    const state = this.state;
+    const { grenades } = state;
+    if (!state.running || state.paused || !this.hasGrenadeBelt() || grenades.belt < 1 || state.time < grenades.readyAt) {
+      return false;
+    }
+    grenades.held = type;
+    return true;
+  };
+
+  proto.releaseGrenade = function () {
+    const { grenades } = this.state;
+    const type = grenades.held;
+    grenades.held = null;
+    return type !== null && this.throwGrenade(type);
   };
 
   // Throws one from the belt. Returns whether it was thrown.
@@ -39,7 +62,7 @@
     }
     grenades.belt -= grenades.endless ? 0 : 1;
     grenades.readyAt = state.time + GRENADE_RULES.gap;
-    const reach = Math.max(0, Math.min(GRENADE_RULES.range, this.castRay(player.angle).distance - GRENADE_RULES.wallInset));
+    const reach = this.getLobReach(GRENADE_RULES.range, GRENADE_RULES.wallInset);
     const grenade = {
       id: this.v3.nextId++,
       type,
@@ -112,6 +135,10 @@
   };
 
   RC.sim.wiring.push((sim) => {
+    // A screen coming up takes whatever grenade is in hand out of it.
+    sim.on("overlay", () => {
+      sim.state.grenades.held = null;
+    });
     sim.state.grenades = createGrenadeState();
     sim.on("runReset", () => {
       sim.state.grenades = createGrenadeState();

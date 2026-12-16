@@ -95,6 +95,7 @@
   document.addEventListener("pointerdown", trackCursor);
 
   function aimAtCursor() {
+    sim.lobReach = null;
     if (!sim.overhead) {
       feedback.aimAt(0, 0);
       return;
@@ -109,6 +110,12 @@
     feedback.aimAt(across, up);
     if (renderer.floorPoint(aimPoint, across, up, OVERHEAD_RULES.aimHeight)) {
       sim.aimAt(aimPoint[0], aimPoint[2]);
+    }
+    // A lobbed weapon comes down on the floor, so its distance is taken to the floor under the
+    // cursor, along the way the frame faces.
+    if (renderer.floorPoint(aimPoint, across, up, 0)) {
+      const { x, y, angle } = state.player;
+      sim.lobReach = Math.max(0, (aimPoint[0] - x) * Math.cos(angle) + (aimPoint[2] - y) * Math.sin(angle));
     }
   }
 
@@ -182,7 +189,13 @@
     } else if (event.code === "KeyF" || event.code === "KeyG") {
       if (!event.repeat) {
         sim.applyMouseTurn();
-        sim.throwGrenade(event.code === "KeyF" ? "frag" : "shock");
+        // Seen from overhead the key holds the grenade, which shows where it will land, and
+        // letting the key go throws it.
+        if (sim.overhead) {
+          sim.holdGrenade(event.code === "KeyF" ? "frag" : "shock");
+        } else {
+          sim.throwGrenade(event.code === "KeyF" ? "frag" : "shock");
+        }
       }
     } else {
       if (TURN_KEYS.includes(event.code)) {
@@ -197,6 +210,9 @@
     state.keys.delete(event.code);
     if (event.code === "Space") {
       triggerHeld = false;
+    }
+    if (event.code === "KeyF" || event.code === "KeyG") {
+      sim.releaseGrenade();
     }
   });
   window.addEventListener("mouseup", (event) => {
@@ -331,8 +347,17 @@
         `${(1000 / smoothedMs).toFixed(0)} fps  ${smoothedMs.toFixed(1)} ms  script ${smoothedWork.toFixed(1)} ms\n` +
         `${stats.width}x${stats.height}  ${stats.drawCalls} draws  screen x${window.devicePixelRatio}\n` +
         `${renderer.worldParticles.count} particles  ${state.enemies.length} enemies\n` +
-        `seed ${seed}  wave ${state.wave}  map ${state.mapWidth}x${state.mapHeight}`;
+        `seed ${seed}  wave ${state.wave}  map ${state.mapWidth}x${state.mapHeight}` +
+        (sim.overhead ? `\n${overheadLine()}` : "");
     }
+  }
+
+  // The overhead view's count for the readout: hits taken, and those whose attacker was off the
+  // picture when its attack began, by hostile.
+  function overheadLine() {
+    const { hits, unseen, byType } = scene.overheadTally();
+    const who = Object.entries(byType).map(([type, count]) => `${type} ${count}`).join(", ");
+    return `overhead: ${hits} hits, ${unseen} begun off the picture${who ? ` (${who})` : ""}`;
   }
 
   function frame(timestamp) {

@@ -136,7 +136,7 @@
     player.lastShotAt = state.time;
     sim.emit("shotFired", { weaponId: "mortar" });
     // It lands short of a wall, which against a wall means at the frame's own feet.
-    const reach = Math.max(0, Math.min(weapon.range, sim.castRay(player.angle).distance - weapon.wallInset));
+    const reach = sim.getLobReach(weapon.range, weapon.wallInset);
     const shell = {
       id: sim.v3.nextId++,
       fromX: player.x,
