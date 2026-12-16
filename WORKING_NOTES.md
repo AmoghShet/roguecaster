@@ -1898,3 +1898,15 @@ The plan (OVERHEAD_RESEARCH_PLAN.md, committed 1d... see git log) takes twelve c
 Not taken, in the plan with reasons: sight masking, any aim help, changing hostiles for the view, a second player colour (owner's calls); slow while firing, weapon friction, the Shade (wait for B3 and play); a second stick, eight-way facing keys, a shake setting, a wider upright picture (not now); dodge, steeper pitch, darkness, auto-fire, lower walls, more hostiles (rejected).
 
 Dev run additions (dev/runs/iso.js): &circle=1 (the cut as it was), &drop, &act=hold with &lob. Pictures in the old scratchpad under r/.
+
+## 2026-12-17 04:22 — Overnight build checked and published to the test address (overhead/)
+
+(The last entry's "committed 1d..." was a placeholder I failed to fill: the plan is commit 3e... no: see `git log --oneline -- OVERHEAD_RESEARCH_PLAN.md`; the build is 1c0006d.)
+
+- Checks on 1c0006d: T3 byte-identical at seeds 3, 7, 11 (with WORLD_FS's cut rewritten, and sim/player.js, grenades.js and armaments.js sharing getLobReach); every node suite passes (tests/overhead.test.js: 48 checks); dev/audit.sh clean (84 scenes x 4 sizes, 0 issues; upright all 79 at the five sizes); dev/runs/touch.js on its side 47 ok, 0 failed. After it, 998a4e1 adds three upright checks for a grenade held and thrown on a phone (82 at 390x664 and 375x548).
+- B3 seen counting in the harness (dev/runs/iso.js report, `tally`): a Sighter firing from off the picture gives 1 hit, 1 begun off the picture (sighter); two Scouts and a Brute on the picture give 15 hits, 0 off.
+- Published: origin/main 69c1a36 -> 754767c, overhead/ rebuilt from depth at 1c0006d (12 files changed, all under overhead/). Live after about a minute: all 104 files under overhead/ and the seven of the main game's that are compared are byte-identical to the push (111 same, 0 different). The live page boots in the Browser pane with the new rules in its data and no console error. The main game is untouched (origin/main's root is still 4ce5405's tree).
+- Pictures: screenshots/iso/built/10-overnight.png (eight labelled scenes, sent).
+- Not felt by a person yet, and so not claimed: E1 on a real phone (the harness says the angles are right; whether it plays well is the owner's to say), the lens drop in play, whether the corridor run's opening and closing is pleasant in motion, the readout's count over a real run.
+- Waiting on the owner: the four "needs the owner's word" items in the plan (sight masking, aim help, changing hostiles for the view, a second colour), whether F1 (lobs land at the cursor) stays, and the runs that fill in R1 to R4.
+- Traps met tonight: dev/shot.js gives the scene a stand-in feedback layer with ui=off, and iso.js's report needs RC.debug.scene; the staged throw needs state.grenades.belt as well as endless; rows.sh in the old scratchpad lays pictures out at their own size (stack.sh assumes 1280 wide and one height).
