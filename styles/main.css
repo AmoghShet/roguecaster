@@ -435,6 +435,23 @@ body {
   background: var(--bone);
 }
 
+/* The view's switch on a phone held on its side: a cell beside Pause, marked with a lens seen
+   from above (a square on its corner, a dot in it). Only with the licence for the view. */
+.strip-view {
+  display: none;
+  place-content: center;
+  padding: 0 1.15em;
+  pointer-events: auto;
+}
+
+.strip-view i {
+  width: 1em;
+  height: 1em;
+  border: 0.2em solid var(--bone);
+  transform: rotate(45deg);
+  background: radial-gradient(circle, var(--ember) 0 0.2em, transparent 0.22em);
+}
+
 .strip-cell .readout {
   margin-top: 0.34em;
   transform-origin: left center;
@@ -2742,18 +2759,7 @@ div.refit-socket {
   display: none;
 }
 
-/* The view's switch, for a save that holds the licence for it: under the grenades, the same size. */
-.touch-button.view {
-  right: calc(env(safe-area-inset-right) + 18.4em);
-  top: calc(var(--read-em) * 4.2 + 10.8em);
-  width: 4.9em;
-  height: 4.9em;
-  font-size: 0.82em;
-  letter-spacing: 0.1em;
-  text-indent: 0.1em;
-}
-
-:is(.touch-button, .deck-key)[data-owned="no"] {
+.deck-key[data-owned="no"] {
   display: none;
 }
 
@@ -2785,7 +2791,8 @@ div.refit-socket {
 
 /* Played by touch, the bottom corners belong to the thumbs: health goes up under the strip, and of
    the rig only what changes mid-fight stays, under the map. */
-html[data-input="touch"] .strip-pause {
+html[data-input="touch"] .strip-pause,
+html[data-input="touch"] .strip-view[data-owned="yes"] {
   display: grid;
 }
 
@@ -3517,17 +3524,28 @@ html[data-portrait] .deck-kit .belt-row {
    the row sits a little to the left, so that it still clears the stick on one side and Knife on
    the other at every size. */
 .deck-keys:has([data-touch="view"][data-owned="yes"]) {
-  right: 30px;
+  right: 22px;
 }
 
 .deck-keys:has([data-touch="view"][data-owned="yes"]) .deck-key {
   padding-inline: 2px;
-  letter-spacing: 0.14em;
-  text-indent: 0.14em;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
 }
 
 .deck-keys:has([data-touch="view"][data-owned="yes"]) .deck-key i {
-  width: 30px;
+  width: 28px;
+}
+
+/* On the narrowest pages the three are no wider together than the two were. */
+@media (max-width: 370px) {
+  .deck-keys:has([data-touch="view"][data-owned="yes"]) {
+    right: 12px;
+  }
+
+  .deck-keys:has([data-touch="view"][data-owned="yes"]) .deck-key i {
+    width: 24px;
+  }
 }
 
 .deck-key[data-spare="none"] i {

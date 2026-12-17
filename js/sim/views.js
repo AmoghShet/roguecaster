@@ -13,8 +13,9 @@
   //                      the table its best score and deepest wave go on
   // The overhead view is a licence. With it the view is switched at will and the descent counts
   // in full. Without it only a test code switches it, and the descent then sets no record.
+  // While the view is being tried (OVERHEAD_RULES.open) every save has it.
   proto.ownsOverhead = function () {
-    return this.hasLicence(LICENCE);
+    return OVERHEAD_RULES.open || this.hasLicence(LICENCE);
   };
 
   // Switches the view. It takes OVERHEAD_RULES.switch.time seconds, the descent goes on through

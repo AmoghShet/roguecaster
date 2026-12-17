@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { TUNING } = RC.data.constants;
   const { TOUCH } = RC.data.copy;
-  const { GRENADES, OVERHEAD_RULES, DECK_COPY } = RC.data.v3;
+  const { GRENADES, OVERHEAD_RULES } = RC.data.v3;
   const { requireElement, escapeHtml, trackStage } = RC.ui.dom;
 
   // On its side: a thumb landing in this share of the screen's width, from the left, starts the
@@ -43,7 +43,6 @@
       <div class="touch-button knife" data-touch="melee">${escapeHtml(TOUCH.melee)}</div>
       <div class="touch-button grenade frag" data-touch="frag" data-belt="none">${escapeHtml(GRENADES.frag.label)}</div>
       <div class="touch-button grenade shock" data-touch="shock" data-belt="none">${escapeHtml(GRENADES.shock.label)}</div>
-      <div class="touch-button view" data-touch="view" data-owned="no">${escapeHtml(DECK_COPY.view)}</div>
       <div class="touch-button fire" data-touch="fire">${escapeHtml(TOUCH.fire)}</div>`;
     requireElement("rotateNotice").textContent = TOUCH.rotate;
     // On its side the stick appears where the thumb lands. Upright it is the one in the pad's

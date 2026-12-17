@@ -407,7 +407,10 @@ RCDEV.runs.upright = async function (api, params) {
     pump(1);
     check("and the thumb lifting throws it", state.grenades.held === null && thrown === 1, `thrown ${thrown}`);
     sim.setOverhead(false);
-    // The view's own key: there only for a save that holds the licence for it.
+    // The view's own key: there only for a save that holds the licence for it. (The view is on
+    // trial, open to every save; this is checked as it will be sold.)
+    RC.data.v3.OVERHEAD_RULES.open = false;
+    pump(2);
     const viewSelector = '.deck-key[data-touch="view"]';
     check("with no licence for the view, there is no key for it", !lit(viewSelector));
     sim.v3.save.licences.relaySight = true;
@@ -421,7 +424,9 @@ RCDEV.runs.upright = async function (api, params) {
     check("which ends in the view from overhead", sim.overhead && state.viewSwitch === null && state.viewed === "overhead");
     sim.setOverhead(false);
     delete sim.v3.save.licences.relaySight;
+    RC.data.v3.OVERHEAD_RULES.open = true;
     pump(2);
+    check("on trial, the key is there for a save with no licence", lit(viewSelector));
     state.time += 2;
     down(15, ...centre(fragNode));
     pump(1);

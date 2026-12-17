@@ -86,7 +86,7 @@
     ).join("");
 
     return `<div class="hud-top">
-        <div class="hud-strip plate">${strip}<div class="strip-cell strip-pause" data-touch="pause"><i></i><i></i></div></div>
+        <div class="hud-strip plate">${strip}<div class="strip-cell strip-pause" data-touch="pause"><i></i><i></i></div><div class="strip-cell strip-view" data-touch="view" data-owned="no"><i></i></div></div>
         <div class="twist-tag plate hidden" id="twistTag">
           <p class="label" id="twistKind"></p>
           <p class="twist-name" id="twistName"></p>
