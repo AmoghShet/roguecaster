@@ -1927,3 +1927,14 @@ OWNER, answering my worry that an easier view that pays in full becomes the way 
 
 So: mid-game, runs earn marks in full, a faster earn rate is accepted, placement is "for now" and is itself the experiment. I agreed. What I still argued for: records kept per view (it is the instrument for the measurement they want, and first-person records stay meaningful). Asked for a go-ahead before building, since the last message said not to start fixes yet.
 To check before any test build carries a new licence: the test address shares the save with the main game, and the main game's older code will read a save that holds a licence it has never heard of.
+
+## 2026-12-17 08:40 — Owner adds: the view is switched on screen at any time, with a camera move between the two (not built yet)
+
+OWNER: "once unlocked, I want the view change to be like a toggle on the screen that the player can choose to toggle at any given point of time. Which means we also need animations to go from first person to third person and third person to first person. Like the camera zooming in and out."
+
+They did not take up my "build it now?" question; this is still design talk. A camera move is motion, so by the standing rule it gets a sketch and a yes before code (the first-person melee and katana each took several wrong builds from words).
+
+What I raised with the sketch:
+- A switch at any moment makes the overhead view a tool for first-person play (a glance from above answers "what is behind me"), not only a mode. My price for it: the game keeps running through the move and the frame cannot fire until it ends (about half a second). No free pause.
+- Records per view stop meaning much if a run can mix. Proposed rule: a run that ever leaves first person goes on the overhead table; first person's table is for runs that never did.
+- The move as sketched: about half a second; the lens leaves the eye, rises and pulls back to the overhead place while it turns to the fixed angle and narrows from 36 to 20 degrees; the weapon in hand drops in the first fifth, the figure appears as the lens clears its head, steering changes at the midpoint. Back is the same in reverse.
