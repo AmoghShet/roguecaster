@@ -355,9 +355,16 @@
         `${(1000 / smoothedMs).toFixed(0)} fps  ${smoothedMs.toFixed(1)} ms  script ${smoothedWork.toFixed(1)} ms\n` +
         `${stats.width}x${stats.height}  ${stats.drawCalls} draws  screen x${window.devicePixelRatio}\n` +
         `${renderer.worldParticles.count} particles  ${state.enemies.length} enemies\n` +
-        `seed ${seed}  wave ${state.wave}  map ${state.mapWidth}x${state.mapHeight}` +
+        `seed ${seed}  wave ${state.wave}  map ${state.mapWidth}x${state.mapHeight}\n${audioLine()}` +
         (sim.overhead ? `\n${overheadLine()}` : "");
     }
+  }
+
+  // What the levels have come to, for the readout: the surest way to tell on a phone whether a
+  // bar reached what is heard.
+  function audioLine() {
+    const heard = audio.describe();
+    return `audio ${heard.context}  music by ${heard.route} ${heard.music.toFixed(2)}  effects ${heard.effects.toFixed(2)}`;
   }
 
   // The overhead view's count for the readout: hits taken, and those whose attacker was off the

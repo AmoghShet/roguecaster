@@ -53,9 +53,13 @@
     // The frame's death: { elapsed, from } while the music winds down.
     let windDown = null;
     let musicLevel = 0;
-    // Set on iOS only, where an element's own volume cannot be changed: the music is levelled
-    // through WebAudio there. Elsewhere it is not, because a page opened from file:// may not
-    // route its media through WebAudio at all.
+    // The music's level is set on a WebAudio gain, which every browser honours. An iPhone
+    // ignores a music element's own volume, and asking it is no way to find out: it once read a
+    // volume back as 1 whatever was set, and now reads back what was set and still plays at
+    // full, which left an iPhone's music untouched by the Music and Master bars. The one page
+    // that cannot do this is one opened from a file, whose media WebAudio will not carry: there,
+    // and only there, the element's own volume is set.
+    const LEVEL_ON_ELEMENT = location.protocol === "file:";
     let musicGain = null;
 
     // What is heard of a bar set part way is that share squared: half the bar is about half as
@@ -324,13 +328,23 @@
         master = context.createGain();
         master.connect(context.destination);
         setSoundLevel();
-        music.volume = 0;
-        if (music.volume !== 0) {
+        if (!LEVEL_ON_ELEMENT) {
           musicGain = context.createGain();
           context.createMediaElementSource(music).connect(musicGain).connect(context.destination);
         }
-        settleReady(decoded.then(() => ({ context, master, decoded: buffers.size })));
+        settleReady(decoded.then(() => ({ context, master, musicGain, decoded: buffers.size })));
         playMusicTrack("main");
+      },
+      // What the levels have come to: for the readout, and for the checks that a level reaches
+      // what is heard. `route` is how the music is levelled: "gain" or "element".
+      describe() {
+        return {
+          context: context ? context.state : "none",
+          route: musicGain ? "gain" : "element",
+          music: musicGain ? musicGain.gain.value : music.volume,
+          level: musicLevel,
+          effects: master ? master.gain.value : 0,
+        };
       },
       update(dt) {
         if (windDown) {

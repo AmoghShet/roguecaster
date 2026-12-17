@@ -143,6 +143,30 @@ RCDEV.runs.upright = async function (api, params) {
   down(8, ...centre(node('[data-setting="turn"] .setting-name')));
   window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 8, pointerType: "touch", bubbles: true }));
   check("a press on a row's name changes nothing", settings.position("turn") === 5);
+  // The levels must reach what is heard by the one way an iPhone honours, a WebAudio gain: it
+  // ignores a music element's own volume, and reads back whatever was set there.
+  {
+    const { audio } = RC.debug;
+    const close = (a, b) => Math.abs(a - b) < 1e-4;
+    settings.place("music", 20);
+    settings.place("sounds", 20);
+    settings.place("master", 20);
+    check("the music is levelled through WebAudio, not on its element", audio.describe().route === "gain", audio.describe().route);
+    // The menu's theme fades in over its first moments; the checks below need it up.
+    for (let guard = 0; guard < 600 && audio.describe().level < 0.05; guard += 1) {
+      pump(1);
+    }
+    const full = audio.describe();
+    check("the music is up, and at full bars plays at the level the game has it", full.level >= 0.05 && close(full.music, full.level), `${full.music} of ${full.level}`);
+    settings.place("master", 10);
+    const half = audio.describe();
+    check("Master at half takes the effects to a quarter", close(half.effects, 0.25), `${half.effects}`);
+    check("and the music to a quarter of where it was", close(half.music, half.level * 0.25) && half.level === full.level, `${half.music} of ${half.level}`);
+    settings.place("music", 10);
+    check("Music at half takes the music down again, and leaves the effects", close(audio.describe().music, half.level * 0.0625) && close(audio.describe().effects, 0.25));
+    settings.place("master", 0);
+    check("Master at nothing silences both", audio.describe().music === 0 && audio.describe().effects === 0);
+  }
   node('button[data-action="reset-settings"]').click();
   check("Reset puts every bar back", settings.definitions.every(({ id, initial }) => Math.abs(settings.value(id) - initial) < 1e-9));
   node('button[data-action="back-menu"]').click();
