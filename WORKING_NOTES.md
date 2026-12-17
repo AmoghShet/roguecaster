@@ -1920,3 +1920,10 @@ What I read before answering (no changes made):
 - The katana: figure.js drawArm lengthens the arm when the hand is beyond reach, and first person's cut carries the hand about 1.7 cells across at the figure's scale (frame.hold 1.25). The stretch is my design choice showing, not a bug in the solve. The fix is a cut sized to the figure (the body carrying the hand, the blade still keeping its angle), from a strip approved first.
 - The Foundry: shelves are calibrations, directives, licences, armaments, kit, entry, seals (FOUNDRY_SHELVES). Unbreakable Edge is 20,000 marks on Armaments; Open Rack 1,500; weapons 250 to 320; fortyTwo 42,424.
 - Open with an unlock: overhead runs are `overridden` today (no best score, no deepest wave), which an earned mode cannot be; and P3 (how much easier the view is) is unmeasured.
+
+## 2026-12-17 08:08 — Owner's decision: the overhead view becomes a mid-game Foundry unlock (not built yet)
+
+OWNER, answering my worry that an easier view that pays in full becomes the way to farm marks: "if it's an unlock mid-game and that increases the earn rate of marks, that seems to be fine, because then it goes from making everything more unattainable to be attainable. Make it a mid-game unlock for now, because then there's also the likelihood of players to reach it faster, and then we can actually use that to measure ... how does it change the meta of the game? ... the difficulty curve change can only be realistically measured with playtesting. So make it a mid-game unlock. What do you think?"
+
+So: mid-game, runs earn marks in full, a faster earn rate is accepted, placement is "for now" and is itself the experiment. I agreed. What I still argued for: records kept per view (it is the instrument for the measurement they want, and first-person records stay meaningful). Asked for a go-ahead before building, since the last message said not to start fixes yet.
+To check before any test build carries a new licence: the test address shares the save with the main game, and the main game's older code will read a save that holds a licence it has never heard of.
