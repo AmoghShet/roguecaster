@@ -12,7 +12,20 @@
   const CACHE_SALT = 0x27d4eb2f;
 
   function emptySave() {
-    return { version: V3_SAVE_VERSION, licences: {}, disabled: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle", startWave: 1 };
+    return {
+      version: V3_SAVE_VERSION, licences: {}, disabled: {}, records: {}, told: {}, seal: 0, startWeapon: "rifle", startWave: 1,
+      bests: { eye: { wave: 0 }, overhead: { score: 0, wave: 0 } },
+    };
+  }
+
+  // The bests of each view (sim/views.js). First person's best score is v1's own entry. Its
+  // deepest wave, where a save has none yet, is the deepest wave so far: every descent before
+  // there were two views was first person.
+  function readBests(saved, storage) {
+    return {
+      eye: { wave: saved?.eye?.wave ?? Number(storage.getItem(STORAGE_KEYS.deepestWave) || 0) },
+      overhead: { score: saved?.overhead?.score ?? 0, wave: saved?.overhead?.wave ?? 0 },
+    };
   }
 
   // A save that cannot be read is treated as a new one, as v1 does with its own entries.
@@ -21,10 +34,10 @@
     try {
       parsed = JSON.parse(storage.getItem(V3_SAVE_KEY) || "null");
     } catch {
-      return emptySave();
+      return { ...emptySave(), bests: readBests(null, storage) };
     }
     if (!parsed || parsed.version !== V3_SAVE_VERSION) {
-      return emptySave();
+      return { ...emptySave(), bests: readBests(null, storage) };
     }
     return {
       version: V3_SAVE_VERSION,
@@ -35,6 +48,7 @@
       seal: parsed.seal || 0,
       startWeapon: parsed.startWeapon || "rifle",
       startWave: parsed.startWave || 1,
+      bests: readBests(parsed.bests, storage),
     };
   }
 
@@ -321,7 +335,7 @@
   // state.rapidFire: the "rapidfire" test code is on.
   // state.fullPlot: the "nofog" test code is on; the chart then counts every cell as charted.
   // state.overridden: a test code has been typed into this descent, or began it, or it is seen
-  // from overhead (a code too, and one that outlasts a descent). Such a descent sets no best
+  // from overhead without the licence for that (sim/views.js). Such a descent sets no best
   // score and no deepest wave, so codes cannot open what those open.
   RC.sim.wiring.push((sim) => {
     sim.state.newRecords = [];
@@ -334,12 +348,7 @@
       sim.state.invincible = false;
       sim.state.rapidFire = false;
       sim.state.fullPlot = false;
-      sim.state.overridden = sim.overhead && !sim.v3.classic;
-    });
-    sim.on("view", ({ overhead }) => {
-      if (overhead && sim.state.running) {
-        sim.state.overridden = true;
-      }
+      sim.state.overridden = false;
     });
     // The first time a save that has bought nothing holds the marks for a licence, it is told so.
     sim.on("enemyKilled", () => {

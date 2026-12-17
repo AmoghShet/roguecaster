@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { clamp, lerp, damp, stepSpring } = RC.core.math;
+  const { clamp, lerp, damp, smoothstep, stepSpring } = RC.core.math;
   const { rgb, fx, createDraw } = RC.render.draw;
   const { FEEL, createViewmodel } = RC.render.viewmodel;
 
@@ -66,6 +66,7 @@
       figure.reset();
       corridor.back = 0;
       corridor.ahead = 0;
+      move = null;
       feedback.reset();
       hitFlash = 0;
     });
@@ -230,6 +231,11 @@
     }
 
     function updateCamera(dt, alpha, live) {
+      renderer.setCamera(eyePose(dt, alpha, live));
+    }
+
+    // Where the frame's own eye is and looks this frame.
+    function eyePose(dt, alpha, live) {
       const state = sim.state;
       const player = state.player;
       const x = lerp(prevPlayer.x, player.x, alpha);
@@ -255,20 +261,21 @@
       const shake = draw.shakeAmount;
       const shakeX = (Math.random() - 0.5) * shake * 0.05;
       const shakeY = (Math.random() - 0.5) * shake * 0.05;
-      renderer.setCamera({
+      return {
         x: x + shakeX,
         y: EYE_HEIGHT - Math.abs(Math.sin(camera.bobPhase)) * 0.02 * camera.bobAmount + shakeY - death.fall * SLUMP_DROP,
         z: y + shakeX,
         yaw,
         pitch: camera.pitch.x - death.fall * SLUMP_PITCH,
         roll: camera.roll + camera.jolt.x + Math.sin(camera.bobPhase) * 0.004 * camera.bobAmount + death.fall * SLUMP_ROLL,
-      });
+      };
     }
 
     // Behind the menus the view only looks slowly from side to side.
     // The picture's look in first person, kept to go back to, and the look the overhead view
     // takes in its place: its own lens, fog measured from the player, walls cut open round it.
     const EYE_LOOK = { fogDensity: renderer.look.fogDensity, chromatic: renderer.look.chromatic };
+    const EYE_FOV = renderer.lens.fov;
     const playerAt = new Float32Array(3);
     function lookFrom(overhead, x = 0, z = 0) {
       const { look } = renderer;
@@ -344,6 +351,16 @@
       const { player } = sim.state;
       const x = lerp(prevPlayer.x, player.x, alpha);
       const y = lerp(prevPlayer.y, player.y, alpha);
+      followCorridor(dt, x, y);
+      lookFrom(true, x, y);
+      renderer.setCamera(overheadPose(x, y));
+      if (api.figureShown) {
+        figure.draw(dt, time, x, y, player.angle + (live ? sim.pendingTurn() : 0));
+      }
+    }
+
+    // Where the overhead lens hangs and looks, over a player at (x, y).
+    function overheadPose(x, y) {
       const { pitch, yaw, distance, aimHeight, drop } = OVERHEAD_RULES;
       // The lens looks at a point `drop` cells down the picture from the figure, and hangs back
       // from there. A pitched view shows far more floor above the figure than below it.
@@ -351,18 +368,80 @@
       const shake = draw.shakeAmount * OVERHEAD_SHAKE;
       const shakeX = (Math.random() - 0.5) * shake;
       const shakeY = (Math.random() - 0.5) * shake;
-      followCorridor(dt, x, y);
-      lookFrom(true, x, y);
-      renderer.setCamera({
+      return {
         x: x - Math.cos(yaw) * level + shakeX,
         y: aimHeight + Math.sin(pitch) * distance + shakeY,
         z: y - Math.sin(yaw) * level + shakeX,
         yaw,
         pitch: -pitch,
         roll: 0,
+      };
+    }
+
+    // A switch of view under way (sim/views.js): the lens travels between the eye and its place
+    // overhead. { to, age, time }: the view it is going to, and the seconds of it gone and in all.
+    let move = null;
+    sim.on("viewSwitch", ({ to, seconds }) => {
+      move = { to, age: 0, time: seconds };
+    });
+    const moveFog = new Float32Array(3);
+    const moveVoid = [0, 0, 0];
+
+    // The lens part way between the two views. `out`: how far out it is, 0 at the eye and 1
+    // overhead. It rises faster than it draws back, so it leaves through the top of the frame's
+    // head and arrives from above, and all the way it looks at a point that travels from ahead
+    // of the eye to the figure. The lens narrows, the fog thins and the walls open as it goes.
+    function switchCamera(dt, alpha, live) {
+      move.age += dt;
+      const gone = smoothstep(0, 1, clamp(move.age / move.time, 0, 1));
+      const out = move.to ? gone : 1 - gone;
+      const { player } = sim.state;
+      const x = lerp(prevPlayer.x, player.x, alpha);
+      const y = lerp(prevPlayer.y, player.y, alpha);
+      const eye = eyePose(dt, alpha, live);
+      const over = overheadPose(x, y);
+      const { aimHeight, drop, yaw, fov, fogDensity, chromatic, voidColor, cutRadius, ghost } = OVERHEAD_RULES;
+      const { clear, ahead } = OVERHEAD_RULES.switch;
+      const rise = 1 - (1 - out) * (1 - out);
+      const back = out * out;
+      const px = lerp(eye.x, over.x, back);
+      const py = lerp(eye.y, over.y, rise);
+      const pz = lerp(eye.z, over.z, back);
+      const tx = lerp(eye.x + Math.cos(eye.yaw) * ahead, x - Math.cos(yaw) * drop, out);
+      const ty = lerp(eye.y, aimHeight, out);
+      const tz = lerp(eye.z + Math.sin(eye.yaw) * ahead, y - Math.sin(yaw) * drop, out);
+      followCorridor(dt, x, y);
+      lookFrom(true, x, y);
+      const { look } = renderer;
+      renderer.setLens(lerp(EYE_FOV, fov, out));
+      look.fogDensity = lerp(EYE_LOOK.fogDensity, fogDensity, out);
+      look.chromatic = lerp(EYE_LOOK.chromatic, chromatic, out);
+      for (let channel = 0; channel < 3; channel += 1) {
+        moveVoid[channel] = lerp(look.fogColor[channel], voidColor[channel], out);
+      }
+      look.voidColor = moveVoid;
+      moveFog[0] = lerp(px, x, out);
+      moveFog[1] = lerp(py, aimHeight, out);
+      moveFog[2] = lerp(pz, y, out);
+      look.fogFrom = moveFog;
+      look.ghostLine = ghost.line;
+      look.cut.radius = cutRadius * smoothstep(clear, 0.6, out);
+      renderer.setCamera({
+        x: px,
+        y: py,
+        z: pz,
+        yaw: Math.atan2(tz - pz, tx - px),
+        pitch: Math.atan2(ty - py, Math.hypot(tx - px, tz - pz)),
+        roll: eye.roll * (1 - out),
       });
-      if (api.figureShown) {
+      // The lens leaves the frame's body and returns to it. What is seen on the way is the
+      // figure standing where it stood, weapon in its hands, and never the weapon first person
+      // holds up to the lens.
+      if (out >= clear && api.figureShown) {
         figure.draw(dt, time, x, y, player.angle + (live ? sim.pendingTurn() : 0));
+      }
+      if (move.age >= move.time) {
+        move = null;
       }
     }
 
@@ -390,6 +469,8 @@
         if (menu) {
           lookFrom(false);
           menuCamera(state.player.x, state.player.y, state.player.angle);
+        } else if (move) {
+          switchCamera(ownDt, blend, live);
         } else if (sim.overhead) {
           overheadCamera(ownDt, blend, live);
         } else {

@@ -86,7 +86,7 @@
     ).join("");
 
     return `<div class="hud-top">
-        <div class="hud-strip plate">${strip}<div class="strip-cell strip-pause" data-touch="pause"><i></i><i></i></div></div>
+        <div class="hud-strip plate">${strip}<div class="strip-cell strip-pause" data-touch="pause"><i></i><i></i></div><div class="strip-cell strip-view" data-touch="view" data-owned="no"><i></i></div></div>
         <div class="twist-tag plate hidden" id="twistTag">
           <p class="label" id="twistKind"></p>
           <p class="twist-name" id="twistName"></p>
@@ -318,7 +318,7 @@
       }
       setReadout(enemyNode, state.enemies.length + state.arriving.hostiles.length, STRIP_CELLS[1].digits);
       setReadout(scoreNode, state.score, STRIP_CELLS[2].digits);
-      setReadout(bestNode, Math.max(state.bestScore, state.score), STRIP_CELLS[3].digits);
+      setReadout(bestNode, Math.max(sim.getStandingBest(), state.score), STRIP_CELLS[3].digits);
       // One tag for what rides on the wave: its twists, a wager if one was taken, and the
       // test codes that can be lifted, while they are on.
       const riding = state.twists.active.map((id) => TWISTS[id].label);

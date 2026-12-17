@@ -53,6 +53,8 @@
     const dial = wheel.firstElementChild;
     const fireNodes = [...frame.querySelectorAll('[data-touch="fire"]')];
     const grenadeNodes = [...frame.querySelectorAll('[data-touch="frag"], [data-touch="shock"]')];
+    const viewNodes = [...frame.querySelectorAll('[data-touch="view"]')];
+    let viewOwned = "no";
     const swapKey = pad.querySelector('[data-touch="swap"]');
 
     let active = false;
@@ -183,6 +185,10 @@
     const actions = {
       pause() {
         sim.pauseRun();
+      },
+      // With the licence for it: between the frame's own view and the one from overhead.
+      view() {
+        sim.switchView();
       },
       swap() {
         sim.cycleWeapons(1);
@@ -322,6 +328,13 @@
           belt = next;
           for (const node of grenadeNodes) {
             node.dataset.belt = next;
+          }
+        }
+        const owned = sim.ownsOverhead() ? "yes" : "no";
+        if (owned !== viewOwned) {
+          viewOwned = owned;
+          for (const node of viewNodes) {
+            node.dataset.owned = owned;
           }
         }
         const held = state.weaponInventory.length > 1 ? "ready" : "none";

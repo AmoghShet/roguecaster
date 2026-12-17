@@ -6,7 +6,7 @@
   const { OVERLAY_MODES, CONTROLS, TOUCH, FOUNDRY, REFIT, HUD } = RC.data.copy;
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, CACHE_COPY, HOSTILES, ELITES, WAGERS, TEMPER_RULES, REFIT_COPY,
-    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, SETTINGS_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES,
+    SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, SETTINGS_COPY, VIEW_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES,
     GRENADES, DISTRICT_COPY, STARTS, START_RULES, ENTRY_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
@@ -437,6 +437,7 @@
     function renderRecord() {
       recordNode.innerHTML =
         statMarkup(HUD.bestLabel, sim.state.bestScore) +
+        (sim.ownsOverhead() ? statMarkup(VIEW_COPY.bestLabel, sim.v3.save.bests.overhead.score) : "") +
         `<div class="overlay-stat">
           <p class="label">${escapeHtml(FOUNDRY.pointsLabel)}</p>
           <p class="readout"><b class="mark"></b>${escapeHtml(sim.state.bankedPoints)}</p>

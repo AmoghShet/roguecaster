@@ -961,7 +961,9 @@
     },
   };
   // The handheld's two small keys (a phone held upright: js/ui/deck.js).
-  const DECK_COPY = { swap: "Swap", pause: "Pause", turn: "Turn" };
+  const DECK_COPY = { swap: "Swap", pause: "Pause", turn: "Turn", view: "View" };
+  // The overhead view's words outside the Foundry: its best score on the start screen.
+  const VIEW_COPY = { bestLabel: "Best // Relay" };
 
   const GRENADE_COPY = {
     beltLabel: "Belt",
@@ -1267,6 +1269,12 @@
   LICENCES.openRack = {
     label: "Open Rack",
     description: "Lets a descent begin with a weapon other than the rifle. Set it on the Kit shelf.",
+    cost: 1500,
+  };
+  // The overhead view (OVERHEAD_RULES; sim/views.js), sold mid-way up the shelf.
+  LICENCES.relaySight = {
+    label: "Relay Sight",
+    description: "The descent seen from above, as the Relay sees it. Switch between the frame's eye and the Relay's at any moment: C, or View on a phone. The frame cannot fire while the view changes.",
     cost: 1500,
   };
   // Last on its shelf: it sells nothing for a descent, only the Archive's file of test codes.
@@ -1620,6 +1628,17 @@
     lob: { least: 2 },
     // A blade's swing shows the sector it tests, at its reach, for this many seconds.
     reach: { time: 0.2, width: 0.03 },
+    // Switching the view takes `time` seconds, in which the lens travels between the frame's eye
+    // and its place overhead. The weapon first person holds up to the lens is never drawn on the
+    // way: it is fixed to the lens, and would make the frame seem to fly. The figure is drawn
+    // once the lens is `clear` of the way out, by which it is above the figure's head (inside
+    // it there is nothing to see). `ahead`: how far in front of the eye the lens looks at the
+    // start of the way out, in cells.
+    switch: { time: 0.5, clear: 0.03, ahead: 3 },
+    // While the view is being tried it is open to every save, licence or none, and the licence
+    // is kept off the Foundry's shelves so that no marks are spent on what is free. To sell it,
+    // set this false: nothing else changes.
+    open: true,
     // The line of the frame's aim: dashes `dash` cells long and `gap` apart, starting `from` cells
     // ahead of it at `height`, running to the first wall, to the weapon's reach, or `length` at
     // most. It dims over `fade` cells to `faint` of its `glow`. A weapon whose shots scatter by
@@ -1628,6 +1647,9 @@
     // While the lance winds up, two guides close on the line from `guide` radians to each side.
     aim: { from: 0.8, dash: 0.16, gap: 0.13, width: 0.014, glow: 1.1, fade: 6, faint: 0.3, height: 0.5, cone: 0.03, length: 12, spent: 0.35, guide: 0.2 },
   };
+  if (OVERHEAD_RULES.open) {
+    LICENCES.relaySight.shelf = "withheld";
+  }
 
   const CHEAT_CYCLE = 0.25;
   const CHEATS = [
@@ -1675,10 +1697,13 @@
       sequence: "overhead",
       note: "The descent seen from overhead. Typed again, the view goes back to the frame's own.",
       apply(sim) {
-        sim.setOverhead(!sim.overhead);
+        const overhead = !sim.overhead;
+        if (!sim.switchView(true)) {
+          return;
+        }
         sim.emit("sfx", { soundId: "pickupCollect" });
-        sim.emit("banner", { text: sim.overhead ? CHEAT_COPY.overhead : CHEAT_COPY.eye });
-        sim.emit("status", { text: sim.overhead ? CHEAT_COPY.overheadStatus : CHEAT_COPY.eyeStatus });
+        sim.emit("banner", { text: overhead ? CHEAT_COPY.overhead : CHEAT_COPY.eye });
+        sim.emit("status", { text: overhead ? CHEAT_COPY.overheadStatus : CHEAT_COPY.eyeStatus });
       },
     },
     {
@@ -1886,6 +1911,6 @@
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, DECK_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, VIEW_RULES, SIGHTER_RULES, SHADE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
-    SETTINGS_KEY, SETTINGS, SETTINGS_COPY, OVERHEAD_RULES, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
+    SETTINGS_KEY, SETTINGS, SETTINGS_COPY, OVERHEAD_RULES, VIEW_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };
 })();
