@@ -2742,6 +2742,21 @@ div.refit-socket {
   display: none;
 }
 
+/* The view's switch, for a save that holds the licence for it: under the grenades, the same size. */
+.touch-button.view {
+  right: calc(env(safe-area-inset-right) + 18.4em);
+  top: calc(var(--read-em) * 4.2 + 10.8em);
+  width: 4.9em;
+  height: 4.9em;
+  font-size: 0.82em;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+}
+
+:is(.touch-button, .deck-key)[data-owned="no"] {
+  display: none;
+}
+
 .touch-button.grenade[data-belt="empty"] {
   opacity: 0.35;
 }
@@ -3496,6 +3511,23 @@ html[data-portrait] .deck-kit .belt-row {
    grenade. */
 .deck-key[data-spare="none"] {
   color: var(--bone-faint);
+}
+
+/* The view's key, for a save with the licence for it. Three keys abreast are each narrower and
+   the row sits a little to the left, so that it still clears the stick on one side and Knife on
+   the other at every size. */
+.deck-keys:has([data-touch="view"][data-owned="yes"]) {
+  right: 30px;
+}
+
+.deck-keys:has([data-touch="view"][data-owned="yes"]) .deck-key {
+  padding-inline: 2px;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+}
+
+.deck-keys:has([data-touch="view"][data-owned="yes"]) .deck-key i {
+  width: 30px;
 }
 
 .deck-key[data-spare="none"] i {

@@ -46,7 +46,20 @@ RCDEV.runs.iso = async function (api, params) {
   if (params.drop !== undefined) {
     RC.data.v3.OVERHEAD_RULES.drop = Number(params.drop);
   }
+  // &touch=1: the page as a phone has it once it has been touched, which is what brings its
+  // controls up.
+  if (params.touch) {
+    const frame = document.getElementById("frame");
+    frame.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", pointerId: 90, clientX: window.innerWidth - 4, clientY: 4, bubbles: true }));
+    frame.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch", pointerId: 90, clientX: window.innerWidth - 4, clientY: 4, bubbles: true }));
+  }
   sim.beginRun();
+  // &switch=out|in: the descent begins in the frame's own view (out) or overhead (in), with the
+  // licence for the view, and act=switch then switches it: for a strip of the lens's journey.
+  if (params.switch) {
+    sim.v3.save.licences.relaySight = true;
+    sim.setOverhead(params.switch === "in");
+  } else
   // &code=1: the view is turned on the way a phone does it, by its code typed into the line on
   // the pause screen, one letter at a time.
   if (params.code) {
@@ -190,6 +203,11 @@ RCDEV.runs.iso = async function (api, params) {
       }
     },
     swap: () => sim.cycleWeapons(1),
+    switch() {
+      if (!sim.switchView()) {
+        throw new Error("The staged switch of view did not begin.");
+      }
+    },
     // A grenade held and not let go, for a look at its landing ring. &lob=<cells>: the distance
     // a cursor would be giving.
     hold() {
@@ -256,17 +274,21 @@ RCDEV.runs.iso = async function (api, params) {
         return context.getImageData(x, y, PATCH, PATCH).data;
       });
     };
-    const shown = patches();
-    RC.debug.scene.figureShown = false;
-    const gone = patches();
-    RC.debug.scene.figureShown = true;
-    const figureSeen = shown.filter((patch, at) => {
-      let sum = 0;
-      for (let i = 0; i < patch.length; i += 1) {
-        sum += Math.abs(patch[i] - gone[at][i]);
-      }
-      return sum / patch.length > DIFFERENT;
-    }).length;
+    // There is a figure to look for only from overhead.
+    let figureSeen = null;
+    if (sim.overhead) {
+      const shown = patches();
+      RC.debug.scene.figureShown = false;
+      const gone = patches();
+      RC.debug.scene.figureShown = true;
+      figureSeen = shown.filter((patch, at) => {
+        let sum = 0;
+        for (let i = 0; i < patch.length; i += 1) {
+          sum += Math.abs(patch[i] - gone[at][i]);
+        }
+        return sum / patch.length > DIFFERENT;
+      }).length;
+    }
     // aim: who holds the aim. A mouse moved over the picture aims the figure at that point; a
     // turn key then turns it from there and the still cursor does not pull it back; the mouse
     // moved again takes the aim back. Angles in degrees.
@@ -286,10 +308,19 @@ RCDEV.runs.iso = async function (api, params) {
     aim.tenFramesAfterLettingGo = degrees();
     aim.cursorLeft = mouseTo(0.2, 0.5);
     aim.cursorRightAgain = mouseTo(0.8, 0.5);
+    // viewKey: with &switch, whether the C key begins a switch of view, and where it ends.
+    let viewKey = null;
+    if (params.switch) {
+      const from = sim.overhead;
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC", key: "c", bubbles: true }));
+      const began = state.viewSwitch !== null;
+      api.pump(40);
+      viewKey = { began, from, to: sim.overhead, settled: state.viewSwitch === null, counts: !state.overridden, table: state.viewed };
+    }
     const pre = document.createElement("pre");
     pre.id = "isoReport";
     // tally: the scene's count of hits on the frame and of those begun off the picture.
-    pre.textContent = JSON.stringify({ hostiles, figureSeen, of: FIGURE_POINTS.length, aim, tally: RC.debug.scene.overheadTally() });
+    pre.textContent = JSON.stringify({ hostiles, figureSeen, of: FIGURE_POINTS.length, aim, tally: RC.debug.scene.overheadTally(), viewKey });
     document.body.append(pre);
   }
 };

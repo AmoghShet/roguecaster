@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { TUNING } = RC.data.constants;
   const { TOUCH } = RC.data.copy;
-  const { GRENADES, OVERHEAD_RULES } = RC.data.v3;
+  const { GRENADES, OVERHEAD_RULES, DECK_COPY } = RC.data.v3;
   const { requireElement, escapeHtml, trackStage } = RC.ui.dom;
 
   // On its side: a thumb landing in this share of the screen's width, from the left, starts the
@@ -43,6 +43,7 @@
       <div class="touch-button knife" data-touch="melee">${escapeHtml(TOUCH.melee)}</div>
       <div class="touch-button grenade frag" data-touch="frag" data-belt="none">${escapeHtml(GRENADES.frag.label)}</div>
       <div class="touch-button grenade shock" data-touch="shock" data-belt="none">${escapeHtml(GRENADES.shock.label)}</div>
+      <div class="touch-button view" data-touch="view" data-owned="no">${escapeHtml(DECK_COPY.view)}</div>
       <div class="touch-button fire" data-touch="fire">${escapeHtml(TOUCH.fire)}</div>`;
     requireElement("rotateNotice").textContent = TOUCH.rotate;
     // On its side the stick appears where the thumb lands. Upright it is the one in the pad's
@@ -53,6 +54,8 @@
     const dial = wheel.firstElementChild;
     const fireNodes = [...frame.querySelectorAll('[data-touch="fire"]')];
     const grenadeNodes = [...frame.querySelectorAll('[data-touch="frag"], [data-touch="shock"]')];
+    const viewNodes = [...frame.querySelectorAll('[data-touch="view"]')];
+    let viewOwned = "no";
     const swapKey = pad.querySelector('[data-touch="swap"]');
 
     let active = false;
@@ -183,6 +186,10 @@
     const actions = {
       pause() {
         sim.pauseRun();
+      },
+      // With the licence for it: between the frame's own view and the one from overhead.
+      view() {
+        sim.switchView();
       },
       swap() {
         sim.cycleWeapons(1);
@@ -322,6 +329,13 @@
           belt = next;
           for (const node of grenadeNodes) {
             node.dataset.belt = next;
+          }
+        }
+        const owned = sim.ownsOverhead() ? "yes" : "no";
+        if (owned !== viewOwned) {
+          viewOwned = owned;
+          for (const node of viewNodes) {
+            node.dataset.owned = owned;
           }
         }
         const held = state.weaponInventory.length > 1 ? "ready" : "none";

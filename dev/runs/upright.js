@@ -391,22 +391,41 @@ RCDEV.runs.upright = async function (api, params) {
     pump(1);
     check("it fires when the thumb lifts, the way it was pointed", shots.join() === "shotgun" && turnFrom(state.player.angle, yaw - Math.PI / 2) < 0.02, shots.join());
     // And a grenade's button holds it, which shows where it will land, until the thumb lifts.
+    // Throws are counted as the sim tells them: what is in the air changes by itself as it lands.
     state.grenades.endless = true;
     state.grenades.belt = 2;
-    state.time += 2;
-    const flying = state.grenades.flying.length;
+    let thrown = 0;
+    sim.on("grenadeThrown", () => {
+      thrown += 1;
+    });
     const fragNode = node('.deck-button[data-touch="frag"]');
+    state.time += 2;
     down(14, ...centre(fragNode));
     pump(2);
-    check("from overhead, Frag held is a grenade in hand, not yet thrown", state.grenades.held === "frag" && state.grenades.flying.length === flying, `held ${state.grenades.held}`);
+    check("from overhead, Frag held is a grenade in hand, not yet thrown", state.grenades.held === "frag" && thrown === 0, `held ${state.grenades.held}, thrown ${thrown}`);
     up(14);
     pump(1);
-    check("and the thumb lifting throws it", state.grenades.held === null && state.grenades.flying.length === flying + 1);
+    check("and the thumb lifting throws it", state.grenades.held === null && thrown === 1, `thrown ${thrown}`);
     sim.setOverhead(false);
+    // The view's own key: there only for a save that holds the licence for it.
+    const viewSelector = '.deck-key[data-touch="view"]';
+    check("with no licence for the view, there is no key for it", !lit(viewSelector));
+    sim.v3.save.licences.relaySight = true;
+    pump(2);
+    const clashing = controls.filter((other) => touching(viewSelector, other));
+    check("with it, View is on the pad and touches no other control", lit(viewSelector) && within(box(viewSelector), pad) && clashing.length === 0, clashing.join("; "));
+    check("and is what a finger there lands on", node(viewSelector).contains(down(16, ...centre(node(viewSelector)))));
+    up(16);
+    check("View begins the switch", state.viewSwitch !== null && state.viewSwitch.to === true);
+    pump(40);
+    check("which ends in the view from overhead", sim.overhead && state.viewSwitch === null && state.viewed === "overhead");
+    sim.setOverhead(false);
+    delete sim.v3.save.licences.relaySight;
+    pump(2);
     state.time += 2;
     down(15, ...centre(fragNode));
     pump(1);
-    check("in the frame's own view Frag throws at the press", state.grenades.held === null && state.grenades.flying.length === flying + 2);
+    check("in the frame's own view Frag throws at the press", state.grenades.held === null && thrown === 2, `thrown ${thrown}`);
     up(15);
     state.player.fireCooldown = 0;
     shots.length = 0;

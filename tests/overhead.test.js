@@ -123,7 +123,7 @@ const sameWay = (a, b) => a !== null && near(normalizeAngle(a - b), 0, 1e-6);
   check("and nothing turns it while the descent is on hold", near(Math.abs(player.angle), Math.PI));
 }
 
-// 4. The code
+// 4. The code, which needs no licence and sets no record
 {
   const entry = CHEATS.find((cheat) => cheat.sequence === "overhead");
   check("the code is in the table, with a line saying what it does", Boolean(entry) && entry.note.length > 20);
@@ -131,17 +131,84 @@ const sameWay = (a, b) => a !== null && near(normalizeAngle(a - b), 0, 1e-6);
   const banners = [];
   sim.on("banner", ({ text }) => banners.push(text));
   const type = (word) => [...word].map((letter) => sim.processCheatKey(letter)).pop();
-  check("typed, it turns the view on", type("overhead") === true && sim.overhead === true && banners.pop() === CHEAT_COPY.overhead);
+  const settle = () => {
+    for (let guard = 0; guard < 400 && sim.state.viewSwitch; guard += 1) {
+      sim.step();
+    }
+  };
+  check("typed, it begins the switch and says so", type("overhead") === true && sim.state.viewSwitch.to === true && banners.pop() === CHEAT_COPY.overhead);
+  settle();
+  check("and the view is overhead once the switch is done", sim.overhead === true && sim.state.viewSwitch === null);
   check("and the descent sets no record from then", sim.state.overridden === true);
-  check("typed again, it turns the view back", type("overhead") === true && sim.overhead === false && banners.pop() === CHEAT_COPY.eye);
+  type("overhead");
+  settle();
+  check("typed again, it turns the view back", sim.overhead === false && banners.pop() === CHEAT_COPY.eye);
   sim.setOverhead(true);
   sim.beginRun();
-  check("a descent begun from overhead sets no record either", sim.state.overridden === true);
+  check("a descent begun from overhead without the licence sets no record either", sim.state.overridden === true && sim.state.viewed === "overhead");
   sim.setOverhead(false);
   sim.beginRun();
-  check("and one begun in the frame's view does", sim.state.overridden === false);
+  check("and one begun in the frame's view does", sim.state.overridden === false && sim.state.viewed === "eye");
+  sim.pauseRun();
+  check("typed on the pause screen, where a phone types it, the view turns at once", type("overhead") === true && sim.overhead === true && sim.state.viewSwitch === null);
+  sim.setOverhead(false);
   const kept = SETTINGS.find((setting) => setting.id === "overhead");
   check("it is kept with the settings, as on or off, and not shown with them", kept.hidden === true && kept.steps === 1 && kept.initial === 0);
+}
+
+// 4a. The licence: the view switched at will, in a descent that counts
+{
+  const { LICENCES } = RC.data.v3;
+  const { time } = OVERHEAD_RULES.switch;
+  check("Relay Sight is a licence, mid-way in price", LICENCES.relaySight.cost === 1500 && !LICENCES.relaySight.shelf);
+  const sim = startRun();
+  const { state } = sim;
+  check("without it the view does not switch", sim.switchView() === false && state.viewSwitch === null);
+  sim.v3.save.licences.relaySight = true;
+  const told = [];
+  sim.on("viewSwitch", ({ to, seconds }) => told.push([to, seconds]));
+  state.player.fireCooldown = 0;
+  state.player.meleeCooldown = 0;
+  check("with it the switch begins, and is told", sim.switchView() === true && state.viewSwitch.to === true && told.length === 1 && told[0][0] === true && told[0][1] === time);
+  check("the frame cannot fire or cut until it is over", near(state.player.fireCooldown, time) && near(state.player.meleeCooldown, time));
+  check("a second switch waits for the first", sim.switchView() === false);
+  let steps = 0;
+  while (!sim.overhead && steps < 400) {
+    sim.step();
+    steps += 1;
+  }
+  check("steering changes half way", sim.overhead === true && state.viewSwitch !== null && state.viewSwitch.left <= time / 2 + 1e-9 && state.viewSwitch.left > time / 2 - 0.05, `${state.viewSwitch?.left}`);
+  while (state.viewSwitch && steps < 800) {
+    sim.step();
+    steps += 1;
+  }
+  check("and the switch ends", state.viewSwitch === null && sim.overhead === true);
+  check("the descent still counts, on the overhead table", state.overridden === false && state.viewed === "overhead");
+  sim.switchView();
+  while (state.viewSwitch && steps < 1200) {
+    sim.step();
+    steps += 1;
+  }
+  check("back in the frame's own view, it stays on the overhead table", sim.overhead === false && state.viewed === "overhead");
+
+  // Bests by view
+  const bests = sim.v3.save.bests;
+  const firstPersonBest = state.bestScore;
+  state.score = firstPersonBest + 500;
+  sim.saveBestScore();
+  check("its score goes to the overhead table, and first person's stands", bests.overhead.score === firstPersonBest + 500 && state.bestScore === firstPersonBest && sim.getStandingBest() === firstPersonBest + 500);
+  const eyeWave = bests.eye.wave;
+  state.wave = 30;
+  sim.noteViewWave();
+  check("and so does its deepest wave", bests.overhead.wave === 30 && bests.eye.wave === eyeWave);
+  sim.beginRun();
+  state.score = 77;
+  state.wave = 3;
+  sim.saveBestScore();
+  sim.noteViewWave();
+  check("a descent that never leaves first person goes on first person's table", state.viewed === "eye" && state.bestScore === Math.max(firstPersonBest, 77) && bests.eye.wave === Math.max(eyeWave, 3) && bests.overhead.wave === 30);
+  const again = RC.sim.createSim({ seed: 4, storage: sim.storage });
+  check("the bests are kept with the save", again.v3.save.bests.overhead.score === firstPersonBest + 500 && again.v3.save.bests.overhead.wave === 30);
 }
 
 // 5. Out of view: the frame's sides are not the picture's

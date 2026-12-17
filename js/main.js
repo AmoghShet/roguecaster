@@ -38,9 +38,12 @@
   sim.on("view", ({ overhead }) => {
     settings.place("overhead", overhead ? 1 : 0);
     document.documentElement.dataset.view = overhead ? "overhead" : "eye";
-    // The cursor is the overhead view's aim, so it is let go.
+    // The cursor is the overhead view's aim, so it is let go. Back in the frame's own view
+    // the mouse turns it again.
     if (overhead) {
       sim.exitPointerLock();
+    } else if (sim.state.running && !sim.state.paused) {
+      sim.requestGameplayFocus();
     }
   });
   const renderer = RC.render.createRenderer(canvas);
@@ -59,8 +62,9 @@
   let pointerLocked = false;
 
   sim.on("pointer", ({ lock }) => {
-    // The lock is how a mouse turns the view; phones have no such thing to ask for.
-    if (touch.active) {
+    // The lock is how a mouse turns the view; phones have no such thing to ask for, and an
+    // iPhone's browser does not have the call at all.
+    if (touch.active || !canvas.requestPointerLock) {
       return;
     }
     if (!lock) {
@@ -178,6 +182,10 @@
         triggerHeld = true;
         sim.applyMouseTurn();
         sim.fireActiveWeapon();
+      }
+    } else if (event.code === "KeyC") {
+      if (!event.repeat) {
+        sim.switchView();
       }
     } else if (event.code === "KeyV") {
       sim.applyMouseTurn();

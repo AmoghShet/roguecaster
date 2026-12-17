@@ -224,6 +224,11 @@
     if (state.overridden) {
       return;
     }
+    // V3: a descent seen from overhead sets that view's best, not this one.
+    if (state.viewed === "overhead") {
+      this.saveOverheadScore();
+      return;
+    }
     state.bestScore = Math.max(state.bestScore, state.score);
     this.storage.setItem(STORAGE_KEYS.best, String(state.bestScore));
   };
@@ -290,6 +295,8 @@
       state.deepestWave = state.wave;
       this.storage.setItem(STORAGE_KEYS.deepestWave, String(state.deepestWave));
     }
+    // V3: and the deepest wave of the view it is seen in.
+    this.noteViewWave();
     state.player.health = Math.min(state.player.maxHealth, state.player.health + WAVE_HEAL);
     const expandedStage = state.wave > 1 ? this.expandArena() : null;
     // V3: the wave's cache is marked, and from its wave the Relay holds the wave back while the

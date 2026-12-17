@@ -22,6 +22,7 @@
       <div class="deck-keys">
         <div class="deck-key" data-touch="swap"><i></i>${escapeHtml(DECK_COPY.swap)}</div>
         <div class="deck-key" data-touch="pause"><i></i>${escapeHtml(DECK_COPY.pause)}</div>
+        <div class="deck-key" data-touch="view" data-owned="no"><i></i>${escapeHtml(DECK_COPY.view)}</div>
       </div>`;
 
     const cell = (id) => requireElement(id).parentNode;
