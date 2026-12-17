@@ -401,7 +401,7 @@
       const eye = eyePose(dt, alpha, live);
       const over = overheadPose(x, y);
       const { aimHeight, drop, yaw, fov, fogDensity, chromatic, voidColor, cutRadius, ghost } = OVERHEAD_RULES;
-      const { weapon, ahead } = OVERHEAD_RULES.switch;
+      const { clear, ahead } = OVERHEAD_RULES.switch;
       const rise = 1 - (1 - out) * (1 - out);
       const back = out * out;
       const px = lerp(eye.x, over.x, back);
@@ -425,7 +425,7 @@
       moveFog[2] = lerp(pz, y, out);
       look.fogFrom = moveFog;
       look.ghostLine = ghost.line;
-      look.cut.radius = cutRadius * smoothstep(weapon, 0.6, out);
+      look.cut.radius = cutRadius * smoothstep(clear, 0.6, out);
       renderer.setCamera({
         x: px,
         y: py,
@@ -434,11 +434,10 @@
         pitch: Math.atan2(ty - py, Math.hypot(tx - px, tz - pz)),
         roll: eye.roll * (1 - out),
       });
-      if (out < weapon) {
-        if (api.weaponShown) {
-          viewmodel.draw(dt, time, camera);
-        }
-      } else if (api.figureShown) {
+      // The lens leaves the frame's body and returns to it. What is seen on the way is the
+      // figure standing where it stood, weapon in its hands, and never the weapon first person
+      // holds up to the lens.
+      if (out >= clear && api.figureShown) {
         figure.draw(dt, time, x, y, player.angle + (live ? sim.pendingTurn() : 0));
       }
       if (move.age >= move.time) {

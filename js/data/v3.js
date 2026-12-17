@@ -1629,10 +1629,12 @@
     // A blade's swing shows the sector it tests, at its reach, for this many seconds.
     reach: { time: 0.2, width: 0.03 },
     // Switching the view takes `time` seconds, in which the lens travels between the frame's eye
-    // and its place overhead. The weapon in hand is drawn for the first `weapon` share of the
-    // way out, and the figure from there. `ahead`: how far in front of the eye the lens looks
-    // at the start of the way out, in cells.
-    switch: { time: 0.5, weapon: 0.15, ahead: 3 },
+    // and its place overhead. The weapon first person holds up to the lens is never drawn on the
+    // way: it is fixed to the lens, and would make the frame seem to fly. The figure is drawn
+    // once the lens is `clear` of the way out, by which it is above the figure's head (inside
+    // it there is nothing to see). `ahead`: how far in front of the eye the lens looks at the
+    // start of the way out, in cells.
+    switch: { time: 0.5, clear: 0.03, ahead: 3 },
     // The line of the frame's aim: dashes `dash` cells long and `gap` apart, starting `from` cells
     // ahead of it at `height`, running to the first wall, to the weapon's reach, or `length` at
     // most. It dims over `fade` cells to `faint` of its `glow`. A weapon whose shots scatter by

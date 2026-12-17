@@ -1961,3 +1961,11 @@ Not built in this pass: the katana's cut sized to the figure (needs its strip ap
 - The staged run's report threw when started in first person (it looks for the figure at a point that has no place on a first-person picture); the report now skips that check outside the overhead view. A dev-run fault, not the game's.
 - Strip sent: screenshots/iso/built/11-view-switch.png (out and in, eight frames each over the half second).
 - Not checked by hand: C with a real mouse and pointer lock coming back (the Browser pane does not run frames while hidden). On a phone the View key was checked by the harness, not felt.
+
+## 2026-12-17 09:03 — Owner's correction to the view switch: the first-person gun must not ride with the lens
+
+OWNER, on the strips: "look at the first few frames or the last few frames. Why would the camera also show the gun ... it looks like the player itself is moving upwards because the gun model is still visible as the camera moves. No, that is not right."
+
+I had drawn first person's weapon for the first 15% of the way out (and the last 15% of the way in). It is fixed to the lens, so it flew with it. Now it is never drawn during a switch: it goes at the press and comes back when the lens has landed at the eye. The figure is drawn once the lens is 3% of the way out, by which it is above the figure's head (OVERHEAD_RULES.switch.clear replaces .weapon). In the first frames the figure is under the lens and out of the picture; its line of aim is what is seen ahead, and the figure comes into view as the lens draws back.
+Lesson for a camera move: anything fixed to the lens reads as the body. Strips must show the first and last few frames, which is where this was.
+Strip resent with those frames: screenshots/iso/built/11-view-switch.png (out: +0, 2, 4, 6, 9, 13, 20, 30; in: +0, 10, 17, 21, 24, 26, 28, 31).
