@@ -2033,3 +2033,11 @@ The whole table: boomstick lance mortar katana payday ironframe rapidfire overhe
 - A correction to my own words in the last entry: the Archive's note said that paused "the keys do nothing else". False: W A S D move the menu's highlight (ui/nav.js). It now says "Pause first to keep the frame still while you type." The same entry missed tests/starts.test.js, which types the code too; the first full run caught it.
 - What a code costs a descent, read from the code: no best score (core.js saveBestScore), no deepest wave (core.js nextWave), no best for the view (views.js), no note that a later entry has opened (starts.js). Marks still bank. Classic (v1's own mode) is not marked.
 - The formation codes' words: "cast in the Breach formation", not "cast as a Breach" ("as a Mixed" did not read).
+
+## 2026-12-21 17:44 — State at the end of the codes review
+
+- origin/main = 417ea63 (the paywall), live and booted in the Browser pane: 103 scripts, no console error, no trial flag, Relay Sight 1,500 on the default shelf, the View key and strip cell not owned on a save without the licence. The live game's code is still "wave##".
+- depth = 4b08d74 "Codes: none can be typed by play, and each says what it now does" (+ this notes commit), one step ahead of origin/main, NOT pushed: waiting on the owner's word. Checked on that tree: dev/audit.sh clean, first person the same at seeds 3, 7, 11, every node suite (cheats 85, starts 63, overhead 64).
+- The owner was given the list of codes for their notes app (27: boomstick lance mortar katana payday ironframe rapidfire grenades nofog overhead arrestor ramrod sighter shade mites purge breach siege gunline hunt swarm mixed warp## demo unlockall tutorial resetall; and "stats" on the phone's pause line for the readout).
+- Still owed: the katana cut sized to the figure (a strip for the owner's yes before building); a line for C on the Controls page; the iPhone volume fix is unconfirmed on their device.
+- The local server (8766) is stopped.
