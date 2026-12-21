@@ -299,6 +299,9 @@
     this.saveMetaProgress();
     this.saveV3();
     this.recomputePlayerStats();
+    // The licence for the overhead view goes with the rest, and the view with it.
+    state.viewSwitch = null;
+    this.setOverhead(false);
   };
 
   // Called by openIntermission once a wave is cleared and v1's three offers are drawn: wagers and

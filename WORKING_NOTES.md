@@ -2003,3 +2003,33 @@ Decision still the owner's: the main game gets Relay Sight on trial (OVERHEAD_RU
 - Not proven: the iPhone volume fix on the owner's phone. The readout's audio line tells which way the music is levelled there.
 - The old scratchpad (/private/tmp/claude-501/s/559330325827/scratchpad: dshot.sh, pshot.sh, t3.sh and its baseline pictures, upright.sh, isoreport.sh, rows.sh, stack.sh) was cleared while the Mac slept. They are small wrappers round headless Chrome and dev/shot.html or dev/phone.html and must be written again before the next picture or first-person comparison; the baseline pictures for T3 must be retaken from a commit known good (0f7424a passed against the old baseline). publish.sh, compare.sh and compare-main.sh are in /private/tmp/claude-501/s/701520536120/scratchpad for as long as that lasts.
 - Open: the paywall (open: false) once the owner says the feel is right; the katana's cut sized to the figure (strip first); a line for C on the Controls page.
+
+## 2026-12-21 17:28 — The paywall: Relay Sight is sold, the trial is gone (checks running)
+
+OWNER, to "Should I put the view switch behind the 1,500-mark paywall now?": "Add the paywall". I take that as the change made live on the main game, where the switch was free to every save; it is what the question was about.
+
+- The trial is removed, not switched off: OVERHEAD_RULES.open, the "withheld" shelf and their tests are gone (one way; it was a device for testing). sim.ownsOverhead() is the licence alone. LICENCES.relaySight is on the Licenses shelf at 1,500 marks, before "42".
+- A trap the trial would have left, fixed at its root: the view was kept on the device (the hidden "overhead" setting) whoever switched it. A save that left the view on while it was free would have begun every descent overhead without the licence: no record, and no key to switch back. Now the view is kept only for a save that owns it (main.js keepsView): at load a stored 1 without the licence is put back to 0, and a view switched by the code lasts until the page is loaded again. Upright checks hold both sides (kept with the licence, not kept without).
+- Name and price are still my placeholders ("Relay Sight", 1,500); the owner has not changed them.
+- The picture scripts were rebuilt in /private/tmp/claude-501/s/701520536120/scratchpad (dshot.sh, t3.sh; baseline t3/before-*.png taken from c91d7cd and checked to repeat byte for byte).
+
+## 2026-12-21 17:31 — The codes gone through, at the owner's asking (checks running)
+
+OWNER: "make sure that all the cheat codes are coherent and everything is all tightened up. Also, give me a list of all the cheat codes and what they do so I can store it on my notes app."
+
+Found and changed:
+- "wave##" could be typed by play itself: W, A, V (knife), E (turn), then a weapon's 1 or 2 are all keys of a descent, each a letter or digit of the code buffer, and nothing but another letter or digit breaks the run of them. Typed so, it gave up the descent and began another at wave 11, 12, 21 or 22. It is now "warp##" (p is no key of play). tests/cheats.test.js has the rule for every code: none is made only of the play keys w a s d q e r f g v c 1 2.
+- "overhead": its note and comment said it is kept on the device; now it says it works with or without the Relay Sight license. Its status line no longer tells a phone to aim with a cursor.
+- The Archive's note on codes (the file the "42" licence opens) now says a descent a code has touched sets no best score or deepest wave, and that pausing first leaves the keys doing nothing else (main.js takes a code's letters before anything else, and nothing else while paused).
+- "resetall": the view goes back to the frame's own with the licence that allowed another (v3.js resetEverything), so a wiped save is not left overhead with no key to leave by.
+Checked and left: every code marks its descent as overridden (meta.js, after apply, so the codes that begin a new descent mark the new one); "unlockall" opens Relay Sight with the other licences; no code is part of another; none is longer than the nine letters the buffer keeps; "stats" is not one of the sim's codes but a word the phone's pause line takes to show the readout (Backquote on a desk).
+The whole table: boomstick lance mortar katana payday ironframe rapidfire overhead grenades arrestor ramrod sighter shade mites purge warp## demo nofog breach siege gunline hunt swarm mixed unlockall tutorial resetall.
+
+## 2026-12-21 17:42 — The paywall is published (origin/main 417ea63); the code fixes are held back, unpushed
+
+- Published: 417ea63 "Relay Sight is sold: the overhead view's trial is over", pushed as `git push origin 417ea63:main` (fast-forward from 0f7424a; it carries the notes commit c91d7cd too). Live check: all 107 files the same as 417ea63, the old test address 404. Checked before the push on that commit alone: dev/audit.sh clean (84 scenes x 4 sizes, upright 96 at all five sizes), first person the same at seeds 3, 7, 11, every node suite.
+- NOT published: the review of the codes. The owner asked for the paywall on the live game; they asked for the codes to be gone through, not for that to be pushed, and the rename of a code they know ("wave##" to "warp##") is theirs to see first. It is committed after this entry on depth, ahead of origin/main. The live game therefore still has "wave##" until they say push.
+- The two were split by file: the paywall is v3.js (the trial's two blocks only), views.js, main.js, overhead.test.js, upright.js. The codes are v3.js (the rest), sim/v3.js, sim/starts.js, cheats.test.js, starts.test.js.
+- A correction to my own words in the last entry: the Archive's note said that paused "the keys do nothing else". False: W A S D move the menu's highlight (ui/nav.js). It now says "Pause first to keep the frame still while you type." The same entry missed tests/starts.test.js, which types the code too; the first full run caught it.
+- What a code costs a descent, read from the code: no best score (core.js saveBestScore), no deepest wave (core.js nextWave), no best for the view (views.js), no note that a later entry has opened (starts.js). Marks still bank. Classic (v1's own mode) is not marked.
+- The formation codes' words: "cast in the Breach formation", not "cast as a Breach" ("as a Mixed" did not read).

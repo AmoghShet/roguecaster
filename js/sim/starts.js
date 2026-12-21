@@ -10,7 +10,7 @@
   // state.arrival: a descent begun past wave 1 opens with refits, one after another.
   //   refits   how many are still to be closed before its first wave, 0 once it is fighting
   //   of       how many it opened with
-  // sim.v3.startAt: the wave the "wave" test code is beginning a descent at, or null.
+  // sim.v3.startAt: the wave the "warp" test code is beginning a descent at, or null.
   function createArrival() {
     return { refits: 0, of: 0 };
   }
@@ -52,7 +52,7 @@
     return this.v3.startAt ?? this.v3.save.startWave;
   };
 
-  // The "wave" test code: begins a descent at any wave, whatever the save holds.
+  // The "warp" test code: begins a descent at any wave, whatever the save holds.
   proto.beginRunAt = function (wave) {
     if (!Number.isInteger(wave) || wave < 1) {
       throw new Error(`A descent cannot begin at wave "${wave}".`);

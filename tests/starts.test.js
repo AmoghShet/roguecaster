@@ -199,7 +199,7 @@ const throws = (action) => {
   toWave(sim, 3);
   check("a descent fought sets the deepest wave", state.deepestWave === 3 && storage.getItem(STORAGE_KEYS.deepestWave) === "3" && state.overridden === false);
   state.score = 700;
-  check("typing the wave code gives the descent under way its due", type(sim, "wave12") === true && state.bestScore === 700 && storage.getItem(STORAGE_KEYS.best) === "700");
+  check("typing the warp code gives the descent under way its due", type(sim, "warp12") === true && state.bestScore === 700 && storage.getItem(STORAGE_KEYS.best) === "700");
   check("the descent it begins is marked as touched by a code", state.overridden === true);
   check("it opens with refits, as a bought entry does", state.wave === 11 && state.awaitingBuffPick && state.arrival.refits === START_RULES.refits);
   sim.skipBuffDraft();

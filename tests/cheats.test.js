@@ -33,9 +33,15 @@ function type(sim, word) {
 // 1. The table
 {
   const all = [...CHEAT_CODES, ...CHEATS].map((entry) => entry.sequence);
-  check("there is a code for each new weapon, the frame, the view, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,rapidfire,overhead,grenades,arrestor,ramrod,sighter,shade,mites,purge,wave,demo,nofog,breach,siege,gunline,hunt,swarm,mixed,unlockall,tutorial,resetall");
+  check("there is a code for each new weapon, the frame, the view, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,rapidfire,overhead,grenades,arrestor,ramrod,sighter,shade,mites,purge,warp,demo,nofog,breach,siege,gunline,hunt,swarm,mixed,unlockall,tutorial,resetall");
   check("none is longer than the typed buffer, digits and all", CHEATS.every((entry) => entry.sequence.length + (entry.digits || 0) <= MAX_CHEAT_SEQUENCE_LENGTH));
   check("no code is part of another", all.every((a) => all.every((b) => a === b || !b.includes(a))));
+  // The keys a descent is played on (js/main.js): move, turn, call, grenades, knife, view, and
+  // the two weapons. Each is also a letter or digit typed into the code buffer, so a code made
+  // of nothing else would sooner or later be typed by play itself.
+  const playKeys = new Set([..."wasdqerfgvc12"]);
+  const typedByPlay = [...CHEAT_CODES, ...CHEATS].filter((entry) => [...entry.sequence].every((letter) => playKeys.has(letter)));
+  check("none can be typed on the keys a descent is played on", typedByPlay.length === 0, typedByPlay.map((entry) => entry.sequence).join());
 }
 
 // 2. Weapons
@@ -168,7 +174,7 @@ function type(sim, word) {
   const state = sim.state;
   const statuses = [];
   sim.on("status", ({ text }) => statuses.push(text));
-  check("the letters alone are not the code", type(sim, "wave") === false && state.wave === 1);
+  check("the letters alone are not the code", type(sim, "warp") === false && state.wave === 1);
   check("nor with one digit", type(sim, "1") === false && state.wave === 1);
   check("with two, it is", type(sim, "2") === true);
   check("a new descent is under way, at the refit before that wave", state.running && state.wave === 11 && state.time === 0 && state.awaitingBuffPick && state.arrival.refits === 3);
@@ -208,7 +214,7 @@ function type(sim, word) {
   type(sim, "ironframe");
   type(sim, "payday");
   const marks = state.bankedPoints;
-  check("typed in a descent, it gives that one up", type(sim, "wave03") === true && state.wave === 2 && state.awaitingBuffPick && state.invincible === false);
+  check("typed in a descent, it gives that one up", type(sim, "warp03") === true && state.wave === 2 && state.awaitingBuffPick && state.invincible === false);
   check("keeping the save", state.bankedPoints === marks);
   sim.skipBuffDraft();
   sim.skipBuffDraft();
@@ -219,12 +225,12 @@ function type(sim, word) {
     sim.step();
   }
   check("the wave plays", state.running && state.wave === 3 && state.enemies.length > 0);
-  check("wave00 is not a wave: it is turned down in words", type(sim, "wave00") === true && state.wave === 3 && statuses[statuses.length - 1] === COPY.noWave);
-  check("wave01 is the start: wave 1 on the floor, no refits first", type(sim, "wave01") === true && state.wave === 1 && state.arenaStageIndex === 0 && !state.awaitingBuffPick);
-  type(sim, "wave09");
+  check("warp00 is not a wave: it is turned down in words", type(sim, "warp00") === true && state.wave === 3 && statuses[statuses.length - 1] === COPY.noWave);
+  check("warp01 is the start: wave 1 on the floor, no refits first", type(sim, "warp01") === true && state.wave === 1 && state.arenaStageIndex === 0 && !state.awaitingBuffPick);
+  type(sim, "warp09");
   sim.beginRun();
   check("a descent begun the usual way afterwards starts at wave 1", state.wave === 1 && state.arenaStageIndex === 0 && sim.v3.startAt === null && !state.awaitingBuffPick);
-  check("the deepest a code reaches is wave 99", type(sim, "wave99") === true && state.wave === 98 && state.awaitingBuffPick);
+  check("the deepest a code reaches is wave 99", type(sim, "warp99") === true && state.wave === 98 && state.awaitingBuffPick);
   sim.skipBuffDraft();
   sim.skipBuffDraft();
   sim.acknowledgeDirective();
@@ -285,6 +291,19 @@ function type(sim, word) {
       storage.getItem(STORAGE_KEYS.best) === "0" && JSON.parse(storage.getItem(V3_SAVE_KEY)).seal === 0,
   );
   check("and can be unlocked again", type(sim, "unlockall") && sim.getSealsOpen() === SEALS.length);
+}
+
+// The save wiped: the view's licence goes, and the view goes back with it
+{
+  const sim = RC.sim.createSim({ seed: 4, storage: createStorage() });
+  sim.v3.castIn = 0;
+  sim.beginRun();
+  sim.v3.save.licences.relaySight = true;
+  sim.setOverhead(true);
+  type(sim, "resetall");
+  check("resetall takes the view back to the frame's own, with the license that allowed another", sim.overhead === false && sim.ownsOverhead() === false && sim.state.viewSwitch === null);
+  type(sim, "unlockall");
+  check("unlockall opens the view's license with the rest", sim.ownsOverhead() === true);
 }
 
 report("cheats");

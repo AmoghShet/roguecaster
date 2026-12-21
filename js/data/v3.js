@@ -1493,7 +1493,7 @@
   };
   const CHEAT_COPY = {
     overhead: "Overhead view",
-    overheadStatus: "Seen from overhead. Aim with the cursor. Type the code again to go back.",
+    overheadStatus: "Seen from overhead. Type the code again to go back.",
     eye: "Frame view",
     eyeStatus: "Back behind the frame's eyes.",
     override(label) {
@@ -1511,7 +1511,7 @@
     clutch: "Mite clutch",
     clutchStatus: "One clutch of Mites joins the wave.",
     formationStatus(label) {
-      return `The next wave is cast as a ${label}.`;
+      return `The next wave is cast in the ${label} formation.`;
     },
     tutorial: "Tutorial reset",
     tutorialStatus: "Every first-time note and prompt will show again.",
@@ -1521,7 +1521,7 @@
     },
     // The Archive's file of codes, which the licence "42" opens.
     archiveTitle: "Overrides",
-    archiveNote: "Typed during a descent, letter by letter. On a phone: the code line on the pause hold.",
+    archiveNote: "Typed during a descent, letter by letter. Pause first to keep the frame still while you type. On a phone: the code line on the pause hold. A descent a code has touched sets no best score and no deepest wave.",
     archiveMeta: "Override code",
     // v1's own code, whose table is not V3's to add to.
     boomstick: "Rigs the shotgun and puts it in hand.",
@@ -1578,7 +1578,7 @@
   }
 
   // `note` is what the Archive's file of codes says of each. A code with `digits` is typed as its
-  // letters and then that many digits ("wave07"), which apply() is given as a number.
+  // letters and then that many digits ("warp07"), which apply() is given as a number.
   const CHEAT_MARKS = 99999;
   // What the "rapidfire" code does to every weapon's cycle time.
   // The overhead view: the same descent seen from a lens that hangs over the frame, behind a
@@ -1686,9 +1686,10 @@
       },
     },
     {
-      // Typed again, the view goes back. It is kept on the device, so it outlasts the descent.
+      // The view without the licence for it (Relay Sight). Typed again, the view goes back.
+      // Without the licence it is not kept on the device: it lasts until the page is loaded again.
       sequence: "overhead",
-      note: "The descent seen from overhead. Typed again, the view goes back to the frame's own.",
+      note: "The descent seen from overhead, with or without the Relay Sight license. Typed again, the view goes back to the frame's own.",
       apply(sim) {
         const overhead = !sim.overhead;
         if (!sim.switchView(true)) {
@@ -1772,10 +1773,11 @@
       },
     },
     {
-      // The run under way is given up, and with it every code typed into it.
-      sequence: "wave",
+      // The run under way is given up, and with it every code typed into it. It was "wave", which
+      // the keys of play can type by themselves: W, A, V, E, then a weapon's 1 or 2.
+      sequence: "warp",
       digits: 2,
-      note: "Typed with two digits, as in wave07 or wave12: begins a new descent at that wave. Past wave 1 it opens with three refits, as a bought entry does.",
+      note: "Typed with two digits, as in warp07 or warp12: begins a new descent at that wave. Past wave 1 it opens with three refits, as a bought entry does.",
       apply(sim, wave) {
         if (wave < 1) {
           sim.emit("status", { text: CHEAT_COPY.noWave });
@@ -1787,7 +1789,7 @@
       },
     },
     {
-      // The run under way is given up, as the "wave" code gives it up.
+      // The run under way is given up, as the "warp" code gives it up.
       sequence: "demo",
       note: "Begins a new descent in which every wave is cast from the Ram, Mites, the Sighter and the Shade alone.",
       apply(sim) {
@@ -1811,7 +1813,7 @@
     // One for each formation, named as it is.
     ...Object.entries(FORMATIONS).map(([id, formation]) => ({
       sequence: id,
-      note: `The next wave is cast as a ${formation.label}, whatever the wave.`,
+      note: `The next wave is cast in the ${formation.label} formation, whatever the wave.`,
       apply(sim) {
         sim.setFormation(id);
         sim.emit("sfx", { soundId: "pickupCollect" });
