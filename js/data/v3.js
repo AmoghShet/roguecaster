@@ -1635,10 +1635,6 @@
     // it there is nothing to see). `ahead`: how far in front of the eye the lens looks at the
     // start of the way out, in cells.
     switch: { time: 0.5, clear: 0.03, ahead: 3 },
-    // While the view is being tried it is open to every save, licence or none, and the licence
-    // is kept off the Foundry's shelves so that no marks are spent on what is free. To sell it,
-    // set this false: nothing else changes.
-    open: true,
     // The line of the frame's aim: dashes `dash` cells long and `gap` apart, starting `from` cells
     // ahead of it at `height`, running to the first wall, to the weapon's reach, or `length` at
     // most. It dims over `fade` cells to `faint` of its `glow`. A weapon whose shots scatter by
@@ -1647,9 +1643,6 @@
     // While the lance winds up, two guides close on the line from `guide` radians to each side.
     aim: { from: 0.8, dash: 0.16, gap: 0.13, width: 0.014, glow: 1.1, fade: 6, faint: 0.3, height: 0.5, cone: 0.03, length: 12, spent: 0.35, guide: 0.2 },
   };
-  if (OVERHEAD_RULES.open) {
-    LICENCES.relaySight.shelf = "withheld";
-  }
 
   const CHEAT_CYCLE = 0.25;
   const CHEATS = [

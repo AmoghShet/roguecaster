@@ -123,11 +123,6 @@ const sameWay = (a, b) => a !== null && near(normalizeAngle(a - b), 0, 1e-6);
   check("and nothing turns it while the descent is on hold", near(Math.abs(player.angle), Math.PI));
 }
 
-// The view is on trial, open to every save. Sections 4 and 4a test it as it will be sold, with
-// the trial off; 4b tests the trial.
-check("the view is open to every save while it is tried", OVERHEAD_RULES.open === true);
-OVERHEAD_RULES.open = false;
-
 // 4. The code, which needs no licence and sets no record
 {
   const entry = CHEATS.find((cheat) => cheat.sequence === "overhead");
@@ -165,7 +160,8 @@ OVERHEAD_RULES.open = false;
 {
   const { LICENCES } = RC.data.v3;
   const { time } = OVERHEAD_RULES.switch;
-  check("Relay Sight is a licence, mid-way in price", LICENCES.relaySight.cost === 1500);
+  check("Relay Sight is a licence on the Licenses shelf, mid-way in price", LICENCES.relaySight.cost === 1500 && !LICENCES.relaySight.shelf);
+  check("which says how the view is switched", /\bC\b/.test(LICENCES.relaySight.description) && LICENCES.relaySight.description.includes("View"));
   const sim = startRun();
   const { state } = sim;
   check("without it the view does not switch", sim.switchView() === false && state.viewSwitch === null);
@@ -214,20 +210,6 @@ OVERHEAD_RULES.open = false;
   check("a descent that never leaves first person goes on first person's table", state.viewed === "eye" && state.bestScore === Math.max(firstPersonBest, 77) && bests.eye.wave === Math.max(eyeWave, 3) && bests.overhead.wave === 30);
   const again = RC.sim.createSim({ seed: 4, storage: sim.storage });
   check("the bests are kept with the save", again.v3.save.bests.overhead.score === firstPersonBest + 500 && again.v3.save.bests.overhead.wave === 30);
-}
-
-// 4b. On trial: every save has the view, and the licence is not for sale
-{
-  OVERHEAD_RULES.open = true;
-  const { LICENCES } = RC.data.v3;
-  const sim = startRun();
-  check("on trial, a save with no licence owns the view", sim.hasLicence("relaySight") === false && sim.ownsOverhead() === true);
-  check("and switches it in a descent that counts", sim.switchView() === true && sim.state.viewSwitch.to === true);
-  for (let guard = 0; guard < 400 && sim.state.viewSwitch; guard += 1) {
-    sim.step();
-  }
-  check("which goes on the overhead table", sim.overhead === true && sim.state.overridden === false && sim.state.viewed === "overhead");
-  check("its licence is kept off the Foundry's shelves meanwhile", LICENCES.relaySight.shelf === "withheld" && !RC.data.v3.FOUNDRY_SHELVES.some((shelf) => shelf.id === "withheld"));
 }
 
 // 5. Out of view: the frame's sides are not the picture's

@@ -32,11 +32,16 @@
   };
   keepTurnScale();
   settings.onChange(keepTurnScale);
-  // The overhead view's code is kept on the device, so it outlasts the descent it was typed in.
+  // The view is kept on the device for a save that holds its licence, so it is the view the
+  // next descent begins in. Without the licence it is not kept: a view switched by a test code
+  // lasts until the page is loaded again, and a save that tried the view while it was free to
+  // all does not begin every descent in a view it can no longer leave.
+  const keepsView = (overhead) => (overhead && sim.ownsOverhead() ? 1 : 0);
+  settings.place("overhead", keepsView(settings.position("overhead") === 1));
   sim.setOverhead(settings.position("overhead") === 1);
   document.documentElement.dataset.view = sim.overhead ? "overhead" : "eye";
   sim.on("view", ({ overhead }) => {
-    settings.place("overhead", overhead ? 1 : 0);
+    settings.place("overhead", keepsView(overhead));
     document.documentElement.dataset.view = overhead ? "overhead" : "eye";
     // The cursor is the overhead view's aim, so it is let go. Back in the frame's own view
     // the mouse turns it again.

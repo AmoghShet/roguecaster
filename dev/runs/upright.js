@@ -374,7 +374,8 @@ RCDEV.runs.upright = async function (api, params) {
     }
   };
   typeCode("overhead");
-  check("the overhead view's code, typed in the hold, turns the view on", sim.overhead && document.documentElement.dataset.view === "overhead" && settings.position("overhead") === 1);
+  check("the overhead view's code, typed in the hold, turns the view on", sim.overhead && document.documentElement.dataset.view === "overhead");
+  check("and without the licence the view is not kept on the device", settings.position("overhead") === 0);
   typeCode("overhead");
   check("and typed again turns it back", !sim.overhead && document.documentElement.dataset.view === "eye" && settings.position("overhead") === 0);
   node('button[data-action="resume-run"]').click();
@@ -431,10 +432,7 @@ RCDEV.runs.upright = async function (api, params) {
     pump(1);
     check("and the thumb lifting throws it", state.grenades.held === null && thrown === 1, `thrown ${thrown}`);
     sim.setOverhead(false);
-    // The view's own key: there only for a save that holds the licence for it. (The view is on
-    // trial, open to every save; this is checked as it will be sold.)
-    RC.data.v3.OVERHEAD_RULES.open = false;
-    pump(2);
+    // The view's own key: there only for a save that holds the licence for it.
     const viewSelector = '.deck-key[data-touch="view"]';
     check("with no licence for the view, there is no key for it", !lit(viewSelector));
     sim.v3.save.licences.relaySight = true;
@@ -446,11 +444,11 @@ RCDEV.runs.upright = async function (api, params) {
     check("View begins the switch", state.viewSwitch !== null && state.viewSwitch.to === true);
     pump(40);
     check("which ends in the view from overhead", sim.overhead && state.viewSwitch === null && state.viewed === "overhead");
+    check("and with the licence the view is kept on the device", settings.position("overhead") === 1);
     sim.setOverhead(false);
     delete sim.v3.save.licences.relaySight;
-    RC.data.v3.OVERHEAD_RULES.open = true;
     pump(2);
-    check("on trial, the key is there for a save with no licence", lit(viewSelector));
+    check("and without the licence the key is gone again", !lit(viewSelector));
     state.time += 2;
     down(15, ...centre(fragNode));
     pump(1);
