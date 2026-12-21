@@ -1993,3 +1993,13 @@ Not proven: that this was the iPhone's fault. If the bars still do nothing there
 Side effect to know: music levelled through WebAudio obeys the iPhone's silent switch, as effects always have.
 
 Decision still the owner's: the main game gets Relay Sight on trial (OVERHEAD_RULES.open true: every save has the view, the licence is off the shelves), because that is what was tested and what "push to main" was said of. The paywall is one flag.
+
+## 2026-12-21 17:24 — The main game is published (origin/main 0f7424a); the Mac had slept mid-push
+
+- On 2026-12-17 the audio fix was committed (704387e), main's test-build commits were joined with `git merge -s ours origin/main` (0f7424a; tree hash the same before and after; no overhead/ folder in the tree), and `git push origin depth:main` was started. The push hung on a proxy timeout and the Mac went to sleep; the owner saw "Computer went to sleep" and asked on 2026-12-21 whether all was good.
+- State found on 2026-12-21: `git ls-remote origin refs/heads/main` is 0f7424a, the same as local depth. The push had landed. No second push was made.
+- Live check: all 107 files of the main game (index.html, js, styles, manifest.webmanifest, v1/index.html) byte-identical to 0f7424a; overhead/ answers 404. The live page boots in the Browser pane: 103 scripts from the site's root, the settings gear, the view open on trial, no failed request, no console error.
+- So the main game now has, for every player: the settings page, the overhead view with everything built for it, Relay Sight on trial (OVERHEAD_RULES.open true: the view switch free to every save, the licence off the shelves), and the music levelled through WebAudio.
+- Not proven: the iPhone volume fix on the owner's phone. The readout's audio line tells which way the music is levelled there.
+- The old scratchpad (/private/tmp/claude-501/s/559330325827/scratchpad: dshot.sh, pshot.sh, t3.sh and its baseline pictures, upright.sh, isoreport.sh, rows.sh, stack.sh) was cleared while the Mac slept. They are small wrappers round headless Chrome and dev/shot.html or dev/phone.html and must be written again before the next picture or first-person comparison; the baseline pictures for T3 must be retaken from a commit known good (0f7424a passed against the old baseline). publish.sh, compare.sh and compare-main.sh are in /private/tmp/claude-501/s/701520536120/scratchpad for as long as that lasts.
+- Open: the paywall (open: false) once the owner says the feel is right; the katana's cut sized to the figure (strip first); a line for C on the Controls page.
