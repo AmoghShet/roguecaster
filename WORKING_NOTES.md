@@ -2253,3 +2253,23 @@ Tweaks put to them (my ideas, built from the above; nothing measured, numbers to
 9. An opened cache adds a fourth card to the refit: more choice, not more power. (The scripted player found the place helps and the card does not; whether a person bothers with caches is the owner's to tell me.)
 10. A marked heavy at set waves, unbought: the Hunter's shape at, say, the wave each district opens. The smallest version of their "boss at set waves".
 Untouched by all of them: the 8 seconds, waves landing round the frame, the refill, the endless run.
+
+## 2026-12-22 20:06 — Owner's rulings on the six tweaks; FEEL_AND_LOOP_PLAN.md written (a plan to rule on, nothing built)
+
+OWNER on the six tweaks:
+- 5, a cache in every district: NO, and I should have remembered why the cache is on the newest ground: "if you give rewards everywhere, then there is no reason for the person to explore any of the other districts ... you still are rewarding the player for staying in the same area."
+- 6, marked hostiles carry the drop: "I'm not opposed to it ... Still like the idea", but they doubt it will work as well as I think, "because I can either go to the elite or I just wait for the elite to come to me."
+- 7, districts leaning their waves: they did not quote or rule on it. Not approved; left out of the plan and said so.
+- 8, a marked hostile in each new room: "I like this but i told you to hold off on bosses for now. Drop this for now".
+- 9, an opened cache adds a fourth card: "Agree".
+- 10, a marked heavy at set waves, unbought: "I like this; this isnt a boss yet tho so I agree add this".
+Then: "Come up with a full plan MD on how to implement this, as well as all the things to be added to make the 'feel' of the game better".
+
+Written: FEEL_AND_LOOP_PLAN.md (project root). L1 the fourth card, L2 marked hostiles carry the tools, L3 a Hunter at set waves; F1 to F9 agreed feel items, F10 to F24 offered; the owner's conditions as rules (very subtle, judged in a full wave, nothing addressed to the player as a reward, shown before kept, first person changes only on purpose); a crowd rule; order of work in six stages; checks; the owner's six decisions.
+
+Facts found while writing it:
+- Measured over twelve seeds (scratchpad elites.js; beginRunAt, hostiles on the floor once the wave has landed): wave 5: 12 hostiles, 1 marked; 8: 16.6, 2; 11: 20.2, 4; 15: 27.9 (+4 Mites), 6.2; 20: 33.3, 8.1; 25: 33.2, 11.1; 30: 33.1, 13.1. At 10% a kill that is 1.2 tools a wave at wave 5, 2.0 at 11, 3.3 from 20. So "a marked hostile always drops one" cannot also keep the total: from wave 11 it would double it and more. The plan gives two ways that keep it: A carriers (as many as today's average, marked first, each showing its tool as a light) or B a chance sized to the wave. Their pick.
+- offerIntercept (caches.js) puts the cache's card in place of its own lane's card: L1 is to add it instead.
+- The Hunter (twists.js startHunter): the costliest elite-capable hostile gets Armored and Frenzied, the Hunter's label, accent and plating, 1.25 size; a Scout every 6 s (TWISTS.hunter.every) until it dies; pay 0.3. Twists are drawn from wave 7 from the directives owned.
+- L3's schedule is open: my default 10, 15, 20 and every fifth after; their example ("the wave each district opens") is 5, 10, 15.
+The hit-reaction candidate is still uncommitted in js/render/actors.js; its strength is to be picked by them from a crowd film at about 5 and 8 degrees.
