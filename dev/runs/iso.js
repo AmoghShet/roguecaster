@@ -155,13 +155,16 @@ RCDEV.runs.iso = async function (api, params) {
     for (let turn = 0; turn < 16; turn += 1) {
       // &reach=<cells> and &spread=<radians between neighbours>: how far off and how widely they
       // are stood. Far and close together, with &back, they come on as a crowd does.
-      const angle = yaw + Math.PI + (i - (types.length - 1) / 2) * Number(params.spread || 0.75) + turn * 0.4;
+      // &from=<degrees>: turned that far round from the lens's side, so that with 90 they come
+      // on across the picture and are seen side on.
+      const angle = yaw + Math.PI + (Number(params.from || 0) * Math.PI) / 180 + (i - (types.length - 1) / 2) * Number(params.spread || 0.75) + turn * 0.4;
       const reach = Number(params.reach || 2.4) + (i % 3) * 0.6;
       const x = player.x + Math.cos(angle) * reach;
       const y = player.y + Math.sin(angle) * reach;
       if (sim.canOccupyPoint(x, y, 0.3) && sim.hasClearPath(player.x, player.y, x, y)) {
         const enemy = place(type, x, y);
-        enemy.attackTimer = params.calm ? 1e6 : 0.2 + i * 0.12;
+        // &peace=1: they come on and do not strike, for a look at how they walk.
+        enemy.attackTimer = params.calm || params.peace ? 1e6 : 0.2 + i * 0.12;
         enemy.speed = params.calm ? 1e-6 : enemy.speed;
         break;
       }

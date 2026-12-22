@@ -74,7 +74,7 @@
       p[`arm${side}`].rx = (side === "L" ? -1 : 1) * (0.1 + raise * 0.4);
       p[`hook${side}`].rz = 0.9 - raise * 0.6 + strike * 0.5;
     }
-    stepLegs(p, anim, REST, { swing: 0.65, lift: 0.7, foot: 0.3 }, crouch);
+    stepLegs(p, anim, LEG, REST, { stride: 0.4, lift: 0.7, foot: 0.3 }, crouch);
   }
 
   RC.render.rigs.shade = {

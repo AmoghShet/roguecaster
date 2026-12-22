@@ -75,7 +75,7 @@
     p.yoke.ty = raise * 0.14;
     p.yoke.rz = -raise * 1.05 - strike * 0.3 + idle * breath * 0.03;
     p.hoop.ry = anim.time * 2.4;
-    stepLegs(p, anim, REST, { swing: 0.5, lift: 0.45, foot: 0.25 }, plant);
+    stepLegs(p, anim, LEG, REST, { stride: 0.42, lift: 0.45, foot: 0.25 }, plant);
   }
 
   RC.render.rigs.arrestor = {

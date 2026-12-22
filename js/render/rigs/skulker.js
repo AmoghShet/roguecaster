@@ -110,7 +110,7 @@
     p.tail2.ry = walk * Math.sin(anim.gait - 0.9) * 0.45 + idle * Math.sin(anim.time * 1.3 - 0.8) * 0.3;
     p.tail1.rz = -0.12 - raise * 0.5 + strike * 0.3;
     p.tail2.rz = -0.1 - raise * 0.4 + strike * 0.2;
-    stepLegs(p, anim, REST, { swing: 0.6, lift: 0.6, foot: 0.25 }, Math.max(crouch, 0));
+    stepLegs(p, anim, LEG, REST, { stride: 0.46, lift: 0.6, foot: 0.25 }, Math.max(crouch, 0));
     if (lunge) {
       for (const [side] of SIDES) {
         p[`thigh${side}`].rz -= strike * 0.55;

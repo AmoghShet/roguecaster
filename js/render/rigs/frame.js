@@ -1,9 +1,9 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { clamp, lerp, smoothstep } = RC.core.math;
+  const { lerp, smoothstep } = RC.core.math;
   const { defineRig, resetPose } = RC.render.rig;
-  const { HALF_PI, SIDES, leg, standHeight } = RC.render.rigs.kit;
+  const { HALF_PI, SIDES, leg, standHeight, bendLeg } = RC.render.rigs.kit;
   const TAU = Math.PI * 2;
 
   // The player's frame, as the overhead view sees it (first person has only its weapon and hands).
@@ -40,19 +40,6 @@
     return lerp(GAIT.step[0], GAIT.step[1], pace) * (backing ? GAIT.back : 1);
   }
 
-  // Bends a leg so that its ankle is `x` ahead of the hip and `drop` below it, knee forward.
-  // Returns the shin's lean from straight down, which the foot is levelled against.
-  function reachLeg(pose, side, x, drop) {
-    const a = LEGS.thigh;
-    const b = LEGS.shin;
-    const d = clamp(Math.hypot(x, drop), Math.abs(a - b) + 0.01, a + b - 0.004);
-    const knee = Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
-    const thigh = Math.atan2(x, drop) + Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1));
-    pose[`thigh${side}`].rz = thigh;
-    pose[`shin${side}`].rz = knee - Math.PI;
-    return thigh + knee - Math.PI;
-  }
-
   // Each foot is put where the step has it and its leg bent to reach it, so that a planted foot
   // stays where it was planted while the body passes over it. The legs step the way the hips
   // face, which is the way the frame is going (render/figure.js turns them); `backing` steps
@@ -78,7 +65,7 @@
         lift = Math.sin(Math.PI * u) * height;
         pitch = -0.4 * Math.sin(TAU * u);
       }
-      const shin = reachLeg(p, side, lerp(STAND.x, along * way, walk), STAND.drop + p.pelvis.ty - lift * walk);
+      const shin = bendLeg(p, side, LEGS, 1, lerp(STAND.x, along * way, walk), STAND.drop + p.pelvis.ty - lift * walk);
       p[`foot${side}`].rz = -shin + pitch * walk * way;
     }
   }

@@ -106,7 +106,7 @@
     p.torso.ry = -walk * s * 0.16 - raise * 0.45 + strike * 0.55 + anim.flinchYaw * 0.6;
     p.head.rz = 0.16 - raise * 0.25 + strike * 0.4 - anim.flinchPitch * 0.4;
     p.head.ry = idle * Math.sin(anim.time * 0.7) * 0.25 * (1 - raise);
-    stepLegs(p, anim, REST, { swing: 0.5, lift: 0.55, foot: 0.22 }, crouch);
+    stepLegs(p, anim, LEG, REST, { stride: 0.5, lift: 0.55, foot: 0.22 }, crouch);
 
     p.armR.rz = mix(mix(0.2 - walk * s * 0.3, 3.05, raise), 1.3, strike);
     p.armR.rx = -0.12 - raise * 0.25 * (1 - strike);

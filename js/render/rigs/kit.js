@@ -46,17 +46,64 @@
     return o.thigh * (Math.cos(rest.thigh) - Math.cos(rest.thigh + fold)) + o.shin * (Math.cos(shin) - Math.cos(shin - fold));
   }
 
-  // rest: { thigh, shin, foot } angles. amp: { swing, lift, foot }. crouch folds both legs (0..1).
-  function stepLegs(pose, anim, rest, amp, crouch = 0) {
-    const s = Math.sin(anim.gait);
-    const c = Math.cos(anim.gait);
-    for (const [side, , sign] of SIDES) {
-      const swing = s * sign * anim.walk;
-      const lift = Math.max(0, c * sign) * anim.walk;
-      const fold = crouch * Math.sign(rest.thigh || 1);
-      pose[`thigh${side}`].rz = rest.thigh + swing * amp.swing + fold * 0.3;
-      pose[`shin${side}`].rz = rest.shin - Math.sign(rest.thigh || 1) * lift * amp.lift - fold * 0.6;
-      pose[`foot${side}`].rz = rest.foot - swing * amp.foot + lift * amp.foot + fold * 0.3;
+  // Bends a leg so that its ankle is `x` ahead of the hip and `drop` below it. `knee` is 1 for a
+  // knee that points forward, -1 for one that points back. Returns the shin's lean from straight
+  // down, which a foot is levelled against.
+  function bendLeg(pose, side, o, knee, x, drop) {
+    const a = o.thigh;
+    const b = o.shin;
+    const d = Math.min(Math.max(Math.hypot(x, drop), Math.abs(a - b) + 0.01), a + b - 0.004);
+    const inside = Math.acos(Math.min(1, Math.max(-1, (a * a + b * b - d * d) / (2 * a * b))));
+    const thigh = Math.atan2(x, drop) + knee * Math.acos(Math.min(1, Math.max(-1, (a * a + d * d - b * b) / (2 * a * d))));
+    pose[`thigh${side}`].rz = thigh;
+    pose[`shin${side}`].rz = knee * (inside - Math.PI);
+    return thigh + knee * (inside - Math.PI);
+  }
+
+  // Walks a pair of legs. Each ankle is put where the step has it and its leg bent to reach it,
+  // so that a planted foot stays where it was planted while the body passes over it: swung by
+  // an angle, as these legs used to be, a planted foot slid by about half of each step.
+  // o: the leg, for its lengths. rest: { thigh, shin, foot } angles. amp: { stride: the cells the
+  // body covers in a step, which is the rig's own `stride`; lift: how high a foot is carried, as
+  // a share of half the shin; foot: how far the foot pitches as it is carried }. crouch folds
+  // both legs (0..1). The hips must already be at their height for the frame (pose.pelvis.ty):
+  // they are sunk further here, by up to `SINK`, when a planted foot is past the leg's reach.
+  const SINK = 0.08;
+  function stepLegs(pose, anim, o, rest, amp, crouch = 0) {
+    const knee = Math.sign(rest.thigh || 1);
+    const fold = crouch * knee;
+    const thigh = rest.thigh + fold * 0.3;
+    const shin = rest.shin - fold * 0.6;
+    const ahead = o.thigh * Math.sin(thigh) + o.shin * Math.sin(thigh + shin);
+    const level = rest.thigh + rest.shin + rest.foot;
+    const reach = o.thigh + o.shin - 0.004;
+    // How far the hip is above the ankles' floor: its height at rest and what the rig has added.
+    const height = o.thigh * Math.cos(rest.thigh) + o.shin * Math.cos(rest.thigh + rest.shin) + pose.pelvis.ty;
+    const steps = SIDES.map(([side, , sign]) => {
+      // The foot is carried forward through the half of the stride round gait 0 (for the left)
+      // and planted through the other half, as these legs have always been timed.
+      const phase = (((anim.gait / (Math.PI * 2) + 0.25 + (sign > 0 ? 0 : 0.5)) % 1) + 1) % 1;
+      const carried = phase < 0.5;
+      const u = carried ? phase * 2 : phase * 2 - 1;
+      const along = (carried ? u * u * (3 - 2 * u) - 0.5 : 0.5 - u) * amp.stride * anim.walk;
+      return {
+        side,
+        x: ahead + along,
+        lift: carried ? Math.sin(Math.PI * u) * amp.lift * o.shin * 0.5 * anim.walk : 0,
+        pitch: carried ? -Math.sin(Math.PI * 2 * u) * amp.foot * anim.walk : 0,
+      };
+    });
+    let sink = 0;
+    for (const step of steps) {
+      if (step.lift === 0) {
+        sink = Math.max(sink, height - Math.sqrt(Math.max(reach * reach - step.x * step.x, 0)));
+      }
+    }
+    sink = Math.min(sink, SINK);
+    pose.pelvis.ty -= sink;
+    for (const step of steps) {
+      const lean = bendLeg(pose, step.side, o, knee, step.x, height - sink - step.lift);
+      pose[`foot${step.side}`].rz = level - lean + step.pitch;
     }
   }
 
@@ -82,5 +129,5 @@
   }
 
   RC.render.rigs = RC.render.rigs || {};
-  RC.render.rigs.kit = { HALF_PI, SIDES, leg, standHeight, crouchDrop, stepLegs, ring, mix };
+  RC.render.rigs.kit = { HALF_PI, SIDES, leg, standHeight, crouchDrop, bendLeg, stepLegs, ring, mix };
 })();

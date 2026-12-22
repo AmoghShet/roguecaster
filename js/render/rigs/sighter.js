@@ -58,7 +58,7 @@
     p.scope.rz = (1 - raise) * (0.16 + idle * Math.sin(anim.time * 0.8) * 0.06) + strike * 0.3;
     p.scope.ry = (1 - raise) * idle * Math.sin(anim.time * 0.6) * 0.5;
     p.scope.tx = -strike * 0.1;
-    stepLegs(p, anim, REST, { swing: 0.45, lift: 0.5, foot: 0.2 }, crouch);
+    stepLegs(p, anim, LEG, REST, { stride: 0.42, lift: 0.5, foot: 0.2 }, crouch);
   }
 
   RC.render.rigs.sighter = {

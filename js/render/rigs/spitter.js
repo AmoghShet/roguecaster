@@ -90,7 +90,7 @@
     p.hull.ry = idle * Math.sin(anim.time * 0.7) * 0.25 * (1 - raise) + anim.flinchYaw;
     p.lance.tx = -raise * 0.03 - strike * 0.13;
     p.lance.rz = -strike * 0.1;
-    stepLegs(p, anim, REST, { swing: 0.55, lift: 0.5, foot: 0.25 }, crouch);
+    stepLegs(p, anim, LEG, REST, { stride: 0.4, lift: 0.5, foot: 0.25 }, crouch);
   }
 
   RC.render.rigs.spitter = {

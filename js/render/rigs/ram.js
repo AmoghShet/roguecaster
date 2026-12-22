@@ -76,7 +76,7 @@
     p.torso.rz = -0.1 - raise * 0.26 - strike * 0.08 + idle * breath * 0.01 + anim.flinchPitch * 0.5;
     p.torso.ry = -walk * s * 0.08 + anim.flinchYaw * 0.5;
     p.prow.rz = 0.04 - raise * 0.2 + strike * 0.22;
-    stepLegs(p, anim, REST, { swing: 0.55, lift: 0.6, foot: 0.25 }, crouch);
+    stepLegs(p, anim, LEG, REST, { stride: 0.5, lift: 0.6, foot: 0.25 }, crouch);
   }
 
   RC.render.rigs.ram = {

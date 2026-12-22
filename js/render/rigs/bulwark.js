@@ -108,7 +108,7 @@
     p.torso.ry = -walk * s * 0.1 - raise * 0.55 + strike * 0.45 + anim.flinchYaw * 0.4;
     p.head.rz = 0.06 + brace * 0.1 - anim.flinchPitch * 0.3;
     p.head.ry = idle * Math.sin(anim.time * 0.6) * 0.2 * (1 - raise) + raise * 0.4 - strike * 0.3;
-    stepLegs(p, anim, REST, { swing: 0.42, lift: 0.45, foot: 0.2 }, crouch);
+    stepLegs(p, anim, LEG, REST, { stride: 0.42, lift: 0.45, foot: 0.2 }, crouch);
 
     const shield = p.shield;
     for (const key of ["tx", "ty", "tz", "ry"]) {
