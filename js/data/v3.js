@@ -1493,7 +1493,7 @@
   };
   const CHEAT_COPY = {
     overhead: "Overhead view",
-    overheadStatus: "Seen from overhead. Type the code again to go back.",
+    overheadStatus: "Seen from overhead. C, or View on a phone, switches the view.",
     eye: "Frame view",
     eyeStatus: "Back behind the frame's eyes.",
     override(label) {
@@ -1686,13 +1686,14 @@
       },
     },
     {
-      // The view without the licence for it (Relay Sight). Typed again, the view goes back.
-      // Without the licence it is not kept on the device: it lasts until the page is loaded again.
+      // The view without the licence for it (Relay Sight): it switches the view, and opens the
+      // switch itself (C, the View key) until the page is loaded again. Nothing of it is kept.
       sequence: "overhead",
-      note: "The descent seen from overhead, with or without the Relay Sight license. Typed again, the view goes back to the frame's own.",
+      note: "The descent seen from overhead, with or without the Relay Sight license. From then on C, or View on a phone, switches the view, until the page is loaded again.",
       apply(sim) {
         const overhead = !sim.overhead;
-        if (!sim.switchView(true)) {
+        sim.v3.viewOpened = true;
+        if (!sim.switchView()) {
           return;
         }
         sim.emit("sfx", { soundId: "pickupCollect" });

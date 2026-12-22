@@ -156,6 +156,25 @@ const sameWay = (a, b) => a !== null && near(normalizeAngle(a - b), 0, 1e-6);
   check("it is kept with the settings, as on or off, and not shown with them", kept.hidden === true && kept.steps === 1 && kept.initial === 0);
 }
 
+// 4b. Once typed, the code leaves the switch open: what C and the View key ask for
+{
+  const sim = startRun();
+  const type = (word) => [...word].map((letter) => sim.processCheatKey(letter)).pop();
+  const settle = () => {
+    for (let guard = 0; guard < 400 && sim.state.viewSwitch; guard += 1) {
+      sim.step();
+    }
+  };
+  check("before the code, with no licence, the switch is closed", sim.canSwitchView() === false);
+  type("overhead");
+  settle();
+  check("the code opens the switch with no licence", sim.overhead === true && sim.ownsOverhead() === false && sim.canSwitchView() === true);
+  check("so the switch begins when asked for", sim.switchView() === true && sim.state.viewSwitch.to === false);
+  settle();
+  check("and takes the view back, in a descent that sets no record", sim.overhead === false && sim.state.viewSwitch === null && sim.state.overridden === true);
+  check("a page loaded afresh has the switch closed: nothing of the code is kept", RC.sim.createSim({ seed: 4, storage: sim.storage }).canSwitchView() === false);
+}
+
 // 4a. The licence: the view switched at will, in a descent that counts
 {
   const { LICENCES } = RC.data.v3;
@@ -164,7 +183,7 @@ const sameWay = (a, b) => a !== null && near(normalizeAngle(a - b), 0, 1e-6);
   check("which says how the view is switched", /\bC\b/.test(LICENCES.relaySight.description) && LICENCES.relaySight.description.includes("View"));
   const sim = startRun();
   const { state } = sim;
-  check("without it the view does not switch", sim.switchView() === false && state.viewSwitch === null);
+  check("without it the view does not switch", sim.canSwitchView() === false && sim.switchView() === false && state.viewSwitch === null);
   sim.v3.save.licences.relaySight = true;
   const told = [];
   sim.on("viewSwitch", ({ to, seconds }) => told.push([to, seconds]));

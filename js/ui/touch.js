@@ -186,7 +186,7 @@
       pause() {
         sim.pauseRun();
       },
-      // With the licence for it: between the frame's own view and the one from overhead.
+      // Once the view is open to the save: between the frame's own view and the one from overhead.
       view() {
         sim.switchView();
       },
@@ -330,7 +330,7 @@
             node.dataset.belt = next;
           }
         }
-        const owned = sim.ownsOverhead() ? "yes" : "no";
+        const owned = sim.canSwitchView() ? "yes" : "no";
         if (owned !== viewOwned) {
           viewOwned = owned;
           for (const node of viewNodes) {

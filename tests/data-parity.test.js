@@ -869,6 +869,9 @@ const V2_OWN_COPY = new Set([
   "hold Fire",
   "Knife",
   "tap the weapon plate",
+  "Switch View",
+  "C (with Relay Sight)",
+  "View (with Relay Sight)",
   "Pause, top left",
   "The move stick appears where the left thumb lands. A drag that starts on Fire turns the view too.",
 ]);

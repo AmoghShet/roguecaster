@@ -11,7 +11,7 @@
 //   &die=<frame>: the frame is killed on that frame, for a look at how it comes apart.
 //   &weapon=<id>: that weapon in hand. &near=<cells>: the lens that far from the figure (17 in
 //                 the game), for a close look.
-//   &act=fire|knife|cut|throw|swap|hold at frame &at (20): the figure does that. &edge=<1..4> picks
+//   &act=fire|knife|cut|throw|swap|hold|walk at frame &at (20): the figure does that. &edge=<1..4> picks
 //                 which katana cut. &strip=0,2,4,...: the frames after it to lay out as a strip
 //                 (&columns across), in place of the one picture at the end.
 //   &hide=<type>: one hostile of that type stood behind the nearest wall to the lens, for the
@@ -203,6 +203,12 @@ RCDEV.runs.iso = async function (api, params) {
       }
     },
     swap: () => sim.cycleWeapons(1),
+    // The figure walks from then on: &keys=KeyW+KeyD are held down (KeyW if not given). From
+    // overhead W is up the picture, so with &face it walks ahead, sideways or backwards.
+    // &keys=KeyW,KeyD,KeyS,KeyA&every=36: each in turn for that many frames, round a square.
+    walk() {
+      walking = (params.keys || "KeyW").split(",").map((held) => held.split("+"));
+    },
     switch() {
       if (!sim.switchView()) {
         throw new Error("The staged switch of view did not begin.");
@@ -219,6 +225,7 @@ RCDEV.runs.iso = async function (api, params) {
       }
     },
   };
+  let walking = null;
   const actAt = Number(params.at || 20);
   const strip = params.strip ? params.strip.split(",").map(Number) : [];
   const frames = strip.length ? actAt + Math.max(...strip) : Number(params.frames || 95);
@@ -226,6 +233,12 @@ RCDEV.runs.iso = async function (api, params) {
     player.health = player.maxHealth;
     if (params.act && i === actAt) {
       acts[params.act]();
+    }
+    if (walking) {
+      state.keys.clear();
+      for (const code of walking[Math.floor((i - actAt) / Number(params.every || 1e9)) % walking.length]) {
+        state.keys.add(code);
+      }
     }
     if (strip.includes(i - actAt)) {
       api.pump(1);
@@ -308,9 +321,10 @@ RCDEV.runs.iso = async function (api, params) {
     aim.tenFramesAfterLettingGo = degrees();
     aim.cursorLeft = mouseTo(0.2, 0.5);
     aim.cursorRightAgain = mouseTo(0.8, 0.5);
-    // viewKey: with &switch, whether the C key begins a switch of view, and where it ends.
+    // viewKey: with &switch (the licence) or &code (the view's code, no licence), whether the C
+    // key begins a switch of view, and where it ends.
     let viewKey = null;
-    if (params.switch) {
+    if (params.switch || params.code) {
       const from = sim.overhead;
       window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC", key: "c", bubbles: true }));
       const began = state.viewSwitch !== null;

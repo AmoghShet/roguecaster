@@ -12,18 +12,22 @@
   //   state.viewed       "overhead" once the descent has been seen from overhead, else "eye":
   //                      the table its best score and deepest wave go on
   // The overhead view is a licence. With it the view is switched at will and the descent counts
-  // in full. Without it only a test code switches it, and the descent then sets no record.
+  // in full. Without it a test code opens the switch until the page is loaded again
+  // (sim.v3.viewOpened), and a descent seen from overhead then sets no record.
   proto.ownsOverhead = function () {
     return this.hasLicence(LICENCE);
   };
 
+  proto.canSwitchView = function () {
+    return this.ownsOverhead() || this.v3.viewOpened;
+  };
+
   // Switches the view. It takes OVERHEAD_RULES.switch.time seconds, the descent goes on through
   // them, and the frame cannot fire, cut or throw until they are over: a look from above is not
-  // free. Steering changes half way. `byCode`: asked for by a test code, which needs no licence.
-  // Returns whether a switch began.
-  proto.switchView = function (byCode = false) {
+  // free. Steering changes half way. Returns whether a switch began.
+  proto.switchView = function () {
     const state = this.state;
-    if (!byCode && !this.ownsOverhead()) {
+    if (!this.canSwitchView()) {
       return false;
     }
     // Between descents, and on the pause screen where a phone types its codes, there is no
@@ -74,6 +78,7 @@
   };
 
   RC.sim.wiring.push((sim) => {
+    sim.v3.viewOpened = false;
     sim.state.viewSwitch = null;
     sim.state.viewed = "eye";
     const seen = () => {

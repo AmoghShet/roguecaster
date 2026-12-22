@@ -432,9 +432,13 @@ RCDEV.runs.upright = async function (api, params) {
     pump(1);
     check("and the thumb lifting throws it", state.grenades.held === null && thrown === 1, `thrown ${thrown}`);
     sim.setOverhead(false);
-    // The view's own key: there only for a save that holds the licence for it.
+    // The view's own key: there once the view's code has been typed, or for a save that holds
+    // the licence for it.
     const viewSelector = '.deck-key[data-touch="view"]';
-    check("with no licence for the view, there is no key for it", !lit(viewSelector));
+    check("the view's code, typed earlier, has opened the key for it with no licence", lit(viewSelector) && sim.ownsOverhead() === false);
+    sim.v3.viewOpened = false;
+    pump(2);
+    check("with neither the code nor the licence, there is no key for it", !lit(viewSelector));
     sim.v3.save.licences.relaySight = true;
     pump(2);
     const clashing = controls.filter((other) => touching(viewSelector, other));

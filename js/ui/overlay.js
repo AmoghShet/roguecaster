@@ -62,8 +62,9 @@
   }
 
   // A binding reads as key caps joined by its small words: capitalised words and digits are
-  // keys ("Mouse 1" is one key), a run of capitals is one key per letter.
-  const KEY_TOKEN = /Mouse \d|[A-Z][a-z]+|[A-Z]+|\d+|[a-z]+|[^\sA-Za-z0-9]/g;
+  // keys ("Mouse 1" is one key, and so is a name of several words, "Relay Sight"), a run of
+  // capitals is one key per letter.
+  const KEY_TOKEN = /Mouse \d|[A-Z][a-z]+(?: [A-Z][a-z]+)*|[A-Z]+|\d+|[a-z]+|[^\sA-Za-z0-9]/g;
   const KEY_JOIN = /^[a-z]+$|^[^A-Za-z0-9]$/;
   const KEY_RUN = /^[A-Z]{2,}$/;
 
