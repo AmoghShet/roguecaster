@@ -80,16 +80,18 @@
         renderer.worldBatch.add(SHAPES.hex, matrix, color, emissive, 0, 0, 0);
       },
 
-      // A thin ring of segments lying on the floor.
-      floorRing(x, z, radius, color, emissive, spin = 0, segments = 10, width = 0.03) {
+      // A thin ring of segments lying on the floor. `share` of them, counted round from `spin`,
+      // glow at `emissive` and the rest at `spent`: a ring that reads as a gauge.
+      floorRing(x, z, radius, color, emissive, spin = 0, segments = 10, width = 0.03, share = 1, spent = emissive) {
         const length = ((Math.PI * 2 * radius) / segments) * 0.62;
+        const lit = Math.ceil(share * segments - 1e-6);
         for (let i = 0; i < segments; i += 1) {
           const angle = spin + (i / segments) * Math.PI * 2;
           mat4.identity(matrix);
           mat4.translate(matrix, matrix, x + Math.cos(angle) * radius, 0.014, z + Math.sin(angle) * radius);
           mat4.rotateY(matrix, matrix, -angle - Math.PI / 2);
           mat4.scale(matrix, matrix, length, 0.012, width);
-          renderer.worldBatch.add(SHAPES.cube, matrix, color, emissive, 0, 0, 0);
+          renderer.worldBatch.add(SHAPES.cube, matrix, color, i < lit ? emissive : spent, 0, 0, 0);
         }
       },
 

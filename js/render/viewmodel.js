@@ -21,28 +21,54 @@
 
   // Per weapon: gun springs (kick, climb, twist), camera (pitch, shake), muzzle flash, flare and
   // puff, spent cell [width, length, width] (null: it spends none).
+  // spring: [stiffness, damping] of the spring the weapon recoils on. Each gun has its own, so
+  // that they differ in how they move and not only in how far: the rifle snaps back in under a
+  // fifth of a second, the lance and the mortar heave and take half a second to come home.
+  // kick and climb are set against that spring, since a softer one travels further for the same
+  // push. pump (shotgun): the share of its cycle over which the fore-grip is worked (from, to),
+  // the share at which the spent cell is thrown clear (eject), and the small last movement that
+  // ends as the weapon can fire again (settle: the share it begins at; home: its size).
   const FEEL = {
     rifle: {
-      kick: 1.35, climb: 2.3, twist: 1.1, pitch: 0.5, shake: 0.028, shakeCap: 0.2, flash: 0.12,
+      spring: [420, 30],
+      kick: 2.21, climb: 4.52, twist: 1.1, pitch: 0.5, shake: 0.028, shakeCap: 0.2, flash: 0.12,
       light: [5.2, 3.4, 1.5], heat: 0.24, flare: [0.035, 0.13], puff: 0.07, cell: [0.009, 0.026, 0.009],
     },
     shotgun: {
-      kick: 3.2, climb: 5.4, twist: 2.4, pitch: 1.5, shake: 0.04, shakeCap: 0.28, flash: 0.18,
+      spring: [300, 22], pump: { from: 0.3, to: 0.82, eject: 0.5, settle: 0.9, home: 0.15 },
+      kick: 3.63, climb: 6.7, twist: 2.4, pitch: 1.5, shake: 0.04, shakeCap: 0.28, flash: 0.18,
       light: [5.6, 2.4, 3.6], heat: 0.5, flare: [0.075, 0.17], puff: 0.1, cell: [0.016, 0.034, 0.016],
     },
     lance: {
-      kick: 4.4, climb: 3.1, twist: 1.3, pitch: 1.9, shake: 0.05, shakeCap: 0.3, flash: 0.16,
+      spring: [70, 11],
+      kick: 2.68, climb: 1.97, twist: 1.3, pitch: 1.9, shake: 0.05, shakeCap: 0.3, flash: 0.16,
       light: [2.0, 4.4, 5.6], heat: 1, flare: [0.034, 0.2], puff: 0.1, cell: null,
     },
     // The katana fires nothing, so none of this is read; it is here so the katana is a weapon in hand.
     katana: {
+      spring: [260, 22],
       kick: 0, climb: 0, twist: 0, pitch: 0, shake: 0, shakeCap: 0, flash: 0.1, light: [0, 0, 0], heat: 0, flare: [0, 0], puff: 0, cell: null,
     },
     mortar: {
-      kick: 3.4, climb: 5.8, twist: 1.6, pitch: 1.5, shake: 0.045, shakeCap: 0.28, flash: 0.13,
+      spring: [45, 9],
+      kick: 1.41, climb: 2.22, twist: 1.6, pitch: 1.5, shake: 0.045, shakeCap: 0.28, flash: 0.13,
       light: [3.6, 1.9, 0.45], heat: 0.8, flare: [0.05, 0.07], puff: 0.1, cell: null,
     },
   };
+  // How far the shotgun's fore-grip is drawn back, 0 to 1, `cycled` of the way through its cycle.
+  // The stroke ends late, and a last small movement ends exactly as the weapon is ready, so that
+  // the moving part and the weapon say "ready" together.
+  function pumpAt(cycled) {
+    const { from, to, settle, home } = FEEL.shotgun.pump;
+    if (cycled > from && cycled < to) {
+      return Math.sin(((cycled - from) / (to - from)) * Math.PI);
+    }
+    if (cycled > settle && cycled < 1) {
+      return home * Math.sin(((cycled - settle) / (1 - settle)) * Math.PI);
+    }
+    return 0;
+  }
+
   // How fast the lance's rails close and its glow dies once the charge has gone.
   const WIND_RELEASE = 9;
   const LANCE_WIND_UP = RC.data.v3.ARMAMENTS.lance.windUp;
@@ -150,7 +176,7 @@
     const point = new Float32Array(3);
     const flare = mat4.create();
     const gun = { kick: createSpring(), climb: createSpring(), twist: createSpring(), swayX: 0 };
-    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1, cut: null };
+    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, spent: 0, cycled: 1, cut: null };
     const katana = RC.render.rigs.katana;
     const katanaBlade = katana.rig.index.get(katana.blade);
     const katanaTip = new Float32Array((KATANA_TRAIL_STEPS + 1) * 3);
@@ -412,8 +438,10 @@
         }
         const state = sim.state;
         const weapon = sim.getCurrentWeapon();
-        stepSpring(gun.kick, 0, 260, 22, dt);
-        stepSpring(gun.climb, 0, 230, 19, dt);
+        // The spring of the weapon that fired last.
+        const [stiffness, damping] = muzzleFeel.spring;
+        stepSpring(gun.kick, 0, stiffness, damping, dt);
+        stepSpring(gun.climb, 0, stiffness, damping, dt);
         stepSpring(gun.twist, 0, 210, 16, dt);
         gun.swayX = damp(gun.swayX, clamp(-camera.yawRate * 0.0035, -0.014, 0.014), 9, dt);
         heat = Math.max(0, heat - dt * 0.45);
@@ -444,11 +472,8 @@
         const cycle = sim.getWeaponCycleTime();
         const cooldown = state.player.fireCooldown;
         const cycled = cooldown > 0 ? 1 - clamp(cooldown / cycle, 0, 1) : 1;
-        let pump = 0;
-        if (shown.id === "shotgun" && cycled > 0.16 && cycled < 0.5) {
-          pump = Math.sin(((cycled - 0.16) / 0.34) * Math.PI);
-        }
-        if (pumpPending && (cycled >= 0.22 || shown.id !== "shotgun")) {
+        const pump = shown.id === "shotgun" ? pumpAt(cycled) : 0;
+        if (pumpPending && (cycled >= FEEL.shotgun.pump.eject || shown.id !== "shotgun")) {
           pumpPending = false;
           if (shown.id === "shotgun") {
             eject(FEEL.shotgun);
@@ -472,6 +497,8 @@
         anim.stow = stow;
         anim.pump = pump;
         anim.wind = wind;
+        // The lance from its shot until it can fire again: 1 just after the shot, 0 when ready.
+        anim.spent = shown.id === "lance" && windUp === null ? clamp(cooldown / Math.max(cycle - LANCE_WIND_UP, 0.01), 0, 1) : 0;
         anim.cycled = shown.id === "mortar" ? sim.getMortarReadiness() : cycled;
         shown.model.animate(shown.instance, anim);
         updateRig(shown.instance, renderer.cameraWorld);
@@ -510,5 +537,5 @@
     };
   }
 
-  RC.render.viewmodel = { FEEL, EMBER, TRAIL_COLOR, WIND_RELEASE, LANCE_WIND_UP, createViewmodel, createWeaponStyle, createBladeStyle, lightWeapon };
+  RC.render.viewmodel = { FEEL, EMBER, TRAIL_COLOR, WIND_RELEASE, LANCE_WIND_UP, pumpAt, createViewmodel, createWeaponStyle, createBladeStyle, lightWeapon };
 })();

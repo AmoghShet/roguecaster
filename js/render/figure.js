@@ -5,11 +5,20 @@
   const { createRigInstance, updateRig, emitRig, createDebrisField } = RC.render.rig;
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, fx } = RC.render.draw;
-  const { FEEL, EMBER, TRAIL_COLOR, WIND_RELEASE, LANCE_WIND_UP, createWeaponStyle, createBladeStyle, lightWeapon } = RC.render.viewmodel;
+  const { FEEL, EMBER, TRAIL_COLOR, WIND_RELEASE, LANCE_WIND_UP, pumpAt, createWeaponStyle, createBladeStyle, lightWeapon } = RC.render.viewmodel;
   const { OVERHEAD_RULES, GRENADE_RULES, GRENADES, ARMAMENTS } = RC.data.v3;
   const { MELEE_RANGE, MELEE_ARC } = RC.data.constants;
   const HALF_PI = Math.PI / 2;
-  const RING = { radius: 0.4, segments: 40, width: 0.016, glow: 0.55 };
+  // The ring the figure stands in is also its health: the share of it that is lit, counted
+  // clockwise from the top of the picture, is the share of its health it has left. The rest
+  // glows at `spent` of the ring's glow, so that the ring keeps its shape.
+  const RING = { radius: 0.4, segments: 40, width: 0.016, glow: 0.55, spent: 0.14 };
+  // A weapon in the figure's hands is first person's own model and motion, and first person
+  // carries a blade's hand far past where an arm reaches: a katana's cut by nearly three arm
+  // lengths. Here the hand that leads stays within `arm` of the arm's whole length from its
+  // shoulder: the weapon keeps its angle and its motion, and is brought in by what is over.
+  // The body is drawn after the hand by up to `step` cells, coming round at `follow` a second.
+  const REACH = { arm: 0.98, step: 0.15, follow: 16 };
   // The streak a blade leaves: where it stood at this many earlier moments of the move, each this
   // share of the move apart. First person draws its streaks a hand's length from the eye; these
   // are seen from seventeen cells, so they are drawn this wide.
@@ -21,6 +30,10 @@
   // still be going back with the grenade already in the air. Seconds, the share of them spent
   // going out, and where out is: forward, up and right of the root.
   const THROW = { time: 0.3, out: 0.3, to: [0.6, 0.78, -0.1] };
+  // The figure thrown by a blow: `kick` is what each point of damage (24 at most) gives the
+  // springs that tip it, away from where the blow came from; `most` is the furthest it tips,
+  // in radians.
+  const KNOCK = { kick: 0.31, most: 0.2 };
   // The figure's gait, read from how it moves (the steps themselves are rigs/frame.js).
   //   still, walking, run   cells a second: under `still` it has no heading, at `walking` it is
   //                         fully in its stride, at `run` the stride is a run's
@@ -71,6 +84,13 @@
     const wreckRng = RC.core.rngFromSource(Math.random);
     const root = mat4.create();
     const carry = mat4.create();
+    const held = mat4.create();
+    // How far the leading hand was brought in this frame, and how far the body stands after it:
+    // each level with the floor, [x, z]. `posed`: the body has been stood once, so its shoulders
+    // are somewhere.
+    const over = [0, 0];
+    const stepped = [0, 0];
+    let posed = false;
     const flare = mat4.create();
     const sheet = mat4.create();
     const muzzle = new Float32Array(3);
@@ -80,8 +100,10 @@
     const trailA = new Float32Array((TRAIL.cut.steps + 1) * 3);
     const trailB = new Float32Array((TRAIL.cut.steps + 1) * 3);
     const gun = { kick: createSpring(), climb: createSpring(), twist: createSpring() };
-    const flinch = createSpring();
-    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1, cut: null };
+    // How far a blow has tipped the figure: ahead, and to its right.
+    const knock = [createSpring(), createSpring()];
+    const thrown = [0, 0];
+    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, spent: 0, cycled: 1, cut: null };
     let shown = weapons.rifle;
     let lastActiveId = "rifle";
     let swapFrom = weapons.rifle;
@@ -110,6 +132,9 @@
     let swung = null;
 
     function reset() {
+      posed = false;
+      over.fill(0);
+      stepped.fill(0);
       wreck.clear();
       shards.clear();
       cells.clear();
@@ -131,7 +156,7 @@
       cut = null;
       swung = null;
       pumpPending = false;
-      for (const spring of [gun.kick, gun.climb, gun.twist, flinch]) {
+      for (const spring of [gun.kick, gun.climb, gun.twist, ...knock]) {
         spring.x = 0;
         spring.v = 0;
       }
@@ -176,10 +201,25 @@
         throwing = 0;
       }
     });
-    sim.on("playerDamaged", ({ amount }) => {
-      if (sim.overhead) {
-        flinch.v += Math.min(amount, 24) * 0.5;
+    sim.on("playerDamaged", ({ amount, source }) => {
+      if (!sim.overhead) {
+        return;
       }
+      // Away from the blow, in the figure's own bearings. Hurt with nothing to point at (burning
+      // ground) tips it straight back.
+      const { player } = sim.state;
+      let ahead = -1;
+      let right = 0;
+      if (source) {
+        const dx = player.x - source.x;
+        const dz = player.y - source.y;
+        const reach = Math.hypot(dx, dz) || 1;
+        ahead = (dx * Math.cos(player.angle) + dz * Math.sin(player.angle)) / reach;
+        right = (-dx * Math.sin(player.angle) + dz * Math.cos(player.angle)) / reach;
+      }
+      const push = Math.min(amount, 24) * KNOCK.kick;
+      knock[0].v += ahead * push;
+      knock[1].v += right * push;
     });
     sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
       if (reason === "stage") {
@@ -219,6 +259,33 @@
       wreck.shatter(shown.instance, shown.style, wreckRng, burst);
     }
 
+    // Stands a weapon's rig in the figure's hands with `joint`, the hand that leads, in reach of
+    // `shoulder` as that stood on the last frame (REACH).
+    function hold(instance, joint, shoulder) {
+      updateRig(instance, carry);
+      if (!posed) {
+        return;
+      }
+      const hand = instance.world[joint];
+      const from = body.world[shoulder];
+      const dx = hand[12] - from[12];
+      const dy = hand[13] - from[13];
+      const dz = hand[14] - from[14];
+      const span = Math.hypot(dx, dy, dz);
+      const most = (frame.arm.upper + frame.arm.fore) * REACH.arm;
+      if (span <= most) {
+        return;
+      }
+      const back = most / span - 1;
+      held.set(carry);
+      held[12] += dx * back;
+      held[13] += dy * back;
+      held[14] += dz * back;
+      updateRig(instance, held);
+      over[0] = -dx * back;
+      over[1] = -dz * back;
+    }
+
     function place(out, matrix) {
       out[0] = matrix[12];
       out[1] = matrix[13];
@@ -243,7 +310,7 @@
       // Oldest first, so the rig is left standing at the present moment.
       for (let i = steps; i >= 0; i -= 1) {
         blade.pose(knife, Math.max(0, t - i * spacing));
-        updateRig(knife, carry);
+        hold(knife, knifeGrip, shoulders[1]);
         keep(trailA, i, knife.world[knifeGrip], blade.point);
         keep(trailB, i, knife.world[knifeGrip], blade.belly);
       }
@@ -278,7 +345,7 @@
         if (broke) {
           anim.cut = { number: cut.number, t: breakAt, start: cut.start };
           katana.animate(instance, anim);
-          updateRig(instance, carry);
+          hold(instance, weapons.katana.right, shoulders[0]);
           shards.shatter(instance, katanaStyle, wreckRng, { x, z, pushX: Math.cos(facing) * 0.9, pushZ: Math.sin(facing) * 0.9, force: 0.5 });
         }
         cut = null;
@@ -291,7 +358,7 @@
         for (let i = steps; i >= 0; i -= 1) {
           anim.cut.t = Math.max(from, t - i * spacing);
           katana.animate(instance, anim);
-          updateRig(instance, carry);
+          hold(instance, weapons.katana.right, shoulders[0]);
           keep(trailA, i, instance.world[katanaBlade], katana.tip);
           keep(trailB, i, instance.world[katanaBlade], katana.root);
         }
@@ -507,15 +574,27 @@
         stride(dt, (x - last.x) / dt, (z - last.z) / dt, facing);
       }
       last = { x, z };
-      stepSpring(gun.kick, 0, 260, 22, dt);
-      stepSpring(gun.climb, 0, 230, 19, dt);
+      const [stiffness, damping] = flashFeel.spring;
+      stepSpring(gun.kick, 0, stiffness, damping, dt);
+      stepSpring(gun.climb, 0, stiffness, damping, dt);
       stepSpring(gun.twist, 0, 210, 16, dt);
-      stepSpring(flinch, 0, 240, 17, dt);
+      stepSpring(knock[0], 0, 240, 17, dt);
+      stepSpring(knock[1], 0, 240, 17, dt);
+      thrown[0] = clamp(knock[0].x, -KNOCK.most, KNOCK.most);
+      thrown[1] = clamp(knock[1].x, -KNOCK.most, KNOCK.most);
       heat = Math.max(0, heat - dt * 0.45);
       flash = Math.max(0, flash - dt);
 
+      // The body goes after a hand that was brought in (REACH). The ring, the shadow and the
+      // line of aim stay where the frame is.
+      const reach = Math.hypot(over[0], over[1]);
+      const most = reach > REACH.step ? REACH.step / reach : 1;
+      stepped[0] = damp(stepped[0], over[0] * most, REACH.follow, dt);
+      stepped[1] = damp(stepped[1], over[1] * most, REACH.follow, dt);
+      over[0] = 0;
+      over[1] = 0;
       mat4.identity(root);
-      mat4.translate(root, root, x, 0, z);
+      mat4.translate(root, root, x + stepped[0], 0, z + stepped[1]);
       mat4.rotateY(root, root, -facing);
       // A first-person model looks down -Z with +X to its right; the figure looks down +X with
       // +Z to its right.
@@ -558,11 +637,8 @@
       const cycle = sim.getWeaponCycleTime();
       const cooldown = state.player.fireCooldown;
       const cycled = cooldown > 0 ? 1 - clamp(cooldown / cycle, 0, 1) : 1;
-      let pump = 0;
-      if (shown.id === "shotgun" && cycled > 0.16 && cycled < 0.5) {
-        pump = Math.sin(((cycled - 0.16) / 0.34) * Math.PI);
-      }
-      if (pumpPending && (cycled >= 0.22 || shown.id !== "shotgun")) {
+      const pump = shown.id === "shotgun" ? pumpAt(cycled) : 0;
+      if (pumpPending && (cycled >= FEEL.shotgun.pump.eject || shown.id !== "shotgun")) {
         pumpPending = false;
         if (shown.id === "shotgun") {
           eject(FEEL.shotgun);
@@ -581,9 +657,11 @@
       anim.stow = stow;
       anim.pump = pump;
       anim.wind = wind;
+      // The lance from its shot until it can fire again: 1 just after the shot, 0 when ready.
+      anim.spent = shown.id === "lance" && windUp === null ? clamp(cooldown / Math.max(cycle - LANCE_WIND_UP, 0.01), 0, 1) : 0;
       anim.cycled = shown.id === "mortar" ? sim.getMortarReadiness() : cycled;
       shown.model.animate(shown.instance, anim);
-      updateRig(shown.instance, carry);
+      hold(shown.instance, shown.right, shoulders[0]);
 
       place(right, shown.instance.world[shown.right]);
       if (swipe < 0) {
@@ -607,8 +685,9 @@
       const across = (lead[0] - x) * -Math.sin(facing) + (lead[2] - z) * Math.cos(facing);
       turn = damp(turn, clamp((across - (swipe >= 0 ? -0.05 : 0.09)) * 1.1, -0.85, 0.85), 22, dt);
 
-      frame.animate(body, { time, gait, walk, pace, hip, backing, lean, kick: clamp(gun.kick.x * 1.2, -0.1, 0.25), flinch: clamp(flinch.x * 0.03, -1, 1), twist: turn });
+      frame.animate(body, { time, gait, walk, pace, hip, backing, lean, kick: clamp(gun.kick.x * 1.2, -0.1, 0.25), brace: wind, knock: thrown, twist: turn });
       updateRig(body, root);
+      posed = true;
       emitRig(body, renderer.worldBatch, style);
 
       lightWeapon(shown, sim, { heat, cycled: anim.cycled, wind, cutting: Boolean(anim.cut), broke: Boolean(cut && cut.broke), time });
@@ -618,7 +697,10 @@
       mat4.transformPoint(muzzle, shown.instance.world[shown.gun], shown.model.muzzle[0], shown.model.muzzle[1], shown.model.muzzle[2]);
 
       renderer.shadows.add(x, z, frame.shadow, 0.6);
-      draw.floorRing(x, z, RING.radius, style.colors.glow, RING.glow, 0, RING.segments, RING.width);
+      draw.floorRing(
+        x, z, RING.radius, style.colors.glow, RING.glow, OVERHEAD_RULES.yaw, RING.segments, RING.width,
+        clamp(state.player.health / state.player.maxHealth, 0, 1), RING.glow * RING.spent,
+      );
       drawAim(x, z, facing, weapon, windUp === null ? null : wind);
       if (swung) {
         drawReach(dt, x, z, facing);

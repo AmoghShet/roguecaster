@@ -79,6 +79,10 @@
     const p = instance.pose;
     const breath = Math.sin(anim.time * 1.7);
     const wind = anim.wind;
+    // The rails stand open from the shot until the lance can fire again, and the muzzle hangs
+    // low for as long: a spent lance looks spent.
+    const { spent } = anim;
+    const open = Math.max(wind, spent);
     // The charge fights the frame's grip harder the fuller it is.
     const tremor = wind * wind * 0.0022;
     p.root.tx = anim.swayX + Math.sin(anim.bobPhase) * 0.006 * anim.bobAmount + anim.stow * 0.06 + Math.sin(anim.time * 71) * tremor;
@@ -87,14 +91,14 @@
     p.root.tz = anim.stow * 0.05;
     // It is drawn back into the shoulder as it winds up, and thrown forward by the shot's kick.
     p.gun.tz = anim.kick + wind * 0.028;
-    p.gun.ty = anim.climb * 0.03 - wind * 0.004;
-    p.gun.rx = anim.climb + breath * 0.004 - anim.lower * 0.5 + anim.stow * 0.12 - wind * 0.02;
+    p.gun.ty = anim.climb * 0.03 - wind * 0.004 - spent * 0.006;
+    p.gun.rx = anim.climb + breath * 0.004 - anim.lower * 0.5 + anim.stow * 0.12 - wind * 0.02 - spent * 0.045;
     p.gun.ry = -anim.swayX * 2.2 + 0.05 - anim.stow * 0.55;
     p.gun.rz = anim.twist - anim.swayX * 1.4 - anim.stow * 0.7;
-    p.railT.ty = wind * 0.011;
-    p.railT.rx = wind * 0.035;
-    p.railB.ty = -wind * 0.011;
-    p.railB.rx = -wind * 0.035;
+    p.railT.ty = open * 0.011;
+    p.railT.rx = open * 0.035;
+    p.railB.ty = -open * 0.011;
+    p.railB.rx = -open * 0.035;
     p.armR.rx = 0.62;
     p.armR.ry = 0.42;
     p.armL.rx = 0.5;

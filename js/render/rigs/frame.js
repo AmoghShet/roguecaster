@@ -32,6 +32,10 @@
   //   back     a backward step's length, as a share of a forward one
   const GAIT = { step: [0.42, 0.74], duty: [0.6, 0.38], lift: [0.06, 0.15], bob: [0.01, 0.024], tide: [0.4, 0.75], crouch: 0.035, sway: 0.012, counter: 0.09, back: 0.75 };
 
+  // What the weapon does to the body that holds it: radians the shoulders are thrown back for
+  // each unit of recoil; how far the hips sink, and the shoulders come over, for a full charge.
+  const CARRY = { kick: 0.9, sink: 0.025, over: 0.1 };
+
   function stepLength(pace, backing) {
     return lerp(GAIT.step[0], GAIT.step[1], pace) * (backing ? GAIT.back : 1);
   }
@@ -137,8 +141,9 @@
   // anim: { time, gait, walk 0..1: how much it is walking at all, pace 0..1: a crawl to a run,
   // hip: how far the hips are turned from the aim toward the way it is going, in radians to the
   // right, backing: it is stepping backwards, lean: [ahead, right] how far the body is thrown,
-  // in radians, kick: recoil travel, flinch: -1..1, twist: how far the shoulders are turned
-  // after the weapon hand, in radians to the right }
+  // in radians, knock: [ahead, right] how far a blow has tipped it, in radians, kick: recoil
+  // travel, brace 0..1: how far a charge it is holding has been wound up, twist: how far the
+  // shoulders are turned after the weapon hand, in radians to the right }
   function animateFrame(instance, anim) {
     resetPose(instance);
     const p = instance.pose;
@@ -148,18 +153,20 @@
     // The right foot is planted squarely under the hip at this point of the stride.
     const planted = anim.gait - Math.PI * lerp(GAIT.duty[0], GAIT.duty[1], pace);
     const tide = lerp(1, -1, smoothstep(GAIT.tide[0], GAIT.tide[1], pace));
-    p.pelvis.ty = walk * (lerp(GAIT.bob[0], GAIT.bob[1], pace) * tide * Math.cos(planted * 2) - GAIT.crouch * pace) + idle * breath * 0.005;
+    // It sinks into a charge it is winding up, and leans over it.
+    p.pelvis.ty = walk * (lerp(GAIT.bob[0], GAIT.bob[1], pace) * tide * Math.cos(planted * 2) - GAIT.crouch * pace) + idle * breath * 0.005 - anim.brace * CARRY.sink;
     p.pelvis.tz = walk * GAIT.sway * Math.cos(planted);
     // A positive turn about Y carries +X toward -Z, which is to the left.
     p.pelvis.ry = -anim.hip;
     strideLegs(p, anim);
-    p.torso.rz = -0.3 + idle * breath * 0.012 + anim.kick * 0.5 + anim.flinch * 0.25 - anim.lean[0];
-    p.torso.rx = anim.lean[1];
+    p.torso.rz = -0.3 + idle * breath * 0.012 + anim.kick * CARRY.kick - anim.brace * CARRY.over - anim.lean[0] - anim.knock[0];
+    p.torso.rx = anim.lean[1] + anim.knock[1];
     p.torso.tx = -anim.kick * 0.25;
     // The shoulders stay with the aim while the hips turn under them, and swing a little
     // against each step.
     p.torso.ry = anim.hip - anim.twist + walk * GAIT.counter * Math.sin(planted);
-    p.head.rz = 0.26 - anim.kick * 0.3 + anim.lean[0] * 0.6;
+    // The head comes after the body.
+    p.head.rz = 0.26 - anim.kick * 0.3 + (anim.lean[0] + anim.knock[0]) * 0.6;
     // The head keeps to the aim while the shoulders turn.
     p.head.ry = anim.twist * 0.7;
   }

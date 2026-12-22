@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
+  const { smoothstep } = RC.core.math;
   const { defineRig, resetPose } = RC.render.rig;
 
   const HALF_PI = Math.PI / 2;
@@ -59,10 +60,12 @@
     resetPose(instance);
     const p = instance.pose;
     const breath = Math.sin(anim.time * 1.7);
-    // The tube is driven home by the shot and run out again over the first part of the cycle;
-    // the drum turns a place round as it does.
-    const runOut = Math.min(1, anim.cycled / 0.45);
-    const home = (1 - runOut) * (1 - runOut);
+    // The tube is driven home by the shot and run out again; the drum turns a place round as it
+    // does. Both end as the mortar can fire again and not before: the tube stands a little
+    // proud until it seats, and the drum comes to its stop at that moment.
+    const runOut = Math.min(1, anim.cycled / 0.6);
+    const proud = 1 - smoothstep(0.86, 1, anim.cycled);
+    const home = (1 - runOut) * (1 - runOut) + proud * 0.17;
     p.root.tx = anim.swayX + Math.sin(anim.bobPhase) * 0.006 * anim.bobAmount + anim.stow * 0.06;
     p.root.ty = anim.swayY - Math.abs(Math.cos(anim.bobPhase)) * 0.005 * anim.bobAmount + breath * 0.0014
       - anim.lower * 0.15 - anim.stow * 0.035;
@@ -73,7 +76,7 @@
     p.gun.ry = -anim.swayX * 2.2 + 0.06 - anim.stow * 0.55;
     p.gun.rz = anim.twist - anim.swayX * 1.4 - anim.stow * 0.7;
     p.tube.tz = home * 0.07;
-    p.drum.rz = Math.min(1, anim.cycled / 0.7) * (Math.PI / 3);
+    p.drum.rz = smoothstep(0.3, 1, anim.cycled) * (Math.PI / 3);
     p.armR.rx = 0.62 - ELEVATION;
     p.armR.ry = 0.42;
     p.armL.rx = 0.5 - ELEVATION;
