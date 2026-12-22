@@ -2273,3 +2273,17 @@ Facts found while writing it:
 - The Hunter (twists.js startHunter): the costliest elite-capable hostile gets Armored and Frenzied, the Hunter's label, accent and plating, 1.25 size; a Scout every 6 s (TWISTS.hunter.every) until it dies; pay 0.3. Twists are drawn from wave 7 from the directives owned.
 - L3's schedule is open: my default 10, 15, 20 and every fifth after; their example ("the wave each district opens") is 5, 10, 15.
 The hit-reaction candidate is still uncommitted in js/render/actors.js; its strength is to be picked by them from a crowd film at about 5 and 8 degrees.
+
+## 2026-12-22 20:39 — Owner: "Build me everything according to this plan now and get it back to me." Build begun
+
+The plan's open decisions were not ruled on, so the plan's own defaults are built and will be named to the owner at the end:
+- L2: carriers (A). L3: a Hunter on waves 10, 15, 20 and every fifth after (5 left out), paying its 30%.
+- F1: built at the quieter strength (about 5 degrees for a rifle shot on a Scout); the film shows 5 and 8 so they can pick.
+- The offered feel items are built too ("everything"), except what the plan itself holds for the owner: F21 (a blade's swing that knows what it met) needs three sketches first; F23's playing through the ring switch is their call (the resume-on-return half is built); F24 (the slower view bob) is their call.
+- Nothing is pushed. Publishing is asked at the end.
+
+How it is being built: three writers on one tree, files kept apart.
+- A fork builds the loop changes (L1, L3, L2 as rules): js/sim/*, js/data/v3.js, js/data/copy.js, tests/*. No render, ui, audio or styles; no Chrome; no commits.
+- A fork builds the sound (F5, F10, F11, F12, F13, F23 less the ring switch): js/audio/audio.js, tools/build-sfx.js, the sound files, and the sim's calls for the new wind-up and blocked-hit sounds in js/sim/enemies.js and js/sim/combat.js only where a sound is asked for. No Chrome; no commits.
+- I build what is drawn (js/render/*, js/ui/*, styles), run Chrome (films, the audit, the first-person pictures), review the forks' diffs, and make every commit. I stay out of js/data/v3.js until the loop fork is done.
+The first-person picture baseline (seeds 3, 7, 11) will be retaken at the end, knowingly: most of this changes first person on purpose.
