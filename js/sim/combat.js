@@ -69,8 +69,9 @@
     this.saveMetaProgress();
     this.createBurst(enemy.x, enemy.y, enemy.color, 12);
     this.emit("enemyKilled", { enemy });
-    // V3: once the map has grown past the Foundry, a kill in the Foundry drops nothing.
-    if (this.random() < state.player.pickupDropChance && this.dropsFieldTool(enemy)) {
+    // V3: field tools are carried into the wave, and dropped by whoever carried one
+    // (sim/supplies.js). v1's own roll at each kill is made only with classic on.
+    if (this.v3.classic && this.random() < state.player.pickupDropChance) {
       this.spawnPickup(enemy.x, enemy.y, this.randomPickupType());
     }
   };
@@ -291,8 +292,9 @@
       }
     }
 
+    // A shot that a braced shield stopped has its own sound.
     if (landedHit && !scoredKill) {
-      this.playSfx("enemyHit", {}, piercedTargets[0].enemy);
+      this.playSfx(braceBlocked ? "bracedHit" : "enemyHit", {}, piercedTargets[0].enemy);
     }
 
     const terminalHit = piercedTargets[piercedTargets.length - 1].enemy;
@@ -423,6 +425,7 @@
 
     let scoredKill = false;
     let landedHit = false;
+    let braceBlocked = false;
     for (const enemy of enemyOrder) {
       if (enemy.health <= 0) {
         continue;
@@ -442,6 +445,7 @@
       enemy.health -= finalDamage;
       enemy.flash = 0.17;
       if (shotContext.bracedHit) {
+        braceBlocked = true;
         for (const trace of traceSamples) {
           if (trace.target === enemy) {
             trace.impactColor = BRACE_COLOR;
@@ -475,7 +479,7 @@
     }
 
     if (landedHit && !scoredKill) {
-      this.playSfx("enemyHit", {}, enemyOrder[0]);
+      this.playSfx(braceBlocked ? "bracedHit" : "enemyHit", {}, enemyOrder[0]);
     }
 
     if (scoredKill) {

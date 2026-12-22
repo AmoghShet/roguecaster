@@ -11,7 +11,7 @@ const { CORE_AND_DATA, SIM, loadV2, createStorage, createChecker } = require("./
 const RC = loadV2([...CORE_AND_DATA, ...SIM]);
 const { check, report } = createChecker();
 const { STEP } = RC.sim;
-const { TWISTS, TWIST_RULES } = RC.data.v3;
+const { TWISTS, TWIST_RULES, HUNTER_RULES, LICENCES, FIRST_NOTES } = RC.data.v3;
 const { BASE_PLAYER_STATS } = RC.data.constants;
 const IDS = Object.keys(TWISTS);
 
@@ -77,18 +77,19 @@ function park(sim, x, y, health = 500, type = "brute") {
   return enemy;
 }
 
-// 1. A save that owns no twist never sees one
+// 1. A save that owns no twist never sees one, but for the Hunter on its own waves (block 9)
 {
   const sim = createSim(3, []);
   sim.beginRun();
   let seen = false;
-  for (let wave = 1; wave <= 12; wave += 1) {
+  for (let wave = 1; wave <= 14; wave += 1) {
     clearWave(sim);
-    seen = seen || sim.state.overlayMode !== "intermission" || sim.state.twists.next.length > 0 || sim.state.twists.paid !== 0;
+    const hunted = sim.isHunterWave(wave + 1);
+    seen = seen || (!hunted && (sim.state.overlayMode !== "intermission" || sim.state.twists.next.length > 0)) || (!sim.isHunterWave(wave) && sim.state.twists.paid !== 0);
     nextWave(sim);
-    seen = seen || sim.state.twists.active.length > 0 || sim.state.groundEffects.length > 0;
+    seen = seen || (!hunted && sim.state.twists.active.length > 0) || sim.state.groundEffects.length > 0;
   }
-  check("no licence, no twist, in twelve waves", !seen);
+  check("no licence, no twist but the Hunter on its own wave, in fourteen waves", !seen);
 }
 
 // 2. When they come, with every twist owned
@@ -270,6 +271,7 @@ function park(sim, x, y, health = 500, type = "brute") {
   const where = { x: hunter.x, y: hunter.y };
   sim.applyAuxDamage(hunter, 1e6);
   check("it drops a field tool where it falls", state.pickups.length === pickups + 1 && state.pickups[state.pickups.length - 1].x === where.x && state.pickups[state.pickups.length - 1].y === where.y);
+  check("which is the tool it was carrying", Boolean(hunter.carries) && state.pickups[state.pickups.length - 1].type === hunter.carries);
   const after = state.enemies.filter((enemy) => enemy.health > 0).length;
   for (const enemy of state.enemies) {
     enemy.speed = 1e-6;
@@ -296,6 +298,108 @@ function park(sim, x, y, health = 500, type = "brute") {
   sim.beginRun();
   const { twists } = sim.state;
   check("a new run carries no twist over", twists.active.length === 0 && twists.next.length === 0 && twists.killbox === null && sim.state.groundEffects.length === 0);
+}
+
+// 9. The Hunter's own waves: it comes unbidden, its directive owned or not
+{
+  const { firstWave, every } = HUNTER_RULES;
+  const own = (wave) => wave >= firstWave && (wave - firstWave) % every === 0;
+  check("on wave 10 and every fifth after", firstWave === 10 && every === 5 && [10, 15, 20, 25, 30].every(own) && ![5, 9, 11, 14, 16, 24].some(own));
+  check("as its words say", TWISTS.hunter.change.includes("wave 10") && TWISTS.hunter.change.includes("fifth") && LICENCES["twist:hunter"].description.includes("wave 10") && LICENCES["twist:hunter"].description.includes("fifth"));
+  check("its licence says what it still buys", LICENCES["twist:hunter"].description !== TWISTS.hunter.change && LICENCES["twist:hunter"].description.includes("other waves"));
+  check("the other directives' licences read as the directive does", ["blackout", "ventCycle", "killbox", "dryCycle"].every((id) => LICENCES[`twist:${id}`].description === TWISTS[id].change));
+
+  // No licence at all: the Hunter and nothing else, on its waves and no others.
+  const bare = createSim(5, []);
+  bare.beginRun();
+  const said = [];
+  bare.on("firstNote", ({ id }) => said.push(id));
+  const seen = {};
+  let shown = true;
+  let paidRight = true;
+  let landed = 0;
+  bare.on("hunterLanded", () => {
+    landed += 1;
+  });
+  for (let wave = 1; wave <= 25; wave += 1) {
+    const marks = bare.state.bankedPoints;
+    const ran = [...bare.state.twists.active];
+    clearWave(bare);
+    const earned = bare.state.bankedPoints - marks - bare.state.twists.paid;
+    paidRight = paidRight && bare.state.twists.paid === (ran.includes("hunter") ? Math.round(earned * TWISTS.hunter.pay) : 0);
+    shown = shown && bare.state.overlayMode === (own(wave + 1) ? "directive" : "intermission");
+    nextWave(bare);
+    steps(bare, 0.05);
+    seen[bare.state.wave] = { active: [...bare.state.twists.active], hunters: bare.state.enemies.filter((enemy) => enemy.hunter).length };
+  }
+  const waves = Object.keys(seen).map(Number);
+  check("with no licence the Hunter comes on 10, 15, 20 and 25", [10, 15, 20, 25].every((wave) => seen[wave].active.join() === "hunter" && seen[wave].hunters === 1), JSON.stringify(seen));
+  check("and nothing comes on any other wave", waves.filter((wave) => !own(wave)).every((wave) => seen[wave].active.length === 0 && seen[wave].hunters === 0));
+  check("its directive is shown before the refit, as any is", shown);
+  check("it pays its share once, and only on its waves", paidRight && TWISTS.hunter.pay === 0.3);
+  check("it is announced as it lands, each time", landed === 4);
+  check("and explained the first time, in plain words", said.filter((id) => id === "hunter").length === 1 && FIRST_NOTES.hunter.includes("Hunter") && FIRST_NOTES.hunter.includes("power-up"));
+
+  // Every directive owned: one Hunter, never two, never the wave before one of its own.
+  let two = false;
+  let before = false;
+  let missing = false;
+  let running = false;
+  let tooMany = false;
+  let overpaid = false;
+  for (let seed = 1; seed <= 24; seed += 1) {
+    const sim = createSim(seed);
+    sim.beginRun();
+    let run = 0;
+    for (let wave = 1; wave <= 20; wave += 1) {
+      const marks = sim.state.bankedPoints;
+      const ran = [...sim.state.twists.active];
+      clearWave(sim);
+      const earned = sim.state.bankedPoints - marks - sim.state.twists.paid;
+      overpaid = overpaid || sim.state.twists.paid !== Math.round(earned * ran.reduce((sum, id) => sum + TWISTS[id].pay, 0));
+      nextWave(sim);
+      const { active } = sim.state.twists;
+      const now = sim.state.wave;
+      two = two || active.filter((id) => id === "hunter").length > 1 || sim.state.enemies.filter((enemy) => enemy.hunter).length > 1;
+      missing = missing || (own(now) && (active[0] !== "hunter" || sim.state.enemies.filter((enemy) => enemy.hunter).length !== 1));
+      before = before || (own(now + 1) && active.includes("hunter"));
+      tooMany = tooMany || active.length > (now >= TWIST_RULES.stackFromWave ? 2 : 1) || new Set(active).size !== active.length;
+      if (now >= TWIST_RULES.firstWave && now < TWIST_RULES.stackFromWave) {
+        run = active.length ? run + 1 : 0;
+        running = running || run > TWIST_RULES.maxRun;
+      }
+    }
+  }
+  check("with every directive owned there is one Hunter on its waves, first among the wave's directives", !missing);
+  check("never two, and its pay is counted once", !two && !overpaid);
+  check("it is never drawn for the wave before one of its own", !before);
+  check("a wave has no more directives than it could before", !tooMany);
+  check("and its own wave never makes a third running", !running);
+
+  // The first game's own mode, and the demo, have none.
+  const classic = createSim(5, []);
+  classic.v3.classic = true;
+  classic.beginRun();
+  let any = false;
+  for (let wave = 1; wave <= 11; wave += 1) {
+    clearWave(classic);
+    any = any || classic.state.twists.next.length > 0 || classic.state.overlayMode !== "intermission";
+    nextWave(classic);
+    any = any || classic.state.twists.active.length > 0 || classic.state.enemies.some((enemy) => enemy.hunter || enemy.carries);
+  }
+  check("with classic on there is no Hunter, on wave 10 or any other", !any && classic.state.wave === 12 && !classic.isHunterWave(10));
+
+  // The code that begins a descent at a wave: wave 10 has its Hunter.
+  const warped = createSim(6, []);
+  warped.beginRun();
+  for (const letter of "warp10") {
+    warped.processCheatKey(letter);
+  }
+  for (let refit = 0; refit < 3; refit += 1) {
+    nextWave(warped);
+  }
+  steps(warped, 0.05);
+  check("a descent begun at wave 10 by its code meets the Hunter there", warped.state.wave === 10 && warped.state.twists.active.join() === "hunter" && warped.state.enemies.filter((enemy) => enemy.hunter).length === 1, `wave ${warped.state.wave}, ${warped.state.twists.active}`);
 }
 
 report("twists");

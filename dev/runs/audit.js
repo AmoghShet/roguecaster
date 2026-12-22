@@ -397,10 +397,11 @@ RCDEV.runs.audit = async function (api, params) {
   // lines of news, under each of the refit's first-time notes in turn, and then with each weapon's
   // card on the table. Its cards are chosen, not drawn: the tallest of each lane at this size,
   // since a drawn table meets its worst case only now and then (a weapon's card is the tallest).
-  const audited = (id, lane) => ({ kind: "module", offerId: `audit-${lane}`, id, powerScale: 1.18, variantId: "overclocked", variantLabel: "Overclocked", intercept: lane === "utility" });
-  const lanes = ["aggression", "survival", "utility"];
+  // The cache's card is a fourth, of any lane, beside the refit's own three.
+  const audited = (id, lane) => ({ kind: "module", offerId: `audit-${lane}`, id, powerScale: 1.18, variantId: "overclocked", variantLabel: "Overclocked", intercept: lane === "cache" });
+  const lanes = ["aggression", "survival", "utility", "cache"];
   const modules = [...new Set([...Object.keys(RC.data.modules.RUN_BUFF_DEFS), ...Object.keys(RC.data.v3.MODULES)])];
-  const ofLane = (lane) => modules.filter((id) => sim.getRunBuff(id).lane === lane);
+  const ofLane = (lane) => modules.filter((id) => lane === "cache" || sim.getRunBuff(id).lane === lane);
   refit(() => {
     state.refit.offer = "doubleOrNothing";
     state.formation.wave = state.wave + 1;
@@ -439,7 +440,7 @@ RCDEV.runs.audit = async function (api, params) {
   state.refit.result = null;
   state.twists.paid = 0;
   sim.showOverlay("intermission");
-  api.click('[data-offer-id="audit-utility"]');
+  api.click('[data-offer-id="audit-cache"]');
   check("refit, the cache's card primed");
   sim.skipBuffDraft();
   refit(() => {

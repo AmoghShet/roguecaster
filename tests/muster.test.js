@@ -170,12 +170,20 @@ function openCache(sim) {
   const sim = createSim(9);
   toWave(sim, 5);
   const state = sim.state;
+  // The refit's own cards, as they stood before the cache's was added.
+  let drawn = null;
+  const offerIntercept = sim.offerIntercept;
+  sim.offerIntercept = function () {
+    drawn = this.state.intermissionChoices.map((offer) => ({ ...offer }));
+    offerIntercept.call(this);
+  };
   openCache(sim);
   const cards = state.intermissionChoices;
   const intercept = cards.filter((offer) => offer.intercept);
-  check("one of the refit's three cards is the cache's", cards.length === 3 && intercept.length === 1 && intercept[0].kind === "module");
-  const lanes = cards.filter((offer) => offer.kind === "module").map((offer) => sim.getRunBuff(offer.id).lane);
-  check("it stands in its own lane's place: no lane has two cards", new Set(lanes).size === lanes.length);
+  check("the cache's card is a fourth, after the refit's own three", cards.length === 4 && intercept.length === 1 && cards[3] === intercept[0] && intercept[0].kind === "module");
+  check("and those three are what the refit drew without it", drawn.length === 3 && JSON.stringify(cards.slice(0, 3)) === JSON.stringify(drawn));
+  const lanes = cards.slice(0, 3).filter((offer) => offer.kind === "module").map((offer) => sim.getRunBuff(offer.id).lane);
+  check("no lane has lost its card to it", new Set(lanes).size === lanes.length && lanes.length === 3 && lanes.includes(sim.getRunBuff(intercept[0].id).lane));
   check("it is not a card already on the table, or a module already seated", cards.filter((offer) => offer.id === intercept[0].id).length === 1 && !RUN_BUFF_LANES.some((lane) => state.runBuffs[lane]?.id === intercept[0].id));
   check("Quench Hall's cache pays it overclocked", intercept[0].variantId === "overclocked" && DISTRICTS[1].cache.overclock === true);
   check("the prize is kept for the refit, and the ring is gone", state.cache.prize.intercept === true && state.cache.ring === null);
@@ -187,6 +195,19 @@ function openCache(sim) {
   // Not opened: three cards.
   clearWave(sim);
   check("a ring left closed pays nothing", state.intermissionChoices.length === 3 && !state.cache.prize.intercept);
+
+  // With four on the table, one of the refit's own may be taken, or none.
+  const own = createSim(9);
+  toWave(own, 5);
+  openCache(own);
+  const first = own.state.intermissionChoices[0];
+  own.chooseOfferedBuff(first.offerId, "button");
+  own.chooseBuffSlot(own.getRunBuff(first.id).lane);
+  check("one of the refit's own three is taken as ever", own.state.runBuffs[own.getRunBuff(first.id).lane].id === first.id && own.state.wave === 6 && own.state.intermissionChoices.length === 0);
+  const none = createSim(9);
+  toWave(none, 5);
+  openCache(none);
+  check("and all four may be left", none.state.intermissionChoices.length === 4 && (leaveRefit(none), none.state.wave === 6) && RUN_BUFF_LANES.every((each) => !none.state.runBuffs[each]));
 
   // Cut for the wave ahead: the refit before a Breach.
   const cut = createSim(9);

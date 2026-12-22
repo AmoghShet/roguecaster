@@ -23,15 +23,42 @@ Two things, and only these:
 
 **How the research is used here:** as a source of options and first numbers to try. Every number in this plan is a starting point. It is tuned by eye, in the game, and kept only if the owner likes it.
 
-## 1. Where things stand today
+## 1. Where things stand (after the build of 22 December)
 
-| Item | State |
+The owner said "build me everything according to this plan". Where the plan left a decision open, its own default was built, and each is listed in section 6.
+
+**Built, committed locally, not published:**
+
+| Item | Built as |
 |---|---|
-| Controls page shows the view switch; C works after the `overhead` code | Committed locally, not pushed |
-| The overhead walk | Committed locally, not pushed |
-| Recoil, flinches and hit stop timed by the clock, not by frames drawn | Committed locally, not pushed |
-| A struck hostile visibly moves (item F1 below) | Built as a candidate in `js/render/actors.js`, not committed |
-| The main game online | Still the build before all of the above |
+| L1 | The cache's card is a fourth; the refit screen holds four |
+| L2 | Carriers (option A): a small light in the tool's colour, dropped where the carrier dies |
+| L3 | A Hunter on waves 10, 15, 20 and every fifth after, paying its 30% |
+| F1 | At the quiet strength, about 5 degrees for a rifle shot on a Scout |
+| F2, F3, F6, F7 | As described below |
+| F4, F14, F15 | Moving parts end when ready; a spring per gun; the spent lance |
+| F5, F10, F11, F12, F13 | The mix, the levels, the blocked-hit knock, four wind-up sounds |
+| F8, F9, F20 | The blade path, health on the ring, recoil and charge in the body |
+| F16, F17, F18 | One number per blast; the break-up by the last blow; a hold on heavy kills, at most once a second |
+| F19 | Hostiles' planted feet, for the eight that walk on two legs |
+| F22 | Settings for screen shake and flashes |
+| F23 | Sound is woken on return to the page. The ring switch is not overridden |
+
+**Not built, by this plan's own terms:**
+
+| Item | Why |
+|---|---|
+| F21, a blade's swing that shows what it met | Needs three sketches and a yes first |
+| F23, playing through a phone's ring switch | The owner's call |
+| F24, a slower view bob | The owner's call |
+
+**Changed from what the research suggested, and why:**
+
+- **No stronger white flash on a hit.** Today's flash already whites a hostile out for about 80 ms; the pictures were the same with and without.
+- **F18's gap is one second, not half.** Large hostiles die often in late waves, and a hold twice a second would stutter.
+- **Springs step in sixtieths, not by the exact formula.** The exact formula changes how every gun moves at 60 frames a second; stepping fixes the fault and changes nothing there.
+
+**Not yet judged by a person:** all sound (levels were measured from the files, nothing was listened to), and everything on a real phone.
 
 ## 2. The three loop changes
 

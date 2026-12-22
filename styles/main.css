@@ -1983,6 +1983,11 @@ html[data-input="touch"] .belt-keys {
   gap: 0.6em;
 }
 
+/* An opened cache adds a fourth card to the refit's three. */
+.offer-grid:has(> :nth-child(4)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 
 /* A wager sits under the sockets as one row: it rides on the next wave, it is not a fourth module. */
 .overlay button.wager-card {
@@ -3808,7 +3813,8 @@ html[data-portrait] .setting-bar {
   height: calc(var(--read-em) * 1.9);
 }
 
-@media (max-height: 600px) {
+/* Six settings and their two buttons: on all but the tallest phones each setting is one line. */
+@media (max-height: 700px) {
   html[data-portrait] .overlay[data-mode="settings"] .settings {
     gap: 0.35em;
   }
@@ -3821,6 +3827,23 @@ html[data-portrait] .setting-bar {
 
   html[data-portrait] .setting-bar {
     height: calc(var(--read-em) * 1.5);
+  }
+}
+
+/* On the shortest, Back and Reset stand side by side: the height of one button won back. */
+@media (max-height: 600px) {
+  html[data-portrait] .overlay[data-mode="settings"] .settings {
+    gap: 0.28em;
+  }
+
+  html[data-portrait] .overlay button.setting {
+    padding: 0.45em 0.8em 0.4em;
+  }
+
+  html[data-portrait] .overlay[data-mode="settings"] .button-column {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5em;
   }
 }
 

@@ -145,7 +145,10 @@
       },
 
       flash(x, y, z, color, radius, life) {
-        flashes.push({ x, y, z, color, radius, life, age: 0 });
+        const k = renderer.look.flashes;
+        if (k > 0) {
+          flashes.push({ x, y, z, color: [color[0] * k, color[1] * k, color[2] * k], radius, life, age: 0 });
+        }
       },
 
       shake(amount, cap) {
@@ -153,7 +156,7 @@
       },
 
       get shakeAmount() {
-        return shake;
+        return shake * renderer.look.shake;
       },
 
       reset() {

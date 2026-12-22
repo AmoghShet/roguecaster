@@ -90,9 +90,17 @@ RCDEV.runs.upright = async function (api, params) {
         faults.push(`${called(row)} is off the second screen`);
       }
     }
+    // Each row clear of the next: below it, or beside it (on the shortest phones Back and Reset
+    // stand side by side).
     rows.forEach((upper, index) => {
       const lower = rows[index + 1];
-      if (lower && upper.getBoundingClientRect().bottom > lower.getBoundingClientRect().top + 0.5) {
+      if (!lower) {
+        return;
+      }
+      const a = upper.getBoundingClientRect();
+      const b = lower.getBoundingClientRect();
+      const beside = a.right <= b.left + 0.5 || b.right <= a.left + 0.5;
+      if (!beside && a.bottom > b.top + 0.5) {
         faults.push(`${called(upper)} runs into ${called(lower)}`);
       }
     });

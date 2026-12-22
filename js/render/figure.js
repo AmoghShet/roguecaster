@@ -713,7 +713,7 @@
       }
       if (flash > 0) {
         const k = flash / flashFeel.flash;
-        renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(flashFeel.light, k * k), 6);
+        renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(flashFeel.light, k * k * renderer.look.flashes), 6);
         drawFlare(k ** 2.5);
       }
       cells.update(dt);

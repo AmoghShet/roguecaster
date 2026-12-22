@@ -261,7 +261,7 @@ function hiddenFrom(sim, from) {
   check("on floor it can stand on", mites.every((mite) => sim.canOccupyPoint(mite.x, mite.y, mite.size)));
   check("a clutch pays the marks of a Brute", clutches.every((clutch) => clutch.reduce((sum, mite) => sum + mite.points, 0) === ENEMY_ARCHETYPES.brute.points));
   check("no Mite of a wave is elite", mites.every((mite) => !mite.isElite));
-  check("none drops a field tool", mites.every((mite) => !sim.dropsFieldTool(mite)));
+  check("none carries a field tool", mites.every((mite) => !sim.landsWithSupplies(mite)));
 
   // Three Mites are one kill toward a grenade.
   const belt = createSim(14);

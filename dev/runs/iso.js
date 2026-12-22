@@ -163,6 +163,10 @@ RCDEV.runs.iso = async function (api, params) {
       const y = player.y + Math.sin(angle) * reach;
       if (sim.canOccupyPoint(x, y, 0.3) && sim.hasClearPath(player.x, player.y, x, y)) {
         const enemy = place(type, x, y);
+        // &carry=<field tool id>: the first of them carries that tool, for a look at its light.
+        if (params.carry && i === 0) {
+          enemy.carries = params.carry;
+        }
         // &peace=1: they come on and do not strike, for a look at how they walk.
         enemy.attackTimer = params.calm || params.peace ? 1e6 : 0.2 + i * 0.12;
         enemy.speed = params.calm ? 1e-6 : enemy.speed;
@@ -211,6 +215,11 @@ RCDEV.runs.iso = async function (api, params) {
       }
     },
     swap: () => sim.cycleWeapons(1),
+    // The frame is hurt for &amount (10) from its right: for a look at how a blow is shown.
+    hurt() {
+      state.invincible = false;
+      sim.damagePlayer(Number(params.amount || 10), { x: player.x + Math.cos(player.angle + Math.PI / 2) * 2, y: player.y + Math.sin(player.angle + Math.PI / 2) * 2 });
+    },
     // The figure walks from then on: &keys=KeyW+KeyD are held down (KeyW if not given). From
     // overhead W is up the picture, so with &face it walks ahead, sideways or backwards.
     // &keys=KeyW,KeyD,KeyS,KeyA&every=36: each in turn for that many frames, round a square.
@@ -238,7 +247,8 @@ RCDEV.runs.iso = async function (api, params) {
   const strip = params.strip ? params.strip.split(",").map(Number) : [];
   const frames = strip.length ? actAt + Math.max(...strip) : Number(params.frames || 95);
   for (let i = 1; i <= frames; i += 1) {
-    player.health = player.maxHealth;
+    // &health=<0..1>: the frame is kept at that share of its health, for a look at how it shows.
+    player.health = player.maxHealth * Number(params.health || 1);
     if (params.act && i === actAt) {
       acts[params.act]();
     }

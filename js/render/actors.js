@@ -7,6 +7,12 @@
   const { rgb, scaled, mix, fx } = RC.render.draw;
   const { getChassis, OVERHEAD_RULES } = RC.data.v3;
   const { BASE_PLAYER_STATS } = RC.data.constants;
+  const { POWERUP_DEFS } = RC.data.powerups;
+
+  // A hostile that carries a field tool into a wave (sim/supplies.js) wears it as a small light
+  // in the tool's own colour, `above` its head, turning. It drops the tool where it dies.
+  const CARRIED = { above: 0.09, size: [0.07, 0.05, 0.07], glow: 2.6, turn: 2.2 };
+  const CARRIED_COLORS = Object.fromEntries(Object.entries(POWERUP_DEFS).map(([id, tool]) => [id, rgb(tool.color)]));
 
   // How a struck hostile is thrown: back along the line of the blow at once, and home again
   // over about a quarter of a second. It is drawn only. Nothing of it reaches the sim, and a
@@ -367,7 +373,7 @@
       const telegraph = telegraphOf(enemy);
       const style = visual.style;
       style.colors.glow = mix(visual.tint, telegraph.color, telegraph.progress);
-      style.flash = clamp(enemy.flash / 0.14, 0, 1) * 0.3;
+      style.flash = clamp(enemy.flash / 0.14, 0, 1) * 0.3 * renderer.look.flashes;
       style.heat = (1 - cast) * (1 - cast);
       emitRig(visual.instance, renderer.worldBatch, style);
       if (sim.overhead) {
@@ -392,6 +398,13 @@
         const height = visual.model.core * scale;
         draw.beam(x, height, z, enemy.beam.x, height, enemy.beam.y, 0.06, TELEGRAPH.beam, 4);
         renderer.addLight(enemy.beam.x, height, enemy.beam.y, scaled(TELEGRAPH.beam, 2.5), 3);
+      }
+      if (enemy.carries) {
+        mat4.identity(spike);
+        mat4.translate(spike, spike, x, visual.model.height * scale + CARRIED.above, z);
+        mat4.rotateY(spike, spike, anim.time * CARRIED.turn);
+        mat4.scale(spike, spike, CARRIED.size[0], CARRIED.size[1], CARRIED.size[2]);
+        renderer.worldBatch.add(SHAPES.hex, spike, CARRIED_COLORS[enemy.carries], CARRIED.glow, 0, 0, 0);
       }
       if (enemy.isElite && enemy.markedIntensity > 0) {
         mat4.identity(spike);

@@ -20,6 +20,10 @@
     samples: 4,
     // 1 with the site's fixed lights on; the scene turns it down for a blackout.
     siteLight: 1,
+    // The player's settings for how much the picture shakes and how hard it flashes, 0 to 1:
+    // 1 is the game as it is made.
+    shake: 1,
+    flashes: 1,
     ambient: [0.09, 0.07, 0.12],
     fogColor: [0.034, 0.02, 0.03],
     fogDensity: 0.052,

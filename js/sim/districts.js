@@ -448,12 +448,13 @@
     return state.floorCells.filter((cell) => Math.hypot(cell.x + 0.5 - player.x, cell.y + 0.5 - player.y) <= ARRIVAL_RULES.reach);
   };
 
-  // Whether a kill there may drop a field tool. Once there is somewhere else to fight, the
-  // Foundry gives none: supplies are out in the districts.
-  proto.dropsFieldTool = function (enemy) {
+  // Whether a hostile standing where this one stands may be given a field tool to carry
+  // (sim/supplies.js asks as a wave starts, of where each hostile is to land). Once there is
+  // somewhere else to fight, the Foundry gives none: supplies are out in the districts.
+  proto.landsWithSupplies = function (hostile) {
     const state = this.state;
-    // A Mite carries nothing to drop (MITE_RULES).
-    return enemy.type !== "mite" && (!state.arenaStages[state.arenaStageIndex].district || this.zoneAt(enemy.x, enemy.y) !== 0);
+    // A Mite carries nothing (MITE_RULES).
+    return hostile.type !== "mite" && (!state.arenaStages[state.arenaStageIndex].district || this.zoneAt(hostile.x, hostile.y) !== 0);
   };
 
   // The same, less slag.

@@ -153,7 +153,8 @@ LICENCES.sample = { label: "Sample", cost: 30 };
       run.state.player.health = run.state.player.maxHealth;
       run.step();
     }
-    directives += run.state.twists.next.length;
+    // The Hunter comes on its own waves whatever is owned or switched off (tests/twists.test.js).
+    directives += run.state.twists.next.filter((id) => !(id === "hunter" && run.isHunterWave(run.state.wave + 1))).length;
     run.skipBuffDraft();
   }
   check("directives switched off are never issued", directives === 0);

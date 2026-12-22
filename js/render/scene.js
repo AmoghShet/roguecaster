@@ -530,7 +530,7 @@
 
       return renderer.render({
         time,
-        flash: [1, 0.38, 0.38, (hitFlash / HIT_FLASH) * 0.16],
+        flash: [1, 0.38, 0.38, (hitFlash / HIT_FLASH) * 0.16 * renderer.look.flashes],
         chromatic: draw.shakeAmount * 0.25,
         derez: death.derez,
         black: death.black,

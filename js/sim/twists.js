@@ -6,7 +6,7 @@
   const { SPAWN_SECTOR_COUNT, TUNING } = RC.data.constants;
   const { getChassis } = RC.data.v3;
   const { POWERUP_DEFS } = RC.data.powerups;
-  const { TWIST_RULES, TWISTS } = RC.data.v3;
+  const { TWIST_RULES, HUNTER_RULES, TWISTS } = RC.data.v3;
   const W = RC.data.waves;
 
   // Wave twists (V3). state.twists:
@@ -18,6 +18,7 @@
   //   killbox    { x, y, radius, cells, inside } or null: cells is the marked floor, inside a
   //              Set of their "x,y" keys
   //   hunter     the hunted-by hostile or null; reinforceAt is when its next scout arrives
+  // The Hunter is also a directive of its own waves, owned or not (HUNTER_RULES, isHunterWave).
   function createTwistState() {
     return { active: [], next: [], marksAt: 0, paid: 0, vents: [], killbox: null, hunter: null, reinforceAt: 0, run: 0 };
   }
@@ -147,6 +148,9 @@
     hunter.color = TWISTS.hunter.plating;
     hunter.size *= TWISTS.hunter.size;
     hunter.hunter = true;
+    // It carries a field tool of its own, whatever ground it lands on, and drops it as any
+    // carrier does (sim/supplies.js).
+    hunter.carries = sim.v3.supplyRng.pick(Object.keys(POWERUP_DEFS));
     state.twists.hunterTold = false;
     state.twists.hunter = hunter;
     state.twists.reinforceAt = state.time + TWISTS.hunter.every;
@@ -204,27 +208,40 @@
     return ended;
   }
 
+  // Whether the Hunter comes on `wave` unbidden (HUNTER_RULES). The demo issues no directive: a
+  // Hunter's Scouts would not be its chassis.
+  proto.isHunterWave = function (wave) {
+    const { firstWave, every } = HUNTER_RULES;
+    return !this.v3.classic && !this.state.formation.demo && wave >= firstWave && (wave - firstWave) % every === 0;
+  };
+
   // Called when a wave has been cleared. Settles its twists and draws the next wave's from the
-  // ones the player owns, never repeating what has just run. Returns whether there is a
-  // directive to show before the refit.
+  // ones the player owns, never repeating what has just run. On one of the Hunter's own waves
+  // the Hunter is the first of them, owned or not. Returns whether there is a directive to show
+  // before the refit.
   proto.planDirective = function () {
     const state = this.state;
     const justRan = endTwists(this);
     const nextWave = state.wave + 1;
-    // The demo issues none: a Hunter's Scouts would not be its chassis.
-    if (nextWave < TWIST_RULES.firstWave || state.formation.demo) {
+    const hunted = this.isHunterWave(nextWave);
+    if (!hunted && (nextWave < TWIST_RULES.firstWave || state.formation.demo)) {
       return false;
     }
-    const pool = Object.keys(TWISTS).filter((id) => this.hasLicence(`twist:${id}`) && !justRan.includes(id));
-    // twists.run: how many waves running have had a directive.
+    // The Hunter is not drawn for the wave before one of its own, which would be twice running.
+    const huntedAfter = this.isHunterWave(nextWave + 1);
+    const pool = Object.keys(TWISTS).filter((id) => id !== "hunter" || (!hunted && !huntedAfter)).filter((id) => this.hasLicence(`twist:${id}`) && !justRan.includes(id));
+    // twists.run: how many waves running have had a directive. The wave before one of the
+    // Hunter's own counts the Hunter's too.
     const { twists } = state;
+    const most = TWIST_RULES.maxRun - (huntedAfter ? 1 : 0);
     let count = 0;
     if (nextWave >= TWIST_RULES.stackFromWave) {
       count = this.v3.rng.next() < TWIST_RULES.secondChance ? 2 : 1;
-    } else if (twists.run < TWIST_RULES.maxRun && this.v3.rng.next() < TWIST_RULES.chance) {
+    } else if (nextWave >= TWIST_RULES.firstWave && twists.run < most && this.v3.rng.next() < TWIST_RULES.chance) {
       count = 1;
     }
-    twists.next = this.v3.rng.shuffle(pool).slice(0, count);
+    const drawn = this.v3.rng.shuffle(pool);
+    twists.next = hunted ? ["hunter", ...drawn].slice(0, Math.max(count, 1)) : drawn.slice(0, count);
     twists.run = twists.next.length ? twists.run + 1 : 0;
     return twists.next.length > 0;
   };
@@ -263,7 +280,6 @@
       }
       if (enemy === twists.hunter) {
         twists.hunter = null;
-        sim.spawnPickup(enemy.x, enemy.y, sim.v3.rng.pick(Object.keys(POWERUP_DEFS)));
       }
     });
     // The Hunter is announced as it reaches the floor, not while its wave is still being cast in.

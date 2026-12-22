@@ -253,24 +253,4 @@ function beltRun(seed = 5) {
   check("a Relay's death dazes longer, and staggers first", RELAY_BREAK.seconds > GRENADES.shock.seconds && RELAY_BREAK.stagger > 0 && GRENADES.shock.stagger === 0);
 }
 
-// 6. The Foundry gives no field tools once there is somewhere else to fight
-{
-  const sim = createSim(6);
-  toWave(sim, 3);
-  const state = sim.state;
-  state.player.pickupDropChance = 1;
-  const dropsFrom = (x, y) => {
-    const before = state.pickups.length;
-    sim.applyAuxDamage(park(sim, "scout", x, y, 1), 10);
-    return state.pickups.length - before;
-  };
-  check("while the map is the Foundry alone, a kill there can drop", dropsFrom(state.player.x, state.player.y) === 1);
-  toWave(sim, 7);
-  state.player.pickupDropChance = 1;
-  const inFoundry = state.floorCells.find((cell) => sim.zoneAt(cell.x + 0.5, cell.y + 0.5) === 0);
-  const inHall = state.floorCells.find((cell) => sim.zoneAt(cell.x + 0.5, cell.y + 0.5) === 1);
-  check("once the hall is open, a kill in the Foundry drops nothing", dropsFrom(inFoundry.x + 0.5, inFoundry.y + 0.5) === 0);
-  check("and a kill in the hall still can", dropsFrom(inHall.x + 0.5, inHall.y + 0.5) === 1);
-}
-
 report("grenades");

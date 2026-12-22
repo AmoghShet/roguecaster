@@ -523,7 +523,7 @@
         if (muzzleFlash > 0) {
           const k = muzzleFlash / muzzleFeel.flash;
           const muzzle = muzzleWorld();
-          renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(muzzleFeel.light, k * k), 6);
+          renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(muzzleFeel.light, k * k * renderer.look.flashes), 6);
           // The flare is at full size on the first frame and nearly gone a few frames later: it sits
           // right over where a shot goes, and what it hides is the shot.
           drawFlare(k ** FLARE_FALLOFF);

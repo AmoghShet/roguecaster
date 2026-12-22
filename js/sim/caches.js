@@ -15,6 +15,7 @@
   //   open   whether it has been opened
   //   prize  what the cache of the wave just cleared pays at the refit now open: {} for nothing,
   //          or { intercept: true } and whatever its district's cache adds (DISTRICTS[n].cache)
+  // The intercept is a fourth card on the table (offerIntercept).
   // Events: "cacheMarked" {}, "cacheOpened" {}.
   function createCacheState() {
     return { ring: null, zone: 0, need: 0, kills: 0, open: false, prize: {} };
@@ -85,10 +86,10 @@
     return this.state.cache.prize;
   };
 
-  // Called once the refit's other cards are settled: an opened cache cuts one of them for the
-  // wave ahead. The intercept is a module that answers the formation forecast and is neither
-  // seated nor on the table, and it takes the place of its own lane's card; where the save's pool
-  // holds no answer, any module, overclocked. A lane whose card is an armament keeps it.
+  // Called once the refit's other cards are settled: an opened cache adds a fourth, cut for the
+  // wave ahead, and the refit's own cards stay as they were drawn. The intercept is a module of
+  // any lane that answers the formation forecast and is neither seated nor on the table; where
+  // the save's pool holds no answer, any module, overclocked.
   proto.offerIntercept = function () {
     const state = this.state;
     const { prize } = state.cache;
@@ -96,8 +97,7 @@
       return;
     }
     const offers = state.intermissionChoices;
-    const open = new Map(offers.filter((offer) => offer.kind === "module").map((offer) => [this.getRunBuff(offer.id).lane, offer]));
-    const pool = [...open.keys()].flatMap((lane) => this.getModulePool(lane));
+    const pool = RUN_BUFF_LANES.flatMap((lane) => this.getModulePool(lane));
     const taken = new Set([
       ...RUN_BUFF_LANES.map((lane) => state.runBuffs[lane]?.id),
       ...offers.map((offer) => offer.id),
@@ -112,7 +112,7 @@
     const overpressure = state.refit.result?.id === "overpressure";
     const grade = variant(prize.overclock || overpressure || !answers.length ? "overclocked" : "tuned");
     const id = this.v3.cacheRng.pick(from);
-    offers[offers.indexOf(open.get(this.getRunBuff(id).lane))] = {
+    offers.push({
       kind: "module",
       offerId: `intercept-${this.v3.nextId++}`,
       id,
@@ -120,7 +120,7 @@
       variantId: grade.id,
       variantLabel: grade.label,
       intercept: true,
-    };
+    });
   };
 
   RC.sim.wiring.push((sim) => {

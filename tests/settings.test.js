@@ -26,8 +26,8 @@ const throws = (action) => {
 {
   const storage = createStorage();
   const settings = RC.core.createSettings(storage, SETTINGS_KEY, SETTINGS);
-  check("the four settings the page shows, in its order", SETTINGS.filter(({ hidden }) => !hidden).map(({ id }) => id).join() === "master,music,sounds,turn");
-  check("a new device has the game as it was", near(settings.value("master"), 1) && near(settings.value("music"), 1) && near(settings.value("sounds"), 1) && near(settings.value("turn"), 1));
+  check("the six settings the page shows, in its order", SETTINGS.filter(({ hidden }) => !hidden).map(({ id }) => id).join() === "master,music,sounds,turn,shake,flashes");
+  check("a new device has the game as it was", near(settings.value("master"), 1) && near(settings.value("music"), 1) && near(settings.value("sounds"), 1) && near(settings.value("turn"), 1) && near(settings.value("shake"), 1) && near(settings.value("flashes"), 1));
   check("every setting starts on a whole step", SETTINGS.every(({ min, max, steps, initial }) => near(((initial - min) / (max - min)) * steps, Math.round(((initial - min) / (max - min)) * steps))));
   check("nothing is written until something changes", storage.getItem(SETTINGS_KEY) === null);
 

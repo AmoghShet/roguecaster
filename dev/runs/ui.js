@@ -213,14 +213,9 @@ RCDEV.runs.ui = async function (api, params) {
       state.refit.temperOpen = true;
       sim.showOverlay("intermission");
     }
-    // &intercept=disruptor makes its lane's card the one an opened cache pays.
+    // &intercept=disruptor adds that module as the fourth card an opened cache pays.
     if (params.intercept) {
-      const lane = sim.getRunBuff(params.intercept).lane;
-      const at = state.intermissionChoices.findIndex((offer) => offer.kind === "module" && sim.getRunBuff(offer.id).lane === lane);
-      if (at < 0) {
-        throw new Error(`No ${lane} module on this refit's table for &intercept=${params.intercept} to replace.`);
-      }
-      state.intermissionChoices[at] = { kind: "module", offerId: "intercept-0", id: params.intercept, powerScale: 1.18, variantId: "overclocked", variantLabel: "Overclocked", intercept: true };
+      state.intermissionChoices.push({ kind: "module", offerId: "intercept-0", id: params.intercept, powerScale: 1.18, variantId: "overclocked", variantLabel: "Overclocked", intercept: true });
       state.cache.prize = { intercept: true };
       sim.showOverlay("intermission");
     }

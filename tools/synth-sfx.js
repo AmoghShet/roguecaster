@@ -488,6 +488,62 @@ function shadeStir() {
   });
 }
 
+// A hostile winding up a blow: a low strain that tightens for as long as the wind-up lasts, then
+// the blow let go. One family of four, told apart by pitch and by length, and in each the blow
+// falls where the strain ends, `seconds` in: the game plays it faster or slower so that this is
+// the moment the hostile strikes (js/audio/audio.js).
+//   low, high  the strain's pitch as it starts and as the blow goes, in Hz
+//   grit       where its rasp sits, in Hz: the part of it a phone's speaker can play
+//   teeth      how many times a second the rasp catches, at the start and at the end; none for
+//              a rasp that is one breath
+//   blow       the blow's pitch in Hz; ring: how long it sounds, in seconds
+function windUp({ seed, seconds, low, high, grit, teeth, blow, ring }) {
+  const noise = createNoise(seed);
+  const TAIL = 0.16;
+  const pole = (hz) => 1 - Math.exp((-2 * Math.PI * hz) / RATE);
+  const above = pole(grit * 1.5);
+  const below = pole(grit * 0.6);
+  let phase = 0;
+  let caught = 0;
+  let upper = 0;
+  let lower = 0;
+  let blowPhase = 0;
+  return render(seconds + TAIL, (t) => {
+    // Noise kept to a band round `grit`: what passes the upper pole less what passes the lower.
+    const raw = noise();
+    upper += (raw - upper) * above;
+    lower += (upper - lower) * below;
+    const rasp = (upper - lower) * 3;
+    if (t < seconds) {
+      const k = t / seconds;
+      phase += (2 * Math.PI * (low + (high - low) * k * k)) / RATE;
+      let bite = 1;
+      if (teeth) {
+        caught += (teeth[0] + (teeth[1] - teeth[0]) * k) / RATE;
+        bite = Math.exp(-((caught % 1) / 0.14));
+      }
+      const strain = Math.tanh(Math.sin(phase) * 1.8) * 0.6 + rasp * bite * 1.3;
+      return strain * Math.min(1, t / 0.03) * (0.3 + 0.7 * k * k);
+    }
+    const since = t - seconds;
+    blowPhase += (2 * Math.PI * blow * (0.55 + 0.45 * Math.exp(-since / 0.03))) / RATE;
+    const thump = Math.tanh(Math.sin(blowPhase) * 2.4) * Math.exp(-since / ring);
+    return thump * 0.75 + rasp * Math.exp(-since / 0.014);
+  });
+}
+
+// A shot stopped by a braced shield: one dull, flat knock. It does not ring and its pitch does
+// not fall, which is what sets it apart from a hit that went in.
+function bracedHit() {
+  const noise = createNoise(307);
+  let held = 0;
+  return render(0.16, (t) => {
+    held += (noise() - held) * 0.16;
+    const body = Math.sin(2 * Math.PI * 185 * t) * Math.exp(-t / 0.04) + 0.5 * Math.sin(2 * Math.PI * 370 * t) * Math.exp(-t / 0.022) + 0.6 * Math.sin(2 * Math.PI * 610 * t) * Math.exp(-t / 0.016);
+    return (body + held * Math.exp(-t / 0.014) * 2.2) * Math.min(1, t / 0.0015);
+  });
+}
+
 writeWav("frame_death.wav", frameDeath());
 writeWav("frame_derez.wav", frameDerez(), 0.7);
 writeWav("lance_charge.wav", lanceCharge(), 0.6);
@@ -513,3 +569,8 @@ writeWav("ram_crash.wav", ramCrash());
 writeWav("sighter_aim.wav", sighterAim(), 0.5);
 writeWav("sighter_shot.wav", sighterShot());
 writeWav("shade_stir.wav", shadeStir(), 0.6);
+writeWav("braced_hit.wav", bracedHit(), 0.85);
+writeWav("windup_brute.wav", windUp({ seed: 311, seconds: 0.62, low: 62, high: 96, grit: 900, teeth: [9, 26], blow: 95, ring: 0.07 }), 0.7);
+writeWav("windup_bulwark.wav", windUp({ seed: 313, seconds: 0.68, low: 48, high: 74, grit: 1400, teeth: [6, 18], blow: 70, ring: 0.09 }), 0.7);
+writeWav("windup_skulker.wav", windUp({ seed: 317, seconds: 0.42, low: 130, high: 210, grit: 2600, teeth: [18, 44], blow: 180, ring: 0.035 }), 0.7);
+writeWav("windup_shade.wav", windUp({ seed: 331, seconds: 0.45, low: 88, high: 120, grit: 650, teeth: null, blow: 110, ring: 0.05 }), 0.7);

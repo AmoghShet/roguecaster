@@ -23,7 +23,14 @@
 
   const seed = (Math.random() * 0x100000000) >>> 0;
   const sim = RC.sim.createSim({ seed, storage: localStorage });
+  // A device that asks for less motion, and has never had settings kept on it, starts with no
+  // shake and with flashes turned well down. Both can be put back on the Settings page.
+  const calm = localStorage.getItem(SETTINGS_KEY) === null && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const settings = RC.core.createSettings(localStorage, SETTINGS_KEY, SETTINGS);
+  if (calm) {
+    settings.place("shake", 0);
+    settings.place("flashes", 3);
+  }
   if (sim.takeOldMusicSwitch()) {
     settings.place("music", 0);
   }
@@ -52,6 +59,12 @@
     }
   });
   const renderer = RC.render.createRenderer(canvas);
+  const keepPicture = () => {
+    renderer.look.shake = settings.value("shake");
+    renderer.look.flashes = settings.value("flashes");
+  };
+  keepPicture();
+  settings.onChange(keepPicture);
   const feedback = RC.ui.createFeedback();
   const death = RC.ui.createDeath(sim);
   const scene = RC.render.createScene(renderer, sim, feedback, death);

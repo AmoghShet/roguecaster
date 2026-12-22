@@ -100,6 +100,14 @@
       }
     });
     sim.on("ringClosed", () => say("ring"));
+    sim.on("hunterLanded", () => say("hunter"));
+    // A carrier is worth a word once it is on the floor to be seen. The Hunter's own note says
+    // what it drops.
+    sim.on("arrivalsLanded", ({ hostiles }) => {
+      if (hostiles.some((hostile) => hostile.carries && !hostile.hunter)) {
+        say("carrier");
+      }
+    });
     sim.on("charted", ({ by }) => {
       if (by === "walk") {
         say("plot");

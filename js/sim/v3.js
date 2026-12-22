@@ -10,6 +10,7 @@
   const GROWTH_SALT = 0x85ebca6b;
   const FORMATION_SALT = 0xc2b2ae35;
   const CACHE_SALT = 0x27d4eb2f;
+  const SUPPLY_SALT = 0x165667b1;
 
   function emptySave() {
     return {
@@ -73,6 +74,8 @@
       // Formations too: which one a wave is cast in does not depend on what else was drawn.
       formationRng: RC.core.createRng((seed ^ FORMATION_SALT) >>> 0),
       cacheRng: RC.core.createRng((seed ^ CACHE_SALT) >>> 0),
+      // And which hostiles carry a field tool, and which tool (sim/supplies.js).
+      supplyRng: RC.core.createRng((seed ^ SUPPLY_SALT) >>> 0),
       save: readSave(storage),
       oldMusicOff: readOldMusicSwitch(storage),
       nextId: 1,

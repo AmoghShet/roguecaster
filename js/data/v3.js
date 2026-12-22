@@ -231,24 +231,24 @@
   // ground (floor that has just opened, where there are `leastGround` cells of it, or else the
   // district opened last), no nearer the frame than `clearOfFrame`. Kills made while the frame
   // stands in the ring open it: `share` of the wave's hostiles, no fewer than `least` and no more
-  // than `most`. An open cache pays at the next refit: an intercept, one of the refit's cards cut
-  // for the wave ahead (FORMATIONS[].answers), and whatever its district's cache adds
-  // (DISTRICTS[].cache).
+  // than `most`. An open cache pays at the next refit: an intercept, a fourth card beside the
+  // refit's own three, cut for the wave ahead (FORMATIONS[].answers), and whatever its district's
+  // cache adds (DISTRICTS[].cache).
   const CACHE_RULES = { firstWave: 5, radius: 3, clearOfFrame: 6, leastGround: 12, share: 1 / 3, least: 3, most: 8, color: "#9ff3ff" };
   const CACHE_COPY = {
     plate: "Cache",
     value(kills, need) {
       return `${kills} / ${need} kills in the ring`;
     },
-    openValue: "Open // a card at the refit",
-    opened: "Cache open. The Relay's intercept surfaces at the refit.",
+    openValue: "Open // a fourth card",
+    opened: "Cache open. The Relay's intercept joins the refit as a fourth card.",
     tag(lane) {
       return `Intercept // ${lane}`;
     },
     news(labels) {
-      return `Cache paid: one card cut for the ${labels.join(" and ")} ahead.`;
+      return `Cache paid: a fourth card, cut for the ${labels.join(" and ")} ahead.`;
     },
-    newsAny: "Cache paid: one card overclocked.",
+    newsAny: "Cache paid: a fourth card, overclocked.",
   };
 
   // Wave twists: from TWIST_RULES.firstWave the Relay changes one rule per wave, drawn from the
@@ -256,6 +256,11 @@
   // From `firstWave` a wave has a directive with `chance`, but never more than `maxRun` waves
   // running. From `stackFromWave` every wave has one, and a second with `secondChance`.
   const TWIST_RULES = { firstWave: 7, stackFromWave: 15, chance: 0.6, maxRun: 2, secondChance: 0.5 };
+  // The Hunter also comes unbidden, its directive owned or not: on wave `firstWave` and every
+  // `every` waves after. On such a wave it is the wave's first directive, and the usual draw
+  // fills only what is left of the usual number. It is never drawn for the wave before one of
+  // its own, and a wave before one of its own never makes a third directive running.
+  const HUNTER_RULES = { firstWave: 10, every: 5 };
   const TWISTS = {
     blackout: {
       label: "Blackout",
@@ -281,7 +286,9 @@
     },
     hunter: {
       label: "Hunter",
-      change: "One hostile carries two elite marks and hunts you. A scout joins it every few seconds until it dies.",
+      change: "One hostile carries two elite marks and hunts you. A Scout joins it every few seconds until it dies. It comes unbidden on wave 10 and every fifth wave after.",
+      // What its licence buys, now that the Hunter comes on its own waves without one.
+      licence: "A Hunter comes unbidden on wave 10 and every fifth wave after. This lets the Relay send one on other waves too: a hostile with two elite marks that hunts you, a Scout joining it every few seconds until it dies.",
       pay: 0.3,
       cost: 150,
       every: 6,
@@ -315,7 +322,7 @@
     hunterBand: "Hunter on the floor",
   };
   for (const [id, twist] of Object.entries(TWISTS)) {
-    LICENCES[`twist:${id}`] = { label: TWIST_COPY.licence(twist.label), description: twist.change, cost: twist.cost, shelf: "directives" };
+    LICENCES[`twist:${id}`] = { label: TWIST_COPY.licence(twist.label), description: twist.licence || twist.change, cost: twist.cost, shelf: "directives" };
   }
 
   // Formations: from `firstWave` the Relay casts each wave in one, drawn when the wave before is
@@ -441,9 +448,11 @@
     edge: "A white line at the left, right or bottom edge of the screen means an enemy you cannot see is close on that side, or about to attack from there. Bottom means behind you. Turn to face it.",
     entry: "You have come far enough to skip the early waves. When this run ends, open the Foundry: its Entry tab now sells a later starting wave.",
     muster: "Every wave waits a few seconds before it appears. Use them to walk to where you want to fight: the wave will appear around you. A countdown shows how long is left. Press R, or tap the countdown, to start the wave now.",
-    cache: "The pale ring marked on the map is a cache. Stand inside it and make kills from there. Make enough and it opens, and one of the next refit's cards is chosen to suit the wave that follows.",
+    cache: "The pale ring marked on the map is a cache. Stand inside it and make kills from there. Make enough and it opens, and the next refit offers a fourth card, chosen to suit the wave that follows.",
     fieldTool: "A field tool (a power-up) is lying nearby. Walk over it and it switches on by itself.",
-    district: "A new area has opened: follow the arrow on the map to its doors. From now on, enemies killed in the starting area drop no power-ups. Enemies killed in the new areas do.",
+    district: "A new area has opened: follow the arrow on the map to its doors. From now on, enemies that arrive in the starting area carry no power-ups. Enemies that arrive in the new areas can.",
+    carrier: "One enemy in this wave has a small coloured light on it. It is carrying a power-up. Kill it and the power-up drops where it falls, so you can walk over it.",
+    hunter: "The enemy in black with a red light is a Hunter. It is bigger and tougher than the rest and it comes straight for you. A Scout joins it every few seconds until it dies, so kill it first. It drops a power-up when it dies.",
     slag: "You are standing in slag, the glowing floor. It hurts you and slows you for as long as you stand in it. It slows enemies even more.",
     grenade: {
       keys: "You have earned a grenade. Press F to throw a frag, which damages a group, or G to throw a shock, which stuns one. You can hold two, and kills earn more.",
@@ -485,9 +494,9 @@
     note: "Everything the game explains the first time you meet it.",
     groups: [
       { title: "Between waves", ids: ["sockets", "variants", "armamentOffer", "wager", "directive", "forecast", "intercept"] },
-      { title: "In a run", ids: ["plot", "edge", "fieldTool", "district", "muster", "cache", "slag", "grenade", "annex", "recast"] },
+      { title: "In a run", ids: ["plot", "edge", "fieldTool", "carrier", "district", "muster", "cache", "slag", "grenade", "annex", "recast"] },
       { title: "Weapons", ids: ["weapon:lance", "weapon:mortar", "weapon:katana"] },
-      { title: "Enemies", ids: ["ram", "mite", "sighter", "arrestor", "ring", "shade", "elite:siegebound", "elite:splitfeed"] },
+      { title: "Enemies", ids: ["ram", "mite", "sighter", "arrestor", "ring", "shade", "hunter", "elite:siegebound", "elite:splitfeed"] },
       { title: "Between runs", ids: ["foundry", "entry"] },
     ],
     titles: {
@@ -501,6 +510,7 @@
       edge: "White lines at the screen's edge",
       entry: "A later start",
       fieldTool: "Field tools",
+      carrier: "Who carries them",
       district: "New areas",
       muster: "Before a wave lands",
       cache: "Caches",
@@ -516,6 +526,7 @@
       mite: "Mites",
       sighter: "The Sighter",
       shade: "The Shade",
+      hunter: "The Hunter",
       arrestor: "The Arrestor",
       ring: "Inside its ring",
       "elite:siegebound": "Siegebound elites",
@@ -538,7 +549,7 @@
       pick: "The line under a module's name says how strong this copy is. Damped is weaker than normal, Tuned is normal, Overclocked is stronger. The percentage beside it is the exact strength.",
     },
     intercept: {
-      pick: "The card marked Intercept is the one your cache paid for. It was chosen to suit the wave named above the title. Take it like any other card, or leave it.",
+      pick: "The fourth card, marked Intercept, is the one your cache paid for. It was chosen to suit the wave named above the title. Take it in place of one of the others, or leave it.",
     },
     forecast: {
       pick: "The small line above the title names the kind of wave that comes next. Each kind is easier with the right modules and the right place to stand. The Archive says what each one asks.",
@@ -1183,7 +1194,7 @@
   // view does show at its reach (tests/models.test.js); that is why a Mite flies.
   const VIEW_RULES = { eye: 0.6 };
   // Mites are cast in clutches of `clutch`, each clutch landing together within `spread` cells.
-  // Every `marksEvery`th pays a mark, `killShare` of one counts toward a grenade, and none drops
+  // Every `marksEvery`th pays a mark, `killShare` of one counts toward a grenade, and none carries
   // a field tool.
   const MITE_RULES = { clutch: 6, spread: 1.6, marksEvery: 2, killShare: 1 / 3 };
   // The Arrestor holds the frame in a ring. It keeps between `near` and `far` cells off with a
@@ -1470,6 +1481,13 @@
     sighterAim: { src: "assets/audio/v3/sighter_aim.wav", volume: 0.45, poolSize: 3, pitch: 0.02 },
     sighterShot: { src: "assets/audio/v3/sighter_shot.wav", volume: 0.65, poolSize: 3, pitch: 0.04 },
     shadeStir: { src: "assets/audio/v3/shade_stir.wav", volume: 0.4, poolSize: 3, pitch: 0.08 },
+    // A shot stopped by a braced shield, in place of the hit's own sound.
+    bracedHit: { src: "assets/audio/v3/braced_hit.wav", volume: 0.5, poolSize: 3, pitch: 0.04, cooldownMs: 30 },
+    // A wind-up heard: the blow falls where each file's strain ends (js/audio/audio.js, MIX.windUps).
+    windUpBrute: { src: "assets/audio/v3/windup_brute.wav", volume: 0.57, poolSize: 3, pitch: 0.02 },
+    windUpBulwark: { src: "assets/audio/v3/windup_bulwark.wav", volume: 0.6, poolSize: 3, pitch: 0.02 },
+    windUpSkulker: { src: "assets/audio/v3/windup_skulker.wav", volume: 0.62, poolSize: 3, pitch: 0.02 },
+    windUpShade: { src: "assets/audio/v3/windup_shade.wav", volume: 0.41, poolSize: 3, pitch: 0.02 },
   };
 
   // The frame's death as it is heard, in seconds from the killing hit. The picture's side of the
@@ -1877,6 +1895,10 @@
     { id: "music", label: "Music", min: 0, max: 1, steps: 20, initial: 1, reads: "percent" },
     { id: "sounds", label: "Sounds", min: 0, max: 1, steps: 20, initial: 1, reads: "percent" },
     { id: "turn", label: "Turn sensitivity", min: 0.5, max: 2.5, steps: 20, initial: 1, reads: "times" },
+    // How much the picture shakes, and how hard it flashes (a struck hostile, a kill, the wash
+    // when the frame is hurt, the light of a shot): each a share of the game as it is made.
+    { id: "shake", label: "Screen shake", min: 0, max: 1, steps: 10, initial: 1, reads: "percent" },
+    { id: "flashes", label: "Flashes", min: 0, max: 1, steps: 10, initial: 1, reads: "percent" },
     // Kept with the settings and not shown with them: whether the overhead view's code is on.
     { id: "overhead", hidden: true, min: 0, max: 1, steps: 1, initial: 0 },
   ];
@@ -1884,7 +1906,7 @@
     open: "Settings",
     eyebrow: "Settings",
     title: "Settings",
-    body: "Levels for what you hear, and how fast the view turns. Kept on this device.",
+    body: "Levels for what you hear, how fast the view turns, and how much the picture shakes and flashes. Kept on this device.",
     reset: "Reset to defaults",
     back: "Back",
     backToPause: "Back To Pause",
@@ -1901,7 +1923,7 @@
   };
 
   RC.data.v3 = {
-    V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, TWISTS, TWIST_COPY,
+    V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, HUNTER_RULES, TWISTS, TWIST_COPY,
     MODULE_RULES, MODULES, MODULE_REWORKS, getModule,
     FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, DEMO_RULES, MUSTER_RULES, MUSTER_COPY, CACHE_RULES, CACHE_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
