@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { clamp, damp, smoothstep, stepSpring, mat4 } = RC.core.math;
+  const { clamp, damp, smoothstep, createSpring, stepSpring, mat4 } = RC.core.math;
   const { createRigInstance, updateRig, emitRig, createDebrisField } = RC.render.rig;
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, fx } = RC.render.draw;
@@ -149,7 +149,7 @@
     let wrecked = false;
     const point = new Float32Array(3);
     const flare = mat4.create();
-    const gun = { kick: { x: 0, v: 0 }, climb: { x: 0, v: 0 }, twist: { x: 0, v: 0 }, swayX: 0 };
+    const gun = { kick: createSpring(), climb: createSpring(), twist: createSpring(), swayX: 0 };
     const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1, cut: null };
     const katana = RC.render.rigs.katana;
     const katanaBlade = katana.rig.index.get(katana.blade);

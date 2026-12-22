@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { clamp, lerp, damp, smoothstep, stepSpring } = RC.core.math;
+  const { clamp, lerp, damp, smoothstep, createSpring, stepSpring } = RC.core.math;
   const { rgb, fx, createDraw } = RC.render.draw;
   const { FEEL, createViewmodel } = RC.render.viewmodel;
 
@@ -39,7 +39,7 @@
 
     const prevPlayer = { x: 0, y: 0 };
     const camera = {
-      bobPhase: 0, bobAmount: 0, roll: 0, pitch: { x: 0, v: 0 }, jolt: { x: 0, v: 0 }, yawRate: 0, lastX: 0, lastY: 0, lastYaw: 0,
+      bobPhase: 0, bobAmount: 0, roll: 0, pitch: createSpring(), jolt: createSpring(), yawRate: 0, lastX: 0, lastY: 0, lastYaw: 0,
     };
 
     function snapPlayer() {

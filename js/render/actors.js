@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { clamp, lerp, damp, smoothstep, stepSpring, mat4 } = RC.core.math;
+  const { clamp, lerp, damp, smoothstep, createSpring, stepSpring, mat4 } = RC.core.math;
   const { createRigInstance, updateRig, emitRig, emitRigFlat, createDebrisField } = RC.render.rig;
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, mix, fx } = RC.render.draw;
@@ -106,8 +106,8 @@
         slideX: 0,
         slideZ: 0,
         scale: 1,
-        flinchPitch: { x: 0, v: 0 },
-        flinchYaw: { x: 0, v: 0 },
+        flinchPitch: createSpring(),
+        flinchYaw: createSpring(),
         raise: 0,
         strike: 0,
         kind: "standard",

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { clamp, lerp, damp, smoothstep, stepSpring, mat4 } = RC.core.math;
+  const { clamp, lerp, damp, smoothstep, createSpring, stepSpring, mat4 } = RC.core.math;
   const { createRigInstance, updateRig, emitRig, createDebrisField } = RC.render.rig;
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, fx } = RC.render.draw;
@@ -79,8 +79,8 @@
     const left = new Float32Array(3);
     const trailA = new Float32Array((TRAIL.cut.steps + 1) * 3);
     const trailB = new Float32Array((TRAIL.cut.steps + 1) * 3);
-    const gun = { kick: { x: 0, v: 0 }, climb: { x: 0, v: 0 }, twist: { x: 0, v: 0 } };
-    const flinch = { x: 0, v: 0 };
+    const gun = { kick: createSpring(), climb: createSpring(), twist: createSpring() };
+    const flinch = createSpring();
     const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1, cut: null };
     let shown = weapons.rifle;
     let lastActiveId = "rifle";

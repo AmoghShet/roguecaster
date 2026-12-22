@@ -293,9 +293,20 @@
   });
 
   // A katana cut that lands holds the world still for a moment as the blade arrives:
-  // [frames until the blade is there, frames held], by cut number.
-  const KATANA_STOP = [null, [1, 2], [3, 2], [4, 3], [6, 5]];
+  // [seconds until the blade is there, seconds held], by cut number. In seconds, not frames
+  // drawn: counted in frames, the fourth cut held 42 ms on a fast screen and 167 on a phone
+  // saving power.
+  const KATANA_STOP = [null, [1 / 60, 2 / 60], [3 / 60, 2 / 60], [4 / 60, 3 / 60], [6 / 60, 5 / 60]];
+  const FRAG_STOP = 3 / 60;
   let hitStop = { wait: 0, hold: 0 };
+  // The seconds of a frame the world moves through: all of it, less what a hit stop holds.
+  function unheld(frameDt) {
+    const before = Math.min(hitStop.wait, frameDt);
+    hitStop.wait -= before;
+    const held = Math.min(hitStop.hold, frameDt - before);
+    hitStop.hold -= held;
+    return frameDt - held;
+  }
   sim.on("katanaCut", ({ number, hit }) => {
     if (hit) {
       hitStop = { wait: KATANA_STOP[number][0], hold: KATANA_STOP[number][1] };
@@ -305,7 +316,7 @@
   // A frag that kills holds the world for a moment too.
   sim.on("grenadeBurst", ({ grenade }) => {
     if (grenade.kills > 0) {
-      hitStop = { wait: 0, hold: 3 };
+      hitStop = { wait: 0, hold: FRAG_STOP };
     }
   });
 
@@ -330,14 +341,7 @@
       sim.fireActiveWeapon();
     }
 
-    if (hitStop.wait > 0) {
-      hitStop.wait -= 1;
-      accumulator += frameDt;
-    } else if (hitStop.hold > 0) {
-      hitStop.hold -= 1;
-    } else {
-      accumulator += frameDt;
-    }
+    accumulator += unheld(frameDt);
     while (accumulator >= STEP) {
       scene.beforeStep();
       if (!sim.step()) {

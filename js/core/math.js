@@ -33,11 +33,23 @@
     return lerp(current, target, 1 - Math.exp(-rate * dt));
   }
 
-  // Damped spring integrated semi-implicitly. `spring` is { x, v }.
+  // Damped spring integrated semi-implicitly, in steps of a sixtieth of a second whatever the
+  // frame rate. How far such a spring travels depends on the size of its step: stepped by the
+  // frame, a screen at thirty frames a second showed under half the recoil of one at sixty.
+  // `spring` is { x, v, left }: `left` is the time it has been given and not yet stepped through.
+  const SPRING_STEP = 1 / 60;
+
+  function createSpring() {
+    return { x: 0, v: 0, left: 0 };
+  }
+
   function stepSpring(spring, target, stiffness, damping, dt) {
-    const accel = (target - spring.x) * stiffness - spring.v * damping;
-    spring.v += accel * dt;
-    spring.x += spring.v * dt;
+    spring.left += dt;
+    for (let steps = Math.round(spring.left / SPRING_STEP); steps > 0; steps -= 1) {
+      spring.v += ((target - spring.x) * stiffness - spring.v * damping) * SPRING_STEP;
+      spring.x += spring.v * SPRING_STEP;
+      spring.left -= SPRING_STEP;
+    }
   }
 
   function hexToRgb(hex) {
@@ -179,5 +191,5 @@
     },
   };
 
-  RC.core.math = { clamp, lerp, smoothstep, normalizeAngle, distance, damp, stepSpring, hexToRgb, mat4 };
+  RC.core.math = { clamp, lerp, smoothstep, normalizeAngle, distance, damp, createSpring, stepSpring, hexToRgb, mat4 };
 })();
