@@ -2193,3 +2193,20 @@ Each stage alone, measured: the scripted player for wave reached and health at e
 Their calls named to them: whether the refill goes; whether the twist screen may move onto doors (the screen was their ruling); whether marks are ever at risk.
 
 Still open from before: is the hit reaction right to keep (candidate uncommitted in js/render/actors.js); the push of everything since fe5afc7.
+
+## 2026-12-22 19:27 — Owner threw out the core-loop plan: the loop stays, a crawler is an addition
+
+OWNER (in full sense; exact words are in the memory note roguecaster-design-pillars): I misread the idea and treated the research as gospel, trying to convert a roguelike into a dungeon crawler. They want "a roguelike that also works like a dungeon crawler". They like the loop as it is: "relentless and unending, with only like a few seconds of respite in between ... always on the move ... not a safe space". The question they are asking: "are there any additions that we can do to make it more enjoyable, even as like a top-down dungeon crawler? Because most of the systems we've designed right now work and was designed for a first-person roguelike."
+Rulings on the four changes:
+1. Signals that tell the truth: LIKED, "but only as long as it's very subtle and it's not overwhelming, because a large part of the game is having a lot of enemies at the same time".
+2. Hurt stays: NO. The game is already "really fucking hard"; it would wreck the scaling. I had lifted it from the reports without checking it against this game.
+3. The player opens the next ground: "absolutely not".
+4. Two doors: not opposed as an optional extra, but how is it different from options at the refit? My honest answer: it is not, functionally; it only moves the choice onto the floor and spends the seconds of respite walking. Dropped.
+Bosses: a long-term goal of theirs, not fleshed out: at set waves and/or in specific areas that unlock. Not to be designed until they bring it up.
+
+What I am putting to them as additions that leave the loop alone (theirs to pick; the first is the one they have already liked):
+- the signals, tuned quiet and judged with a full wave on screen; from overhead, a mark on the hostile that was hit (with keys or touch there is no hit confirmation at all from above today);
+- the overhead figure's attacks made to fit the view as the walk now does (the katana arm, owed since 2026-12-19);
+- hiding hostiles the frame has no line of sight to, from overhead only, rooms staying bright (the open call in OVERHEAD_RESEARCH_PLAN section 4; the owner ruled for bright rooms, which this keeps);
+- still unknown and worth measuring before adding anything else: whether the game plays easier from overhead than in first person (the plan's R1 to R4 were never run).
+The hit-reaction candidate in js/render/actors.js is still uncommitted; it was filmed on one Scout alone, which does not answer "not overwhelming with a lot of enemies". Next: tone it down and film it in a full wave, on their word.
