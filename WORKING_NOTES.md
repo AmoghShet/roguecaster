@@ -2165,3 +2165,9 @@ Why this turn went on by itself: the eleven sessions finished, and the owner had
 
 Next on the feel list, by the reports, each to be shown before it is kept: the player's hurt in two weights (13 #2); hit stop on a lance kill, a close shotgun kill, a big hostile's death (13 #3); the last blow shapes the break-up (13 #4); attack poses reached early and held, the blow drawn when it lands (14 #2); readiness motion that ends when the gun can fire (15 #2); one spring per gun (15); the mix: levels, groups, limiter, audible warnings (16). Settings for shake and flashing should ship with these (13 #6). The overhead katana arm: an arc round the shoulder plus a lean (14 #5) - the strip is still owed.
 Push: the owner has not answered the last push question; nothing since fe5afc7 is on the main game.
+
+## 2026-12-22 17:55 — Checks on the feel batch
+
+- With the frame-rate fix committed and the hit-reaction candidate in the tree: dev/audit.sh clean (84 scenes x 4 sizes, upright all 97 at five sizes); every node suite passed, districts' timing check included now that the research sessions are idle.
+- The first-person picture test differs at seeds 3, 7, 11 with the candidate in, as it must: its two frames are mid-fight, the struck hostiles stand differently, and the candidate draws two numbers from the effects' dice where the old flinch drew one, which moves every spark after it. With the frame-rate fix alone (run "springs") the pictures were the same. When the owner says yes to the reaction: commit it, then retake the baseline (t3.sh before) from that commit, knowingly.
+- Waiting on the owner: is the hit reaction right to keep; and the push (nothing since fe5afc7 is on the main game: the Controls line, C after the code, the walk, the frame-rate fix).
