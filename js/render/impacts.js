@@ -40,6 +40,7 @@
     const tracers = [];
     const decals = [];
     const matrix = mat4.create();
+    const struck = [0, 0, 0];
 
     function isWall(x, y) {
       const { map } = sim.state;
@@ -74,7 +75,12 @@
 
     sim.on("shotTrace", ({ x, y, options }) => {
       if (options.hit) {
-        feedback.hitConfirm(Boolean(options.kill));
+        // From overhead the tick sits on what was hit. The aim is not where the hit is, and with
+        // keys or touch there is no cursor to tick at all.
+        if (sim.overhead) {
+          renderer.projectToScreen(struck, x, AIM_HEIGHT, y);
+        }
+        feedback.hitConfirm(Boolean(options.kill), sim.overhead ? struck : null);
       }
       const { player } = sim.state;
       const impact = rgb(options.impactColor ?? options.color ?? "#ffdca8");

@@ -13,6 +13,11 @@
   const BLAST_FELT = 13;
   const AIM_HEIGHT = 0.56;
   const HIT_FLASH = 0.28;
+  // Being hurt has two weights. A blow of `heavy` of full health or more is heavy: the red wash,
+  // long bands, and the view rocked by `rock` times as much. A lighter one shows its bands
+  // alone, short and faint. Hurt with nothing to point at (burning ground) washes by `burn` of
+  // the full wash. A blow within `again` seconds of the last adds its direction and no more.
+  const HURT = { heavy: 0.15, rock: 1.5, burn: 0.4, again: 0.15 };
   // Where the eye ends up when the frame dies: lower, nose down, fallen to one side.
   const SLUMP_DROP = 0.34;
   const SLUMP_PITCH = 0.2;
@@ -36,6 +41,8 @@
 
     let time = 0;
     let hitFlash = 0;
+    // When the frame was last hurt, by the sim's clock.
+    let hurtAt = -1;
 
     const prevPlayer = { x: 0, y: 0 };
     const camera = {
@@ -186,13 +193,20 @@
 
     sim.on("playerDamaged", ({ amount, source }) => {
       const { player } = sim.state;
+      const heavy = amount >= player.maxHealth * HURT.heavy;
+      const again = sim.state.time - hurtAt < HURT.again;
+      hurtAt = sim.state.time;
       draw.shake(amount * 0.008, 0.3);
-      hitFlash = HIT_FLASH;
+      if (!again) {
+        hitFlash = Math.max(hitFlash, heavy ? HIT_FLASH : source ? 0 : HIT_FLASH * HURT.burn);
+      }
       if (source) {
         const toward = Math.atan2(source.y - player.y, source.x - player.x);
-        feedback.damageIndicator(toward);
+        feedback.damageIndicator(toward, heavy);
         // The frame rocks away from the blow.
-        camera.jolt.v += Math.sin(toward - player.angle) * Math.min(amount, 24) * 0.012;
+        if (!again) {
+          camera.jolt.v += Math.sin(toward - player.angle) * Math.min(amount, 24) * 0.012 * (heavy ? HURT.rock : 1);
+        }
       }
     });
 

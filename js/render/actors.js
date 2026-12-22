@@ -6,6 +6,37 @@
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, mix, fx } = RC.render.draw;
   const { getChassis, OVERHEAD_RULES } = RC.data.v3;
+  const { BASE_PLAYER_STATS } = RC.data.constants;
+
+  // How a struck hostile is thrown: back along the line of the blow at once, and home again
+  // over about a quarter of a second. It is drawn only. Nothing of it reaches the sim, and a
+  // hostile thrown this way has not been stopped.
+  //   unit         the damage of a blow of 1, a rifle shot's: a blow lands as hard as its damage
+  //                against that, between `least` and `most`
+  //   pitch, yaw   what a blow of 1 gives the flinch springs from straight ahead, and from the
+  //                side; stray: the twist added to it, either way, which is what shows of a
+  //                blow when it is seen from where it came
+  //   lean         radians of flinch for each unit the spring travels: a blow of 1 tips a Scout
+  //                about five degrees
+  //   shove        cells the body is put back along the blow; home: how fast it returns
+  //   held         a blow's share on a hostile that is braced or attacking, which is how a
+  //                small flinch says "this one has not been stopped"
+  //   shared       when one shot lands on several hostiles, the first is thrown in full and
+  //                each of the rest by this share, so that a blast into a crowd is not a crowd
+  //                of jolts
+  // How a hostile comes apart, by the blow that killed it (a blow's weight is REACT's).
+  //   force     how hard its pieces are thrown, for the lightest blow and the heaviest: most
+  //             kills drop nearly where they stood, so that a hard one means something
+  //   push      how far the pieces are carried along the line of the blow, for each unit of force
+  //   heavy     the weight of blow from which a kill shakes the view; a lighter one does not
+  //   crowd     kills within `window` seconds of each other are one event: the first `full` of
+  //             them get their sparks and their light, the rest half the sparks and no light
+  const BREAK = { force: [0.7, 1.4], push: 1.5, heavy: 1.5, crowd: { window: 0.1, full: 3 } };
+  const REACT = { unit: BASE_PLAYER_STATS.damage, least: 0.6, most: 1.7, pitch: 7, yaw: 5, stray: [2, 4], lean: 0.49, shove: 0.05, home: 14, held: 1 / 3, shared: 0.5 };
+  // A wind-up of `read` seconds or more can be read in time. It reaches its pose by `posed` of
+  // the way through and holds it, and a strike begins its swing early enough to arrive with the
+  // hurt. A shorter one is over before either could be seen.
+  const ATTACK = { read: 0.4, posed: 0.4 };
 
   const CAST_TIME = 0.75;
   const CAST_DEPTH = 0.35;
@@ -105,6 +136,10 @@
         lastZ: enemy.y,
         slideX: 0,
         slideZ: 0,
+        // How far a blow has put it back (REACT), and the last blow it took (BREAK).
+        shoveX: 0,
+        shoveZ: 0,
+        blow: null,
         scale: 1,
         flinchPitch: createSpring(),
         flinchYaw: createSpring(),
@@ -114,6 +149,8 @@
         strikeTimer: -1,
         recoverLength: 0.3,
         hold: false,
+        // The strike's swing was begun before its blow fell (ATTACK).
+        swung: false,
         drawn: false,
         seen: 0,
       };
@@ -122,13 +159,23 @@
     function updateAttack(visual, enemy, dt) {
       if (enemy.attackState === "windup") {
         const progress = clamp(1 - enemy.attackTimer / Math.max(enemy.attackDuration, 0.001), 0, 1);
-        visual.raise = smoothstep(0, 1, progress);
-        visual.strike = damp(visual.strike, 0, 14, dt);
-        visual.strikeTimer = -1;
+        const read = enemy.attackDuration >= ATTACK.read;
+        const lead = visual.model.strikeTime;
         visual.kind = enemy.attackKind;
+        visual.strikeTimer = -1;
+        visual.swung = read && enemy.attackKind === "standard" && enemy.attackTimer <= lead;
+        if (visual.swung) {
+          const k = 1 - enemy.attackTimer / lead;
+          visual.raise = 1 - k * k;
+          visual.strike = 1 - (1 - k) * (1 - k);
+          return;
+        }
+        visual.raise = smoothstep(0, read ? ATTACK.posed : 1, progress);
+        visual.strike = damp(visual.strike, 0, 14, dt);
         return;
       }
       if (visual.strikeTimer < 0) {
+        visual.swung = false;
         visual.raise = damp(visual.raise, 0, 12, dt);
         visual.strike = damp(visual.strike, 0, 12, dt);
         return;
@@ -280,6 +327,8 @@
         stepSpring(visual.flinchYaw, 0, 240, 17, dt);
         visual.slideX = damp(visual.slideX, 0, 24, dt);
         visual.slideZ = damp(visual.slideZ, 0, 24, dt);
+        visual.shoveX = damp(visual.shoveX, 0, REACT.home, dt);
+        visual.shoveZ = damp(visual.shoveZ, 0, REACT.home, dt);
         updateAttack(visual, enemy, dt);
       }
       visual.lastX = baseX;
@@ -295,7 +344,8 @@
       visual.scale = scale;
 
       mat4.identity(root);
-      mat4.translate(root, root, x, -CAST_DEPTH * (1 - rise), z);
+      // The throw moves the body alone: where it stands, and its marks on the floor, do not move.
+      mat4.translate(root, root, x + visual.shoveX, -CAST_DEPTH * (1 - rise), z + visual.shoveZ);
       mat4.rotateY(root, root, -enemy.facingAngle);
       mat4.scale(root, root, scale, scale * (0.25 + 0.75 * rise), scale);
 
@@ -306,8 +356,8 @@
       anim.raise = visual.raise;
       anim.strike = visual.strike;
       anim.kind = visual.kind;
-      anim.flinchPitch = visual.flinchPitch.x * 0.03;
-      anim.flinchYaw = visual.flinchYaw.x * 0.03;
+      anim.flinchPitch = visual.flinchPitch.x * REACT.lean;
+      anim.flinchYaw = visual.flinchYaw.x * REACT.lean;
       anim.brace = enemy.braceStrength;
       anim.links = links.get(enemy.id) || 0;
       visual.model.animate(visual.instance, anim, visual.style.channels);
@@ -353,14 +403,39 @@
       }
     }
 
-    sim.on("enemyHit", ({ enemy, braced }) => {
+    // The moment of the last blow told, by the sim's clock: blows told at the same moment are one shot's.
+    let struckAt = -1;
+    // The moment of the last kill, and how many have come within BREAK.crowd.window of one another.
+    let diedAt = -1;
+    let deaths = 0;
+    sim.on("enemyHit", ({ enemy, damage, weaponId, braced }) => {
       const visual = visuals.get(enemy.id);
       if (!visual) {
         return;
       }
-      const weight = (visual.model.flinch ?? 1) * (braced ? 0.35 : 1);
-      visual.flinchPitch.v += 7 * weight;
-      visual.flinchYaw.v += fx(-6, 6) * weight;
+      const first = sim.state.time !== struckAt;
+      struckAt = sim.state.time;
+      const blow = clamp(damage / REACT.unit, REACT.least, REACT.most) * (visual.model.flinch ?? 1) * (braced || isAttacking(enemy) ? REACT.held : 1) * (first ? 1 : REACT.shared);
+      // The line of the blow runs from the frame to the hostile. A blast or a burn ("aux") has
+      // none that is known here: it tips the hostile back the way it faces, and does not move it.
+      let lineX = 0;
+      let lineZ = 0;
+      let along = -1;
+      let across = 0;
+      if (weaponId !== "aux") {
+        const { player } = sim.state;
+        const reach = Math.hypot(enemy.x - player.x, enemy.y - player.y) || 1;
+        lineX = (enemy.x - player.x) / reach;
+        lineZ = (enemy.y - player.y) / reach;
+        along = lineX * Math.cos(enemy.facingAngle) + lineZ * Math.sin(enemy.facingAngle);
+        across = -lineX * Math.sin(enemy.facingAngle) + lineZ * Math.cos(enemy.facingAngle);
+      }
+      // Kept for the kill, if this is one: how it breaks follows the blow that broke it.
+      visual.blow = { weight: clamp(damage / REACT.unit, REACT.least, REACT.most), lineX, lineZ };
+      visual.flinchPitch.v -= along * REACT.pitch * blow;
+      visual.flinchYaw.v += ((fx(0, 1) < 0.5 ? -1 : 1) * fx(REACT.stray[0], REACT.stray[1]) - across * REACT.yaw) * blow;
+      visual.shoveX += lineX * REACT.shove * blow;
+      visual.shoveZ += lineZ * REACT.shove * blow;
       if (braced) {
         const reach = visual.model.shadow * visual.scale;
         draw.sparks(
@@ -377,7 +452,9 @@
         return;
       }
       visual.kind = kind;
-      visual.strikeTimer = 0;
+      // A strike whose swing was begun in the wind-up has arrived: it goes straight to its recovery.
+      visual.strikeTimer = visual.swung ? visual.model.strikeTime : 0;
+      visual.swung = false;
       visual.hold = enemy.attackState === "burst_pause";
       visual.recoverLength = visual.hold ? enemy.attackTimer : Math.min(enemy.attackTimer * 0.85, 0.55);
       if (kind === "lunge") {
@@ -408,20 +485,29 @@
       const core = visual ? visual.model.core * visual.scale : 0.6;
       const x = visual ? visual.x : enemy.x;
       const z = visual ? visual.z : enemy.y;
+      // A hostile that died of something that told no blow (a burn) falls as from the lightest.
+      const blow = (visual && visual.blow) || { weight: REACT.least, lineX: 0, lineZ: 0 };
+      const force = lerp(BREAK.force[0], BREAK.force[1], (blow.weight - REACT.least) / (REACT.most - REACT.least));
       if (visual && visual.drawn) {
-        const { player } = sim.state;
-        const away = Math.atan2(enemy.y - player.y, enemy.x - player.x);
         visual.style.flash = 0;
         visual.style.heat = 0;
         debris.shatter(visual.instance, visual.style, debrisRng, {
-          x, z, pushX: Math.cos(away) * 1.6, pushZ: Math.sin(away) * 1.6, force: 1,
+          x, z, pushX: blow.lineX * BREAK.push * force, pushZ: blow.lineZ * BREAK.push * force, force,
         });
       }
       visuals.delete(enemy.id);
-      draw.sparks(renderer.worldParticles, x, core, z, tint, 26, 3.4, 0, 0.4, 0);
-      draw.sparks(renderer.worldParticles, x, core - 0.1, z, EMBER, 18, 2.6, 0, 0.6, 0);
-      draw.flash(x, core, z, scaled(tint, 7), 5, 0.32);
-      draw.shake(0.06, 0.2);
+      const { time } = sim.state;
+      deaths = time - diedAt <= BREAK.crowd.window ? deaths + 1 : 1;
+      diedAt = time;
+      const full = deaths <= BREAK.crowd.full;
+      draw.sparks(renderer.worldParticles, x, core, z, tint, full ? 26 : 13, 3.4, 0, 0.4, 0);
+      draw.sparks(renderer.worldParticles, x, core - 0.1, z, EMBER, full ? 18 : 9, 2.6, 0, 0.6, 0);
+      if (full) {
+        draw.flash(x, core, z, scaled(tint, 7), 5, 0.32);
+      }
+      if (blow.weight >= BREAK.heavy) {
+        draw.shake(0.06, 0.2);
+      }
     });
 
     sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {

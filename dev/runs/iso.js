@@ -142,7 +142,10 @@ RCDEV.runs.iso = async function (api, params) {
 
   const place = (type, x, y) => {
     const enemy = sim.createEnemy(type, x, y, 8);
-    enemy.health = enemy.maxHealth = 4000;
+    // &mortal=1: staged hostiles keep their own health and can be killed, for a fight that thins.
+    if (!params.mortal) {
+      enemy.health = enemy.maxHealth = 4000;
+    }
     state.enemies.push(enemy);
     return enemy;
   };
@@ -150,8 +153,10 @@ RCDEV.runs.iso = async function (api, params) {
   types.forEach((type, i) => {
     // Round the player, the first of them where the lens sees the player's face.
     for (let turn = 0; turn < 16; turn += 1) {
-      const angle = yaw + Math.PI + (i - (types.length - 1) / 2) * 0.75 + turn * 0.4;
-      const reach = 2.4 + (i % 3) * 0.6;
+      // &reach=<cells> and &spread=<radians between neighbours>: how far off and how widely they
+      // are stood. Far and close together, with &back, they come on as a crowd does.
+      const angle = yaw + Math.PI + (i - (types.length - 1) / 2) * Number(params.spread || 0.75) + turn * 0.4;
+      const reach = Number(params.reach || 2.4) + (i % 3) * 0.6;
       const x = player.x + Math.cos(angle) * reach;
       const y = player.y + Math.sin(angle) * reach;
       if (sim.canOccupyPoint(x, y, 0.3) && sim.hasClearPath(player.x, player.y, x, y)) {
@@ -234,27 +239,34 @@ RCDEV.runs.iso = async function (api, params) {
     if (params.act && i === actAt) {
       acts[params.act]();
     }
+    // &back=<0..1>: the frame gives ground at that share of its speed, away from where the
+    // hostiles were stood, as a player backing off a crowd does.
+    if (params.back) {
+      state.stick.move = (sim.overhead ? 1 : -1) * Number(params.back);
+    }
     if (walking) {
       state.keys.clear();
       for (const code of walking[Math.floor((i - actAt) / Number(params.every || 1e9)) % walking.length]) {
         state.keys.add(code);
       }
     }
-    if (strip.includes(i - actAt)) {
-      api.pump(1);
-      api.capture(`${params.act}${params.act === "cut" ? ` ${params.edge || 1}` : ""} +${i - actAt}`);
-      continue;
-    }
     if (Number(params.die) === i) {
       state.invincible = false;
       sim.damagePlayer(9999, { x: player.x + 1, y: player.y });
     }
+    // &shoot=1 fires at each hostile in turn; &shoot=near at whichever is nearest, as a player would.
     if (params.shoot && i % 9 === 0 && state.enemies.length) {
-      const target = state.enemies[((i / 9) | 0) % state.enemies.length];
+      const range = (enemy) => Math.hypot(enemy.x - player.x, enemy.y - player.y);
+      const target = params.shoot === "near"
+        ? state.enemies.reduce((best, enemy) => (range(enemy) < range(best) ? enemy : best))
+        : state.enemies[((i / 9) | 0) % state.enemies.length];
       player.angle = Math.atan2(target.y - player.y, target.x - player.x);
       sim.fireActiveWeapon();
     }
     api.pump(1);
+    if (strip.includes(i - actAt)) {
+      api.capture(`${params.act}${params.act === "cut" ? ` ${params.edge || 1}` : ""} +${i - actAt}`);
+    }
   }
 
   // &report=1: for a test that reads the page (--dump-dom) in place of a picture.

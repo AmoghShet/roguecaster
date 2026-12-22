@@ -313,6 +313,29 @@
     }
   });
 
+  // So does a heavy kill: the lance's, a shotgun's from close, or the fall of one of the large
+  // chassis to anything. Never within `gap` seconds of the last, so that a crowd of them going
+  // down is one beat and not a stutter.
+  const HEAVY_STOP = { hold: 0.05, gap: 1, chassis: ["brute", "bulwark", "ram"], close: 1.5 };
+  let lastBlow = null;
+  let heavyAt = -Infinity;
+  sim.on("enemyHit", ({ enemy, damage, weaponId }) => {
+    lastBlow = { id: enemy.id, damage, weaponId };
+  });
+  sim.on("enemyKilled", ({ enemy }) => {
+    const blow = lastBlow && lastBlow.id === enemy.id ? lastBlow : null;
+    const heavy = HEAVY_STOP.chassis.includes(enemy.type)
+      || (blow !== null && (blow.weaponId === "lance" || (blow.weaponId === "shotgun" && blow.damage >= RC.data.constants.BASE_PLAYER_STATS.damage * HEAVY_STOP.close)));
+    if (heavy && state.time - heavyAt >= HEAVY_STOP.gap && hitStop.wait <= 0 && hitStop.hold <= 0) {
+      heavyAt = state.time;
+      hitStop = { wait: 0, hold: HEAVY_STOP.hold };
+    }
+  });
+  sim.on("runReset", () => {
+    lastBlow = null;
+    heavyAt = -Infinity;
+  });
+
   // A frag that kills holds the world for a moment too.
   sim.on("grenadeBurst", ({ grenade }) => {
     if (grenade.kills > 0) {

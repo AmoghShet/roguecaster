@@ -6,7 +6,9 @@
 
   const MAX_NUMBERS = 24;
   const MAX_INDICATORS = 8;
-  const INDICATOR_LIFE = 0.68;
+  // The bands that point at a blow: how long they last and how strong they are at their height,
+  // for a light blow and for a heavy one.
+  const INDICATOR = { light: { life: 0.35, peak: 0.65 }, heavy: { life: 0.9, peak: 1.08 } };
   const NUMBER_HEIGHT = 0.95;
   const EDGES = ["top", "bottom", "left", "right"];
   // A mark comes up at once and goes down over a moment, so it does not flicker as a hostile
@@ -26,6 +28,8 @@
     const indicators = [];
     const projected = [0, 0, 0];
     const aim = { across: 0, up: 0, known: true };
+    // Where the tick of the last hit is drawn, or null for the aim.
+    let confirmAt = null;
     let confirmTimer = 0;
     let confirmLife = 0.12;
 
@@ -48,6 +52,18 @@
 
     return {
       damageNumber(x, y, amount, options) {
+        // What lands on one hostile in one moment is one number, its sum: a blast's pellets
+        // used to stack as many as eight on a target.
+        const same = numbers.find((number) => number.life === number.maxLife && number.x === x && number.y === y);
+        if (same) {
+          same.amount += amount;
+          same.node.textContent = String(same.amount);
+          if (options.kill) {
+            same.node.className = "damage-number kill";
+            same.node.style.color = DAMAGE_NUMBER_COLORS.kill;
+          }
+          return;
+        }
         const shotgun = options.weaponId === "shotgun";
         const life = shotgun ? 0.48 : 0.52;
         const node = document.createElement("span");
@@ -58,6 +74,7 @@
         numbers.push({
           x,
           y,
+          amount,
           life,
           maxLife: life,
           rise: (shotgun ? 16 + Math.random() * 8 : 18 + Math.random() * 8) * V1_PIXEL_EM,
@@ -69,9 +86,11 @@
         }
       },
 
-      hitConfirm(kill) {
+      // at: [across, up] on the picture, -1 to 1, where the hit was; null for the aim itself.
+      hitConfirm(kill, at) {
         confirmLife = kill ? 0.2 : 0.12;
         confirmTimer = confirmLife;
+        confirmAt = at ? [at[0], at[1]] : null;
         confirm.classList.toggle("kill", kill);
       },
 
@@ -86,8 +105,9 @@
         }
       },
 
-      damageIndicator(worldAngle) {
-        indicators.push({ worldAngle, life: INDICATOR_LIFE });
+      damageIndicator(worldAngle, heavy) {
+        const { life, peak } = heavy ? INDICATOR.heavy : INDICATOR.light;
+        indicators.push({ worldAngle, life, span: life, peak });
         if (indicators.length > MAX_INDICATORS) {
           indicators.shift();
         }
@@ -139,7 +159,7 @@
             indicators.splice(i, 1);
             continue;
           }
-          const pulse = Math.sin((1 - indicator.life / INDICATOR_LIFE) * Math.PI) * 1.08;
+          const pulse = Math.sin((1 - indicator.life / indicator.span) * Math.PI) * indicator.peak;
           const relative = indicator.worldAngle - view.playerAngle;
           const ahead = Math.cos(relative);
           const side = Math.sin(relative);
@@ -160,9 +180,10 @@
         }
 
         confirmTimer = Math.max(0, confirmTimer - dt * 1.8);
-        write.style(confirm, "left", `${((aim.across * 0.5 + 0.5) * 100).toFixed(2)}%`);
-        write.style(confirm, "top", `${((0.5 - aim.up * 0.5) * 100).toFixed(2)}%`);
-        write.variable(confirm, "--k", (aim.known ? confirmTimer / confirmLife : 0).toFixed(2));
+        const [across, up] = confirmAt || [aim.across, aim.up];
+        write.style(confirm, "left", `${((across * 0.5 + 0.5) * 100).toFixed(2)}%`);
+        write.style(confirm, "top", `${((0.5 - up * 0.5) * 100).toFixed(2)}%`);
+        write.variable(confirm, "--k", (confirmAt || aim.known ? confirmTimer / confirmLife : 0).toFixed(2));
         write.variable(crosshair, "--spread", clamp(view.spread, 0, 1.2).toFixed(2));
         write.style(crosshair, "visibility", view.visible ? "visible" : "hidden");
       },
