@@ -2059,3 +2059,19 @@ What I told them (my judgement, not research):
 - Six reports, numbered on from the eight in research/: 06 what "dungeon crawler" means and which kind fits the pillars (gate; run alone first); 07 games that mix waves that come to you with places you go to; 08 dungeon generation for action combat; 09 room and encounter design, bosses included; 10 rewards for exploring without a loot pile (three sockets stand); 11 run structure, an end or none, and two modes against one.
 - Not research: a check in our own code of how large a map the sim, the pathing and the renderer carry on a phone.
 - Order: 06 alone, then 07-11 capped (shared search allowance), the code check alongside.
+
+## 2026-12-22 17:00 — Seven research sessions launched for the dungeon-crawler hybrid
+
+OWNER: "Launch the 6 separate Opus 5.6 chat sessions. Also launch a separate 7th session. Just exploring and researching everything about popular dungeon crawlers, especially top-down dungeon crawlers like Diablo."
+
+All seven started, fresh context, this checkout (research/ is untracked, so a worktree would not have reports 01-05 to read), model claude-opus-5-6 (checked on the first with get_session before the rest were launched), each writing exactly one file and told to change nothing else, commit nothing, run no browser:
+- crawl-06-genre       local_1dd7bfc4-1b12-4d81-b774-13f259a4a3b7  research/06-what-a-dungeon-crawler-is.md
+- crawl-07-hybrids     local_dca98f0a-8164-4aaf-8171-36f81ad919e5  research/07-waves-and-exploration-hybrids.md
+- crawl-08-generation  local_2a9308fb-b850-4da2-be45-bbadc58c5774  research/08-dungeon-generation-for-action-combat.md
+- crawl-09-encounters  local_b53fa012-e738-4bc3-a81f-ac58d5c9aba9  research/09-rooms-encounters-and-bosses.md
+- crawl-10-rewards     local_4d399986-7666-4afb-b750-924c9b4ce8a1  research/10-rewards-for-exploring-without-a-loot-pile.md
+- crawl-11-structure   local_e0e044ba-c321-41df-a582-e17cbb575271  research/11-run-structure-stakes-and-modes.md
+- crawl-12-survey      local_05484215-7a64-4690-a631-436fec62960a  research/12-top-down-dungeon-crawlers-survey.md (the seventh: the broad survey, Diablo's line above all)
+Each brief: about 200 searches for the session, at most three researchers at once capped at about 50 each; no project or owner detail in any search or URL; mechanisms and evidence, no recreating a named game.
+I had advised running 06 alone first; the owner chose all at once. When they report: read each file before telling the owner it is done (a note is the session's report, not proof), then update the memory note on the research reports (thirteen, not eight).
+Still to decide, the owner's: a crawl as its own mode, or the rule that overhead work never changes first person lifted on purpose.
