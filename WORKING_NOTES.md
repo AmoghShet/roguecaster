@@ -2049,3 +2049,13 @@ OWNER, to "Want me to push the code fixes, including the wave## to warp## rename
 - `git push origin depth:main`, fast-forward 417ea63..fe5afc7 (4b08d74 the codes, fe5afc7 notes). Live check: all 107 files the same as fe5afc7, the old test address 404. The live page boots: 103 scripts, no console error, 27 codes, "warp##" in and "wave" gone, the new notes for "overhead", the formations and the Archive, Relay Sight at 1,500.
 - depth is this entry's commit ahead of origin/main (notes only, not pushed).
 - Still owed, unchanged: the katana cut sized to the figure (a strip for the owner's yes first); a line for C on the Controls page; the iPhone volume fix unconfirmed on their device.
+
+## 2026-12-22 16:54 — Owner wants a dungeon-crawler hybrid; asked which research I would need (nothing launched)
+
+OWNER: "given the isometric view we introduced, I also want to make this sort of like a dungeon crawler if possible, like a true hybrid game. If you had to make a bunch of targeted research sessions, what topics or research reports would you need? Don't launch any yet."
+
+What I told them (my judgement, not research):
+- The premise to settle first: the view does not make a crawler, the structure does (the player goes to the fight, instead of the wave coming to the player). That changes first person too, so it meets their own rule that overhead work never changes first person: a hybrid is either its own mode or that rule is lifted on purpose. Their call.
+- Six reports, numbered on from the eight in research/: 06 what "dungeon crawler" means and which kind fits the pillars (gate; run alone first); 07 games that mix waves that come to you with places you go to; 08 dungeon generation for action combat; 09 room and encounter design, bosses included; 10 rewards for exploring without a loot pile (three sockets stand); 11 run structure, an end or none, and two modes against one.
+- Not research: a check in our own code of how large a map the sim, the pathing and the renderer carry on a phone.
+- Order: 06 alone, then 07-11 capped (shared search allowance), the code check alongside.
