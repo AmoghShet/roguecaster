@@ -2210,3 +2210,24 @@ What I am putting to them as additions that leave the loop alone (theirs to pick
 - hiding hostiles the frame has no line of sight to, from overhead only, rooms staying bright (the open call in OVERHEAD_RESEARCH_PLAN section 4; the owner ruled for bright rooms, which this keeps);
 - still unknown and worth measuring before adding anything else: whether the game plays easier from overhead than in first person (the plan's R1 to R4 were never run).
 The hit-reaction candidate in js/render/actors.js is still uncommitted; it was filmed on one Scout alone, which does not answer "not overwhelming with a lot of enemies". Next: tone it down and film it in a full wave, on their word.
+
+## 2026-12-22 19:37 — Two things I had forgotten, and the plan thought through again from the game itself
+
+OWNER: the game being slightly easier from overhead is ESTABLISHED by their play, "which is why it's an optional unlock that comes in halfway through the game"; and hostiles behind obstacles are not all shown: "if they're close to the player and if their view is being obstructed by a wall, they can be seen as a red outline." I had called the first untested and pitched hiding hostiles by line of sight. Both were in these notes (2026-12-17 entries); I had not re-read them. Now also in the memory note on the overhead view. They added: the three additions I listed were only the ones they had approved from my "older, much worse" understanding: "think about the problem statement accurately and come up with a plan now."
+
+The problem as they state it: a roguelike that ALSO works like a dungeon crawler; the loop stays as it is; what additions make it more enjoyable played top-down, given the systems were designed for a first-person roguelike. Long-term, theirs: bosses, at set waves and/or in areas that unlock.
+
+What I checked this time, in the game and not in the reports:
+- A full overhead fight with the interface on (scratchpad overhead-now.png): the eyes are on the frame in the middle; health and regen are in the bottom-left corner, the map top right, sockets bottom right.
+- Every hostile kind from overhead (kinds-a.png, kinds-b.png): they tell apart by shape and colour. Not a gap.
+- Sound: audio.js already places left and right by the picture when overhead. Not a gap.
+- Hit confirmation: feedback.js ticks a hit at the aim point; with keys or touch from overhead there is no aim point (aimAt(null)) and no hit is ticked. A real gap.
+- The frame's own flinch when hurt exists in figure.js at the same scale the hostiles' was (x * 0.03): it cannot be seen. A real gap.
+- Blackout cuts the site lights in both views. The Hunter twist is already a small boss: one hostile with two elite marks, a quarter larger, its own plating, a Scout joining it every 6 s until it dies, while the wave goes on.
+
+The plan put to them (proposal):
+1. Feedback that reads from above and stays quiet in a crowd: the signals they approved, plus the two overhead gaps (a mark on the hostile that was hit when there is no cursor; the frame's own flinch made visible). Judged in a full wave.
+2. The frame as a character: its attacks fitted to the view as the walk was (katana, knife, lance wind-up, recoil carried in the body).
+3. Health where the eyes are: the ring already under the frame shows health, overhead only. A picture first.
+4. Bosses, theirs and later, grown from what exists: the Hunter twist's shape for "at set waves"; a district's far block for "in an area that unlocks", the waves still landing. One rule needs an exception: the lance and the katana kill whatever they hit. Not to be designed until they say.
+Not in it: anything that changes the loop, the refill, doors, loot piles.
