@@ -2171,3 +2171,25 @@ Push: the owner has not answered the last push question; nothing since fe5afc7 i
 - With the frame-rate fix committed and the hit-reaction candidate in the tree: dev/audit.sh clean (84 scenes x 4 sizes, upright all 97 at five sizes); every node suite passed, districts' timing check included now that the research sessions are idle.
 - The first-person picture test differs at seeds 3, 7, 11 with the candidate in, as it must: its two frames are mid-fight, the struck hostiles stand differently, and the candidate draws two numbers from the effects' dice where the old flinch drew one, which moves every spark after it. With the frame-rate fix alone (run "springs") the pictures were the same. When the owner says yes to the reaction: commit it, then retake the baseline (t3.sh before) from that commit, knowingly.
 - Waiting on the owner: is the hit reaction right to keep; and the push (nothing since fe5afc7 is on the main game: the Controls line, C after the code, the walk, the frame-rate fix).
+
+## 2026-12-22 19:03 — Owner corrected how I report research; then asked for a plan in which every change is part of the core loop
+
+OWNER, on my first digest of the reports: "You're deciding for me. Don't." / "All the reports: shut up and tell me what they say, not how we can 'implement' what you think is correct. Stop editorialising. Just tell me what each report says." I then read every report's own Summary (06 to 16) and gave findings only, the reports' own recommendations left out and said so. Saved as a memory (report-findings-without-editorialising).
+
+OWNER, next: "Okay now come up with a plan on how we can update the game. I don't want to simply tack on/add on shit for the sake of it, like you were suggesting earlier. Any change you suggest: It has to be part of the core gameplay loop itself, regardless of it being a top down isometric game, or an FPS."
+So: no separate crawl mode (report 11's own recommendation is out by their rule), nothing for one view only, nothing that sits beside the loop.
+
+Rules read from code for the plan: health refills at 5 a second after 4 s unhurt, 90 health, so 22 s to full (constants.js REGEN_DELAY, REGEN_RATE); the muster is 8 s (MUSTER_RULES); districts open at waves 5, 10, 15; annexes from wave 8 every 3 waves, every wave from 20, 24 at most, then one is recast each wave (GROWTH_RULES); caches from wave 5; wagers: Overpressure (+30% threat, the next refit all overclocked) and Double Or Nothing (marks of the descent double or halve); kills in the Foundry drop no field tools once districts are open.
+
+The plan put to them (a proposal, nothing built, nothing agreed):
+Test for every item: does it change what the player decides, or what they know when deciding, every wave, in both views? If not, it is out.
+1. Signals that tell the truth (under way): a hit moves the hostile; hurt in two weights; a hostile's blow drawn when it lands; a gun's moving parts end when it can fire; warnings heard over the music. (13, 14, 15, 16.)
+2. Hurt stays: health stops refilling to full by itself. First version to test, my own inference and not from a report: it refills only within the third it is in. (06, 09, 11, 12.)
+3. The player opens the next ground: from wave 5 the wave starts when the frame goes through a marked door onto new ground, and lands there; if the countdown runs out it lands round the frame as today and pays no field tools. Replaces the 8 s muster and growth by schedule. Needs a record of rooms and doors (08), the arrival rule fitted to small rooms (09), the rebuild timed on a phone (08). (06, 07, 10.)
+4. Two doors, two fights: each door names the kind of fight behind it (formation, twist, cache, a wager's harder fight). Replaces the twist screen and the wager choice at the refit. (10.)
+Left for them to say, not in the first pass: marks at risk (go deeper or bank).
+Left out as beside the loop: a separate mode, bosses, loot, sealed rooms, waiting enemies, kill sounds, slowed time, new kinds of reward.
+Each stage alone, measured: the scripted player for wave reached and health at each wave's start, take rates for doors (report 10's 21 to 86% as the yardstick), the owner's play for feel.
+Their calls named to them: whether the refill goes; whether the twist screen may move onto doors (the screen was their ruling); whether marks are ever at risk.
+
+Still open from before: is the hit reaction right to keep (candidate uncommitted in js/render/actors.js); the push of everything since fe5afc7.
