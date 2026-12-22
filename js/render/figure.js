@@ -21,6 +21,15 @@
   // still be going back with the grenade already in the air. Seconds, the share of them spent
   // going out, and where out is: forward, up and right of the root.
   const THROW = { time: 0.3, out: 0.3, to: [0.6, 0.78, -0.1] };
+  // The figure's gait, read from how it moves (the steps themselves are rigs/frame.js).
+  //   still, walking, run   cells a second: under `still` it has no heading, at `walking` it is
+  //                         fully in its stride, at `run` the stride is a run's
+  //   turn      how fast the hips come round to the way it is going
+  //   back      how far from the aim it must be going to step backwards, in radians: it starts
+  //             past the second and stops inside the first
+  //   settle    how fast a change of speed stops throwing the body; thrown: radians of lean for
+  //             each cell a second gained; carried: for each it keeps; most: the lean's limit
+  const STRIDE = { still: 0.2, walking: 0.6, run: 3, turn: 14, back: [1.25, 1.9], settle: 6, thrown: 0.035, carried: 0.02, most: 0.2 };
   const ARM_WIDTH = 0.058;
 
   // The player's frame in the overhead view: the figure, the weapon in its hands, the ring it
@@ -78,6 +87,11 @@
     let swapFrom = weapons.rifle;
     let gait = 0;
     let walk = 0;
+    let pace = 0;
+    let hip = 0;
+    let backing = false;
+    const lean = [0, 0];
+    const drift = [0, 0];
     let last = null;
     let heat = 0;
     let wind = 0;
@@ -103,6 +117,11 @@
       last = null;
       gait = 0;
       walk = 0;
+      pace = 0;
+      hip = 0;
+      backing = false;
+      lean.fill(0);
+      drift.fill(0);
       heat = 0;
       wind = 0;
       flash = 0;
@@ -445,6 +464,36 @@
       renderer.worldBatch.add(SHAPES.spike, flare, color, 6 * k, 0, 0, 0);
     }
 
+    // The figure's gait from how it moved this frame: (vx, vz) cells a second, aiming `facing`.
+    // The hips turn to the way it is going, the shoulders stay with the aim, and past a
+    // right angle to the aim it steps backwards instead (STRIDE.back, with slack either way so
+    // that it does not flicker between the two). The body is thrown the way it speeds up.
+    function stride(dt, vx, vz, facing) {
+      const speed = Math.hypot(vx, vz);
+      const ahead = vx * Math.cos(facing) + vz * Math.sin(facing);
+      const right = -vx * Math.sin(facing) + vz * Math.cos(facing);
+      let turned = 0;
+      if (speed > STRIDE.still) {
+        const off = Math.atan2(right, ahead);
+        if (Math.abs(off) > (backing ? STRIDE.back[0] : STRIDE.back[1])) {
+          backing = true;
+          turned = off - Math.sign(off) * Math.PI;
+        } else {
+          backing = false;
+          turned = off;
+        }
+      }
+      hip = damp(hip, turned, STRIDE.turn, dt);
+      walk = damp(walk, clamp(speed / STRIDE.walking, 0, 1), 10, dt);
+      pace = damp(pace, clamp(speed / STRIDE.run, 0, 1), 10, dt);
+      gait += ((speed * dt) / frame.stepLength(pace, backing)) * Math.PI;
+      // drift: the speed it had a moment ago. What it has gained on that throws the body.
+      drift[0] = damp(drift[0], ahead, STRIDE.settle, dt);
+      drift[1] = damp(drift[1], right, STRIDE.settle, dt);
+      lean[0] = clamp((ahead - drift[0]) * STRIDE.thrown + ahead * STRIDE.carried, -STRIDE.most, STRIDE.most);
+      lean[1] = clamp((right - drift[1]) * STRIDE.thrown + right * STRIDE.carried, -STRIDE.most, STRIDE.most);
+    }
+
     // x, z: where the player stands this frame. facing: the way it aims.
     function drawFigure(dt, time, x, z, facing) {
       if (broken) {
@@ -455,9 +504,7 @@
       const state = sim.state;
       const weapon = sim.getCurrentWeapon();
       if (dt > 0 && last) {
-        const moved = Math.hypot(x - last.x, z - last.z);
-        gait += (moved / frame.stride) * Math.PI;
-        walk = damp(walk, clamp(moved / dt / 2.2, 0, 1), 10, dt);
+        stride(dt, (x - last.x) / dt, (z - last.z) / dt, facing);
       }
       last = { x, z };
       stepSpring(gun.kick, 0, 260, 22, dt);
@@ -560,7 +607,7 @@
       const across = (lead[0] - x) * -Math.sin(facing) + (lead[2] - z) * Math.cos(facing);
       turn = damp(turn, clamp((across - (swipe >= 0 ? -0.05 : 0.09)) * 1.1, -0.85, 0.85), 22, dt);
 
-      frame.animate(body, { time, gait, walk, kick: clamp(gun.kick.x * 1.2, -0.1, 0.25), flinch: clamp(flinch.x * 0.03, -1, 1), twist: turn });
+      frame.animate(body, { time, gait, walk, pace, hip, backing, lean, kick: clamp(gun.kick.x * 1.2, -0.1, 0.25), flinch: clamp(flinch.x * 0.03, -1, 1), twist: turn });
       updateRig(body, root);
       emitRig(body, renderer.worldBatch, style);
 

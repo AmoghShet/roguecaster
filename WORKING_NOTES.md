@@ -2075,3 +2075,55 @@ All seven started, fresh context, this checkout (research/ is untracked, so a wo
 Each brief: about 200 searches for the session, at most three researchers at once capped at about 50 each; no project or owner detail in any search or URL; mechanisms and evidence, no recreating a named game.
 I had advised running 06 alone first; the owner chose all at once. When they report: read each file before telling the owner it is done (a note is the session's report, not proof), then update the memory note on the research reports (thirteen, not eight).
 Still to decide, the owner's: a crawl as its own mode, or the rule that overhead work never changes first person lifted on purpose.
+
+## 2026-12-22 17:05 — Owner: C is not on the Controls page, C does nothing after the "overhead" code, the overhead walk is goofy; make the feel "awesome"; four feel research sessions launched
+
+OWNER (2026-12-22): "you press C, right? But it doesn't show up in the controls. It needs to show up in the controls." / "the walk animation in the isometric view kinda looks a little goofy" / "pressing C if I have unlocked it via overhead doesn't seem to work" / "we have the fundamentals sort of nailed on, like the core. We just now need to make the feel of actually playing the game awesome. Like the animation should be awesome, the hit feedback should be awesome, the actual playing itself. If required, launch as many parallel research chat sessions".
+
+Read from code before changing anything:
+- C after the code: by design until now. switchView() needs the licence unless the code itself calls it, so the code turned the view on and C then refused. The owner reads that as broken, and it is the natural reading: the code should open the switch. Fix planned: the code opens the switch (C, the View key) until the page is loaded again; records still need the licence.
+- The walk (my reading, to be shown in pictures before it is called a diagnosis): (1) cadence: moveSpeed 3.0 cells/s over frame.stride 0.5 is six footfalls a second, a scurry; (2) the legs always swing along the aim, so strafing and backing up slide sideways with legs pumping forward; (3) the body above the hips barely moves: 0.02 of bob, no lean, no sway.
+- Feel work on first person will change first person on purpose. The rule that overhead work never changes first person still stands for overhead work; a feel change to first person is its own decision, and the picture test (seeds 3, 7, 11) then needs a new baseline taken knowingly.
+
+Research launched on feel (fresh, this checkout, claude-opus-5-6, one file each, same rules as 06-12):
+- feel-13-impact     local_1d502f88-e29f-4b59-8b81-53ae0d8110ef  research/13-hit-feedback-and-impact.md
+- feel-14-animation  local_c30b7eab-3874-4f96-84d8-6fb9e977c48c  research/14-animating-code-driven-figures.md
+- feel-15-weapons    local_1284aa52-1738-4cab-a320-75982c9fcbc1  research/15-first-person-weapon-handling.md
+- feel-16-sound      local_d459537a-63bb-480b-b020-e55ca9bcb0e5  research/16-combat-sound.md
+Eleven sessions now run at once on 8 GB. ffmpeg is at /opt/homebrew/bin/ffmpeg: motion can be shown to the owner as a short film, not only a strip.
+
+## 2026-12-22 17:20 — Controls line, C after the code, and a candidate walk filmed for the owner (nothing committed or pushed yet; checks running)
+
+Built, in the working tree:
+- Controls page: "Switch View: C (with Relay Sight)" for keys, "View (with Relay Sight)" for touch (js/data/copy.js; the three strings added to V2_OWN_COPY in tests/data-parity.test.js). The key-cap tokenizer in js/ui/overlay.js now makes a name of several capitalised words one cap ("Relay Sight"), as "Belt" already was.
+- C after the code: sim.v3.viewOpened (views.js), set by the "overhead" code, opens the switch until the page is loaded again; sim.canSwitchView() = licence or that. switchView() no longer takes byCode. The phone's View key and strip cell show by canSwitchView(). Records still need the licence (ownsOverhead()), and nothing of the code is kept. The code's note and status line say so. Checked with a real C keydown in the running game (dev/runs/iso.js report, viewKey, now with &code=1 too): after the code with no licence C began and ended the switch; with the licence likewise. tests/overhead.test.js 4b; dev/runs/upright.js expects the key after the code.
+  A switch that is under way when a wave ends waits through the refit and finishes after it (seen in a test whose staged wave ended mid-switch). Not changed.
+- The walk (candidate, the owner has not said yes): the footage confirmed the three faults. New: rigs/frame.js strideLegs places each ankle where the step has it and bends the leg to reach it (two-bone, knee forward), GAIT sets step length 0.42..0.74 cells, duty 0.6..0.38 (a run has both feet off the floor), lift, bob that turns over between walk and run, crouch, sway, shoulder counter-turn; figure.js stride() turns the hips to the way it is going (damped), steps backwards past about 109 degrees from the aim (in at 1.9 rad, out at 1.25), and leans the torso by speed gained and speed kept. Full speed is now about 4 steps a second, not 6. Hostiles still use kit.js stepLegs: untouched. Overhead only.
+- Harness: dev/runs/iso.js act=walk (&keys=KeyW,KeyD,KeyS,KeyA&every=36 walks a square), the report's viewKey with &code. Scratchpad: film.sh "<iso query>" <dir> <frames> (every frame as a JPEG, read out of the page), isoreport.sh, ffmpeg cuts them into a film. ffmpeg has no drawtext here: labels are PNGs made with magick and overlaid.
+- Film sent to the owner: screenshots/feel/walk-before-after.mp4 (seed 4, wave 9, the Quench Hall, face 135, a square of 36 frames a side; close, half speed, game distance). A film needs a fixed &seed: without one each run is a different arena.
+To do after the owner's word on the walk: tune or commit; then the next feel items wait on reports 13 to 16. The katana arm is still owed a strip.
+
+## 2026-12-22 17:23 — Owner on the walk film: "mostly looks awesome"; asked how the legs' direction is chosen
+
+OWNER: "The walk mostly looks awesome. I just have one question. How do you decide which direction to make the legs face? ... the character is moving to the right and then the legs are moving forward ... when he's moving backwards towards the left, the legs is still facing that direction, i.e., so it looks like he's going backwards. I don't inherently have a problem with this. I'm just asking how is it determined."
+
+What they saw is the slack in figure.js STRIDE.back [1.25, 1.9]: back-stepping begins when the travel is more than 1.9 rad (109 degrees) from the aim and ends only inside 1.25 rad (72 degrees). Straight sideways (90 degrees) is inside the slack, so it keeps whichever it was doing: after going ahead it runs forward sideways, after backing it back-steps sideways. Same input, two looks.
+My recommendation, put to them as a question, not built: move the slack past sideways (about [1.9, 2.2]) so that sideways always runs forward and only clearly-away back-steps; with keys the eight directions are then always the same.
+I take "mostly looks awesome" as the yes to keep the walk: commit it locally once the suites finish.
+
+Checks on the working tree (fixes + walk): dev/audit.sh clean (84 scenes x 4 sizes, upright all 97 at five sizes), first person the same at seeds 3, 7, 11. Suites still running under heavy load (load average 13, eleven sessions): tests/districts.test.js failed once on its timing check ("placing a wave ... under 1.6 ms a hostile") and passed alone, 54 of 54. A timing check is not to be trusted while research sessions run.
+
+Research in: 07, 08, 10 reported done and their files are on disk and whole (not yet read through by me); 09's file is on disk, its session has not reported; 06 and 12 paused for their own researchers; 11 working. None committed anything. To do when all are in: read each, then one summary for the owner, and update the memory note on the research reports.
+
+## 2026-12-22 17:25 — Owner: "Keep it as is" (the back-step slack stays)
+
+OWNER, to "Should straight sideways always run forward, whichever way it was moving before?": "Keep it as is". So STRIDE.back stays [1.25, 1.9]: sideways keeps whichever it was doing. Do not raise it again.
+Report 09 (rooms, encounters, bosses) reported done; its file was already on disk. Still out: 06, 11, 12 and the four feel reports.
+Commit messages are written (scratchpad msg-view.txt, msg-walk.txt); committing once the suite run ends.
+
+## 2026-12-22 17:26 — Committed locally: the view switch fixes and the walk (not pushed)
+
+- Two commits on depth, ahead of origin/main fe5afc7 with the notes commits: "The view switch is on the Controls page, and the overhead code opens it" and "Overhead figure: a walk with planted feet, hips that turn, and a body that moves".
+- Checks on that tree: dev/audit.sh clean (84 scenes x 4 sizes, upright all 97 at five sizes); first person the same at seeds 3, 7, 11; every node suite passed except tests/districts.test.js, whose timing check failed in the loaded run and passed alone twice (54 of 54).
+- Not pushed: the owner has not asked. The code list they keep needs one line changed once this is live ("overhead": C then switches the view until the page is loaded again); give them the whole list again then.
+- The local server (8766, pid in the scratchpad's server.pid) is still up for more filming.

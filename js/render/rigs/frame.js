@@ -1,8 +1,10 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
+  const { clamp, lerp, smoothstep } = RC.core.math;
   const { defineRig, resetPose } = RC.render.rig;
-  const { HALF_PI, SIDES, leg, standHeight, stepLegs } = RC.render.rigs.kit;
+  const { HALF_PI, SIDES, leg, standHeight } = RC.render.rigs.kit;
+  const TAU = Math.PI * 2;
 
   // The player's frame, as the overhead view sees it (first person has only its weapon and hands).
   // Lean, hunched forward on long legs, plates down its back, one antenna. Its face is the
@@ -12,8 +14,70 @@
   // Rig space: +X forward, +Y up, +Z right.
   const LEGS = { parent: "pelvis", hip: [0, -0.01, 0.095], thigh: 0.26, shin: 0.3, bulk: 0.095, foot: [0.17, 0.045, 0.095], toe: true };
   const REST = { thigh: 0.55, shin: -1.0, foot: 0.45 };
-  const STEP = { swing: 0.6, lift: 0.6, foot: 0.25 };
   const limbs = SIDES.map(([side, z]) => leg(side, z, LEGS));
+  // Where the ankle is at rest: ahead of the hip and below it.
+  const STAND = {
+    x: LEGS.thigh * Math.sin(REST.thigh) + LEGS.shin * Math.sin(REST.thigh + REST.shin),
+    drop: LEGS.thigh * Math.cos(REST.thigh) + LEGS.shin * Math.cos(REST.thigh + REST.shin),
+  };
+  // The frame's gait, each pair a crawl's value and a run's (pace 0 and 1).
+  //   step     cells one step covers: with the speed it sets how many steps a second
+  //   duty     the share of a stride a foot is on the floor; under half, both are off it between
+  //            steps, which is a run
+  //   lift     how high a foot is carried forward
+  //   bob      the hips' rise and fall. Walking they are highest over the planted foot, running
+  //            lowest: `tide` is the pace across which that turns over.
+  //   crouch   how much lower the hips ride at a run; sway: how far they shift over the planted
+  //            foot; counter: how far the shoulders turn against the stride, in radians
+  //   back     a backward step's length, as a share of a forward one
+  const GAIT = { step: [0.42, 0.74], duty: [0.6, 0.38], lift: [0.06, 0.15], bob: [0.01, 0.024], tide: [0.4, 0.75], crouch: 0.035, sway: 0.012, counter: 0.09, back: 0.75 };
+
+  function stepLength(pace, backing) {
+    return lerp(GAIT.step[0], GAIT.step[1], pace) * (backing ? GAIT.back : 1);
+  }
+
+  // Bends a leg so that its ankle is `x` ahead of the hip and `drop` below it, knee forward.
+  // Returns the shin's lean from straight down, which the foot is levelled against.
+  function reachLeg(pose, side, x, drop) {
+    const a = LEGS.thigh;
+    const b = LEGS.shin;
+    const d = clamp(Math.hypot(x, drop), Math.abs(a - b) + 0.01, a + b - 0.004);
+    const knee = Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
+    const thigh = Math.atan2(x, drop) + Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1));
+    pose[`thigh${side}`].rz = thigh;
+    pose[`shin${side}`].rz = knee - Math.PI;
+    return thigh + knee - Math.PI;
+  }
+
+  // Each foot is put where the step has it and its leg bent to reach it, so that a planted foot
+  // stays where it was planted while the body passes over it. The legs step the way the hips
+  // face, which is the way the frame is going (render/figure.js turns them); `backing` steps
+  // them backwards.
+  function strideLegs(p, anim) {
+    const { walk, pace, gait } = anim;
+    const duty = lerp(GAIT.duty[0], GAIT.duty[1], pace);
+    const travel = 2 * stepLength(pace, anim.backing) * duty;
+    const height = lerp(GAIT.lift[0], GAIT.lift[1], pace);
+    const way = anim.backing ? -1 : 1;
+    for (const [side, , sign] of SIDES) {
+      const phase = (((gait / TAU + (sign > 0 ? 0 : 0.5)) % 1) + 1) % 1;
+      let along;
+      let lift = 0;
+      let pitch;
+      if (phase < duty) {
+        const u = phase / duty;
+        along = (0.5 - u) * travel;
+        pitch = lerp(0.1, -0.3, u * u);
+      } else {
+        const u = (phase - duty) / (1 - duty);
+        along = (smoothstep(0, 1, u) - 0.5) * travel;
+        lift = Math.sin(Math.PI * u) * height;
+        pitch = -0.4 * Math.sin(TAU * u);
+      }
+      const shin = reachLeg(p, side, lerp(STAND.x, along * way, walk), STAND.drop + p.pelvis.ty - lift * walk);
+      p[`foot${side}`].rz = -shin + pitch * walk * way;
+    }
+  }
 
   // The icon's oval is 42 by 50 with a core 20 by 28 and a slit 22 by 4 a little above centre.
   function mask(joint, x, height, width) {
@@ -70,20 +134,32 @@
     ],
   });
 
-  // anim: { time, gait, walk 0..1, kick: recoil travel, flinch: -1..1, twist: how far the
-  // shoulders are turned after the weapon hand, in radians to the right }
+  // anim: { time, gait, walk 0..1: how much it is walking at all, pace 0..1: a crawl to a run,
+  // hip: how far the hips are turned from the aim toward the way it is going, in radians to the
+  // right, backing: it is stepping backwards, lean: [ahead, right] how far the body is thrown,
+  // in radians, kick: recoil travel, flinch: -1..1, twist: how far the shoulders are turned
+  // after the weapon hand, in radians to the right }
   function animateFrame(instance, anim) {
     resetPose(instance);
     const p = instance.pose;
-    stepLegs(p, anim, REST, STEP);
-    const idle = 1 - anim.walk;
+    const { walk, pace } = anim;
+    const idle = 1 - walk;
     const breath = Math.sin(anim.time * 2.1);
-    p.pelvis.ty = anim.walk * 0.02 * Math.cos(anim.gait * 2) - 0.012 * anim.walk + idle * breath * 0.005;
-    p.torso.rz = -0.3 + idle * breath * 0.012 + anim.kick * 0.5 + anim.flinch * 0.25;
-    p.torso.tx = -anim.kick * 0.25;
+    // The right foot is planted squarely under the hip at this point of the stride.
+    const planted = anim.gait - Math.PI * lerp(GAIT.duty[0], GAIT.duty[1], pace);
+    const tide = lerp(1, -1, smoothstep(GAIT.tide[0], GAIT.tide[1], pace));
+    p.pelvis.ty = walk * (lerp(GAIT.bob[0], GAIT.bob[1], pace) * tide * Math.cos(planted * 2) - GAIT.crouch * pace) + idle * breath * 0.005;
+    p.pelvis.tz = walk * GAIT.sway * Math.cos(planted);
     // A positive turn about Y carries +X toward -Z, which is to the left.
-    p.torso.ry = -anim.twist;
-    p.head.rz = 0.26 - anim.kick * 0.3;
+    p.pelvis.ry = -anim.hip;
+    strideLegs(p, anim);
+    p.torso.rz = -0.3 + idle * breath * 0.012 + anim.kick * 0.5 + anim.flinch * 0.25 - anim.lean[0];
+    p.torso.rx = anim.lean[1];
+    p.torso.tx = -anim.kick * 0.25;
+    // The shoulders stay with the aim while the hips turn under them, and swing a little
+    // against each step.
+    p.torso.ry = anim.hip - anim.twist + walk * GAIT.counter * Math.sin(planted);
+    p.head.rz = 0.26 - anim.kick * 0.3 + anim.lean[0] * 0.6;
     // The head keeps to the aim while the shoulders turn.
     p.head.ry = anim.twist * 0.7;
   }
@@ -91,7 +167,7 @@
   RC.render.rigs.frame = {
     rig: frameRig,
     animate: animateFrame,
-    stride: 0.5,
+    stepLength,
     shadow: 0.4,
     // Where a weapon hangs from: the point that is the eye to a first-person weapon's model, at
     // the base of the figure's neck. With it there, a weapon at rest sits in front of the chest.
