@@ -2314,3 +2314,24 @@ Mine since the last entry:
 - Films being recorded now (showreel.sh before/after into scratchpad/reel; cut-reel.sh cuts them): blades, weapons in the hand with a READY mark, hostiles' feet, the health ring, hurt in two weights, the overhead hit mark.
 Still to do: the sound fork's report and diff; run everything together (suites, audit with the four-card refit, both views by eye); retake the first-person baseline; commit the forks' work and the screens; update FEEL_AND_LOOP_PLAN.md's status; films to the owner; remove the worktree and stop its server.
 Not built, by the plan's own terms: F21 (needs three sketches first), F23's ring-switch override and F24 the slower view bob (owner's calls).
+
+## 2026-12-22 21:21 — The plan is built and committed locally (a345d83 and three before it); the last full audit is running; nothing pushed
+
+Commits on depth since origin/main fe5afc7 (none pushed): bec9721 Controls line and C after the code; 195c832 the overhead walk; 951755f springs and hit stop by the clock; f725b54 hits, hurt and kills; a2ba9de the frame as a character and weapons that say when they are ready; 32a5085 hostiles' planted feet; a345d83 loop changes, the sound mix, settings for shake and flashes; plus notes and the plan file (ddd51b4, updated in a345d83 with what was built).
+
+The sound fork's report, which I read and accept on measurement, not on ears: audio.js MIX (groups guns/body/threats/world at 0 dB into master, out at -3.42 dB, a DynamicsCompressor limiter threshold -6 dB ratio 20 attack 3 ms release 100 ms; ducks: a Sighter, Ram or Arrestor tell takes guns -3 dB and music -4 dB while it sounds, a Shade's stir music -4 dB for 1.05 s, being hurt guns, world and music -4 dB for 0.25 s, never the threats; falls 20 ms, returns 120 ms); trims in audio.js because v1's volume table is pinned (rifle +5.6 dB so it is 3.0 LU under the shotgun, sighterAim +2, ramPlant +1, ringThrow +2, shadeStir +7); tells keep 0.7 of their level at any distance; five new sounds made by tools/synth-sfx.js into assets/audio/v3 (braced_hit, windup_brute, windup_bulwark, windup_skulker, windup_shade) and registered in v3.js SOUNDS; wind-ups are played by audio.js on the existing enemyAttackStarted event, stretched 0.6 to 1.6 times so the blow in the sound falls with the strike, three at once, none beyond 6 cells, cut when the attack is; resume on visibilitychange and pageshow. Its scratch harness: scratchpad/snd/mock.js.
+What it could not know: what any of it sounds like; whether the limiter pumps the music under rifle fire; the Ram's plant on a phone speaker (still about -35 LUFS above 500 Hz: level cannot fix it, the sound would need remaking); the resume path on a real iPhone.
+
+Integration, done by me on the whole tree:
+- Every node suite passes (twice), tests/supplies.test.js 24, twists 55, settings 30, districts' timing check included.
+- dev/runs/audio.js in the Browser pane on the real engine: 42 sounds decode, the context runs, left and right are placed (4 cells right: L 0.117 R 0.383), nine quick rifle shots with no error, no console error.
+- The real page boots on the local server: 104 scripts, no fatal, no console error.
+- The interface audit: clean at the four sideways and desktop sizes with the four-card refit (768 controls). Upright phones first failed at 390x664, 375x548 and 360x640: with six settings "Reset to defaults" fell off the second screen. Fixed in styles/main.css: one line a setting up to 700 px of height, and under 600 px Back and Reset side by side; dev/runs/upright.js now lets two rows stand beside each other. All five upright sizes then passed 0 failed (scratchpad upright.sh). A last full audit of the committed tree is running.
+- The first-person picture baseline was retaken on purpose from this tree and repeats byte for byte: scratchpad t3/built-{3,7,11}.png. The old one (t3/before-*) no longer applies.
+- The worktree copy is removed and its server stopped. The main server (8766) is still up for the audit.
+
+Sent to the owner: hit-reaction-in-a-crowd.mp4, frame-blades-before-after.mp4, weapons-in-hand-before-after.mp4, hostile-feet-before-after.mp4, health-ring.png, overhead-hit-mark.png, loop-changes.png (all in screenshots/feel/). Not sent: a picture of hurt in two weights (a still cannot show bands that differ in how long they last); it has to be felt in play.
+
+Defaults I chose where the plan left the owner a call, to be told to them: carriers; the Hunter on 10, 15, 20 and every fifth, paying 30%; the hit reaction at the quiet strength; every offered feel item built except F21, the ring switch and F24.
+Wording the forks could not change, still as it was: the refit's "The Relay surfaced three modules" (pinned to the first game) and the Scavenger Protocol's "+25% pickup drop chance".
+Things only the owner can judge: every sound; everything on the phone; whether the 50 ms hold on heavy kills is welcome; whether the hit reaction should be the stronger one.
