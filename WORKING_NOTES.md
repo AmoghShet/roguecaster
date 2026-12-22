@@ -2231,3 +2231,25 @@ The plan put to them (proposal):
 3. Health where the eyes are: the ring already under the frame shows health, overhead only. A picture first.
 4. Bosses, theirs and later, grown from what exists: the Hunter twist's shape for "at set waves"; a district's far block for "in an area that unlocks", the waves still landing. One rule needs an exception: the lance and the katana kill whatever they hit. Not to be designed until they say.
 Not in it: anything that changes the loop, the refill, doors, loot piles.
+
+## 2026-12-22 19:43 — Owner: the four items work, but I am ping-ponging; they want small tweaks to the loop itself, and more of them
+
+OWNER: "These work for me, but then right now you're ping ponging between two extremes." First tack-ons as an afterthought; then a rewrite of the core; now nothing in the core at all. "When I say core loop ... it could be as small as tweaking like a few things here and there." "I like all the ideas of the plans that you've shown so far ... But there needs to be more, man."
+So items 1 to 3 stand (feedback from above, the frame as a character, health at the ring); 4 (bosses) is agreed as theirs and undecided.
+
+Rules read from code this time, which the tweaks stand on:
+- A kill banks its marks at once (combat.js). A kill outside the Foundry drops a field tool with a flat 10% chance, whatever the hostile (pickupDropChance 0.1; dropsFieldTool: none in the Foundry once districts are open, none from Mites). An elite drops no more than anything else.
+- Field tools: Medi Gel (22 health at once), Barrier Cell, Overdrive Canister, Shock Ampoule, Coolant Capsule.
+- The cache (from wave 5): ONE ring a wave, on the most open dry floor of the NEWEST ground, away from the frame; opened by kills made from inside it; its prize at the refit is an intercept (a module that answers the formation ahead) plus what its district adds: Quench Hall an overclocked card, Slag Deep a 50% chance of an armament, Synod Vault tempering open at that refit. The Foundry adds nothing.
+- Formations from wave 7, drawn before the refit, which names them; a wave lands on floor within 22 cells of the frame, marked for 3 s; it is the same wave wherever it lands.
+- Annexes from wave 8 every third wave, every wave from 20.
+- The Hunter twist (a bought directive): one larger marked hostile, a Scout joining every 6 s, the wave going on.
+
+Tweaks put to them (my ideas, built from the above; nothing measured, numbers to be found):
+5. A cache in every open district, not only the newest: where the fight ends decides which prize can be gone for.
+6. Marked hostiles carry the drop: an elite always drops a tool, ordinary kills less often, the total about the same.
+7. Each district leans its waves: a share of a wave landing there is that district's own hostiles. Which hostile belongs where is theirs to say; the fixed order of first sightings must hold. (One research session's scripted runs found the newer districts two to three times safer than the Foundry; not re-run by me.)
+8. New ground arrives occupied: one marked hostile stands in each new annex until the frame comes for it or it is the last alive; waves land as always. The smallest version of their "boss in an area that unlocks".
+9. An opened cache adds a fourth card to the refit: more choice, not more power. (The scripted player found the place helps and the card does not; whether a person bothers with caches is the owner's to tell me.)
+10. A marked heavy at set waves, unbought: the Hunter's shape at, say, the wave each district opens. The smallest version of their "boss at set waves".
+Untouched by all of them: the 8 seconds, waves landing round the frame, the refill, the endless run.
