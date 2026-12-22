@@ -2041,3 +2041,11 @@ The whole table: boomstick lance mortar katana payday ironframe rapidfire overhe
 - The owner was given the list of codes for their notes app (27: boomstick lance mortar katana payday ironframe rapidfire grenades nofog overhead arrestor ramrod sighter shade mites purge breach siege gunline hunt swarm mixed warp## demo unlockall tutorial resetall; and "stats" on the phone's pause line for the readout).
 - Still owed: the katana cut sized to the figure (a strip for the owner's yes before building); a line for C on the Controls page; the iPhone volume fix is unconfirmed on their device.
 - The local server (8766) is stopped.
+
+## 2026-12-22 16:53 — The code fixes are published (origin/main fe5afc7)
+
+OWNER, to "Want me to push the code fixes, including the wave## to warp## rename, to the main game?": "Push the fixes".
+
+- `git push origin depth:main`, fast-forward 417ea63..fe5afc7 (4b08d74 the codes, fe5afc7 notes). Live check: all 107 files the same as fe5afc7, the old test address 404. The live page boots: 103 scripts, no console error, 27 codes, "warp##" in and "wave" gone, the new notes for "overhead", the formations and the Archive, Relay Sight at 1,500.
+- depth is this entry's commit ahead of origin/main (notes only, not pushed).
+- Still owed, unchanged: the katana cut sized to the figure (a strip for the owner's yes first); a line for C on the Controls page; the iPhone volume fix unconfirmed on their device.
