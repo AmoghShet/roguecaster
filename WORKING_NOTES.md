@@ -2335,3 +2335,7 @@ Sent to the owner: hit-reaction-in-a-crowd.mp4, frame-blades-before-after.mp4, w
 Defaults I chose where the plan left the owner a call, to be told to them: carriers; the Hunter on 10, 15, 20 and every fifth, paying 30%; the hit reaction at the quiet strength; every offered feel item built except F21, the ring switch and F24.
 Wording the forks could not change, still as it was: the refit's "The Relay surfaced three modules" (pinned to the first game) and the Scavenger Protocol's "+25% pickup drop chance".
 Things only the owner can judge: every sound; everything on the phone; whether the 50 ms hold on heavy kills is welcome; whether the hit reaction should be the stronger one.
+
+## 2026-12-22 21:21 — The last full audit of the committed tree is clean; servers stopped
+
+dev/audit.sh on a345d83: 84 scenes x 4 sizes, 0 issues (768 controls); upright all 97 passed at 390x664, 390x763, 375x548, 360x640, 430x839. Both local servers are stopped and the worktree is gone. The tree is clean; depth is ahead of origin/main fe5afc7 by the commits listed in the last entry. Asked the owner whether to publish to the main game.
