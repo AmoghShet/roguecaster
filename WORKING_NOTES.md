@@ -2747,3 +2747,14 @@ TWEAKS TO KEPT BOSSES, only the ones I think are necessary:
 Left alone on purpose: the Assay and the Die.
 
 Films to make: bellows, tongs, blackheat, governor. Same recipe as before (dev/runs/bosses.js, bfilm.sh, cut.sh): title, model on the turntable beside the frame, the act in first person, the act on the table from above.
+
+## 2026-12-23 19:00 — New boss concepts built in dev/runs/bosses.js and being filmed: the Bellows, the Tongs, the Black Heat. Changes to the design note above.
+
+Changed since the design note (mine):
+- THE GOVERNOR is dropped before any model: a spinning sweep wants to stand in the middle of a room, which makes it nearly static, and its ball-on-an-arm reads as the Flail the owner turned down. Not pitched.
+- THE BELLOWS: the out-breath is now a flame that SWEEPS round with it (about 0.9 rad/s), not a fixed jet. Close in (inside about 3 cells) a walker can keep ahead of it; far out the flame is faster than a walk. So the in-breath that drags the frame close is what makes the out-breath survivable, and a pillar stops both. In film: drawn in from 6 cells to 2.5, round ahead of the flame, then behind a pillar where the streaks stop.
+- THE TONGS is the Foundry's overhead crane, not a walking machine: a bridge beam from wall to wall under the ceiling, a carriage on it, a chain, a pair of tongs. Under a 1.5 ceiling it cannot lift a hostile clear, so it clamps one, drags it on a run-up and slings it along the floor at where the frame stood when the run-up began (about 5.5 cells/s). In film: sling 1, sidestep; the frame then shoots down the brute it is going for, the jaws close on a wreck; it goes to the third, sling 2.
+- THE BLACK HEAT builds on what the game has: the "blackout" twist already takes the site's lamps down and leaves live lights (scene.js BLACKOUT_LIGHT). Flank plates face outward so a scar shows from eye height.
+- THE MILL needs no tweak: its act already throws it back a cell when a lamp breaks and sends a fan of swarf with a gap to step into. So the tweaks are two: the Riser (always hurt-able, half through the grates; no other hostiles in its wave) and the Swarf (quicker as it is cut down).
+Code: three rigs (bellows; tongs = carriage + head + three real hostile rigs through RC.render.actors; blackheat) and three acts; HALL list gains them (need &wave=11); stage() dims the table's lamps for an act marked dark. Tools: scratchpad batch-3.sh films them; cut.sh has their titles and captions (copies in pitches/bosses/tools/).
+Pictures checked so far: models on the turntable; the Bellows mid-sweep in both views; the Tongs dragging a scout in first person; the Black Heat lit by scars in both views.
