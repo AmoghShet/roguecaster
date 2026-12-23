@@ -2857,3 +2857,27 @@ Files (not committed; pitches/ is excluded): pitches/bosses/intros/{riser,blackh
 TO SAY WITH THEM (mine): they are staged, not playing code; no sound. They run 7.6-9.4 s; report 18 could only measure intros of 1.3 s (Nuclear Throne), about 3.3 s (Isaac) and about 4.6 s plus dialogue (Hades), and found most run-based games let players skip or shorten them, usually added after release (Windblown skips after the first showing; Mortal Sin plays at double speed after the first). So these are first-meeting length. My recommendation: the whole film the first time a save meets a boss, a 2-3 s cut (last beat and the name) after that, any button skips. Theirs to decide.
 Weak points I know of: the Mill's turn of the lens shows the wall at arm's length for a third of a second; the name card sits over the frame or the boss in the Riser, Die and Salamander films; the Assay's first shot is wide and the frame is small in it.
 Not done: nothing in the game. No product code changed; only WORKING_NOTES.md changes in git.
+
+## 2026-12-24 00:58 — Owner threw out the first intros; all seven redone as the boss alone, no player, no text
+
+Verbatim: "I want these cutscenes to be purely focused on the boss itself. No player character, no text. Just ominous. Like character introductions, essentially. These are bad. I want it to be very atmospheric, and I don't want the player character to be visible at all."
+What was wrong with the first set (my reading): each one was a small lesson in the fight, with the frame's figure in it and a line of words under every shot. They want a presence, not an explanation. Saved to memory: roguecaster-boss-intros.md.
+I read "no text" as no name on the picture either; said so to the owner; theirs to say if they want one.
+
+THE NEW SEVEN (boss only; each ends on a hard cut to black):
+- Riser: a glow comes along under the floor and stops; the floor cracks; the boring head comes up turning, the column rises slowly to the ceiling, bends over and looks down the lens.
+- Black Heat: the lamps go out down the hall; then it is seen three times by its own heat alone, standing still each time and each time nearer (8 cells, 4, then at the lens). It is never seen to move.
+- Assay: one black figure is cast up through the floor, two more behind it; heads down; then all three look up at once, visors light, and they come. (It is the frame's shape in black: that is the boss as approved, not the player.)
+- Die: blocks of wall rise and sink in the dark like breathing; one is the Die; its mould opens; the press lifts and comes down.
+- Mill: far down a black gallery three lamps come on one at a time; the rolls begin to turn; it comes on until it is the whole picture.
+- Swarf: filings on a floor; one stands on end, then all, turned the same way; they go to one place and are one body; it draws in tight and comes at the lens.
+- Salamander: far off across the slag; its length slides by under the crust, fins up; it goes down; it comes up at the shore in front of the lens, jaw open, and looks.
+
+HOW. dev/runs/bosses.js: the old intros, the frame's figure, bang/once/kicks are gone. New helpers: mood({site, ambient, fog, haze, exposure, vignette}) sets the picture's light every frame (the scene resets its look each frame; look.fogColor is the haze colour); drift(...) is sparks or dust hanging in the air. An intro is now { length, draw(t), shot(t), [cast(t)] }. The Salamander's act takes more from whoever calls it: under(t) (how far it has sunk), nod(t) (the head's own tilt), DIM (its lamp, wake and belly glow), SEAM. Riser moved to (50,26): at (47,26) a ceiling lamp sat right over its head.
+What made them read as ominous rather than as a demo: the site's lamps nearly out (site 0.02-0.2), a dark haze, the boss lit only by itself, a faint light BEHIND it so it stands dark against something, a low lens looking up, few and long shots, and stillness before the one move. Close-ups of flat faces (the Die's mould, the Mill's rolls) look like boxes: kept to medium distance.
+Cut: cine-cut2.py: 50 px bars, 0.7 s up from black, hard cut to black, 0.9 s of black; no words. It lays a stand-in bed of sound (brown noise and low tones swelling, a knock on the cut and on a few events); --silent leaves it out. It is NOT the game's sound.
+batch-5.sh lengths now: riser 270, blackheat 282, assay 270, die 276, mill 270, swarf 258, salamander 270 frames.
+Files: pitches/bosses/intros/*.mp4 overwritten (9.0-9.8 s each). Sent: the Salamander first, as a sample, then the other six. Checked: each cut film watched as a tiled sheet.
+Weak points I know of: the Die's mould is a flat lit square; the Mill's far end is redder and brighter than the rest; a pale ceiling panel stays faintly lit in the Black Heat's dark; the Assay's two rear figures are hard to see until their visors light.
+Earlier point still open: these are 9 s; report 18 measured 1.3-4.6 s and found most games let players skip or shorten.
+No product code changed. Only WORKING_NOTES.md in git.
