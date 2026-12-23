@@ -2903,3 +2903,10 @@ IF THIS IS PICKED UP AGAIN (only if the owner says so), what they actually asked
 - Mill: keep the one take; make the approach very slow and drawn out; no quick zoom.
 - Riser, Assay, Die, Swarf: not started in round 3. Their round-2 notes above stand.
 - Keep every earlier version before making a new one.
+
+## 2026-12-24 01:25 — Earlier drafts of the Salamander, Mill and Black Heat intros put back from the owner's Downloads
+
+The owner had saved the round-2 films: ~/Downloads/{salamander,mill,blackheat}.mp4 (8.98 s, 9.50 s, 9.70 s; byte sizes match the round-2 files I cut: 5739424, 5103121, 4566753). Looked at each before copying.
+Done: the round-3 films moved to pitches/bosses/intros/rejected-round3/ (kept, not deleted); the three from Downloads copied (not moved) into pitches/bosses/intros/. So intros/ now holds the round-2 draft of all seven.
+NOT done, and not to be done unless asked: dev/runs/bosses.js still has the round-3 code for intros.salamander, .mill and .blackheat. The round-2 code for those three is in this session's transcript only. The films are back; the code that made them is not.
+The intro work stays stopped until the owner says otherwise.
