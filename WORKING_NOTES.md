@@ -2545,3 +2545,10 @@ RESEARCH, started on the owner's word ("fire up a separate research sessions/cha
 - boss-19-fps      local_ac3185f2-2609-42c3-b077-fc245ba11e9d  research/19-boss-design-in-first-person-shooters.md
 - boss-20-raycast  local_2111cb4a-78ff-483f-a25f-e484b2661869  research/20-bosses-in-raycast-and-early-3d-shooters.md
 When they land: read each summary, report findings to the owner without editorialising (memory: report-findings-without-editorialising), then say separately what I would change in the boss set because of them.
+
+## 2026-12-23 17:27 — Films of the three replacement bosses cut and sent; Riser and Mill films re-cut with their new captions
+
+Sent: pitches/bosses/films/{runner,swarf,wire}.mp4 and stills/{runner,swarf,wire}.png. Re-cut, not re-sent: films/riser.mp4 (title now "WAVE 5 · THE FIRST BOSS · OPENS QUENCH HALL") and films/mill.mp4 (title "A SEALED STRAIGHT GALLERY, NO WAY ROUND"; the pictures are unchanged).
+My own read of the three films before sending: the Slagrunner reads clearly in both views (the ring, the way out, the run at the frame). The Wire reads on the table; in first person the spools pass very close to the lens. The Swarf is the weakest picture: its shards are cones and read as a field of spikes more than as filings in one body; the idea (a body that shrinks as it is shot, swings wide, lunges down a line) is there, the look is not.
+Roster as it stands, none of it decided by the owner beyond the kept four: 5 Riser; 10 Slagrunner (candidate); 15 Assay; 20 Die; hidden: Mill, Swarf (candidate), Wire (candidate).
+Waiting on: the owner's view of the three; the four research reports (17-20).
