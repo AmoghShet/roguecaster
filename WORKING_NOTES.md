@@ -2766,3 +2766,22 @@ Checked on contact sheets, and fixed before sending: the Bellows' first-person c
 What the films are: staged concepts, not playing code. Every number in them is a first guess.
 Pitched with them: wave 10 = the Tongs (my pick: the one capstone that uses the wave; its wave is thin, only what it throws) or the Bellows; the Black Heat as a hidden boss; whichever of Tongs/Bellows is not wave 10 can be a hidden boss. Tweaks: the Riser always hurt-able (half through the grates) and alone in its wave; the Swarf quicker as it is cut down. Not pitched: the Governor (dropped).
 Open for the owner: which is wave 10; any of the three out; whether the two tweaks stand.
+
+## 2026-12-23 19:27 — Owner on the three new films: Tongs out, Bellows out, Black Heat approved with three requirements; "List all the approved bosses once."
+
+Verbatim: "The tongs suck". "The bellows is also sucks cause it takes control away from the player + the stray on how to deal with it is similar to that of the previous mirroring boss". "Love black heat. It's just that it needs to be telegraphed better in FPS mode. And it shouldn't just default to stranding around the player. And killing it should make the lights come back on." "List all the approved bosses once."
+(Read as: "strategy" for "stray", "strafing" for "stranding", the mirroring boss = the Assay.)
+
+APPROVED, as of now:
+- Wave 5: THE RISER. Opens Quench Hall. The easy first boss. Lives under the floor, comes up where the frame stood.
+- Wave 10: none yet.
+- Wave 15: THE ASSAY. Opens the Synod Vault. Black copies of the frame walk its path behind it and fire its shots.
+- Wave 20: THE DIE. Raises and sinks blocks of wall, pours a line of metal, hurt at its open mould.
+- Hidden: THE MILL. A sealed straight gallery, no side passages; a wall of iron coming on.
+- Hidden: THE SWARF. The filings as one body; its size is its health.
+- Hidden: THE BLACK HEAT. A dark chamber; seen by gunfire and by its scars. To change before it is built: (1) a clearer warning in first person, (2) more than circling the frame, (3) its death brings the lights back.
+Out, all rounds: the Gate, the Flail, the Hand, the Crucible (mine, set aside), the Slagrunner, the Wire, the Tongs, the Bellows; the Governor never shown.
+Not answered: my two tweaks (Riser hurt-able under the floor at half; Swarf quicker as it is cut down). Not applied unless the owner says so.
+
+Rules added by this round (theirs in substance): a boss must not take control of the frame away from the player (no pulling the frame about). Two bosses may not share how they are dealt with: walking ahead of a thing that follows is the Assay's.
+Memory updated: roguecaster-design-pillars.md.
