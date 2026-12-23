@@ -2339,3 +2339,7 @@ Things only the owner can judge: every sound; everything on the phone; whether t
 ## 2026-12-22 21:21 — The last full audit of the committed tree is clean; servers stopped
 
 dev/audit.sh on a345d83: 84 scenes x 4 sizes, 0 issues (768 controls); upright all 97 passed at 390x664, 390x763, 375x548, 360x640, 430x839. Both local servers are stopped and the worktree is gone. The tree is clean; depth is ahead of origin/main fe5afc7 by the commits listed in the last entry. Asked the owner whether to publish to the main game.
+
+## 2026-12-23 10:10 — Owner: "Where can I test it?" Served from this Mac
+
+The build is not published, so it was served from this Mac for them: python3 -m http.server 8766 from the project root (pid in the scratchpad's server.pid), answering on localhost and on the Mac's address on the home network (firewall off), which a phone on the same Wi-Fi can open. A save there is its own (a different address from the live site), so the codes are the way in: unlockall, overhead, warp10 for the first Hunter wave. Still not pushed; the publish question stands unanswered and was not asked again.
