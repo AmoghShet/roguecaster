@@ -2910,3 +2910,26 @@ The owner had saved the round-2 films: ~/Downloads/{salamander,mill,blackheat}.m
 Done: the round-3 films moved to pitches/bosses/intros/rejected-round3/ (kept, not deleted); the three from Downloads copied (not moved) into pitches/bosses/intros/. So intros/ now holds the round-2 draft of all seven.
 NOT done, and not to be done unless asked: dev/runs/bosses.js still has the round-3 code for intros.salamander, .mill and .blackheat. The round-2 code for those three is in this session's transcript only. The films are back; the code that made them is not.
 The intro work stays stopped until the owner says otherwise.
+
+## 2026-12-24 01:56 — Intro work resumed at the owner's word; round 4 verdicts and the round 5 films
+
+Owner: "Now make updated versions of these intros. First, do it so for the ones I approved, and then, based off of my inputs, make the ones for the ones I outright rejected." Approved (to update): Salamander, Riser, Black Heat, Mill, Swarf. Outright rejected (to rework): Assay, Die.
+Kept before changing: pitches/bosses/intros/round2/ (all seven round-2 films), intros/round4/ (my first tries this round), tools/bosses-before-round4.js, bosses-round4.js, bosses-round5.js.
+
+ROUND 4 (my first tries) AND THEIR VERDICTS, verbatim in part:
+- Salamander (I made it stay under through the pass and end on a slow sink): "Nope, the salamander is worse now. I want it like Jaws, like how you have your stereotypical shark fin slowly from bottom come up and then dive back in. I want the first draft film, the only change to be instead of it looking like it's just moving in the same plane without going up or down, that it starts off lower, comes to the level that we actually see in the ... draft that you made, and then dip back down slowly instead of dipping down fast like you did."
+- Black Heat (draft opening, then visible dashes with sparks and a glowing slit): "it's not intimidating at all. It's not scary. I like the lights going out a bit, but then the scuttle is just so ... comical."
+- Mill (slow one take, 20 s): "near perfect. The only thing I would change is change nothing until like the first 18 seconds. Instead of the mill just coming to a static camera ... a second more of the camera whooshing back as the mill chases."
+- Riser (smoothed, teeth, new sound): "The riser is just bad ... you've put the exact same thing that you had done before, even though I asked you to oomph it up a little bit. All you've done is change the audio."
+- Also: "Stop being sycophantic and actually, think critically."
+Then, on the next versions: Salamander "much more in the right direction. Now make the rise and the dip more smooth." Mill (chase 1.56 s from a standing start): "we've gone too much in the other direction. Like it needs to be faster than this."
+
+WHAT EACH IS NOW (round 5, all sent):
+- Salamander: the round-2 code restored exactly (checked frame against frame with the round-2 film), cut with cine-cut2.py as round 2 was. ONE change: under(t, back). It starts 0.75 under, comes up to the draft's level over 0.6-3.6 s, goes down over 4.5-6.3 s; each part follows the one ahead (its time is t - back/3.2), with pitch from the slope, so the whole body goes over in one arc. The act's draw now passes piece.back to under(), has a pitch() hook, and fades the wake and shadow instead of switching them. Shore rise and bite unchanged.
+- Mill: the round-3 one take slowed: WALK keys creep 13 -> 2.9 cells over 3-15 s, lamps at 4.6, 8.4, 12.2 s, no change of lens, rolls from 16.4, GO 18.6. Chase: come = 12.9(k - 0.1(1-e^(-k/0.1))), lens = +11(k - 0.12(1-e^(-k/0.12))): about 1.2 s at full speed, caught at 19.78.
+- Riser: rebuilt second half. Rig: the three big teeth are on joints tooth0-2 (default pose keeps the old lean, so the fight film is unchanged). Glow lifts a floor plate as it passes; OPEN 3.7: plates thrown end over end (beam), flash, sparks, ring; segments telescope (seg ty) and punch out at 4.25, 4.6, 4.9 with a ring of sparks each; the last drives the bit into the roof (dust, pieces, grinding sparks); FREE 5.9 pulls out; BARE 6.5 teeth open; BEND 7.4; SNAP 8.95 teeth shut on the lens; cut 9.04. The lens steps up with each punch.
+- Black Heat: draft opening untouched (0-3.3 s). After: never lit, no sparks. A pale doorway at the far wall (slab at f 8.44 plus a cold light) is the only light; WAY keys take it off to the right, across close in front (5.6-7.4), round behind, and in from the left to stand at the lens by 9.3; a foot taps twice (leg1.rx); HEAT 10.4; it rears (body.rz); LUNGE 12.1. Sound carries its feet all the way round.
+Sound: sound.py (numpy/scipy) builds each film's sound from cues; cine-cut3.py muxes it. The Salamander alone still uses cine-cut2.py's round-2 drone, because the owner said the only change was to be the level.
+
+LESSONS (mine): read each note for the smallest change that satisfies it and say back in one line what I will change before building; when they say "the only change", restore the old code and prove it matches before touching it; when they ask for more force, make it visible on screen, not in the sound; a creature seen clearly and moving fast is comic, so hide it.
+Still to do this round: Swarf (richer, same idea), Assay (rework, keep its start), Die (complete rework).
