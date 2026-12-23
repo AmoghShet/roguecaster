@@ -2522,3 +2522,26 @@ How it is done (dev/runs/bosses.js, rewritten):
   Learned: the weapon lens's far plane is 8, so a studio has to sit inside that (hence the diorama's scale). Its batch holds 256 of each shape. Lamps show as a glow in the fog where they are in view. Dark machines need a mid-grey ground, not a black one, to be read. In the arena a clip needs a clear lane from boss to frame (three cells wide, six long) or a pillar ends up in front of the lens.
 - The Flail's chain is worked out once, kinematically: the ball turns round the last corner the chain has caught on what chain is left; wound short it hangs with the core open, then the path is played back the other way.
 Not decided by the owner: any boss, any number. Not built: anything in the game.
+
+## 2026-12-23 17:26 — Owner's verdicts on the seven boss films; three replacements under way; four research sessions started on their word
+
+VERDICTS (theirs, after watching the films):
+- THE RISER: liked, and it moves to WAVE 5 as the intro boss ("the riser works best as the intro boss"). So wave 5 = Riser (opens Quench Hall), and wave 10 needs a new boss.
+- THE ASSAY: liked ("The essay is a good boss fight"). THE DIE: liked. Both stay (15, 20).
+- THE MILL: liked as an idea, with a rule: "we have to ensure that it's always in a line with no side passages that the player can escape from". So: a sealed straight gallery, no side passages, no way round.
+- THE GATE: out. "very static", "a little too bland", does not teach movement, and "in first person view, it's going to be hard... to actually time and dodge the side hammers".
+- THE FLAIL: out. "looks a little broken. I don't even understand it. I don't like the idea of static bosses like these. They should be dynamic enemies."
+- THE HAND: out ("Not too happy with the hand as well").
+- On my designs as a whole: "all of these bosses tend to have the same wait for something to happen and then attack. You seem to want to gravitate towards that." "redesign and replace all the bosses that I didn't like."
+RULES drawn from that (theirs in substance): no static bosses; a boss is a dynamic enemy; bosses teach movement; not "wait for an opening, then attack"; an attack must be readable and dodgeable in first person.
+Replacements built as concepts (mine; in dev/runs/bosses.js; being filmed; none shown to the owner yet): all three move the whole time and can be hurt at any time.
+- THE SLAGRUNNER (wave 10, opens Slag Deep): a fast sled with a pot of slag that pours a burning trail; it rings the frame in; the frame gets out before the ring closes; it then runs straight at the frame.
+- THE SWARF (hidden): the Foundry's filings as one flowing body; its size is its health; every shot cuts some away; heavy, so it swings wide at a turn; draws into a spear and lunges down a marked line.
+- THE WIRE (hidden): two spools carrying a cutting wire between them; they run past either side of the frame; a pillar in the wire's way parts it; or the frame goes round the outside of one spool; kill one and the other whips the loose wire.
+- They are staged at &wave=11, where the map has a clear hall 10 cells square (probe: wave 1 largest clear square 4, wave 6: 5, wave 11: 10, wave 16: 11).
+RESEARCH, started on the owner's word ("fire up a separate research sessions/chats with Opus 5.6 on how to build interesting boss design", then two more named by them): four sessions, each writing one report, each told to keep the project's name out of web requests, to cap any fan-out at three researchers of 55 searches, to change nothing else and commit nothing, and to report findings and options without a verdict.
+- boss-17-dynamic  local_6abb76e0-4cbc-4a01-985a-2e8a25d011f3  research/17-bosses-that-never-stop-moving.md
+- boss-18-events   local_4a196331-533d-4efc-b3e3-29f762c21792  research/18-boss-events-hidden-bosses-and-rewards.md
+- boss-19-fps      local_ac3185f2-2609-42c3-b077-fc245ba11e9d  research/19-boss-design-in-first-person-shooters.md
+- boss-20-raycast  local_2111cb4a-78ff-483f-a25f-e484b2661869  research/20-bosses-in-raycast-and-early-3d-shooters.md
+When they land: read each summary, report findings to the owner without editorialising (memory: report-findings-without-editorialising), then say separately what I would change in the boss set because of them.
