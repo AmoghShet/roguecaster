@@ -2,14 +2,15 @@
 
 // A controller, driven through the real reader (js/ui/pad.js) with a stand-in for the browser's
 // own: navigator.getGamepads is replaced by one that returns a pad this run moves by hand.
-//   ?run=pad   checks play in both views, the menus and the page's words, and prints a report
+//   ?run=pad   checks play in both views, the menus, the page's words and the hand-over to and
+//              from keys, mouse and touch, and prints a report
 RCDEV.runs.pad = async function (api) {
   const { RC, sim, state } = api;
   const { PAD_RULES, OVERHEAD_RULES } = RC.data.v3;
   const report = [];
   const check = (label, ok, detail = "") => report.push(`${ok ? "ok  " : "FAIL"}  ${label}${detail === "" ? "" : `   (${detail})`}`);
   const root = document.documentElement;
-  const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, start: 9, rs: 11, up: 12, down: 13, left: 14, right: 15 };
+  const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, start: 9, ls: 10, rs: 11, up: 12, down: 13, left: 14, right: 15 };
 
   const pad = { id: "Xbox Wireless Controller (STANDARD GAMEPAD)", connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
   let plugged = true;
@@ -34,30 +35,91 @@ RCDEV.runs.pad = async function (api) {
   };
   const turned = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
   const cursorAt = () => document.querySelector("#overlay [data-cursor]");
+  // How many times the menu's cursor moves over these frames.
+  const moves = (frames) => {
+    let count = 0;
+    for (let i = 0; i < frames; i += 1) {
+      const before = cursorAt();
+      api.pump(1);
+      count += cursorAt() !== before ? 1 : 0;
+    }
+    return count;
+  };
+  const seconds = (time) => Math.round(time * 60);
+  const shown = (which) => [...document.querySelectorAll(`.instruction-grid[data-for="${which}"]`)].some((node) => node.offsetParent !== null);
+  const setsShown = () => ["keys", "touch", "pad:xbox", "pad:playstation"].filter(shown).join();
+  const point = (type, x, y, kind = "mouse") => document.body.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerType: kind, pointerId: kind === "touch" ? 7 : 1 }));
 
-  // 1. Not taken up until it is used; then the menus move by it.
+  // 1. Not taken up until it is used; then a menu moves by it, one step a press.
   api.pump(3);
   check("a controller at rest is not the input in use", root.dataset.pad === undefined);
   const first = cursorAt();
-  tap(B.down);
-  check("its first press takes it up, by its make", root.dataset.pad === "xbox", `data-pad ${root.dataset.pad}`);
-  check("the direction pad moves the menu's cursor", cursorAt() !== first && cursorAt() !== null);
-  tap(B.up);
-  check("and back", cursorAt() === first);
+  set(B.down, true);
+  const pressedOnce = moves(seconds(0.3));
+  check("its first press takes it up, by its make", root.dataset.pad === "xbox" && root.dataset.padMake === "xbox", `data-pad ${root.dataset.pad}`);
+  check("a direction pressed moves the menu's cursor one step, however many frames it is down", pressedOnce === 1, `${pressedOnce} moves in 0.3 s`);
+  const [wait, every] = PAD_RULES.repeat;
+  const repeated = moves(seconds(wait + every + 0.05 - 0.3));
+  set(B.down, false);
+  api.pump(1);
+  check("held, it repeats: after a wait, then at a steady pace", repeated === 2, `${repeated} more by ${(wait + every + 0.05).toFixed(2)} s`);
+  set(B.up, true);
+  const back = moves(seconds(wait + every + 0.05));
+  set(B.up, false);
+  api.pump(1);
+  check("and the other way the same, back to where it began", back === 3 && cursorAt() === first, `${back} moves`);
+  sticks(0, 0.5, 0, 0);
+  check("the left stick half over moves nothing", moves(20) === 0);
+  // All of this inside the wait before a held direction repeats.
   sticks(0, 1, 0, 0);
-  api.pump(2);
-  check("the left stick moves it too", cursorAt() !== first);
-  const second = cursorAt();
-  api.pump(Math.ceil((PAD_RULES.repeat[0] + 0.05) * 60));
-  check("and a direction held repeats", cursorAt() !== second);
+  const pushed = moves(6);
+  check("pushed over, it moves the cursor one step", pushed === 1, `${pushed}`);
+  sticks(0.75, 0.7, 0, 0);
+  const wobble = moves(4);
+  sticks(0.7, 0.75, 0, 0);
+  check("a wobble across the diagonal is not another step", wobble + moves(4) === 0);
+  sticks(0, 0.55, 0, 0);
+  check("eased part way back it is still the same push", moves(4) === 0);
   sticks(0, 0, 0, 0);
   api.pump(2);
+  sticks(0, -1, 0, 0);
+  const again = moves(6);
+  sticks(0, 0, 0, 0);
+  api.pump(2);
+  check("let go and pushed again, it steps again", again === 1 && cursorAt() === first, `${again}`);
+
+  // A mouse lying still under a page that changes sends moves of its own.
+  point("pointermove", 300, 300);
+  check("a mouse moved takes the page back", root.dataset.pad === undefined);
+  tap(B.down);
+  tap(B.up);
+  point("pointermove", 300, 300);
+  check("a move that goes nowhere does not", root.dataset.pad === "xbox");
+
   sim.showOverlay("controls");
   api.pump(2);
-  const seen = (which) => [...document.querySelectorAll(`.instruction-grid[data-for="${which}"]`)].some((node) => node.offsetParent !== null);
-  check("the Controls screen shows the controller's own bindings", seen("pad:xbox") && !seen("keys") && !seen("touch") && !seen("pad:playstation"));
+  check("the Controls screen opens on the controller's bindings when it is in use", setsShown() === "pad:xbox", setsShown());
+  document.querySelector('[data-control-set="own"]').click();
+  api.pump(1);
+  check("and its other tab shows the keyboard's", setsShown() === "keys", setsShown());
   tap(B.b);
   check("the right face button goes back", state.overlayMode === "start", state.overlayMode);
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "ShiftLeft", key: "Shift", bubbles: true }));
+  window.dispatchEvent(new KeyboardEvent("keyup", { code: "ShiftLeft", key: "Shift", bubbles: true }));
+  sim.showOverlay("controls");
+  api.pump(2);
+  check("opened from the keyboard, it shows the keyboard's", root.dataset.pad === undefined && setsShown() === "keys", setsShown());
+  const tab = document.querySelector('[data-control-set="pad"]');
+  check("with a Controller tab in sight", tab.offsetParent !== null && tab.textContent.trim() === "Controller", tab.textContent.trim());
+  tab.click();
+  api.pump(1);
+  check("which shows the controller's bindings without one in use", setsShown() === "pad:xbox", setsShown());
+  const words = [...document.querySelectorAll('.instruction-grid[data-for="pad:xbox"] .binding')].map((node) => node.textContent.replace(/\s+/g, " ").trim());
+  const says = (label, ...needs) => needs.every((need) => words.some((line) => line.startsWith(label) && line.includes(need)));
+  check("and they are the layout played on", says("Fire", "RB") && says("Melee", "RT", "RS") && says("Grenades", "LT", "LB") && says("Switch View", "LS") && says("Call The Wave", "X"), words.join(" | "));
+  sim.showOverlay("start");
+  api.pump(2);
+
   // The start screen's cursor begins on Start Run, or is brought to it.
   for (const way of [B.down, B.up]) {
     for (let tries = 0; tries < 8 && cursorAt()?.dataset.action !== "start-run"; tries += 1) {
@@ -138,31 +200,37 @@ RCDEV.runs.pad = async function (api) {
   sim.on("shotFired", () => {
     shots += 1;
   });
-  state.activeWeaponId = "rifle";
-  state.weaponSwapTimer = 0;
-  player.fireCooldown = 0;
-  set(B.rt, true);
-  alive(60);
-  set(B.rt, false);
-  alive(1);
-  check("the right trigger held keeps the rifle firing", shots >= 2 && shots <= 4, `${shots} shots in a second`);
-  tap(B.y);
-  alive(40);
-  check("the top face button swaps the weapon", state.activeWeaponId === "shotgun", state.activeWeaponId);
-  shots = 0;
-  player.fireCooldown = 0;
-  set(B.rt, true);
-  alive(110);
-  set(B.rt, false);
-  alive(1);
-  check("the shotgun fires once a pull, however long it is held", shots === 1, `${shots}`);
   let swings = 0;
   sim.on("meleeSwing", () => {
     swings += 1;
   });
+  state.activeWeaponId = "rifle";
+  state.weaponSwapTimer = 0;
+  player.fireCooldown = 0;
+  set(B.rb, true);
+  alive(60);
+  set(B.rb, false);
+  alive(1);
+  check("the right bumper held keeps the rifle firing", shots >= 2 && shots <= 4 && swings === 0, `${shots} shots in a second`);
+  tap(B.y);
+  alive(40);
+  check("the top face button swaps the weapon", state.activeWeaponId === "shotgun", state.activeWeaponId);
+  const rack = document.getElementById("weaponReadout");
+  check("and the weapon rack is still on the page", rack.offsetParent !== null && rack.getBoundingClientRect().width > 0);
+  shots = 0;
+  player.fireCooldown = 0;
+  set(B.rb, true);
+  alive(110);
+  set(B.rb, false);
+  alive(1);
+  check("the shotgun fires once a press, however long it is held", shots === 1, `${shots}`);
+  shots = 0;
   player.meleeCooldown = 0;
-  tap(B.rb);
-  check("the right bumper is the knife", swings === 1, `${swings}`);
+  tap(B.rt);
+  check("the right trigger is the knife", swings === 1 && shots === 0, `${swings}`);
+  player.meleeCooldown = 0;
+  tap(B.rs);
+  check("and so is a press of the right stick", swings === 2 && state.viewSwitch === null, `${swings}`);
   let thrown = [];
   sim.on("grenadeThrown", ({ grenade }) => thrown.push(grenade.type));
   state.grenades.readyAt = 0;
@@ -171,16 +239,27 @@ RCDEV.runs.pad = async function (api) {
   state.grenades.readyAt = 0;
   tap(B.lb);
   check("the left trigger throws a frag and the left bumper a shock", thrown.join() === "frag,shock", thrown.join());
+
+  // Walking back when the pause comes up: the stick must come home before it moves the menu.
+  sticks(0, 1, 0, 0);
+  alive(6);
   tap(B.start);
   check("Start pauses", state.paused);
-  await new Promise((resolve) => setTimeout(resolve, 700));
+  check("a stick still held from the walk moves nothing in the menu", moves(seconds(0.8)) === 0);
+  sticks(0, 0, 0, 0);
+  api.pump(2);
+  sticks(0, 1, 0, 0);
+  const afterHome = moves(4);
+  sticks(0, 0, 0, 0);
+  api.pump(2);
+  check("brought home and pushed again, it does", afterHome === 1, `${afterHome}`);
   tap(B.start);
   check("and Start again resumes", !state.paused && state.running);
 
   // 3. From overhead.
   sim.v3.save.licences.relaySight = true;
-  tap(B.rs);
-  check("pressing the right stick begins the switch of view", state.viewSwitch !== null);
+  tap(B.ls);
+  check("pressing the left stick begins the switch of view", state.viewSwitch !== null);
   alive(45);
   check("which ends overhead", sim.overhead);
   const yaw = OVERHEAD_RULES.yaw;
@@ -208,30 +287,65 @@ RCDEV.runs.pad = async function (api) {
   alive(4);
   const reach = sim.lobReach;
   check("the left trigger held is a grenade in hand, not thrown", state.grenades.held === "frag" && thrown.length === 0, `held ${state.grenades.held}`);
-  check("and the right stick's push says how far it will go", reach > 2 && reach < PAD_RULES.lob, `${reach}`);
+  check("and the right stick's push says how far it will go", reach > 2 && reach < PAD_RULES.lob, `${reach.toFixed(1)}`);
   set(B.lt, false);
   alive(2);
   check("letting the trigger go throws it", state.grenades.held === null && thrown.join() === "frag", thrown.join());
   sticks(0, 0, 0, 0);
   alive(2);
 
-  // 4. Given up for another way of playing, and taken up again by another make.
+  // 4. Given up for another way of playing, lost in the middle of a fight, and taken up again.
   window.dispatchEvent(new KeyboardEvent("keydown", { code: "ShiftLeft", key: "Shift", bubbles: true }));
   check("a key pressed gives the page back to the keys", root.dataset.pad === undefined);
   window.dispatchEvent(new KeyboardEvent("keyup", { code: "ShiftLeft", key: "Shift", bubbles: true }));
-  pad.id = "DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)";
   sticks(0, -1, 0, 0);
-  alive(2);
-  check("a PlayStation controller is named as one", root.dataset.pad === "playstation", `data-pad ${root.dataset.pad}`);
-  sticks(0, 0, 0, 0);
-  alive(2);
+  alive(4);
   plugged = false;
   alive(2);
-  check("unplugged, it is given up and the frame stands still", root.dataset.pad === undefined && state.stick.move === 0);
+  check("a controller lost in a fight pauses it, and the frame stands still", state.paused && root.dataset.pad === undefined && state.stick.move === 0, `paused ${state.paused}`);
+  sticks(0, 0, 0, 0);
+  plugged = true;
+  pad.id = "DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)";
+  api.pump(2);
+  check("back in reach it is not in use until it is pressed", root.dataset.pad === undefined && state.paused);
+  tap(B.start);
+  check("its Start resumes the fight, and a PlayStation controller is named as one", !state.paused && root.dataset.pad === "playstation", `data-pad ${root.dataset.pad}`);
+  alive(2);
+  check("the countdown's and prompts' words follow the make", RC.data.v3.MUSTER_COPY.calls.pad(RC.data.v3.PAD_COPY.names[root.dataset.pad]) === "Square to call it");
+
+  // 5. On a phone: the touch controls stand down while the controller is used.
+  const layer = document.getElementById("touch");
+  const frame = document.getElementById("frame");
+  const finger = (type, x, y) => frame.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerType: "touch", pointerId: 9 }));
+  finger("pointerdown", 1000, 300);
+  finger("pointerup", 1000, 300);
+  alive(2);
+  const fire = layer.querySelector('[data-touch="fire"]');
+  const visible = (node) => getComputedStyle(node).visibility === "visible";
+  check("a touch gives the page to touch, and its controls are up", root.dataset.input === "touch" && root.dataset.pad === undefined && visible(fire));
+  tap(B.rb);
+  check("a controller's press takes it back and clears them off the picture", root.dataset.pad === "playstation" && !visible(fire));
+  const box = fire.getBoundingClientRect();
+  check("a touch where Fire was lands on the page, not on Fire", document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) !== fire);
+  shots = 0;
+  player.fireCooldown = 0;
+  finger("pointerdown", box.left + box.width / 2, box.top + box.height / 2);
+  alive(2);
+  check("it fires nothing, and brings the controls back", shots === 0 && root.dataset.pad === undefined && visible(fire), `${shots} shots`);
+  finger("pointerup", box.left + box.width / 2, box.top + box.height / 2);
+  alive(2);
+  sim.showOverlay("controls");
+  api.pump(2);
+  check("on a phone the Controls screen's own tab is Touch", setsShown() === "touch" && document.querySelector('[data-control-set="own"]').innerText.trim().toLowerCase() === "touch", setsShown());
+  document.querySelector('[data-control-set="pad"]').click();
+  api.pump(1);
+  check("and its Controller tab names the buttons of the make last used", setsShown() === "pad:playstation", setsShown());
+  sim.showOverlay("hidden");
+
   plugged = true;
   pad.mapping = "";
   set(B.a, true);
-  alive(2);
+  api.pump(2);
   set(B.a, false);
   check("a controller whose layout the browser does not know is left alone", root.dataset.pad === undefined);
 

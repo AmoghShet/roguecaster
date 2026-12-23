@@ -63,8 +63,10 @@
 
   // A binding reads as key caps joined by its small words: capitalised words and digits are
   // keys ("Mouse 1" is one key, and so is a name of several words, "Relay Sight"), a run of
-  // capitals is one key per letter.
-  const KEY_TOKEN = /Mouse \d|[A-Z][a-z]+(?: [A-Z][a-z]+)*|[A-Z]+|\d+|[a-z]+|[^\sA-Za-z0-9]/g;
+  // capitals is one key per letter. A controller's bumpers, triggers and stick presses are one
+  // key each, as they are printed on it ("RB", "L3").
+  const PAD_KEY = /^[LR][BTS1-3]$/;
+  const KEY_TOKEN = /Mouse \d|[LR][BTS1-3](?![A-Za-z0-9])|[A-Z][a-z]+(?: [A-Z][a-z]+)*|[A-Z]+|\d+|[a-z]+|[^\sA-Za-z0-9]/g;
   const KEY_JOIN = /^[a-z]+$|^[^A-Za-z0-9]$/;
   const KEY_RUN = /^[A-Z]{2,}$/;
 
@@ -75,7 +77,7 @@
         if (KEY_JOIN.test(token)) {
           return `<span class="key-join">${escapeHtml(token)}</span>`;
         }
-        return (KEY_RUN.test(token) ? [...token] : [token])
+        return (KEY_RUN.test(token) && !PAD_KEY.test(token) ? [...token] : [token])
           .map((cap) => `<kbd class="key-cap">${escapeHtml(cap)}</kbd>`)
           .join("");
       })
@@ -97,7 +99,8 @@
   }
 
   // The Controls screen carries every set (keys, touch, and a controller's by its make); the
-  // stylesheet shows the one for the input in use.
+  // stylesheet shows the one its tabs have chosen, in the words of the device or of the
+  // controller last used.
   function bindingsMarkup(input, bindings, note) {
     const cells = bindings
       .map(
@@ -127,6 +130,10 @@
       <div class="console-bay" id="overlayContent">
         <section class="bay-section plate riveted hidden" id="controlsSection">
           <div class="bay-scroll">
+            <nav class="shop-shelves control-sets">
+              <button type="button" class="shop-tab" data-control-set="own"><i class="lamp"></i><span data-for="keys">${escapeHtml(PAD_COPY.sets.keys)}</span><span data-for="touch">${escapeHtml(PAD_COPY.sets.touch)}</span></button>
+              <button type="button" class="shop-tab" data-control-set="pad"><i class="lamp"></i><span>${escapeHtml(PAD_COPY.sets.pad)}</span></button>
+            </nav>
             ${bindingsMarkup("keys", CONTROLS.bindings, CONTROLS.note)}
             ${bindingsMarkup("touch", CONTROLS.touchBindings, CONTROLS.touchNote)}
             ${Object.entries(PAD_COPY.names).map(([make, names]) => bindingsMarkup(`pad:${make}`, PAD_COPY.bindings(names), PAD_COPY.note)).join("")}
@@ -251,6 +258,8 @@
     let shownMode = null;
     let shopLevels = null;
     let shelf = FOUNDRY_SHELVES[0].id;
+    // The Controls screen's set in view: "own" (the device's keys or touch) or "pad".
+    let controlSet = "own";
     // The Foundry's first visit: "on" while one row is being pointed out, "done" once it has been
     // bought, "off" otherwise.
     let guided = "off";
@@ -813,6 +822,10 @@
       if (mode !== shownMode) {
         help = "auto";
       }
+      // The Controls screen opens on the controls in use.
+      if (mode === "controls" && shownMode !== "controls") {
+        controlSet = document.documentElement.dataset.pad ? "pad" : "own";
+      }
       if (mode !== "foundry") {
         shopLevels = null;
         guided = "off";
@@ -837,6 +850,10 @@
       contentNode.classList.toggle("hidden", !SECTION_BY_MODE[mode]);
       for (const [sectionMode, node] of Object.entries(sections)) {
         node.classList.toggle("hidden", sectionMode !== mode);
+      }
+      sections.controls.dataset.show = controlSet;
+      for (const tab of sections.controls.querySelectorAll("[data-control-set]")) {
+        tab.setAttribute("aria-pressed", String(tab.dataset.controlSet === controlSet));
       }
       recordNode.classList.toggle("hidden", mode !== "start");
       eyebrowNode.textContent = view.eyebrow;
@@ -963,6 +980,15 @@
       bodyNode.textContent = text;
       bodyNode.classList.add("said");
     }
+
+    sections.controls.addEventListener("click", (event) => {
+      const tab = event.target.closest("[data-control-set]");
+      if (tab && tab.dataset.controlSet !== controlSet) {
+        controlSet = tab.dataset.controlSet;
+        sim.playSfx("moduleSelect", { volumeScale: 0.55 });
+        render("controls");
+      }
+    });
 
     shopList.addEventListener("click", (event) => {
       const tab = event.target.closest("[data-shelf]");

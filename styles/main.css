@@ -2876,11 +2876,23 @@ html[data-input="touch"] [data-for="keys"] {
   display: none;
 }
 
-/* A controller in use (js/ui/pad.js) has the Controls screen to itself, in its own make's names. */
-html[data-pad] :is([data-for="keys"], [data-for="touch"]),
-html:not([data-pad="xbox"]) [data-for="pad:xbox"],
-html:not([data-pad="playstation"]) [data-for="pad:playstation"] {
+/* The Controls screen's two sets, by its tabs: the device's own (keys or touch, as above) and a
+   controller's, in the names of the make last used (js/ui/pad.js) or else an Xbox controller's. */
+#controlsSection[data-show="pad"] :is(.instruction-grid, .controls-notes):not([data-for^="pad:"]),
+#controlsSection[data-show="own"] [data-for^="pad:"],
+html[data-pad-make="playstation"] [data-for="pad:xbox"],
+html:not([data-pad-make="playstation"]) [data-for="pad:playstation"] {
   display: none;
+}
+
+.control-sets {
+  margin-bottom: 0.6em;
+}
+
+/* A controller in use clears the picture of the touch controls. They take no touch while they
+   are away, so a finger that lands where one was moves or turns the frame, and brings them back. */
+html[data-pad] .touch {
+  visibility: hidden;
 }
 
 [data-for="touch"] .key-join {

@@ -117,6 +117,11 @@
   const cursor = { x: 0, y: 0, aims: false };
   const aimPoint = new Float32Array(3);
   function trackCursor(event) {
+    // A browser sends a move for a mouse lying still whenever the page changes under it. That is
+    // not a hand on the mouse, and must not take the game from a controller.
+    if (event.type === "pointermove" && !event.movementX && !event.movementY && event.clientX === cursor.x && event.clientY === cursor.y) {
+      return;
+    }
     pad.giveUp();
     cursor.aims = event.pointerType === "mouse";
     cursor.x = event.clientX;

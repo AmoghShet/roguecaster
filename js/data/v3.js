@@ -242,32 +242,38 @@
   // seen from overhead. `lob`: cells a lobbed weapon is thrown with that stick full over (the
   // weapon's own range is the limit). `trigger`: how far a trigger is pulled to count as
   // pressed. `repeat`: in a menu, the seconds a direction is held before it repeats, and
-  // between repeats.
-  const PAD_RULES = { dead: 0.18, turn: 3.4, curve: 1.8, aim: 0.35, lob: 12, trigger: 0.5, repeat: [0.38, 0.14] };
-  // What a controller's buttons are called on screen, by its make. `sony` matches what a
-  // PlayStation controller says it is; any other is named as an Xbox controller is. The
+  // between repeats. `menu`: the left stick moves a menu's cursor once pushed `on` over, goes on
+  // counting until it is back within `off`, and changes direction only when one axis is `clear`
+  // times the other.
+  const PAD_RULES = { dead: 0.18, turn: 3.4, curve: 1.8, aim: 0.35, lob: 12, trigger: 0.5, repeat: [0.38, 0.14], menu: { on: 0.6, off: 0.35, clear: 1.5 } };
+  // What a controller's buttons are called on screen, by its make: the face buttons by where
+  // they sit, the bumpers (lb, rb), triggers (lt, rt) and stick presses (ls, rs) as each make
+  // prints them. `sony` matches what a PlayStation controller says it is; any other is named as
+  // an Xbox controller is. The
   // bindings carry the same labels as the Controls screen's others (data/copy.js CONTROLS).
   const PAD_COPY = {
     sony: /054c|playstation|dualsense|dualshock/i,
     names: {
-      xbox: { bottom: "A", right: "B", left: "X", top: "Y", pause: "Menu" },
-      playstation: { bottom: "Cross", right: "Circle", left: "Square", top: "Triangle", pause: "Options" },
+      xbox: { bottom: "A", right: "B", left: "X", top: "Y", pause: "Menu", lb: "LB", rb: "RB", lt: "LT", rt: "RT", ls: "LS", rs: "RS" },
+      playstation: { bottom: "Cross", right: "Circle", left: "Square", top: "Triangle", pause: "Options", lb: "L1", rb: "R1", lt: "L2", rt: "R2", ls: "L3", rs: "R3" },
     },
     bindings(names) {
       return [
         { label: "Move", keys: "Left Stick" },
         { label: "Aim", keys: "Right Stick" },
-        { label: "Fire", keys: "Right Trigger; hold for the rifle" },
-        { label: "Melee", keys: "Right Bumper" },
-        { label: "Grenades", keys: "Left Trigger frag, Left Bumper shock (with the Belt)" },
+        { label: "Fire", keys: `${names.rb}; hold for the rifle` },
+        { label: "Melee", keys: `${names.rt}, or click ${names.rs}` },
+        { label: "Grenades", keys: `${names.lt} frag, ${names.lb} shock, with the Belt` },
         { label: "Call The Wave", keys: `${names.left}, while the countdown runs` },
         { label: "Swap Weapon", keys: names.top },
-        { label: "Switch View", keys: "press the Right Stick (with Relay Sight)" },
+        { label: "Switch View", keys: `click ${names.ls} (with Relay Sight)` },
         { label: "Pause", keys: names.pause },
         { label: "Menus", keys: `Left Stick or the direction pad, then ${names.bottom}; ${names.right} goes back` },
       ];
     },
-    note: "A controller is picked up at its first press. From overhead the right stick points the aim, and a grenade is held while its button is down and thrown when it is let go.",
+    note: "A controller is picked up at its first press, and a key, the mouse or a touch takes the game back. From overhead the right stick points the aim, and a grenade is held while its button is down and thrown when it is let go.",
+    // The Controls screen's two sets: the device's own, and a controller's.
+    sets: { keys: "Keyboard", touch: "Touch", pad: "Controller" },
   };
   // The cache: from `firstWave` the Relay marks a ring of `radius` cells each wave on the newest
   // ground (floor that has just opened, where there are `leastGround` cells of it, or else the

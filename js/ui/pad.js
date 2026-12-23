@@ -7,12 +7,17 @@
   // A controller, read once a frame through the browser's Gamepad API. It feeds what keys and
   // touch feed: the sim's move stick, its turn, its overhead aim and its actions; in a menu it
   // moves the cursor as arrow keys do. It is taken up at its first press or push, and given up
-  // when a key, a mouse or a finger is used: while it is in use the page's root carries
-  // data-pad, its make ("xbox" or "playstation"), which is what the page's words go by.
+  // when a key, a mouse or a finger is used. While it is in use the page's root carries
+  // data-pad, its make ("xbox" or "playstation"): the page's words go by it, and the touch
+  // controls stand down. data-pad-make stays after it is given up, so that the Controls screen
+  // can go on naming that controller's buttons.
   // The buttons of the browser's standard layout, by what this game does with each.
-  const BUTTON = { confirm: 0, back: 1, call: 2, swap: 3, shock: 4, melee: 5, frag: 6, fire: 7, pause: 9, view: 11, up: 12, down: 13, left: 14, right: 15 };
+  const BUTTON = { confirm: 0, back: 1, call: 2, swap: 3, shock: 4, fire: 5, frag: 6, pause: 9, view: 10, up: 12, down: 13, left: 14, right: 15 };
+  // The knife is on two: the right trigger, and a press of the right stick.
+  const MELEE = [7, 11];
   // A trigger is a button that reports how far it is pulled.
-  const TRIGGERS = [BUTTON.frag, BUTTON.fire];
+  const TRIGGERS = [6, 7];
+  const WAYS = ["up", "down", "left", "right"];
   const MENU_KEYS = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
   const GRENADES = { [BUTTON.frag]: "frag", [BUTTON.shock]: "shock" };
 
@@ -24,10 +29,13 @@
     let held = [];
     let moving = false;
     let make = null;
+    // Where the controller last acted: "play", "menu", or null before it has.
+    let mode = null;
     // The button a grenade is held on, seen from overhead, or null.
     let grenade = null;
-    // The menu direction held, and the seconds until it repeats.
-    const repeat = { way: null, left: 0 };
+    // A menu's cursor: the direction in force, the seconds until it repeats, the way the stick
+    // is tilted, and whether the direction was already held when the menu came up.
+    const cursor = { way: null, left: 0, tilt: null, carried: false };
 
     // The first controller with the standard layout: a browser that does not know a
     // controller's layout cannot say which of its buttons is which.
@@ -50,7 +58,11 @@
       return { x: (x / size) * push, y: (-y / size) * push, push, raw: size };
     }
 
-    function rest() {
+    function live() {
+      return state.running && !state.paused && state.overlayMode === "hidden";
+    }
+
+    function leavePlay() {
       if (moving) {
         state.stick.move = 0;
         state.stick.strafe = 0;
@@ -60,14 +72,15 @@
         sim.releaseGrenade();
         grenade = null;
       }
-      repeat.way = null;
     }
 
+    // What the menu's cursor remembers is kept: a mouse that twitches while a direction is held
+    // must not make that direction a new press.
     function giveUp() {
       if (make === null) {
         return;
       }
-      rest();
+      leavePlay();
       make = null;
       delete root.dataset.pad;
     }
@@ -76,23 +89,46 @@
       handleKey({ code, repeat: false, preventDefault() {} });
     }
 
+    // The way the left stick is tilted, for a menu: it has to be pushed well over to count, and
+    // then counts until it is nearly home again.
+    function tilt(left) {
+      const { on, off, clear } = PAD_RULES.menu;
+      if (left.push < (cursor.tilt === null ? on : off)) {
+        return null;
+      }
+      const across = Math.abs(left.x);
+      const along = Math.abs(left.y);
+      // Near a diagonal it stays the way it was: a thumb's wobble there is not a change of mind.
+      if (cursor.tilt !== null && Math.max(across, along) < Math.min(across, along) * clear) {
+        return cursor.tilt;
+      }
+      return across > along ? (left.x > 0 ? "right" : "left") : left.y > 0 ? "up" : "down";
+    }
+
     function menu(pressed, down, left, dt) {
-      rest();
-      const way = ["up", "down", "left", "right"].find((each) => pressed[BUTTON[each]])
-        ?? (left.push < 0.5 ? null : Math.abs(left.x) > Math.abs(left.y) ? (left.x > 0 ? "right" : "left") : left.y > 0 ? "up" : "down");
-      if (way !== repeat.way) {
-        repeat.way = way;
-        repeat.left = PAD_RULES.repeat[0];
-        if (way) {
+      leavePlay();
+      cursor.tilt = tilt(left);
+      const way = WAYS.find((each) => pressed[BUTTON[each]]) ?? cursor.tilt;
+      // The frame was walking when this screen came up: the stick has to come home before it
+      // moves anything here.
+      if (mode === "play") {
+        cursor.carried = way !== null;
+      }
+      mode = "menu";
+      cursor.carried = cursor.carried && way !== null;
+      if (!cursor.carried && way !== null) {
+        if (way !== cursor.way) {
+          cursor.left = PAD_RULES.repeat[0];
           press(MENU_KEYS[way]);
-        }
-      } else if (way) {
-        repeat.left -= dt;
-        if (repeat.left <= 0) {
-          repeat.left = PAD_RULES.repeat[1];
-          press(MENU_KEYS[way]);
+        } else {
+          cursor.left -= dt;
+          if (cursor.left <= 0) {
+            cursor.left = PAD_RULES.repeat[1];
+            press(MENU_KEYS[way]);
+          }
         }
       }
+      cursor.way = way;
       if (down(BUTTON.confirm)) {
         press("Enter");
       }
@@ -104,6 +140,9 @@
 
     function play(pressed, down, up, left, right, dt) {
       const { player } = state;
+      mode = "play";
+      cursor.way = null;
+      cursor.tilt = null;
       if (left.push > 0 || moving) {
         state.stick.move = left.y;
         state.stick.strafe = left.x;
@@ -119,12 +158,12 @@
         sim.lobReach = right.push * PAD_RULES.lob;
         takeAim();
       }
-      // The rifle fires for as long as the trigger is held; every other weapon once a pull.
+      // The rifle fires for as long as its button is held; every other weapon once a press.
       if (down(BUTTON.fire) || (pressed[BUTTON.fire] && state.activeWeaponId === "rifle")) {
         sim.applyMouseTurn();
         sim.fireActiveWeapon();
       }
-      if (down(BUTTON.melee)) {
+      if (MELEE.some(down)) {
         sim.applyMouseTurn();
         sim.performMelee();
       }
@@ -164,6 +203,11 @@
         // A browser gives a page no controllers unless it was served securely.
         const pad = navigator.getGamepads ? pick() : null;
         if (!pad) {
+          // The controller being played on has gone (its battery, its radio): the fight is held
+          // for its player rather than fought without them.
+          if (make !== null && live()) {
+            sim.pauseRun();
+          }
           giveUp();
           held = [];
           return;
@@ -176,13 +220,14 @@
         if (make === null && (pressed.some(Boolean) || left.push > 0 || right.push > 0)) {
           make = PAD_COPY.sony.test(pad.id) ? "playstation" : "xbox";
           root.dataset.pad = make;
+          root.dataset.padMake = make;
           unlock();
         }
         if (make !== null) {
-          if (!state.running || state.paused || state.overlayMode !== "hidden") {
-            menu(pressed, down, left, dt);
-          } else {
+          if (live()) {
             play(pressed, down, up, left, right, dt);
+          } else {
+            menu(pressed, down, left, dt);
           }
         }
         held = pressed;
