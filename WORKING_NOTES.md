@@ -2474,3 +2474,24 @@ What I said (mine):
 ## 2026-12-23 15:58 — Owner could not read my recommendation: "What the fuck does that even mean? It sounds like you're just throwing words to sound deep and insightful."
 
 The sentence: "put bosses on their own milestones, and where a district is due at that milestone, the district is what that boss pays." Abstract nouns in place of what happens. Said again as what happens, wave by wave: wave 5 Quench Hall opens, no boss (as now); wave 10 a boss, killing it opens Slag Deep; wave 15 a boss, killing it opens Synod Vault; wave 20 and later a boss, no district left, so it gives another reward. Some bosses open a district and some do not; a boss does not need a district to exist. Still theirs to decide.
+
+## 2026-12-23 16:04 — Bosses: the calendar accepted ("I'm not too happy with it, but that sounds all right"); owner asks for boss ideas and how to build them. Five ideas pitched. Nothing built.
+
+Their baseline, in their words: "I want each boss to be an event. So when they land, I want them to have unique cutscenes introducing them, and this is true for the capstone ones as well. So when the wave starts, you get like a mini cutscene, or even when you and go to an optional boss, like you enter the room, you get a cutscene. They should feel epic. They should be hard, but the reward should also be good for it."
+Calendar standing for now (theirs, reluctantly): wave 5 Quench Hall, no boss; wave 10 boss, opens Slag Deep; wave 15 boss, opens Synod Vault; wave 20+ boss, another reward.
+What the game already has to build on (checked in code today):
+- Camera: renderer.setCamera({x,y,z,yaw,pitch,roll}) is driven by scene.js in several modes already (eye, overhead, the blend between them on a view switch, a slow turning camera behind the menus, the death slump). A scripted camera for a cutscene is one more mode. The world can be held still (main.js unheld / hit stop).
+- Hidden areas exist since v1: arena.js plans hidden branches ("chamber", "pillars", "dogleg", "gallery") and a shortcut behind secret gates; a shot on the gate opens it mid-wave (revealSecretRoute -> openHiddenRoute), today for a field tool.
+- Hostiles rise out of the floor when cast in (actors.js CAST_TIME 0.75, CAST_DEPTH 0.35), at outlines marked on the floor.
+- The frame's own figure exists as a rig with a walk, weapons in hand and reactions (rigs/frame.js, figure.js), drawn only from overhead today.
+- First person has no pitch: the floor at the frame's feet is not in the picture. Anything told on the floor near the frame needs light thrown on the walls, sound and the bottom edge mark as well.
+- Lore to draw on (data/archive.js): cast-sites harden one battlefield shell a descent; the Relay routes hostiles in and "measures frame survival under pressure"; the Furnace Synod built it and is dead.
+Ideas pitched (mine), each meant to be unlike every hostile and each other:
+1. THE RISER, wave 10, opens Slag Deep. Lives under the floor; seen as a glow travelling under the grates; comes up where the frame stood about a second ago; can only be hurt while up. Dies by falling back through the floor; the hole is the way into Slag Deep.
+2. THE ASSAY, wave 15, opens Synod Vault. No hostiles are cast. A black copy of the frame walks the frame's own path a few seconds behind and fires where the frame fired. More copies at other delays as it goes on. Punishes circling and camping. Uses the frame rig that exists. Copies behaviour, not the build, so being strong is never punished.
+3. THE DIE, a later capstone (20). Recasts the room: blocks of wall rise from marked floor and sink again; crushes whatever stands there, its own included. Its open face is the only place to hurt it and is where it pours.
+4. THE CRUCIBLE, hidden. A furnace heart that never moves, in a round sealed chamber behind a secret gate: turning armour with gaps, arms of fire sweeping the room, reversals. Shoot through the gaps while keeping ahead of the arms.
+5. THE MILL, hidden. In a long gallery: the whole width of the corridor comes on behind the frame; a fighting retreat; the far wall is the timer.
+Said as well: cutscenes of 4-6 s in full at a first meeting, cut to about 2 s after and skippable, since a run is replayed; one stated rule for the lance and katana against every boss; a hidden boss's fight takes the place of the next wave so the room is not a place to rest; rewards need a pass of their own (capstone: the district and one strong refit; hidden: something nothing else gives, and a first-kill unlock in the Foundry); build one boss end to end first, the wave-10 one.
+Risks named: the Riser read in first person without seeing the floor; the Assay's replayed shots being fair; raising walls mid-wave (push-out, paths) for the Die.
+Asked: which of these to take further.
