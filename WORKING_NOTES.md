@@ -2933,3 +2933,20 @@ Sound: sound.py (numpy/scipy) builds each film's sound from cues; cine-cut3.py m
 
 LESSONS (mine): read each note for the smallest change that satisfies it and say back in one line what I will change before building; when they say "the only change", restore the old code and prove it matches before touching it; when they ask for more force, make it visible on screen, not in the sound; a creature seen clearly and moving fast is comic, so hide it.
 Still to do this round: Swarf (richer, same idea), Assay (rework, keep its start), Die (complete rework).
+
+## 2026-12-24 02:07 — Owner stopped the work again: "analyze why [the ones I like] work"
+
+Verbatim in part: "Black heat still sucks... Why do you change the background from what it was before?... There's a white thingy in the background. It's not dark anymore. And it just comically scuttles from right to left. At this point, your original draft was a lot more in line with what the tone for this was supposed to be." "The salamander, the riser were all better." "The swarf is also bad. I told you I liked the main idea and I just said it lacked oomph. What you're doing is you're redoing shit when I asked you to keep things the same." "The assay still sucks." "Stop working. Look at all the things that I like and analyze why they work. Stop trying to do bullshit without actually critically thinking."
+Standing: Salamander (arc version), Riser (punching version) and Mill are the ones they have accepted or called better. Black Heat: the FIRST DRAFT (round 2) is the reference; all three of my reworks rejected. Swarf round 5 rejected (redone, not strengthened). Assay round 5 rejected. Die round 5 (the pour): sent, no verdict.
+The last versions sent this round (after the earlier notes entry): Swarf (560 filings, wave, curving streams, rearing column), Assay (start kept, then camera as the player: backs off, fires, it walks the line and fires), Die (the pour: mould heats, press, line of metal down the hall, wall rises where it cools, eyes light). All in pitches/bosses/intros/; round2/ still holds every first draft.
+
+MEASURED (crude: where across the picture the frame-to-frame change sits; "sideways" = how far that jumps per second, weighted): Black Heat first draft 0.42, the lowest of 14 films; its reworks 0.80 (dashes), 0.97 (doorway), 1.24 (stalking). Assay first draft 0.54, camera-as-you 1.57. Salamander 0.75, Riser 0.80, Mill 1.11 (its walk and chase shake the lens). Die, the pour: 2.06, the highest. Brightest spot in the Black Heat's dark part: draft 144, dashes 174, doorway 217 (of 255). The cut counter in the same script is unreliable (it counts flashes) and was not used.
+
+WHY THE LIKED ONES WORK (my analysis, given to the owner):
+1. One thing moving on one line, toward the lens or straight up; you always know where it is.
+2. A countdown that can be seen: lamps dying, lamps striking, lengths punching out, distance closing.
+3. The lens is locked, or makes one slow move.
+4. Only the room's own light and the boss's own light; nothing added; dark stays dark.
+5. It ends at the viewer.
+WHY MINE FAILED: each note was about one moment in a film they liked, and I answered with a new idea, which broke 1-4. I judge my work from stills, which show framing and not motion: a boxy model sliding sideways, fast and in plain view, reads as a toy, and I could not see that. I cannot hear the sound either. "Scuttle" I took to mean darting sideways; the small fix was to carry it between the three sightings with a faint glow and its feet, coming toward the lens, with no cut to nothing.
+Not building anything until told.
