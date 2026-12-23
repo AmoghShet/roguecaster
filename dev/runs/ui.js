@@ -18,6 +18,10 @@
 //   archive:  &cat=world|enemies|systems  &entry=<entry id, e.g. enemy:brute, module:glassChamber>
 RCDEV.runs.ui = async function (api, params) {
   const { sim, state, RC } = api;
+  // &pad=xbox|playstation: the page's words as with that controller in use.
+  if (params.pad) {
+    document.documentElement.dataset.pad = params.pad;
+  }
   const screen = params.screen || "start";
   const menu = { foundry: "open-foundry", archive: "open-wiki", controls: "open-controls", settings: "open-settings" };
 

@@ -7,7 +7,7 @@
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, CACHE_COPY, HOSTILES, ELITES, WAGERS, TEMPER_RULES, REFIT_COPY,
     SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, SETTINGS_COPY, VIEW_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES,
-    GRENADES, DISTRICT_COPY, STARTS, START_RULES, ENTRY_COPY,
+    GRENADES, DISTRICT_COPY, STARTS, START_RULES, ENTRY_COPY, PAD_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
   const { TEMPER_STEP } = RC.data.modules;
@@ -96,7 +96,8 @@
     <div class="glyphs"></div>`;
   }
 
-  // The Controls screen carries both sets; the stylesheet shows the one for the input in use.
+  // The Controls screen carries every set (keys, touch, and a controller's by its make); the
+  // stylesheet shows the one for the input in use.
   function bindingsMarkup(input, bindings, note) {
     const cells = bindings
       .map(
@@ -128,6 +129,7 @@
           <div class="bay-scroll">
             ${bindingsMarkup("keys", CONTROLS.bindings, CONTROLS.note)}
             ${bindingsMarkup("touch", CONTROLS.touchBindings, CONTROLS.touchNote)}
+            ${Object.entries(PAD_COPY.names).map(([make, names]) => bindingsMarkup(`pad:${make}`, PAD_COPY.bindings(names), PAD_COPY.note)).join("")}
           </div>
         </section>
         <section class="bay-section plate riveted hidden" id="shopSection">

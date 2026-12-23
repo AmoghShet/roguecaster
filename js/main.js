@@ -76,6 +76,14 @@
     settings,
   });
   const touch = RC.ui.createTouch(sim);
+  const pad = RC.ui.createPad(sim, {
+    handleKey: ui.handleKey,
+    goBack,
+    takeAim() {
+      cursor.aims = false;
+    },
+    unlock: () => audio.unlock(),
+  });
   const state = sim.state;
   let pointerLocked = false;
 
@@ -109,6 +117,7 @@
   const cursor = { x: 0, y: 0, aims: false };
   const aimPoint = new Float32Array(3);
   function trackCursor(event) {
+    pad.giveUp();
     cursor.aims = event.pointerType === "mouse";
     cursor.x = event.clientX;
     cursor.y = event.clientY;
@@ -144,11 +153,34 @@
   // Mouse 1 or Space is down.
   let triggerHeld = false;
 
+  // What Escape does on a screen that has somewhere to go back to: out of a menu page, off a
+  // primed card, back to the pause hold, or out of the pause. Returns whether it did.
+  function goBack() {
+    if (!state.running && MENU_OVERLAYS.includes(state.overlayMode)) {
+      sim.showOverlay("start");
+      return true;
+    }
+    if (state.pendingBuffChoice) {
+      sim.chooseOfferedBuff(state.pendingBuffChoice, "card");
+      return true;
+    }
+    if (state.paused && (state.overlayMode === "wiki" || state.overlayMode === "settings")) {
+      sim.showOverlay("pause");
+      return true;
+    }
+    if (state.paused) {
+      sim.resumeRun();
+      return true;
+    }
+    return false;
+  }
+
   function handleKeyDown(event) {
     // A key typed into the pause hold's code line is text, not a control.
     if (event.target instanceof HTMLInputElement) {
       return;
     }
+    pad.giveUp();
     if (!event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) {
       sim.processCheatKey(event.key);
     }
@@ -163,20 +195,7 @@
     }
 
     if (event.code === "Escape") {
-      if (!state.running && MENU_OVERLAYS.includes(state.overlayMode)) {
-        sim.showOverlay("start");
-        return;
-      }
-      if (state.pendingBuffChoice) {
-        sim.chooseOfferedBuff(state.pendingBuffChoice, "card");
-        return;
-      }
-      if (state.paused && (state.overlayMode === "wiki" || state.overlayMode === "settings")) {
-        sim.showOverlay("pause");
-        return;
-      }
-      if (state.paused) {
-        sim.resumeRun();
+      if (goBack()) {
         return;
       }
       if (state.running && !state.gameOver && !pointerLocked) {
@@ -371,6 +390,7 @@
     audio.update(frameDt);
     touch.update();
     aimAtCursor();
+    pad.update(frameDt);
     // The rifle keeps firing at its own rate while Mouse 1 or Space is held. The other weapons
     // fire once per press: each of their shots is a decision.
     if (triggerHeld && state.running && !state.paused && state.overlayMode === "hidden" && state.activeWeaponId === "rifle") {

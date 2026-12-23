@@ -222,10 +222,52 @@
   const MUSTER_RULES = { firstWave: 1, seconds: 8 };
   const MUSTER_COPY = {
     plate: "Wave lands in",
-    value(seconds, touch) {
-      return `${seconds} s // ${touch ? "tap to call it" : "R to call it"}`;
+    // calls: how the wave is called in, by the controls in use (a controller's by its buttons' names).
+    calls: {
+      keys: "R to call it",
+      touch: "tap to call it",
+      pad(names) {
+        return `${names.left} to call it`;
+      },
+    },
+    value(seconds, call) {
+      return `${seconds} s // ${call}`;
     },
     call: "Call",
+  };
+  // A controller (js/ui/pad.js). A stick pushed less than `dead` is at rest, and its push is
+  // counted from there. `turn`: radians a second the frame turns in first person with the right
+  // stick full over, before the player's turn sensitivity, on a curve of power `curve` so that a
+  // small push is a fine one. `aim`: the push from which the right stick points the frame's aim
+  // seen from overhead. `lob`: cells a lobbed weapon is thrown with that stick full over (the
+  // weapon's own range is the limit). `trigger`: how far a trigger is pulled to count as
+  // pressed. `repeat`: in a menu, the seconds a direction is held before it repeats, and
+  // between repeats.
+  const PAD_RULES = { dead: 0.18, turn: 3.4, curve: 1.8, aim: 0.35, lob: 12, trigger: 0.5, repeat: [0.38, 0.14] };
+  // What a controller's buttons are called on screen, by its make. `sony` matches what a
+  // PlayStation controller says it is; any other is named as an Xbox controller is. The
+  // bindings carry the same labels as the Controls screen's others (data/copy.js CONTROLS).
+  const PAD_COPY = {
+    sony: /054c|playstation|dualsense|dualshock/i,
+    names: {
+      xbox: { bottom: "A", right: "B", left: "X", top: "Y", pause: "Menu" },
+      playstation: { bottom: "Cross", right: "Circle", left: "Square", top: "Triangle", pause: "Options" },
+    },
+    bindings(names) {
+      return [
+        { label: "Move", keys: "Left Stick" },
+        { label: "Aim", keys: "Right Stick" },
+        { label: "Fire", keys: "Right Trigger; hold for the rifle" },
+        { label: "Melee", keys: "Right Bumper" },
+        { label: "Grenades", keys: "Left Trigger frag, Left Bumper shock (with the Belt)" },
+        { label: "Call The Wave", keys: `${names.left}, while the countdown runs` },
+        { label: "Swap Weapon", keys: names.top },
+        { label: "Switch View", keys: "press the Right Stick (with Relay Sight)" },
+        { label: "Pause", keys: names.pause },
+        { label: "Menus", keys: `Left Stick or the direction pad, then ${names.bottom}; ${names.right} goes back` },
+      ];
+    },
+    note: "A controller is picked up at its first press. From overhead the right stick points the aim, and a grenade is held while its button is down and thrown when it is let go.",
   };
   // The cache: from `firstWave` the Relay marks a ring of `radius` cells each wave on the newest
   // ground (floor that has just opened, where there are `leastGround` cells of it, or else the
@@ -442,7 +484,7 @@
   // socket, marks) is explained where it is used; the Relay's voice is kept for everything else.
   //
   // FIRST_NOTES are said on the HUD's status line, which they keep to themselves while they
-  // show. Each is a string, or { keys, touch } where the controls change the words.
+  // show. Each is a string, or { keys, touch, pad } where the controls change the words.
   const FIRST_NOTES = {
     plot: "The map only draws places you have walked through, and only shows enemies while they are in those places. Power-ups show everywhere. Walk more of the map to see more of it.",
     edge: "A white line at the left, right or bottom edge of the screen means an enemy you cannot see is close on that side, or about to attack from there. Bottom means behind you. Turn to face it.",
@@ -457,6 +499,7 @@
     grenade: {
       keys: "You have earned a grenade. Press F to throw a frag, which damages a group, or G to throw a shock, which stuns one. You can hold two, and kills earn more.",
       touch: "You have earned a grenade. Tap Frag, which damages a group, or Shock, which stuns one. Both are beside the map. You can hold two, and kills earn more.",
+      pad: "You have earned a grenade. Pull the left trigger to throw a frag, which damages a group, or press the left bumper to throw a shock, which stuns one. You can hold two, and kills earn more.",
     },
     annex: "The map has grown: a new room was just added, and its doors are marked on the map. This keeps happening as you go deeper.",
     recast: "The map has stopped growing. From now on one of the added rooms is rebuilt before each wave: the same doors, a new layout inside.",
@@ -1925,7 +1968,7 @@
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, HUNTER_RULES, TWISTS, TWIST_COPY,
     MODULE_RULES, MODULES, MODULE_REWORKS, getModule,
-    FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, DEMO_RULES, MUSTER_RULES, MUSTER_COPY, CACHE_RULES, CACHE_COPY,
+    FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, DEMO_RULES, MUSTER_RULES, MUSTER_COPY, PAD_RULES, PAD_COPY, CACHE_RULES, CACHE_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, DECK_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, VIEW_RULES, SIGHTER_RULES, SHADE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,

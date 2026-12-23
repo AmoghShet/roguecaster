@@ -7,7 +7,7 @@ const { CORE_AND_DATA, SIM, loadV2, createStorage, createChecker } = require("./
 
 const RC = loadV2([...CORE_AND_DATA, ...SIM]);
 const { check, report } = createChecker();
-const { FIRST_NOTES, FIRST_GUIDES, FIRST_NOTE_RULES, FIRST_PROMPTS, ARMAMENTS, GRENADE_RULES } = RC.data.v3;
+const { FIRST_NOTES, FIRST_GUIDES, FIRST_NOTE_RULES, FIRST_PROMPTS, ARMAMENTS, GRENADE_RULES, PAD_COPY, MUSTER_COPY } = RC.data.v3;
 const { CONTROLS } = RC.data.copy;
 
 function createSim(seed, storage = createStorage(), owned = []) {
@@ -53,12 +53,16 @@ function toWave(sim, wave) {
   // The game's own words for things a new player has not met yet.
   const unexplained = /\b(the frame|descent|hostiles?|the Relay|lane|bias|stamp)\b/i;
   check("none leans on the game's own words for things", all.every((text) => !unexplained.test(text)), all.filter((text) => unexplained.test(text)).join(" | "));
-  check("a note that names controls has words for keys and for touch", typeof FIRST_NOTES.grenade.keys === "string" && typeof FIRST_NOTES.grenade.touch === "string");
+  check("a note that names controls has words for keys, for touch and for a controller", ["keys", "touch", "pad"].every((controls) => typeof FIRST_NOTES.grenade[controls] === "string"));
   check("every armament has a note", Object.keys(ARMAMENTS).every((id) => typeof FIRST_NOTES[`weapon:${id}`] === "string"));
   check("a refit's guide says what to do before a card is chosen", FIRST_NOTE_RULES.refits.every((id) => typeof FIRST_GUIDES[id].pick === "string"));
   check("and the first one goes on to the sockets", typeof FIRST_GUIDES.sockets.seat === "string" && /socket/.test(FIRST_GUIDES.sockets.seat) && /module/.test(FIRST_GUIDES.sockets.pick));
   const labels = (list) => list.map((binding) => binding.label);
   check("every prompt is a control on the Controls screen, for keys and for touch", FIRST_PROMPTS.every(({ binding }) => labels(CONTROLS.bindings).includes(binding) && labels(CONTROLS.touchBindings).includes(binding)));
+  const makes = Object.values(PAD_COPY.names);
+  check("and for a controller of either make", makes.length === 2 && makes.every((names) => FIRST_PROMPTS.every(({ binding }) => labels(PAD_COPY.bindings(names)).includes(binding))));
+  check("a controller's bindings are the keys' own, by label and in order", makes.every((names) => labels(PAD_COPY.bindings(names)).join() === labels(CONTROLS.bindings).join()));
+  check("the countdown can be called in every kind of controls' words", typeof MUSTER_COPY.calls.keys === "string" && typeof MUSTER_COPY.calls.touch === "string" && makes.every((names) => MUSTER_COPY.calls.pad(names).includes(names.left)));
 }
 
 // 2. Classic

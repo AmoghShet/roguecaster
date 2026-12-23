@@ -4,7 +4,7 @@
   const { RUN_BUFF_LANES, RUN_BUFF_LANE_LABELS, RUN_BUFF_LANE_COLORS, TUNING } = RC.data.constants;
   const { HUD, CONTROLS } = RC.data.copy;
   const {
-    TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY, CHEAT_COPY, GRENADE_RULES, GRENADE_COPY, MUSTER_COPY, CACHE_COPY, DISTRICTS,
+    TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY, CHEAT_COPY, GRENADE_RULES, GRENADE_COPY, MUSTER_COPY, PAD_COPY, CACHE_COPY, DISTRICTS,
     ARMAMENT_COPY, SLAG_COPY, SLAG_FLOOR, FIRST_NOTES, FIRST_PROMPTS,
   } = RC.data.v3;
   const HUNTER_BAND_SECONDS = 3.4;
@@ -343,7 +343,9 @@
       write.flag(relayTag, "open", cached && cache.open);
       if (mustering) {
         write.text(relayKind, MUSTER_COPY.plate);
-        write.text(relayName, MUSTER_COPY.value(Math.ceil(state.muster.timer), document.documentElement.dataset.input === "touch"));
+        const { calls } = MUSTER_COPY;
+        const using = controlsInUse();
+        write.text(relayName, MUSTER_COPY.value(Math.ceil(state.muster.timer), using === "pad" ? calls.pad(padNames()) : calls[using]));
       } else if (cached) {
         write.text(relayKind, CACHE_COPY.plate);
         write.text(relayName, cache.open ? CACHE_COPY.openValue : CACHE_COPY.value(Math.floor(cache.kills + 1e-9), cache.need));
@@ -383,13 +385,21 @@
       }
     }
 
-    function onTouch() {
-      return document.documentElement.dataset.input === "touch";
+    // The controls whose words the page speaks: a controller while one is in use (ui/pad.js),
+    // else touch once the page has been touched, else keys.
+    function controlsInUse() {
+      const { pad, input } = document.documentElement.dataset;
+      return pad ? "pad" : input === "touch" ? "touch" : "keys";
+    }
+
+    function padNames() {
+      return PAD_COPY.names[document.documentElement.dataset.pad];
     }
 
     function promptBinding(id) {
       const { binding } = FIRST_PROMPTS.find((each) => each.id === id);
-      const found = (onTouch() ? CONTROLS.touchBindings : CONTROLS.bindings).find((each) => each.label === binding);
+      const bindings = { keys: () => CONTROLS.bindings, touch: () => CONTROLS.touchBindings, pad: () => PAD_COPY.bindings(padNames()) }[controlsInUse()]();
+      const found = bindings.find((each) => each.label === binding);
       if (!found) {
         throw new Error(`The Controls screen has no "${binding}" for the prompt "${id}".`);
       }
@@ -401,7 +411,7 @@
       if (!note) {
         throw new Error(`There is no first-time note "${id}".`);
       }
-      return typeof note === "string" ? note : note[onTouch() ? "touch" : "keys"];
+      return typeof note === "string" ? note : note[controlsInUse()];
     }
 
     const banner = timedNote(bannerNode, BANNER_WIPE_OUT);

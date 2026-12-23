@@ -39,5 +39,26 @@ for line in failed:
 sys.exit(1 if failed or "all" not in lines[0] else 0)
 PY
 done
+# A controller: the game played by a stand-in for one (dev/runs/pad.js), menus and both views.
+# Stopped after two minutes whatever happens, so that a check that loops cannot hold the machine.
+perl -e 'alarm 120; exec @ARGV' "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --headless=new --user-data-dir="$work/profile" --no-first-run --disable-extensions --hide-scrollbars \
+  --window-size=1400,788 --virtual-time-budget=60000 \
+  --dump-dom "http://localhost:8766/dev/shot.html?run=pad" > "$work/dom.html" 2>/dev/null
+rm -rf "$work/profile"
+python3 - "$work/dom.html" <<'PY' || found=1
+import html, re, sys
+page = open(sys.argv[1], encoding="utf-8").read()
+found = re.search(r'<pre id="padReport"[^>]*>(.*?)</pre>', page, re.S)
+if not found:
+    print("controller: no report (the run did not finish)")
+    sys.exit(1)
+lines = html.unescape(found.group(1)).splitlines()
+failed = [line for line in lines if line.startswith("FAIL")]
+print(lines[0])
+for line in failed:
+    print("  " + line)
+sys.exit(1 if failed or "all" not in lines[0] else 0)
+PY
 rm -rf "$work"
 exit $found

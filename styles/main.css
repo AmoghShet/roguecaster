@@ -2876,6 +2876,13 @@ html[data-input="touch"] [data-for="keys"] {
   display: none;
 }
 
+/* A controller in use (js/ui/pad.js) has the Controls screen to itself, in its own make's names. */
+html[data-pad] :is([data-for="keys"], [data-for="touch"]),
+html:not([data-pad="xbox"]) [data-for="pad:xbox"],
+html:not([data-pad="playstation"]) [data-for="pad:playstation"] {
+  display: none;
+}
+
 [data-for="touch"] .key-join {
   font-size: 0.78em;
   color: var(--bone-dim);
