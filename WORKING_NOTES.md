@@ -2785,3 +2785,18 @@ Not answered: my two tweaks (Riser hurt-able under the floor at half; Swarf quic
 
 Rules added by this round (theirs in substance): a boss must not take control of the frame away from the player (no pulling the frame about). Two bosses may not share how they are dealt with: walking ahead of a thing that follows is the Assay's.
 Memory updated: roguecaster-design-pillars.md.
+
+## 2026-12-23 19:38 — Owner: the Black Heat is a main boss, not hidden; "brain storm 3 more boss ideas that [are] unique compared to these"
+
+Verbatim: "I think the black heat should be a main boss not a hidden boss". "Also brain storm 3 more boss ideas that unique compared to these".
+RULING (theirs): the Black Heat is a main (capstone) boss. They did not name the wave. The only open main slot is wave 10, so I am putting it there (opens Slag Deep; its death brings the lights back, which lights the new district) and saying so; theirs to move.
+Roster now: 5 Riser, 10 Black Heat (my placing), 15 Assay, 20 Die; hidden: Mill, Swarf.
+
+What each approved boss already asks of the player (so that a new one asks something else): Riser - keep moving off your last spot. Assay - keep ahead of what follows your own trail. Die - read cover that changes; get to its mould. Mill - give ground and aim. Swarf - corner it, step off its line. Black Heat - turn with it, keep fire on it.
+Ruled out by them so far: static bosses; waiting for an opening; anything that moves the frame for the player; a strategy another boss already has; vehicles; (my reading) machines or tools with a trick.
+
+BRAINSTORM (mine; ideas only, no models yet; to film whichever they pick):
+1. THE BLOOM. A white-hot mass loose in a hall. It never aims and never stops: it runs in straight lines and comes off the walls. Every shot shoves it. The gun is how its line is changed: away from the frame, and into a pillar or wall at speed, which is what really hurts it. Shotgun and lance shove hard, rifle nudges, katana bats it. Asks: steer the boss. Nearest things: the Ram (which aims a charge; this never aims), and it is a ball, as the Flail's was.
+2. THE SALAMANDER (a real foundry word: the mass left in a furnace's hearth). Slag Deep only: islands and causeways over slag. It swims the slag, fast, its hot back always in sight. It cannot climb out; it strikes at whatever stands within two cells of a shore, and it breaks causeways. Fight from the middle of an island, cross when it is on the far side, do not get marooned. On the last island it hauls itself out, slow, for the finish. Asks: choosing ground and routes. Nearest: the Riser (something swimming in the floor), though this one is never under the frame and never out of sight.
+3. THE FLAW. A crack that runs through the Foundry's own walls and pillars at eye height, fast. Where its tip comes close, that stretch of wall swells and bursts outward. Shoot the tip: a small bright thing racing along the walls. Open floor is the safe place; walls and pillars are not cover in this fight. Asks: aim at a small fast target; keep off the walls. Nearest: the Riser again (a glow travelling inside the building), but it is in the walls, where the view can see it, and the answer is aim, not walking.
+Considered and not offered (each too near something): a relentless walker at the frame's pace (the Mill's and the Assay's answer); a searchlight to hide from (the Die's cover); a spinning thing to walk round (never shown; near the Bellows' sweep); a tree of parts to prune (a machine with tricks); a thing that backs off when looked at (the Shade); anything fed by or riding ordinary hostiles (a remix).
