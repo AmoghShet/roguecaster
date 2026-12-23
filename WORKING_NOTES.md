@@ -2758,3 +2758,11 @@ Changed since the design note (mine):
 - THE MILL needs no tweak: its act already throws it back a cell when a lamp breaks and sends a fan of swarf with a gap to step into. So the tweaks are two: the Riser (always hurt-able, half through the grates; no other hostiles in its wave) and the Swarf (quicker as it is cut down).
 Code: three rigs (bellows; tongs = carriage + head + three real hostile rigs through RC.render.actors; blackheat) and three acts; HALL list gains them (need &wave=11); stage() dims the table's lamps for an act marked dark. Tools: scratchpad batch-3.sh films them; cut.sh has their titles and captions (copies in pitches/bosses/tools/).
 Pictures checked so far: models on the turntable; the Bellows mid-sweep in both views; the Tongs dragging a scout in first person; the Black Heat lit by scars in both views.
+
+## 2026-12-23 19:04 — Films of the three new bosses cut, checked and sent: the Bellows, the Tongs, the Black Heat
+
+Files (kept out of commits, as before): pitches/bosses/films/{bellows,tongs,blackheat}.mp4 (20.6 s each: title, turntable beside the frame, first person, tabletop), pitches/bosses/stills/{bellows,tongs,blackheat}.png. Tools: pitches/bosses/tools/{batch-3.sh,batch-3b.sh,cut.sh}. All need &wave=11.
+Checked on contact sheets, and fixed before sending: the Bellows' first-person clip ended on a blank pillar (the frame now looks along the pillar's side at what rushes past); its streaks and flame were glare (finer and dimmer from the eye); the Tongs' slung hostile was a white ball (now keeps its own colours); the Black Heat read as a slab from eye height (flank plates face outward, arched legs, fins, mandibles) and its red light from behind did not show (stronger in first person; still the subtlest moment in the film).
+What the films are: staged concepts, not playing code. Every number in them is a first guess.
+Pitched with them: wave 10 = the Tongs (my pick: the one capstone that uses the wave; its wave is thin, only what it throws) or the Bellows; the Black Heat as a hidden boss; whichever of Tongs/Bellows is not wave 10 can be a hidden boss. Tweaks: the Riser always hurt-able (half through the grates) and alone in its wave; the Swarf quicker as it is cut down. Not pitched: the Governor (dropped).
+Open for the owner: which is wave 10; any of the three out; whether the two tweaks stand.
