@@ -28,18 +28,22 @@ Current version: **v3.0** (2026-12-09). About 20,000 lines of JavaScript, 2,700 
 
 ## Controls
 
-| Action | Keyboard and mouse | Touch |
-|---|---|---|
-| Move | `W` `A` `S` `D` or arrow keys (left and right arrows turn) | left thumb, anywhere |
-| Aim | mouse, or `Q` / `E` | drag with the right thumb |
-| Fire | mouse 1 or `Space` (hold for the rifle) | hold Fire |
-| Knife | `V` or mouse 2 | Knife |
-| Grenades | `F` frag, `G` shock | Frag and Shock, beside the map |
-| Swap weapon | `Tab`, `1` / `2`, or the wheel | tap the weapon plate |
-| Pause | `Esc` | Pause, top left |
-| Menus | arrows or `W` `A` `S` `D`, then `Enter` or `Space` | tap |
+| Action | Keyboard and mouse | Touch | Controller |
+|---|---|---|---|
+| Move | `W` `A` `S` `D` or arrow keys (left and right arrows turn) | left thumb, anywhere | left stick |
+| Aim | mouse, or `Q` / `E` | drag with the right thumb | right stick |
+| Fire | mouse 1 or `Space` (hold for the rifle) | hold Fire | `RB` (hold for the rifle) |
+| Knife | `V` or mouse 2 | Knife | `RT`, or click the right stick |
+| Grenades | `F` frag, `G` shock | Frag and Shock, beside the map | `LT` frag, `LB` shock |
+| Call the wave | `R`, while the countdown runs | tap the countdown | `X` |
+| Swap weapon | `Tab`, `1` / `2`, or the wheel | tap the weapon plate | `Y` |
+| Switch view | `C` (with Relay Sight) | View (with Relay Sight) | click the left stick (with Relay Sight) |
+| Pause | `Esc` | Pause, top left | `Menu` |
+| Menus | arrows or `W` `A` `S` `D`, then `Enter` or `Space` | tap | left stick or the direction pad, then `A`; `B` goes back |
 
 Aim is horizontal only. On a phone the game plays in landscape and can be added to the home screen.
+
+A controller is picked up at its first press, and a key, the mouse or a touch takes the game back; while it is in use the touch controls leave the picture. The names above are an Xbox controller's: the Controls screen shows a PlayStation controller's own. Browsers give a page its controllers only when it is served over https or from localhost.
 
 ## How It Works
 

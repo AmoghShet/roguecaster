@@ -421,6 +421,12 @@
     // The moment of the last kill, and how many have come within BREAK.crowd.window of one another.
     let diedAt = -1;
     let deaths = 0;
+    // A new descent's clock starts again.
+    sim.on("runReset", () => {
+      struckAt = -1;
+      diedAt = -1;
+      deaths = 0;
+    });
     sim.on("enemyHit", ({ enemy, damage, weaponId, braced }) => {
       const visual = visuals.get(enemy.id);
       if (!visual) {

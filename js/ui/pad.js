@@ -6,8 +6,10 @@
 
   // A controller, read once a frame through the browser's Gamepad API. It feeds what keys and
   // touch feed: the sim's move stick, its turn, its overhead aim and its actions; in a menu it
-  // moves the cursor as arrow keys do. It is taken up at its first press or push, and given up
-  // when a key, a mouse or a finger is used. While it is in use the page's root carries
+  // moves the cursor as arrow keys do. It is taken up by a change: a button newly pressed or a
+  // stick newly pushed from rest. A stick that rests off its centre, or a thumb left on one, is
+  // not a change, so such a controller cannot keep the game from the keys or from touch. It is
+  // given up when a key, a mouse or a finger is used. While it is in use the page's root carries
   // data-pad, its make ("xbox" or "playstation"): the page's words go by it, and the touch
   // controls stand down. data-pad-make stays after it is given up, so that the Controls screen
   // can go on naming that controller's buttons.
@@ -27,6 +29,11 @@
     const state = sim.state;
     const root = document.documentElement;
     let held = [];
+    // Whether each stick was off its rest on the last frame, and whether the controller in use
+    // has anything pressed or pushed now.
+    let leftOut = false;
+    let rightOut = false;
+    let busy = false;
     let moving = false;
     let make = null;
     // Where the controller last acted: "play", "menu", or null before it has.
@@ -36,6 +43,18 @@
     // A menu's cursor: the direction in force, the seconds until it repeats, the way the stick
     // is tilted, and whether the direction was already held when the menu came up.
     const cursor = { way: null, left: 0, tilt: null, carried: false };
+
+    // A page gets no controllers unless it was served securely (the browser then has no way to
+    // ask for them), and one framed by another site may be refused them: there the asking throws.
+    function allowed() {
+      try {
+        navigator.getGamepads();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    const readable = Boolean(navigator.getGamepads) && allowed();
 
     // The first controller with the standard layout: a browser that does not know a
     // controller's layout cannot say which of its buttons is which.
@@ -82,6 +101,7 @@
       }
       leavePlay();
       make = null;
+      busy = false;
       delete root.dataset.pad;
     }
 
@@ -200,8 +220,7 @@
     return {
       // Once a frame, after a cursor's aim has been taken.
       update(dt) {
-        // A browser gives a page no controllers unless it was served securely.
-        const pad = navigator.getGamepads ? pick() : null;
+        const pad = readable ? pick() : null;
         if (!pad) {
           // The controller being played on has gone (its battery, its radio): the fight is held
           // for its player rather than fought without them.
@@ -210,6 +229,9 @@
           }
           giveUp();
           held = [];
+          leftOut = false;
+          rightOut = false;
+          busy = false;
           return;
         }
         const pressed = pad.buttons.map((button, index) => (TRIGGERS.includes(index) ? button.value >= PAD_RULES.trigger : button.pressed));
@@ -217,7 +239,8 @@
         const up = (index) => !pressed[index] && Boolean(held[index]);
         const left = stick(pad.axes[0], pad.axes[1]);
         const right = stick(pad.axes[2], pad.axes[3]);
-        if (make === null && (pressed.some(Boolean) || left.push > 0 || right.push > 0)) {
+        const changed = pressed.some((on, index) => on && !held[index]) || (left.push > 0 && !leftOut) || (right.push > 0 && !rightOut);
+        if (make === null && changed) {
           make = PAD_COPY.sony.test(pad.id) ? "playstation" : "xbox";
           root.dataset.pad = make;
           root.dataset.padMake = make;
@@ -231,7 +254,12 @@
           }
         }
         held = pressed;
+        leftOut = left.push > 0;
+        rightOut = right.push > 0;
+        busy = make !== null && (leftOut || rightOut || pressed.some(Boolean));
       },
+      // Whether the controller is in use with something pressed or pushed.
+      busy: () => busy,
       // Another way of playing has been used.
       giveUp,
     };

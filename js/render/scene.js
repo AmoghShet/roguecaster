@@ -185,6 +185,8 @@
       }
     });
     sim.on("runReset", () => {
+      // A new descent's clock starts again.
+      hurtAt = -1;
       tally.hits = 0;
       tally.unseen = 0;
       tally.byType = {};

@@ -26,6 +26,15 @@ RCDEV.runs.perf = async function (api, params) {
 
   sim.beginRun();
   api.pump(3);
+  // The crowd is this run's own: no countdown to a wave that would replace it, and a frame that
+  // cannot be killed under it.
+  if (sim.isMustering()) {
+    sim.callWave();
+  }
+  sim.v3.castIn = 0;
+  api.pump(3);
+  state.arriving = { ...state.arriving, hostiles: [] };
+  state.invincible = true;
   state.enemies = [];
   const player = state.player;
   for (let i = 0; i < count; i += 1) {

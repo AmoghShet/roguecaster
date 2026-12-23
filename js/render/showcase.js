@@ -59,7 +59,7 @@
       }
       const style = createWeaponStyle(id, {});
       const anim = {
-        time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, cycled: 1, cut: null,
+        time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, spent: 0, cycled: 1, cut: null,
       };
       return { kind: "weapon", id, model, fit, style, anim, instance: createRigInstance(model.rig), clock: 0, glow: style.colors.glow };
     }

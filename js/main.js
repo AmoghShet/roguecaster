@@ -122,6 +122,11 @@
     if (event.type === "pointermove" && !event.movementX && !event.movementY && event.clientX === cursor.x && event.clientY === cursor.y) {
       return;
     }
+    // Nor is a mouse that moves while the controller is being held: a bumped desk must not stop
+    // the frame's walk or swing its aim to the cursor. A click, a key or a touch still takes over.
+    if (event.type === "pointermove" && event.pointerType === "mouse" && pad.busy()) {
+      return;
+    }
     pad.giveUp();
     cursor.aims = event.pointerType === "mouse";
     cursor.x = event.clientX;
@@ -355,14 +360,15 @@
   // one beat and not a stutter. A hold keeps the shotgun's next shot waiting as long as it
   // lasts, and the owner wants the shotgun's rate exactly as it was: its kills hold nothing.
   const HEAVY_STOP = { hold: 0.05, gap: 1, chassis: ["brute", "bulwark", "ram"] };
-  let lastBlow = null;
+  // The weapon of the last blow each hostile took. Kept by hostile: a module's blow on its
+  // neighbours is told between a hostile's last blow and its fall.
+  const blownBy = new WeakMap();
   let heavyAt = -Infinity;
-  sim.on("enemyHit", ({ enemy, damage, weaponId }) => {
-    lastBlow = { id: enemy.id, damage, weaponId };
+  sim.on("enemyHit", ({ enemy, weaponId }) => {
+    blownBy.set(enemy, weaponId);
   });
   sim.on("enemyKilled", ({ enemy }) => {
-    const blow = lastBlow && lastBlow.id === enemy.id ? lastBlow : null;
-    const by = blow === null ? null : blow.weaponId;
+    const by = blownBy.get(enemy);
     const heavy = by !== "shotgun" && (by === "lance" || HEAVY_STOP.chassis.includes(enemy.type));
     if (heavy && state.time - heavyAt >= HEAVY_STOP.gap && hitStop.wait <= 0 && hitStop.hold <= 0) {
       heavyAt = state.time;
@@ -370,7 +376,6 @@
     }
   });
   sim.on("runReset", () => {
-    lastBlow = null;
     heavyAt = -Infinity;
   });
 

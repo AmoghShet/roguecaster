@@ -181,6 +181,12 @@ RCDEV.runs.pad = async function (api) {
   alive(30);
   const walked = Math.hypot(player.x - from.x, player.y - from.y);
   check("pushed part way it walks slower", walked > 0.1 && walked < ahead * 0.7, `${walked.toFixed(2)} against ${ahead.toFixed(2)}`);
+  // A desk bumped in the middle of a walk: the mouse moves, the controller is still in hand.
+  sticks(0, -1, 0, 0);
+  alive(4);
+  point("pointermove", 420, 260);
+  alive(2);
+  check("a mouse that moves while the stick is held does not take the game or stop the walk", root.dataset.pad === "xbox" && state.stick.move > 0.9, `data-pad ${root.dataset.pad}, move ${state.stick.move}`);
   sticks(0, 0, 0, 0);
   alive(2);
   check("let go, it stops", state.stick.move === 0 && state.stick.strafe === 0);
@@ -333,6 +339,20 @@ RCDEV.runs.pad = async function (api) {
   alive(2);
   check("it fires nothing, and brings the controls back", shots === 0 && root.dataset.pad === undefined && visible(fire), `${shots} shots`);
   finger("pointerup", box.left + box.width / 2, box.top + box.height / 2);
+  alive(2);
+  // A stick that rests off its centre is taken up once, as it leaves rest, and never again
+  // until something on the controller changes: touch can keep the game.
+  sticks(0.3, 0, 0, 0);
+  alive(2);
+  finger("pointerdown", 1000, 300);
+  finger("pointerup", 1000, 300);
+  alive(8);
+  check("a stick resting off its centre does not take the game back from touch", root.dataset.pad === undefined && visible(fire) && state.stick.strafe === 0, `data-pad ${root.dataset.pad}, strafe ${state.stick.strafe}`);
+  tap(B.rb);
+  check("a press on that controller does", root.dataset.pad === "playstation");
+  sticks(0, 0, 0, 0);
+  finger("pointerdown", 1000, 300);
+  finger("pointerup", 1000, 300);
   alive(2);
   sim.showOverlay("controls");
   api.pump(2);
