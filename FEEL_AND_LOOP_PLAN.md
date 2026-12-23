@@ -36,10 +36,10 @@ The owner said "build me everything according to this plan". Where the plan left
 | L3 | A Hunter on waves 10, 15, 20 and every fifth after, paying its 30% |
 | F1 | At the quiet strength, about 5 degrees for a rifle shot on a Scout |
 | F2, F3, F6, F7 | As described below |
-| F4, F14, F15 | Moving parts end when ready; a spring per gun; the spent lance |
+| F4, F14, F15 | The mortar's drum and the lance's rails end when ready; a spring per gun; the spent lance. The shotgun's pump was tried ending when ready and put back to its original timing on the owner's word (23 December): it made the shotgun play slower |
 | F5, F10, F11, F12, F13 | The mix, the levels, the blocked-hit knock, four wind-up sounds |
-| F8, F9, F20 | The blade path, health on the ring, recoil and charge in the body |
-| F16, F17, F18 | One number per blast; the break-up by the last blow; a hold on heavy kills, at most once a second |
+| F8, F9, F20 | The blade path, health on the ring, recoil and charge in the body. The owner finds the ring hard to notice, and is content since the health bar is still shown |
+| F16, F17, F18 | One number per blast; the break-up by the last blow; a hold on heavy kills, at most once a second, never for a shotgun's kill |
 | F19 | Hostiles' planted feet, for the eight that walk on two legs |
 | F22 | Settings for screen shake and flashes |
 | F23 | Sound is woken on return to the page. The ring switch is not overridden |

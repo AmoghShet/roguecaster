@@ -326,10 +326,11 @@
     }
   });
 
-  // So does a heavy kill: the lance's, a shotgun's from close, or the fall of one of the large
-  // chassis to anything. Never within `gap` seconds of the last, so that a crowd of them going
-  // down is one beat and not a stutter.
-  const HEAVY_STOP = { hold: 0.05, gap: 1, chassis: ["brute", "bulwark", "ram"], close: 1.5 };
+  // So does a heavy kill: the lance's, or the fall of one of the large chassis to anything but
+  // the shotgun. Never within `gap` seconds of the last, so that a crowd of them going down is
+  // one beat and not a stutter. A hold keeps the shotgun's next shot waiting as long as it
+  // lasts, and the owner wants the shotgun's rate exactly as it was: its kills hold nothing.
+  const HEAVY_STOP = { hold: 0.05, gap: 1, chassis: ["brute", "bulwark", "ram"] };
   let lastBlow = null;
   let heavyAt = -Infinity;
   sim.on("enemyHit", ({ enemy, damage, weaponId }) => {
@@ -337,8 +338,8 @@
   });
   sim.on("enemyKilled", ({ enemy }) => {
     const blow = lastBlow && lastBlow.id === enemy.id ? lastBlow : null;
-    const heavy = HEAVY_STOP.chassis.includes(enemy.type)
-      || (blow !== null && (blow.weaponId === "lance" || (blow.weaponId === "shotgun" && blow.damage >= RC.data.constants.BASE_PLAYER_STATS.damage * HEAVY_STOP.close)));
+    const by = blow === null ? null : blow.weaponId;
+    const heavy = by !== "shotgun" && (by === "lance" || HEAVY_STOP.chassis.includes(enemy.type));
     if (heavy && state.time - heavyAt >= HEAVY_STOP.gap && hitStop.wait <= 0 && hitStop.hold <= 0) {
       heavyAt = state.time;
       hitStop = { wait: 0, hold: HEAVY_STOP.hold };

@@ -25,9 +25,11 @@
   // that they differ in how they move and not only in how far: the rifle snaps back in under a
   // fifth of a second, the lance and the mortar heave and take half a second to come home.
   // kick and climb are set against that spring, since a softer one travels further for the same
-  // push. pump (shotgun): the share of its cycle over which the fore-grip is worked (from, to),
-  // the share at which the spent cell is thrown clear (eject), and the small last movement that
-  // ends as the weapon can fire again (settle: the share it begins at; home: its size).
+  // push. pump (shotgun): the share of its cycle over which the fore-grip is worked (from, to)
+  // and the share at which the spent cell is thrown clear (eject). The stroke is over by half
+  // way through the cycle. It was tried ending as the weapon became ready, and the owner found
+  // the shotgun then played slower: a press made when the pump looks done comes a reaction
+  // late, where a press made in the old rhythm does not.
   const FEEL = {
     rifle: {
       spring: [420, 30],
@@ -35,7 +37,7 @@
       light: [5.2, 3.4, 1.5], heat: 0.24, flare: [0.035, 0.13], puff: 0.07, cell: [0.009, 0.026, 0.009],
     },
     shotgun: {
-      spring: [300, 22], pump: { from: 0.3, to: 0.82, eject: 0.5, settle: 0.9, home: 0.15 },
+      spring: [300, 22], pump: { from: 0.16, to: 0.5, eject: 0.22 },
       kick: 3.63, climb: 6.7, twist: 2.4, pitch: 1.5, shake: 0.04, shakeCap: 0.28, flash: 0.18,
       light: [5.6, 2.4, 3.6], heat: 0.5, flare: [0.075, 0.17], puff: 0.1, cell: [0.016, 0.034, 0.016],
     },
@@ -56,17 +58,9 @@
     },
   };
   // How far the shotgun's fore-grip is drawn back, 0 to 1, `cycled` of the way through its cycle.
-  // The stroke ends late, and a last small movement ends exactly as the weapon is ready, so that
-  // the moving part and the weapon say "ready" together.
   function pumpAt(cycled) {
-    const { from, to, settle, home } = FEEL.shotgun.pump;
-    if (cycled > from && cycled < to) {
-      return Math.sin(((cycled - from) / (to - from)) * Math.PI);
-    }
-    if (cycled > settle && cycled < 1) {
-      return home * Math.sin(((cycled - settle) / (1 - settle)) * Math.PI);
-    }
-    return 0;
+    const { from, to } = FEEL.shotgun.pump;
+    return cycled > from && cycled < to ? Math.sin(((cycled - from) / (to - from)) * Math.PI) : 0;
   }
 
   // How fast the lance's rails close and its glow dies once the charge has gone.

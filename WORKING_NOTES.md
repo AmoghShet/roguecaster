@@ -2343,3 +2343,15 @@ dev/audit.sh on a345d83: 84 scenes x 4 sizes, 0 issues (768 controls); upright a
 ## 2026-12-23 10:10 — Owner: "Where can I test it?" Served from this Mac
 
 The build is not published, so it was served from this Mac for them: python3 -m http.server 8766 from the project root (pid in the scratchpad's server.pid), answering on localhost and on the Mac's address on the home network (firewall off), which a phone on the same Wi-Fi can open. A save there is its own (a different address from the live site), so the codes are the way in: unlockall, overhead, warp10 for the first Hunter wave. Still not pushed; the publish question stands unanswered and was not asked again.
+
+## 2026-12-23 10:18 — Owner's first play of the build: the shotgun's pump put back; the health ring left as it is
+
+OWNER: "The shotgun cocking now makes the fire rate slower. It needs to be like the original fire rate. The health ring is not that noticeable. Like it's practically not useful. But then that's fine because the original is still shown."
+
+- Measured first (scratchpad rate.js, the sim holding the trigger for ten seconds): the live build and this one both allow 12 shotgun shots, 0.867 s apart, cycle 0.86. The rule did not change. What did: F4 ran the pump's stroke until the weapon was ready (30 to 82% of the cycle, a last movement to 100%), where the original was over by half way (16 to 50%). My reading of why that plays slower: the shotgun fires once a press, an early press is simply lost, and a player who waits for the pump to look done presses a reaction late, every shot. Showing "ready" exactly at ready cost them their rhythm.
+- Put back: FEEL.shotgun.pump is { from: 0.16, to: 0.5, eject: 0.22 } and pumpAt is the stroke alone, in both views (viewmodel.js; figure.js reads the same). The original numbers were checked against origin/main's viewmodel.js.
+- Also taken out, because it does keep a shotgun's next shot waiting and they asked for the rate as it was: a shotgun's kill no longer holds the game (main.js HEAVY_STOP: the lance's kill, or a Brute, Bulwark or Ram down to anything but the shotgun).
+- NOT changed, and said to them: the mortar's drum and the lance's rails still end at ready (the same idea; neither was complained of).
+- The health ring: left as built. They find it hard to notice and are content because the health bar is still on screen. Do not rework it unless they ask.
+- FEEL_AND_LOOP_PLAN.md section 1 says all three.
+A lesson for feel work: a cue that tells the truth can still cost the player a habit; measure the rule first, then look at what the player was timing by.
