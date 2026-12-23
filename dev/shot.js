@@ -89,6 +89,7 @@ const RCDEV = { runs: {} };
           createTouch: () => ({ active: false, update: nothing }),
           createPad: () => ({ update: nothing, giveUp: nothing, busy: () => false }),
           createDeath: () => ({ active: false, fall: 0, derez: 0, black: 0, update: nothing, whenDone: (callback) => callback() }),
+          createFilm: () => ({ update: nothing }),
         };
       }
       await loadScript(src);

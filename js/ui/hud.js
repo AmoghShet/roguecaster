@@ -73,7 +73,7 @@
     const strip = STRIP_CELLS.map(
       (cell) => `<div class="strip-cell${cell.hot ? " hot" : ""}">
         <p class="label">${escapeHtml(cell.label)}</p>
-        <p class="readout" id="${cell.id}"></p>
+        <p class="readout" id="${cell.id}"></p>${cell.id === "enemyLabel" ? '<p class="boss-line hidden" id="bossLine"><i></i></p>' : ""}
       </div>`,
     ).join("");
 
@@ -146,6 +146,7 @@
 
     const stripNodes = STRIP_CELLS.map((cell) => requireElement(cell.id));
     const [waveNode, enemyNode, scoreNode, bestNode] = stripNodes;
+    const bossLine = requireElement("bossLine");
     const vitals = requireElement("vitals");
     const healthValue = requireElement("healthValue");
     const healthFill = requireElement("healthFill");
@@ -317,6 +318,13 @@
         replay(waveNode.parentNode, "stamp");
       }
       setReadout(enemyNode, state.enemies.length + state.arriving.hostiles.length, STRIP_CELLS[1].digits);
+      // While a boss is fought the count gives way to how much of it is left.
+      const boss = state.boss && state.boss.phase !== "film" ? state.boss : null;
+      write.flag(enemyNode, "hidden", Boolean(boss));
+      write.flag(bossLine, "hidden", !boss);
+      if (boss) {
+        bossLine.style.setProperty("--f", clamp(boss.health / boss.maxHealth, 0, 1));
+      }
       setReadout(scoreNode, state.score, STRIP_CELLS[2].digits);
       setReadout(bestNode, Math.max(sim.getStandingBest(), state.score), STRIP_CELLS[3].digits);
       // One tag for what rides on the wave: its twists, a wager if one was taken, and the

@@ -78,7 +78,7 @@
     }
 
     function live() {
-      return state.running && !state.paused && state.overlayMode === "hidden";
+      return state.running && !state.paused && state.overlayMode === "hidden" && !sim.isFilmPlaying();
     }
 
     function leavePlay() {

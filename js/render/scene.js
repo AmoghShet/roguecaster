@@ -482,7 +482,8 @@
 
       // Back at the menus after a run: the last arena stays as the backdrop, without the weapon.
       const menu = !state.running && state.overlayMode !== "gameover";
-      bosses.update(frameDt);
+      // A film stands still with the rest when the descent is paused.
+      bosses.update(state.paused ? 0 : frameDt);
       if (hasArena) {
         const blend = live ? alpha : 1;
         draw.update(ownDt);

@@ -78,7 +78,7 @@
     let roll = 0;
 
     function playing() {
-      return state.running && !state.paused && state.overlayMode === "hidden";
+      return state.running && !state.paused && state.overlayMode === "hidden" && !sim.isFilmPlaying();
     }
 
     function setStick(move, strafe) {

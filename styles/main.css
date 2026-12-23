@@ -2653,6 +2653,53 @@ div.refit-socket {
   }
 }
 
+/* ---------------------------------------------------------------- A boss's film */
+
+/* While a film plays (js/ui/film.js) the instruments are gone and the picture is barred top and
+   bottom, as each film was cut. The line in the lower bar fills while a skip is held. */
+[data-film] :is(.hud, .relay-plot, .crosshair, .deck-screen, .touch) {
+  visibility: hidden;
+}
+
+[data-film] .stage::before,
+[data-film] .stage::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 9.26%;
+  background: #000;
+  pointer-events: none;
+  z-index: 3;
+}
+
+[data-film] .stage::before {
+  top: 0;
+}
+
+[data-film] .stage::after {
+  bottom: 0;
+  background: linear-gradient(to right, var(--bone-faint) calc(var(--film-skip, 0) * 100%), transparent 0) left 50% / 100% 2px no-repeat #000;
+}
+
+/* A boss's health, in place of the count of hostiles while it is fought. */
+.boss-line {
+  position: relative;
+  width: 3.4em;
+  height: 0.34em;
+  margin-top: 0.5em;
+  background: #1a1418;
+  box-shadow: inset 0 0 0 1px #3a3238;
+}
+
+.boss-line i {
+  position: absolute;
+  inset: 0;
+  background: var(--ember-hot);
+  transform-origin: left center;
+  transform: scaleX(var(--f, 1));
+}
+
 /* ---------------------------------------------------------------- Death */
 
 /* The frame's instruments fail one after another while it dies, and stay dark behind the

@@ -70,6 +70,7 @@
   const feedback = RC.ui.createFeedback();
   const death = RC.ui.createDeath(sim);
   const scene = RC.render.createScene(renderer, sim, feedback, death);
+  const film = RC.ui.createFilm(sim, scene.bosses);
   const audio = RC.audio.createAudio(sim, settings);
   const ui = RC.ui.createInterface(sim, {
     showcase: scene.showcase,
@@ -219,6 +220,11 @@
     if (ui.handleKey(event) || !state.running || state.paused) {
       return;
     }
+    // Nothing reaches the frame while a boss's film plays (js/ui/film.js).
+    if (sim.isFilmPlaying()) {
+      event.preventDefault();
+      return;
+    }
 
     if (event.code === "Digit1") {
       sim.switchWeapon(sim.state.weaponInventory[0]);
@@ -295,7 +301,7 @@
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
   canvas.addEventListener("mousedown", (event) => {
-    if (!state.running || state.paused) {
+    if (!state.running || state.paused || sim.isFilmPlaying()) {
       return;
     }
     sim.requestGameplayFocus();
@@ -312,7 +318,7 @@
   canvas.addEventListener(
     "wheel",
     (event) => {
-      if (!state.running || state.paused) {
+      if (!state.running || state.paused || sim.isFilmPlaying()) {
         return;
       }
       event.preventDefault();
@@ -331,7 +337,7 @@
   });
 
   document.addEventListener("mousemove", (event) => {
-    if (pointerLocked && state.running && !state.paused) {
+    if (pointerLocked && state.running && !state.paused && !sim.isFilmPlaying()) {
       state.mouseDelta += event.movementX;
     }
   });
@@ -405,7 +411,7 @@
     pad.update(frameDt);
     // The rifle keeps firing at its own rate while Mouse 1 or Space is held. The other weapons
     // fire once per press: each of their shots is a decision.
-    if (triggerHeld && state.running && !state.paused && state.overlayMode === "hidden" && state.activeWeaponId === "rifle") {
+    if (triggerHeld && state.running && !state.paused && !sim.isFilmPlaying() && state.overlayMode === "hidden" && state.activeWeaponId === "rifle") {
       sim.applyMouseTurn();
       sim.fireActiveWeapon();
     }
@@ -422,6 +428,7 @@
 
     ui.update();
     death.update(frameDt);
+    film.update(frameDt);
     const stats = scene.frame(frameDt, accumulator / STEP);
 
     smoothedMs += (elapsed - smoothedMs) * 0.05;

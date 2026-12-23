@@ -1,5 +1,6 @@
 // Dev only. A boss as the game has it: its film, or its fight.
 //   dev/shot.html?run=boss&ui=off&seed=7&boss=riser&film=<frames>[&step=2]   the film, a picture every `step` frames
+//   dev/shot.html?run=boss&seed=7&boss=riser&hold=<seconds>   the page as it stands that far into the film
 //   dev/shot.html?run=boss&ui=off&seed=7&boss=riser&fight=<seconds>[&every=<seconds>][&view=over][&walk=0]
 //       the fight: the frame walks a square round its start and fires at whatever of the boss can be hit;
 //       a picture every `every` seconds
@@ -25,6 +26,11 @@ RCDEV.runs.boss = async function (api, params) {
   }
   if (!state.boss) {
     throw new Error(`${rules.label} never came.`);
+  }
+  // &hold=<seconds> leaves the page as it stands that far into the film, for a picture of the whole page.
+  if (params.hold) {
+    api.pump(Math.round(Number(params.hold) * 60));
+    return;
   }
   const frames = Number(params.film || 0);
   const step = Number(params.step || 2);

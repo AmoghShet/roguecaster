@@ -42,8 +42,11 @@
     const film = { id: null, time: 0, first: false, kept: null };
 
     function end() {
+      const id = film.id;
       Object.assign(renderer.look, film.kept);
       film.id = null;
+      // For what plays a film's sound (js/audio/boss-audio.js).
+      sim.emit("filmEnded", { id });
       sim.finishFilm();
     }
 
@@ -57,6 +60,7 @@
       film.first = first;
       film.kept = Object.fromEntries(KEPT.map((key) => [key, renderer.look[key]]));
       Object.assign(renderer.look, FILM_LOOK);
+      sim.emit("filmBegan", { id, from: FILMS[id].from, to: FILMS[id].to });
     });
     sim.on("runReset", () => {
       if (film.id) {
@@ -99,7 +103,10 @@
         film.time += frameDt;
         if (film.time >= FILMS[film.id].to + BLACK) {
           end();
+          return;
         }
+        // `time` is the film's own; `since` is seconds since its cut began.
+        sim.emit("filmClock", { id: film.id, time: film.time, since: film.time - FILMS[film.id].from, cut: film.time >= FILMS[film.id].to });
       },
       // The film's own lens, in place of the frame's.
       aim() {

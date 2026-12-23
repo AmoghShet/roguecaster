@@ -515,8 +515,28 @@
       }
       if (reason === "stage" && stage.opening) {
         const district = DISTRICTS.find((entry) => entry.id === stage.district);
-        sim.emit("districtOpened", { district, first: sim.record(`district:${stage.district}`) });
+        // On a capstone's wave the district is there but is not pointed out until the boss is
+        // dead (sim/bosses.js): the frame is shut in with it until then.
+        if (sim.capstoneAt(state.wave)) {
+          state.heldOpening = { district, ground: state.newGround };
+          state.newGround = null;
+        } else {
+          sim.emit("districtOpened", { district, first: sim.record(`district:${stage.district}`) });
+        }
       }
+    });
+    sim.on("bossKilled", () => {
+      const state = sim.state;
+      const held = state.heldOpening;
+      if (!held) {
+        return;
+      }
+      state.heldOpening = null;
+      state.newGround = held.ground && { ...held.ground, until: state.time + DISTRICT_RULES.newGround };
+      sim.emit("districtOpened", { district: held.district, first: sim.record(`district:${held.district.id}`) });
+    });
+    sim.on("runReset", () => {
+      sim.state.heldOpening = null;
     });
     sim.on("tick", ({ dt }) => {
       const state = sim.state;

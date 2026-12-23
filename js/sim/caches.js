@@ -45,7 +45,8 @@
     const state = this.state;
     const { player } = state;
     state.cache = createCacheState();
-    if (this.v3.classic || state.wave < CACHE_RULES.firstWave) {
+    // A capstone's wave has no cache: there is nothing to kill in a ring (sim/bosses.js).
+    if (this.v3.classic || state.wave < CACHE_RULES.firstWave || this.capstoneAt(state.wave)) {
       return;
     }
     const scored = newestGround(this)

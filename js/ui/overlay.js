@@ -310,6 +310,11 @@
     // The wave ahead, where the Relay has drawn a formation for it.
     function forecast() {
       const { formation, wave } = sim.state;
+      // A capstone's wave is forecast by its name (sim/bosses.js).
+      const capstone = sim.capstoneAt(wave + 1);
+      if (capstone) {
+        return FORMATION_COPY.forecast([RC.data.bosses.BOSSES[capstone].label]);
+      }
       return formation.wave === wave + 1 && formation.next.length ? FORMATION_COPY.forecast(formation.next.map((id) => FORMATIONS[id].label)) : "";
     }
 

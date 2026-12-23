@@ -292,7 +292,7 @@
       }
       riser.style.channels.maw = 0.2 + 1.5 * bend;
       riser.style.channels.melt = 0.4 + 0.15 * Math.sin(time * 2.4) + (up && own.clock < 0.35 ? 1.8 * (1 - own.clock / 0.35) : 0);
-      riser.style.flash = own.body ? clamp(own.body.flash / 0.14, 0, 1) : 0;
+      riser.style.flash = own.body ? 0.3 * clamp(own.body.flash / 0.14, 0, 1) : 0;
       const toward = Math.atan2(player.y - own.y, player.x - own.x);
       stand(riser.instance, riser.style, own.x, own.y, toward, -0.95 * (1 - out));
       stand(riser.hole, { ...riser.style, flash: 0, channels: { ...riser.style.channels, melt: 0.16 } }, own.x, own.y, toward, -0.17 * (1 - clamp(out * 3, 0, 1)));
