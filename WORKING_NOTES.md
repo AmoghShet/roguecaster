@@ -2552,3 +2552,13 @@ Sent: pitches/bosses/films/{runner,swarf,wire}.mp4 and stills/{runner,swarf,wire
 My own read of the three films before sending: the Slagrunner reads clearly in both views (the ring, the way out, the run at the frame). The Wire reads on the table; in first person the spools pass very close to the lens. The Swarf is the weakest picture: its shards are cones and read as a field of spikes more than as filings in one body; the idea (a body that shrinks as it is shot, swings wide, lunges down a line) is there, the look is not.
 Roster as it stands, none of it decided by the owner beyond the kept four: 5 Riser; 10 Slagrunner (candidate); 15 Assay; 20 Die; hidden: Mill, Swarf (candidate), Wire (candidate).
 Waiting on: the owner's view of the three; the four research reports (17-20).
+
+## 2026-12-23 17:34 — Owner's verdicts on the three replacements. Holding for the research.
+
+- THE SLAGRUNNER: out. "looks so out of place. Like we have this very clear aesthetic going on everywhere, and then you just pull a... tractor truck in front of me. Mechanically, I think it's fine, but then I also don't see the appeal. It seems very similar to the assay".
+- THE SWARF: liked ("I like the swarf").
+- THE WIRE: out ("Nope, I don't like the wire").
+- "Wait for the research sessions to come back, then we'll go."
+KEPT, in their recap: the Riser (wave 5), the Assay, the Die, the Mill, the Swarf. Open slots: the wave-10 capstone, and whatever more hidden bosses are wanted.
+Lessons (mine): a boss has to look as if it belongs to this place: the hostiles here are walking machine chassis cast out of the floor, not vehicles. Two bosses may not share a mechanic even loosely (a trail on the floor that must not be crossed was already the Assay's).
+Research: boss-17 ended a turn while its three researchers were still out (no report yet); 18, 19 and 20 working. Do nothing on bosses until the reports are in; then give the owner each report's findings, without verdicts, before proposing anything.
