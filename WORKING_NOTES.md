@@ -2950,3 +2950,84 @@ WHY THE LIKED ONES WORK (my analysis, given to the owner):
 5. It ends at the viewer.
 WHY MINE FAILED: each note was about one moment in a film they liked, and I answered with a new idea, which broke 1-4. I judge my work from stills, which show framing and not motion: a boxy model sliding sideways, fast and in plain view, reads as a toy, and I could not see that. I cannot hear the sound either. "Scuttle" I took to mean darting sideways; the small fix was to carry it between the three sightings with a faint glow and its feet, coming toward the lens, with no cut to nothing.
 Not building anything until told.
+
+## 2026-12-24 02:11 — HANDOVER: everything about the bosses and their intros in one place, before compaction. READ THIS FIRST when boss work resumes.
+
+Owner: "Make sure that we have all the notes of everything ready, because once we have these videos set, like these cutscenes, we'll be actually implementing these bosses into the game."
+So the order is: (1) settle the seven intro films; (2) build the bosses into the game. NOTHING about bosses is in the game yet. No product code has changed since origin/main 7ce4f4f. Branch `depth` is ahead of it by notes-only commits. Nothing is to be pushed without the owner's word.
+
+### 1. THE ROSTER (the owner's, as it stands)
+| When | Boss | Opens | Status |
+|---|---|---|---|
+| Wave 5 | THE RISER | Quench Hall | approved; "the riser works best as the intro boss"; must be easy |
+| Wave 10 | THE BLACK HEAT | Slag Deep | approved as a MAIN boss; the wave is MY placing (only open slot) |
+| Wave 15 | THE ASSAY | Synod Vault | approved |
+| Wave 20 | THE DIE | (another reward) | approved |
+| Hidden | THE MILL | - | approved, with a rule (below) |
+| Hidden | THE SWARF | - | approved |
+| Hidden | THE SALAMANDER | - | approved; hidden, in its own lake off Slag Deep, is MY placing |
+Out, all rounds: Gate, Flail, Hand, Crucible (mine, set aside), Slagrunner, Wire, Tongs, Bellows, Bloom, Flaw; the Governor never shown.
+
+### 2. EACH BOSS AS APPROVED (every number is a first guess from the concept films; the staged fights are `acts.<boss>` in dev/runs/bosses.js, the models are the rigs at the top of that file)
+- RISER: lives under the floor; seen as a glow travelling under the grates; the floor cracks for a second and more; it comes up through the cell where the frame stood about 1.2 s ago; it can be hurt only while up (about 3 s); it goes back under. Asks: keep moving off your last spot. Dies by falling back through the floor; the hole is the way into Quench Hall. Model: a boring head (three big teeth, now on joints tooth0-2) on a column of four lengths that telescope. My unanswered tweaks: hurt-able under the floor at half damage; alone in its wave.
+- BLACK HEAT: low, wide, six legs, black plates; the hall's lamps are out for the fight; it is seen by gunfire and by its scars (a plate glows red where it was hit, and cools); before it strikes, all of it heats from underneath (red light). THE OWNER'S THREE REQUIREMENTS before it is built: "it needs to be telegraphed better in FPS mode"; "it shouldn't just default to [strafing] around the player"; "killing it should make the lights come back on". Asks: turn with it, keep fire on it.
+- ASSAY: no hostiles are cast. A black cast of the frame walks the frame's own path a few seconds behind (4 s; more copies at 7 s and 10 s) and makes every shot the frame made from where it was made (a thin pale line first, then the shot). It copies behaviour, not the build. Uses rigs/frame.js in a black style plus a small arms rig. Asks: keep ahead of your own trail; do not circle or camp.
+- DIE: a casting carriage; it raises blocks of wall out of marked floor and sinks them again (they crush what stands there, its own included); it pours a line of metal (a thin line first, then metal, then a strip that burns); it can be hurt only at its open mould, which is where it pours; its own blocks stop its pour. Asks: read cover that changes; get to the mould.
+- MILL: a wall of iron as wide as the gallery, two spiked rolls, three lamps; it comes on at about 0.75 cells a second; shooting a lamp throws it back; it throws a fan of swarf with one gap. THE OWNER'S RULE: "we have to ensure that it's always in a line with no side passages that the player can escape from": a sealed straight gallery, one cell wide in the films. The far wall is the clock. Asks: give ground and aim.
+- SWARF: the Foundry's filings moving as one body (240 shards); its size is its health; every shot cuts some away and what is cut lies where it fell; heavy, so it swings wide at a turn; it draws into a spear and lunges down a line marked on the floor. Asks: corner it, step off its line. My unanswered tweak: quicker as it is cut down.
+- SALAMANDER: swims the slag; a head and seven lengths, four short legs, a fin on each length; it cannot climb out; it bites the outer row of cells off the ground the frame stands on as it passes (the ground is the clock) and it takes causeways. Its lair in the films is a lake with two islands of 5x4 and a causeway one cell wide (the game's own causeways are two wide; Slag Deep on seed 7 is mostly platform). Asks: choose ground and routes.
+
+### 3. THE OWNER'S RULES FOR BOSSES (theirs, from verdicts)
+Bosses are capstones and events ("events that you work towards"); optional ones in hidden areas for better equipment or stats; each unique, from the mobs and from each other, no templates, no remix of one archetype; unique cutscenes; epic; hard; reward good. No static bosses. Not "wait for something to happen and then attack". They teach movement. Readable and dodgeable in first person. Must look as if it belongs to the Foundry (no vehicles). No mechanic shared with another boss. A boss must not take control of the frame away from the player. Two bosses may not share how they are dealt with. Lance and katana may break their rules for bosses. Known-in-advance is liked.
+NOT DECIDED BY THE OWNER: rewards; intro length and skipping (my recommendation: whole film at a first meeting, 2-3 s after, any button skips; report 18 measured 1.3-4.6 s in other games); the lance and katana rule against bosses; what happens to the Hunter's waves; whether more hidden bosses are wanted; my tweaks above; whether the boss's name is shown ("no text" I read as no name); the difficulty pass that goes with this update (upgrade curve too shallow, a small buff to the base frame, modules worth more: their notes of 2026-12-23 18:02 and 18:06, nothing decided).
+
+### 4. THE INTRO FILMS: where each stands (all in pitches/bosses/intros/, 960x540, about 30 a second)
+What an intro IS for the owner: the boss alone; no player figure; no text; ominous; "like character introductions". (memory: roguecaster-boss-intros)
+| Boss | File to treat as current | Verdict | What is still owed |
+|---|---|---|---|
+| Salamander | salamander.mp4 | accepted: "much more in the right direction", then "the salamander, the riser were all better" | nothing known |
+| Riser | riser.mp4 (punches up into the roof) | "the salamander, the riser were all better" | nothing known |
+| Mill | mill.mp4 (slow one take, chase about 1.2 s) | the version before was "near perfect"; the chase was then "too much in the other direction... needs to be faster"; THIS faster one has no verdict yet | their word on the chase |
+| Black Heat | round2/blackheat.mp4 is the REFERENCE; blackheat.mp4 (a doorway of light) is REJECTED | "your original draft was a lot more in line with what the tone for this was supposed to be" | the first draft, frame for frame, with ONE fix: after the last lamp it must not jump between places. No added light, no sideways running in view. Code: pitches/bosses/tools/blackheat-first-draft.js |
+| Swarf | round2/swarf.mp4 is the reference; swarf.mp4 (a rearing column) is REJECTED | "I liked the main idea and I just said it lacked oomph... you're redoing shit when I asked you to keep things the same" | the first draft's beats, hit harder. No new shape, no new opening. Code: intros.swarf in tools/bosses-before-round4.js |
+| Assay | round2/assay.mp4: they like its START (cast up through the floor); assay.mp4 (camera as the player) is REJECTED | "doesn't really convey what the assay will actually do... generically ominous"; then "still sucks" | keep the start; the rest must show what it does, with the figure big, the lens still, one line of action |
+| Die | die.mp4 (the pour) | NO VERDICT. round2/die.mp4 was "bad. Needs a complete rework." | their word; by my own measure it is the most at risk |
+Kept versions: intros/round2/ (all seven first drafts), intros/round4/ (my rejected first tries of round 4, and salamander-b/mill-b), intros/rejected-round3/.
+In dev/runs/bosses.js right now: intros.salamander, .riser, .mill are the accepted versions; .blackheat, .swarf, .assay are the REJECTED ones; .die is the pour.
+
+### 5. WHY THE ACCEPTED ONES WORK, AND HOW I MUST WORK ON THE REST
+Analysis (given to the owner 2026-12-24; they had told me to stop and think): one thing moving on one line, toward the lens or straight up; a countdown that can be seen (lamps dying, lamps striking, lengths punching out); a lens that is locked or makes one slow move; only the room's own light and the boss's; it ends at the viewer.
+My repeated mistake: a note about ONE moment in a film they liked ("dips too fast", "teleports after the last lamp", "lacks oomph") got a new concept from me in reply. Rules for me (memory: change-only-what-was-asked):
+1. Say back in one line what will change, and that nothing else will.
+2. Restore the liked version's code and prove it matches its film (frame against frame) BEFORE changing it.
+3. Change that one moment. Keep every shot, every light, the background, the timing of the rest.
+4. Copy the current film and harness aside first.
+5. I see stills, not motion, and hear nothing. For a motion note, lay every frame of that moment beside the same moment in the liked film.
+6. Fast + sideways + in plain view reads as comic. More force means on the screen, not in the sound.
+The owner also said: "Stop being sycophantic and actually, think critically."
+
+### 6. HOW THE FILMS ARE MADE (so it can be done again after a reboot clears the scratchpad)
+- Dev server from the project root: `python3 -m http.server 8766` (memory: roguecaster-dev-server). One headless Chrome at a time (8 GB machine).
+- Harness: dev/runs/bosses.js (NOT in git: .git/info/exclude lists it and pitches/). Copies: pitches/bosses/tools/bosses-current.js (now), bosses-round5.js, bosses-round4.js, bosses-before-round4.js (holds the FIRST DRAFTS of the riser, assay, die and swarf intros).
+  `dev/shot.html?run=bosses&ui=off&seed=7&wave=11&boss=<riser|blackheat|assay|die|mill|swarf|salamander>&view=cine&film=<frames>&step=2` films an intro; `&view=eye|over|dio|turn` are the fight concepts and the turntable; `&dump=1` with cine prints the arena after rooms are cut; `&boss=map`, `&boss=probe`.
+  An intro is `intros.<boss> = { length, draw(t), shot(t), [cast(t)] }`. shot(t) gives { eye: [f, height, s], at: [...] } or { eye, yaw, pitch }, with optional lens, roll, hand (hand-held wander). Helpers: take, jolt, shaken, mood, drift, glide, settle, through, wander, ripple; and the older stand, slab, line, beam, light, lamp, outline, shade, W(f, s).
+  CINE table (stage cells in the arena of seed 7 at wave 11): riser (50,26); blackheat (46,30); assay (42,34); die (52,26) facing west; mill (9,58) in a gallery cut at x 8-28, y 58; swarf (37,58) in a room cut at x 33-43, y 56-61 with a door at x 44-46; salamander (21,49).
+  The harness films with the game PAUSED at its refit (draft up, overlay "intermission"), so the world's own effects stand still. Rooms are cut with sim.carveArenaCells during the muster, before that pause, or their walls never finish sinking.
+- Tools, all copied to pitches/bosses/tools/: bfilm.sh (frames out of the page), csheet.sh <boss> <frames> <step> (a rough sheet; each sheet gets a new file name), batch-5.sh (full-rate filming; frame counts inside), swap.py (replace one intro block in the harness between two marker lines), sound.py (numpy/scipy; one function of cues per film), cine-cut3.py (bars, fade up, hard cut or fade out, muxes sound.py's wav), cine-cut2.py (the round-2 cut with its drone: still used for the Salamander, because its only change was to be the level), n-*.js (the last block written for each intro), blackheat-first-draft.js. The scripts hold the scratchpad path /private/tmp/claude-501/s/701520536120/scratchpad and the project path; fix the first if the scratchpad has moved.
+- Checking: tile a film with `ffmpeg -i x.mp4 -vf "fps=3,scale=400:225,tile=9x3" -frames:v 1 out.jpg` and LOOK at it; give every tile sheet a new name (the picture reader has shown a stale picture from a reused path).
+
+### 7. WHAT THE GAME ALREADY HAS FOR BUILDING BOSSES (checked in code on 2026-12-23 and 24)
+- Camera: renderer.setCamera({x, y, z, yaw, pitch, roll}); scene.js already drives it in several modes (eye, overhead, the blend between, the menu's slow turn, the death slump). A cutscene is one more mode; renderer.setLens(fov) changes the lens; look.siteLight, look.ambient, look.fogDensity, look.fogColor, look.exposure, look.vignette set the mood (the scene resets some each frame). In first person the weapon is drawn only when scene.weaponShown.
+- The world can be held still (main.js unheld / hit stop); effects get dt 0 while state.paused.
+- Hidden areas exist: arena.js plans hidden branches and a shortcut behind secret gates; openHiddenRoute -> carveArenaCells -> rebuildFlowField -> emit "arenaChanged" (reason "secret"); world.js sinks the opened walls (SINK_TIME 1.25 s, only while the game runs).
+- Hostiles rise out of the floor when cast in (actors.js CAST_TIME 0.75, CAST_DEPTH 0.35) at outlines marked on the floor.
+- The frame's own figure with weapon and arms: figure.js (drawn only from overhead; it draws a health ring and an aim line too). rigs/frame.js is the body alone.
+- Slag: state.slag per cell; sim.isSlagCell; slows 0.7, burns 4 per 0.5 s (SLAG_FLOOR in data/v3.js); the mesh redraws on "arenaChanged".
+- Rigs: defineRig({joints, parts}), createRigInstance, updateRig, emitRig; pose fields tx ty tz rx ry rz; shapes cube, wedge, hex, spike; renderer.worldBatch holds 8192, viewBatch 256 of a shape; 12 dynamic lights, nearest to the lens win.
+- Player: 90 health, walks 3 cells a second, no dodge, no jump, aims level only (shots strike at 0.6 high); the view is 60 degrees wide; the ceiling is 1.5; first person cannot see the floor at its own feet.
+- Districts open at waves 5 (Quench Hall), 10 (Slag Deep), 15 (Synod Vault).
+- Research to read before designing fights: research/17-22 (bosses), 18 (boss events, hidden bosses, rewards, intro lengths). Digests are in these notes at 2026-12-23 18:05-18:20. The owner: research is "context not gospel".
+- Before any push: the 29 node suites in tests/ and dev/audit.sh.
+
+### 8. STATE OF THIS MOMENT
+The owner has stopped the film work ("Stop working. Look at all the things that I like and analyze why they work"). I gave the analysis and am building nothing. Next move is theirs: verdicts on the Die and on the Mill's faster chase, and whether to redo the Black Heat, Swarf and Assay under the rules in section 5.
