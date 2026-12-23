@@ -2562,3 +2562,16 @@ Waiting on: the owner's view of the three; the four research reports (17-20).
 KEPT, in their recap: the Riser (wave 5), the Assay, the Die, the Mill, the Swarf. Open slots: the wave-10 capstone, and whatever more hidden bosses are wanted.
 Lessons (mine): a boss has to look as if it belongs to this place: the hostiles here are walking machine chassis cast out of the floor, not vehicles. Two bosses may not share a mechanic even loosely (a trail on the floor that must not be crossed was already the Assay's).
 Research: boss-17 ended a turn while its three researchers were still out (no report yet); 18, 19 and 20 working. Do nothing on bosses until the reports are in; then give the owner each report's findings, without verdicts, before proposing anything.
+
+## 2026-12-23 17:52 — Two more boss research sessions on the owner's word; report 19 is in
+
+Owner: "it's just occurred to me we've been looking at it purely from an FPS point of view. Fire separate parallels, two more sessions. One focusing on boss designs in roguelites, and one focusing on boss designs in dungeon crawlers like Diablo."
+
+Started (Opus 5.6, fresh, shared checkout, same rules as 17-20: project name out of web requests, at most three helpers of 55 searches, one file only, commit nothing, findings and options without a verdict):
+- boss-21-roguelite  local_7bc87b8b-c299-490a-b959-1c55ec8cd88c  research/21-boss-design-in-roguelites.md
+- boss-22-crawler    local_5d97a45c-1dbc-46c9-881a-c7d2b6de25e7  research/22-boss-design-in-dungeon-crawlers.md
+
+Report 19 (first-person shooters) is written: 119 sources, 22 options, no verdict. Its session says two of its three helpers were blocked by the permission check and it did their share itself. Not yet read by me.
+Still out: 17 (waiting on its researchers), 18 (file exists, session still working), 20.
+
+Next: when all six are in, read each and give the owner its findings without my verdict; only then propose bosses for the wave-10 slot and more hidden ones.
