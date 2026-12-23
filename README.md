@@ -33,8 +33,8 @@ Current version: **v3.0** (2026-12-09). About 20,000 lines of JavaScript, 2,700 
 | Move | `W` `A` `S` `D` or arrow keys (left and right arrows turn) | left thumb, anywhere | left stick |
 | Aim | mouse, or `Q` / `E` | drag with the right thumb | right stick |
 | Fire | mouse 1 or `Space` (hold for the rifle) | hold Fire | `RB` (hold for the rifle) |
-| Knife | `V` or mouse 2 | Knife | `RT`, or click the right stick |
-| Grenades | `F` frag, `G` shock | Frag and Shock, beside the map | `LT` frag, `LB` shock |
+| Knife | `V` or mouse 2 | Knife | `LB`, or click the right stick |
+| Grenades | `F` frag, `G` shock | Frag and Shock, beside the map | `LT` frag, `RT` shock |
 | Call the wave | `R`, while the countdown runs | tap the countdown | `X` |
 | Swap weapon | `Tab`, `1` / `2`, or the wheel | tap the weapon plate | `Y` |
 | Switch view | `C` (with Relay Sight) | View (with Relay Sight) | click the left stick (with Relay Sight) |

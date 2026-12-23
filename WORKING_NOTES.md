@@ -2575,3 +2575,18 @@ Report 19 (first-person shooters) is written: 119 sources, 22 options, no verdic
 Still out: 17 (waiting on its researchers), 18 (file exists, session still working), 20.
 
 Next: when all six are in, read each and give the owner its findings without my verdict; only then propose bosses for the wave-10 slot and more hidden ones.
+
+## 2026-12-23 18:02 — Owner playtest notes: controller swap; the upgrade curve is too shallow for the difficulty curve (FOR THE NEXT UPDATE PASS)
+
+1. Controller (being done now): "change the melee weapon on the controller from being the right trigger to the left shoulder, and replace what was on the left shoulder with what's there in the right trigger." So: knife = LB (and still a click of the right stick); shock grenade = RT; frag stays on LT; fire stays on RB.
+
+2. TO DO IN THE NEXT UPDATE PASS, not now. Owner, verbatim: "as I play the game more, it's really difficult for a new player to play this. Like it's not tuned. Like the difficulty curve is a little too harsh, and I think that comes down to a big part of like the modules during the refit. They don't actually give that noticeable of like an improvement. Like the power upgrade curve is a lot less steep compared to the difficulty curve at the moment. So we need to tune that as well. Write that down in your notes. When we eventually make the next update pass, we should also be looking into that."
+   What is being asked: when the next pass is planned, look at (a) how hard the waves get, wave by wave, for a new player, and (b) how much a refit module actually changes what the player can do, and bring the two into step. The owner's own read is that the modules are the larger part: a pick at the refit is not felt.
+   Mine, not the owner's (to check then, not settled): the scripted bot's runs end at a median of wave 5, which agrees with "too harsh" early; the pillar "stronger but never safe, no power fantasy" still stands, so the fix is modules that are felt, not a player who outgrows the waves. Measure before changing: per-wave death share, and the time-to-kill and damage-taken change each module buys.
+
+## 2026-12-23 18:02 — Controller swap built and checked; committed locally, not pushed
+
+Knife is now the left bumper (button 4) and a click of the right stick; the shock grenade is the right trigger (button 7). Frag (LT) and fire (RB) unchanged. Changed: js/ui/pad.js (BUTTON.shock 4 -> 7, MELEE [7, 11] -> [4, 11]), js/data/v3.js (Controls page lines for Melee and Grenades, the first-grenade note for a controller), README.md controls table, dev/runs/pad.js (taps and the layout check).
+Checks: dev/audit.sh exit 0 (84 scenes x 4 sizes 0 issues, upright all 97 at five sizes, controller all passed, controller on a phone all passed); 29 node suites, 0 failed.
+Not pushed: the owner has not asked. origin/main is still 168d954.
+Research: reports 17, 18, 19, 20 are written; 21 (roguelites) and 22 (dungeon crawlers) still running.

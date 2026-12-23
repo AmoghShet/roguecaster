@@ -14,9 +14,9 @@
   // controls stand down. data-pad-make stays after it is given up, so that the Controls screen
   // can go on naming that controller's buttons.
   // The buttons of the browser's standard layout, by what this game does with each.
-  const BUTTON = { confirm: 0, back: 1, call: 2, swap: 3, shock: 4, fire: 5, frag: 6, pause: 9, view: 10, up: 12, down: 13, left: 14, right: 15 };
-  // The knife is on two: the right trigger, and a press of the right stick.
-  const MELEE = [7, 11];
+  const BUTTON = { confirm: 0, back: 1, call: 2, swap: 3, fire: 5, frag: 6, shock: 7, pause: 9, view: 10, up: 12, down: 13, left: 14, right: 15 };
+  // The knife is on two: the left bumper, and a press of the right stick.
+  const MELEE = [4, 11];
   // A trigger is a button that reports how far it is pulled.
   const TRIGGERS = [6, 7];
   const WAYS = ["up", "down", "left", "right"];

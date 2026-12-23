@@ -167,7 +167,7 @@ RCDEV.runs.pad = async function (api, params) {
   check("which shows the controller's bindings without one in use", setsShown() === "pad:xbox", setsShown());
   const words = [...document.querySelectorAll('.instruction-grid[data-for="pad:xbox"] .binding')].map((node) => node.textContent.replace(/\s+/g, " ").trim());
   const says = (label, ...needs) => needs.every((need) => words.some((line) => line.startsWith(label) && line.includes(need)));
-  check("and they are the layout played on", says("Fire", "RB") && says("Melee", "RT", "RS") && says("Grenades", "LT", "LB") && says("Switch View", "LS") && says("Call The Wave", "X"), words.join(" | "));
+  check("and they are the layout played on", says("Fire", "RB") && says("Melee", "LB", "RS") && says("Grenades", "LT", "RT") && says("Switch View", "LS") && says("Call The Wave", "X"), words.join(" | "));
   sim.showOverlay("start");
   api.pump(2);
 
@@ -279,8 +279,8 @@ RCDEV.runs.pad = async function (api, params) {
   check("the shotgun fires once a press, however long it is held", shots === 1, `${shots}`);
   shots = 0;
   player.meleeCooldown = 0;
-  tap(B.rt);
-  check("the right trigger is the knife", swings === 1 && shots === 0, `${swings}`);
+  tap(B.lb);
+  check("the left bumper is the knife", swings === 1 && shots === 0, `${swings}`);
   player.meleeCooldown = 0;
   tap(B.rs);
   check("and so is a press of the right stick", swings === 2 && state.viewSwitch === null, `${swings}`);
@@ -290,8 +290,8 @@ RCDEV.runs.pad = async function (api, params) {
   tap(B.lt);
   alive(2);
   state.grenades.readyAt = 0;
-  tap(B.lb);
-  check("the left trigger throws a frag and the left bumper a shock", thrown.join() === "frag,shock", thrown.join());
+  tap(B.rt);
+  check("the left trigger throws a frag and the right trigger a shock", thrown.join() === "frag,shock", thrown.join());
 
   // Walking back when the pause comes up: the stick must come home before it moves the menu.
   sticks(0, 1, 0, 0);
