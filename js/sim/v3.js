@@ -317,6 +317,7 @@
     }
     this.settleCache();
     this.settleRefit();
+    this.payBoss();
     this.offerArmament();
     const screen = this.planDirective() ? "directive" : "intermission";
     this.planFormation(this.state.wave + 1);

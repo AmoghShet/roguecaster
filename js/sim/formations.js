@@ -33,7 +33,8 @@
     const rng = this.v3.formationRng;
     plan.wave = wave;
     plan.next = [];
-    if (this.v3.classic || plan.demo || wave < FORMATION_RULES.firstWave) {
+    // A capstone's wave is cast in no formation (sim/bosses.js).
+    if (this.v3.classic || plan.demo || wave < FORMATION_RULES.firstWave || this.capstoneAt(wave)) {
       return;
     }
     if (FORMATION_DEBUTS[wave]) {

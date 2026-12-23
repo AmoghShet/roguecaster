@@ -427,7 +427,8 @@
     const x = player.x + state.arenaOriginX;
     const y = player.y + state.arenaOriginY;
     const near = growth.blocks
-      .filter((block) => block.id !== growth.lastRecast && awayFrom(block, x, y) > GROWTH_RULES.keepClear)
+      // A boss's ground (sim/grounds.js) is never laid out afresh.
+      .filter((block) => !block.ground && block.id !== growth.lastRecast && awayFrom(block, x, y) > GROWTH_RULES.keepClear)
       .sort((a, b) => awayFrom(a, x, y) - awayFrom(b, x, y))
       .slice(0, GROWTH_RULES.recastNearest);
     if (!near.length) {
@@ -458,7 +459,11 @@
     const base = due || current.base || current;
     const grows = wave >= GROWTH_RULES.everyWaveFrom || (wave >= GROWTH_RULES.firstWave && (wave - GROWTH_RULES.firstWave) % GROWTH_RULES.every === 0);
     let change = null;
-    if (grows) {
+    // A boss's ground due this wave is laid (sim/grounds.js), and no annex with it.
+    for (const boss of this.groundsDue(wave)) {
+      change = { kind: "ground", block: this.layGround(boss, compose(base, growth.blocks)) };
+    }
+    if (grows && !change) {
       const annex = growth.blocks.length < GROWTH_RULES.cap ? castAnnex(this, compose(base, growth.blocks)) : null;
       const recast = annex ? null : recastAnnex(this);
       change = annex ? { kind: "annex", block: annex } : recast ? { kind: "recast", block: recast } : null;
@@ -486,6 +491,10 @@
         return;
       }
       const { kind, block } = stage.change;
+      // A boss's ground is not pointed out as new ground is.
+      if (kind === "ground") {
+        return;
+      }
       const district = DISTRICTS[block.zone];
       const cells = state.floorCells.filter((cell) => within(block, cell.x + stage.originX, cell.y + stage.originY));
       // A district opening the same wave keeps the frame's attention.
@@ -497,5 +506,5 @@
     });
   });
 
-  RC.sim.growthInternals = { compose, settledGround, overlaps };
+  RC.sim.growthInternals = { compose, settledGround, overlaps, doorSites, settleDoors, dryWay, within };
 })();

@@ -67,6 +67,12 @@
     const healthScale = base.flatHealth ? 0 : waveScale;
     const speedScale = base.flatSpeed ? 0 : waveScale;
     const earlyPressureBonus = wave <= T.earlyPressureLastWave && !base.ranged ? T.earlyPressureBonus : 1;
+    // V3, the difficulty pass: past TUNE.slope.fromWave each further wave adds less than the
+    // first game's did. Up to that wave the sum is the first game's.
+    const slope = this.v3.classic ? null : RC.data.v3.TUNE.slope;
+    const grown = (scale, perWave, later) =>
+      slope && scale > slope.fromWave - 1 ? (slope.fromWave - 1) * perWave + (scale - (slope.fromWave - 1)) * later : scale * perWave;
+    const healthGrowth = grown(healthScale, T.healthPerWave, slope?.healthPerWave);
     return {
       id: state.nextEntityId++,
       type,
@@ -74,14 +80,14 @@
       y,
       color: base.color,
       size: base.size * this.rand(T.sizeVariance[0], T.sizeVariance[1]),
-      health: base.health * (1 + healthScale * T.healthPerWave) * variance,
-      maxHealth: base.health * (1 + healthScale * T.healthPerWave) * variance,
+      health: base.health * (1 + healthGrowth) * variance,
+      maxHealth: base.health * (1 + healthGrowth) * variance,
       speed:
         base.speed *
         earlyPressureBonus *
         (1 + speedScale * T.speedPerWave) *
         this.rand(T.speedVariance[0], T.speedVariance[1]),
-      damage: base.damage * (1 + waveScale * T.damagePerWave),
+      damage: base.damage * (1 + grown(waveScale, T.damagePerWave, slope?.damagePerWave)),
       attackRange: base.attackRange,
       attackWindup: base.attackWindup,
       attackRecovery: base.attackRecovery,
@@ -540,6 +546,9 @@
       for (let j = i + 1; j < enemies.length; j += 1) {
         const a = enemies[i];
         const b = enemies[j];
+        if (a.boss || b.boss) {
+          continue;
+        }
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const distanceBetween = Math.hypot(dx, dy) || 0.0001;
@@ -871,6 +880,11 @@
     for (const enemy of state.enemies) {
       // v1 ran a corpse through one more tick, where it could still land a hit.
       if (enemy.health <= 0) {
+        continue;
+      }
+      // V3: a boss's body is moved by its boss and by nothing here (sim/bosses.js).
+      if (enemy.boss) {
+        enemy.flash = Math.max(0, enemy.flash - dt);
         continue;
       }
       enemy.attackTimer -= dt;

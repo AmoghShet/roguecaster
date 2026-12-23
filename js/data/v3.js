@@ -308,7 +308,8 @@
   // `every` waves after. On such a wave it is the wave's first directive, and the usual draw
   // fills only what is left of the usual number. It is never drawn for the wave before one of
   // its own, and a wave before one of its own never makes a third directive running.
-  const HUNTER_RULES = { firstWave: 10, every: 5 };
+  // (Waves 10, 15 and 20 are capstones': data/bosses.js. The Hunter's own waves begin past them.)
+  const HUNTER_RULES = { firstWave: 25, every: 5 };
   const TWISTS = {
     blackout: {
       label: "Blackout",
@@ -740,7 +741,7 @@
     anchorCradle: {
       lane: "utility",
       label: "Anchor Cradle",
-      summary: "Slows bite half as hard, a ring holds half as long, a charge does not throw you.",
+      summary: "Slows and a ring's hold are cut by 50%. A charge does not throw you.",
       drawback: "-12% move speed.",
       description: "Nothing moves the frame but the frame, and the frame moves less.",
       color: "#b9c8ff",
@@ -783,7 +784,7 @@
   // inside a fight, not between fights. `summary` takes the place of v1's on the card.
   const MODULE_REWORKS = {
     nanosplice: {
-      summary: "+3 regen/sec. Half of it runs under fire.",
+      summary: "+3 regen/sec. 50% of it runs under fire.",
       apply(sim, stats, scale = 1) {
         stats.combatRegen = 0.5 * scale;
       },
@@ -795,24 +796,81 @@
       },
     },
   };
-  // A module as the game has it: one of V3's, or one of v1's with what V3 adds to it. The table
-  // is drawn up when first asked for: tools load this file without v1's modules.
+  // The difficulty pass (BOSS_PLAN.md section 4). Three levers, each on its own so that each can
+  // be measured alone (tools/measure.js --module-gain, --frame-health, --slope). None of it
+  // happens with sim.v3.classic on.
+  //   moduleGain   what a seated module gives is multiplied by this; what it takes is not
+  //   frameHealth  added to the frame's health before anything else touches it
+  //   slope        past `fromWave`, what each further wave adds to a hostile's health and to its
+  //                damage, in place of the first game's 0.16 and 0.11. Counts are not touched.
+  const TUNE = { moduleGain: 1.35, frameHealth: 10, slope: { fromWave: 5, healthPerWave: 0.12, damagePerWave: 0.07 } };
+  // A module whose gain is not TUNE.moduleGain. The Piercing Chamber's is a whole number of
+  // hostiles, so it is doubled or it is nothing.
+  const MODULE_GAINS = { piercing: 2 };
+  function getModuleGain(id) {
+    return MODULE_GAINS[id] ?? TUNE.moduleGain;
+  }
+  // What each module's card says it gives. A number in braces is one the gain multiplies; with
+  // no gain each line reads as the module's own summary does.
+  const MODULE_GAIN_TEXT = {
+    glassChamber: "+{35}% damage.",
+    burstChamber: "-{20}% shot cooldown.",
+    reverbChamber: "Hits echo for {8} nearby damage.",
+    ablativePlates: "+{22} max health.",
+    nanosplice: "+{3} regen/sec. {50}% of it runs under fire.",
+    reservoirMesh: "-{28}% regen delay. Hits under {8} do not stop regen.",
+    kitingProtocol: "+{18}% move speed after 0.5s without firing.",
+    disruptor: "Hits slow enemies by {15}% for 1.5s.",
+    slipstreamBaffles: "+{12}% move speed while firing.",
+    execution: "+{50}% damage above 75% enemy health.",
+    piercing: (gain) => (Math.floor(gain) > 1 ? `Shots pierce ${Math.floor(gain)} enemies.` : "Shots pierce 1 enemy."),
+    sunderArray: "+{26}% damage to brutes and elites.",
+    reaperLoop: "Heal {4} on kill.",
+    aegisLattice: "+{18}% damage reduction.",
+    shockWeave: "Taking damage slows nearby hostiles by {26}% for 1.4s.",
+    scavenger: "+{25}% pickup drop chance and +{1} banked point from brutes/spitters.",
+    threatReader: "Enemy telegraphs last {20}% longer and elites are marked on spawn.",
+    magClamp: "+{22}% hit window.",
+    chokeChamber: "+{40}% damage within 3 cells.",
+    counterCircuit: "+{60}% damage to a hostile winding up a shot, a throw or a charge.",
+    fractureRail: "+{60}% damage to a dazed or stunned hostile.",
+    deflectorMantle: "-{40}% damage from shots.",
+    barbMesh: "A hostile that strikes the frame takes {15} damage.",
+    dorsalSheath: "-{40}% damage from outside your view.",
+    anchorCradle: "Slows and a ring's hold are cut by {50}%. A charge does not throw you.",
+    wakeLattice: "Hostiles within 4 cells and out of your view are slowed by {35}%.",
+    strideProtocol: "+{20}% move speed on open floor.",
+  };
+  function gainText(id) {
+    const text = MODULE_GAIN_TEXT[id];
+    if (!text) {
+      throw new Error(`The module "${id}" has no line for what it gives.`);
+    }
+    const gain = getModuleGain(id);
+    return typeof text === "function" ? text(gain) : text.replace(/\{([\d.]+)\}/g, (_, number) => String(Math.round(Number(number) * gain)));
+  }
+  // A module as the game has it: one of V3's, or one of v1's with what V3 adds to it, and each
+  // with the line for what it gives now. The table is drawn up when first asked for: tools load
+  // this file without v1's modules.
   let moduleTable = null;
   function getModule(id) {
     if (!moduleTable) {
-      moduleTable = { ...MODULES };
+      moduleTable = {};
+      for (const [each, definition] of Object.entries(MODULES)) {
+        moduleTable[each] = { ...definition, summary: gainText(each) };
+      }
       for (const [each, definition] of Object.entries(RC.data.modules.RUN_BUFF_DEFS)) {
         const rework = MODULE_REWORKS[each];
         moduleTable[each] = rework
           ? {
               ...definition,
-              summary: rework.summary,
+              summary: gainText(each),
               apply(sim, stats, scale, slotKey) {
                 definition.apply(sim, stats, scale, slotKey);
                 rework.apply(sim, stats, scale);
               },
             }
-          : definition;
+          : { ...definition, summary: gainText(each) };
       }
     }
     return moduleTable[id] || null;
@@ -1122,7 +1180,7 @@
       introWave: 12,
       specialist: true,
       eliteMods: [],
-      schedule: [[12, 1], [20, 2]],
+      schedule: [[12, 1], [21, 2]],
     },
     // The Sighter and the Shade, as the Ram and the Mite, join a wave only in their formation's lead.
     sighter: {
@@ -1973,7 +2031,7 @@
 
   RC.data.v3 = {
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, HUNTER_RULES, TWISTS, TWIST_COPY,
-    MODULE_RULES, MODULES, MODULE_REWORKS, getModule,
+    MODULE_RULES, MODULES, MODULE_REWORKS, getModule, TUNE, MODULE_GAINS, MODULE_GAIN_TEXT, getModuleGain,
     FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, DEMO_RULES, MUSTER_RULES, MUSTER_COPY, PAD_RULES, PAD_COPY, CACHE_RULES, CACHE_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,

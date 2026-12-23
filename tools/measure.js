@@ -12,6 +12,10 @@
 //                         [--ground any|foundry|newest] [--wagers 0|1] [--temper 0|1] [--seat none|<module id>]
 //                         [--without none|<chassis ids, comma separated>] [--elites 1|0]
 //                         [--formation drawn|<formation id>] [--start-wave 1] [--cache 0|1] [--intercept 0|1]
+//                         [--module-gain <n>] [--frame-health <n>] [--slope off|<health>,<damage>]
+//
+// The last three are the difficulty pass's levers (RC.data.v3.TUNE), each as the game has it
+// unless given: --module-gain 1 --frame-health 0 --slope off is the game before the pass.
 //
 // --upgrades 1 gives the save every Foundry calibration and lane licence. --heal 1 makes the
 // frame whole at the start of every wave: what stalling on the last hostile would give a player
@@ -56,6 +60,7 @@ function readArguments() {
     label: "base", seeds: 300, "first-seed": 1, "max-wave": 30, "mortal-from": 1,
     own: "none", upgrades: 0, second: "none", stall: 0, heal: 0, armaments: 1, sockets: 1, turn: 7,
     ground: "any", wagers: 0, temper: 0, seat: "none", without: "none", elites: 1, formation: "drawn", "start-wave": 1, cache: 0, intercept: 0,
+    "module-gain": "game", "frame-health": "game", slope: "game",
   };
   const given = process.argv.slice(2);
   for (let i = 0; i < given.length; i += 2) {
@@ -598,6 +603,20 @@ if (!options.elites) {
   for (const chassis of Object.values(RC.data.enemies.ENEMY_ARCHETYPES)) {
     chassis.eliteMods = [];
   }
+}
+const { TUNE, MODULE_GAINS } = RC.data.v3;
+if (options["module-gain"] !== "game") {
+  TUNE.moduleGain = Number(options["module-gain"]);
+  for (const id of Object.keys(MODULE_GAINS)) {
+    delete MODULE_GAINS[id];
+  }
+}
+if (options["frame-health"] !== "game") {
+  TUNE.frameHealth = Number(options["frame-health"]);
+}
+if (options.slope !== "game") {
+  const [healthPerWave, damagePerWave] = options.slope.split(",").map(Number);
+  TUNE.slope = options.slope === "off" ? null : { ...TUNE.slope, healthPerWave, damagePerWave };
 }
 const started = Date.now();
 const runs = [];

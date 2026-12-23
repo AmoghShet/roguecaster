@@ -293,6 +293,9 @@
     const EYE_LOOK = { fogDensity: renderer.look.fogDensity, chromatic: renderer.look.chromatic };
     const EYE_FOV = renderer.lens.fov;
     const playerAt = new Float32Array(3);
+    // Bosses and their films (render/bosses.js).
+    const bosses = RC.render.createBosses(renderer, sim, EYE_FOV);
+
     function lookFrom(overhead, x = 0, z = 0) {
       const { look } = renderer;
       playerAt[0] = x;
@@ -479,10 +482,15 @@
 
       // Back at the menus after a run: the last arena stays as the backdrop, without the weapon.
       const menu = !state.running && state.overlayMode !== "gameover";
+      bosses.update(frameDt);
       if (hasArena) {
         const blend = live ? alpha : 1;
         draw.update(ownDt);
-        if (menu) {
+        // A boss's film is seen through its own lens, whichever view the game is in.
+        if (bosses.filming) {
+          lookFrom(false);
+          bosses.aim();
+        } else if (menu) {
           lookFrom(false);
           menuCamera(state.player.x, state.player.y, state.player.angle);
         } else if (move) {
@@ -515,6 +523,9 @@
       // A blackout takes the site's lights down over a moment, and gives them back the same way.
       const blackout = state.running && state.twists.active.includes("blackout");
       renderer.look.siteLight = damp(renderer.look.siteLight, blackout ? BLACKOUT_LIGHT : 1, 3.2, frameDt);
+      if (hasArena) {
+        bosses.draw(dt, time);
+      }
       world.draw(dt, frameDt, time);
       renderer.worldParticles.update(hasArena ? dt : frameDt);
       renderer.viewParticles.update(dt);
@@ -526,7 +537,7 @@
         project: renderer.projectToScreen,
         playerAngle: overhead ? OVERHEAD_RULES.yaw : state.player.angle,
         spread: viewmodel.spread,
-        visible: live,
+        visible: live && !bosses.filming,
         marks: readMarks(overhead),
       });
 
@@ -535,7 +546,7 @@
         flash: [1, 0.38, 0.38, (hitFlash / HIT_FLASH) * 0.16 * renderer.look.flashes],
         chromatic: draw.shakeAmount * 0.25,
         derez: death.derez,
-        black: death.black,
+        black: Math.max(death.black, bosses.black),
       });
     }
 
@@ -543,7 +554,7 @@
     // ghostOf(enemy): how far a hostile shows through walls in the overhead view, for dev tools.
     // figureShown: dev/runs/iso.js draws a frame without the figure, to find what of it a wall hides.
     // overheadTally(): hits taken this descent from overhead, and how many of them began off the picture.
-    const api = { beforeStep, frame, showcase: showcase.set, weaponShown: true, figureShown: true, ghostOf: actors.ghostOf, overheadTally: () => tally };
+    const api = { beforeStep, frame, showcase: showcase.set, weaponShown: true, figureShown: true, ghostOf: actors.ghostOf, overheadTally: () => tally, bosses };
     return api;
   }
 

@@ -23,6 +23,8 @@
 
   const seed = (Math.random() * 0x100000000) >>> 0;
   const sim = RC.sim.createSim({ seed, storage: localStorage });
+  // A boss's film is played here (render/bosses.js); a sim with nothing drawing it skips them.
+  sim.v3.films = true;
   // A device that asks for less motion, and has never had settings kept on it, starts with no
   // shake and with flashes turned well down. Both can be put back on the Settings page.
   const calm = localStorage.getItem(SETTINGS_KEY) === null && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

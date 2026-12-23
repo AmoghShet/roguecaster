@@ -25,6 +25,10 @@ function clearWave(sim) {
       sim.applyAuxDamage(enemy, 1e6);
     }
     state.player.health = state.player.maxHealth;
+    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    if (state.boss) {
+      state.boss.health = 0;
+    }
     sim.step();
   }
   if (!state.awaitingBuffPick) {

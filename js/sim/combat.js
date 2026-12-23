@@ -27,11 +27,19 @@
     return RC.core.grid.castRay(map, player.x, player.y, angle, MAX_VIEW_DISTANCE, {});
   };
 
-  proto.applyAuxDamage = function (enemy, damage, color = "#ffdca8") {
+  // Every weapon takes a hostile's health through here, and is given back what was taken. A
+  // boss's body may take less than it is dealt, or nothing (sim/bosses.js).
+  proto.hurt = function (enemy, amount, weaponId) {
+    const taken = enemy.boss ? this.hurtBoss(enemy, amount, weaponId) : amount;
+    enemy.health -= enemy.boss ? 0 : taken;
+    return taken;
+  };
+
+  proto.applyAuxDamage = function (enemy, dealt, color = "#ffdca8") {
     if (!enemy || enemy.health <= 0) {
       return false;
     }
-    enemy.health -= damage;
+    const damage = this.hurt(enemy, dealt, "aux");
     enemy.flash = Math.max(enemy.flash || 0, 0.12);
     const tint = enemy.isElite ? enemy.eliteAccent : color;
     this.createBurst(enemy.x, enemy.y, tint, 4);
@@ -81,7 +89,8 @@
     const equipped = [];
     this.eachRunBuffDefinition((_buff, id, _slotKey, scale) => equipped.push({ id, scale }));
     // V3: its own modules scale a shot by where and what it lands on (sim/modules.js).
-    let damage = scaleShotDamage(rawDamage, enemy, equipped) * this.getModuleShotScale(enemy);
+    // With classic on, the first game's sum as it was. In V3 each module's gain is scaled apart from its price.
+    let damage = this.v3.classic ? scaleShotDamage(rawDamage, enemy, equipped) * this.getModuleShotScale(enemy) : this.scaleShotByModules(rawDamage, enemy) * this.getModuleShotScale(enemy);
     if (this.isBulwarkBraceBlocking(enemy, shotContext.sourceX ?? state.player.x, shotContext.sourceY ?? state.player.y)) {
       damage *= enemy.braceDamageScale || 1;
       shotContext.bracedHit = true;
@@ -90,8 +99,8 @@
   };
 
   proto.applyRunBuffHitEffects = function (enemy, damage, shotContext = { weaponId: this.state.activeWeaponId }) {
-    this.eachRunBuffDefinition((buff, _buffId, slotKey, scale) =>
-      buff.onHit?.(this, enemy, damage, scale, slotKey, shotContext),
+    this.eachRunBuffDefinition((buff, buffId, slotKey, scale) =>
+      buff.onHit?.(this, enemy, damage, scale * this.getModuleGain(buffId), slotKey, shotContext),
     );
   };
 
@@ -186,10 +195,10 @@
     }
 
     const target = targets[0].enemy;
-    target.health -= MELEE_DAMAGE;
+    const dealt = this.hurt(target, MELEE_DAMAGE, "melee");
     target.flash = 0.18;
     this.createBurst(target.x, target.y, target.isElite ? target.eliteAccent : MELEE_COLOR, 8);
-    this.addDamageNumber(target.x, target.y, MELEE_DAMAGE, {
+    this.addDamageNumber(target.x, target.y, dealt, {
       color: target.isElite ? target.eliteAccent : DAMAGE_NUMBER_COLORS.melee,
       kill: target.health <= 0,
       weaponId: "melee",
@@ -203,11 +212,11 @@
       width: 4.4,
       weaponId: "melee",
     });
-    this.emit("enemyHit", { enemy: target, damage: MELEE_DAMAGE, weaponId: "melee", braced: false });
+    this.emit("enemyHit", { enemy: target, damage: dealt, weaponId: "melee", braced: false });
     if (target.health > 0) {
       this.playSfx("enemyHit", {}, target);
     }
-    this.applyRunBuffHitEffects(target, MELEE_DAMAGE);
+    this.applyRunBuffHitEffects(target, dealt);
     if (target.health <= 0) {
       this.removeEnemy(target);
     }
@@ -269,9 +278,8 @@
         sourceX: player.x,
         sourceY: player.y,
       };
-      const shotDamage = this.getShotDamage(enemy, "rifle", player.damage, shotContext);
+      const shotDamage = this.hurt(enemy, this.getShotDamage(enemy, "rifle", player.damage, shotContext), "rifle");
       braceBlocked ||= Boolean(shotContext.bracedHit);
-      enemy.health -= shotDamage;
       enemy.flash = 0.14;
       this.createBurst(
         enemy.x,
@@ -441,8 +449,7 @@
         sourceX: player.x,
         sourceY: player.y,
       };
-      const finalDamage = this.getShotDamage(enemy, "shotgun", rawDamage, shotContext);
-      enemy.health -= finalDamage;
+      const finalDamage = this.hurt(enemy, this.getShotDamage(enemy, "shotgun", rawDamage, shotContext), "shotgun");
       enemy.flash = 0.17;
       if (shotContext.bracedHit) {
         braceBlocked = true;

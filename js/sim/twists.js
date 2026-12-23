@@ -223,6 +223,12 @@
     const state = this.state;
     const justRan = endTwists(this);
     const nextWave = state.wave + 1;
+    // A capstone's wave has no directive (sim/bosses.js).
+    if (this.capstoneAt(nextWave)) {
+      state.twists.next = [];
+      state.twists.run = 0;
+      return false;
+    }
     const hunted = this.isHunterWave(nextWave);
     if (!hunted && (nextWave < TWIST_RULES.firstWave || state.formation.demo)) {
       return false;

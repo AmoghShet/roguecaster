@@ -563,7 +563,8 @@
           links.set(link.from.id, (links.get(link.from.id) || 0) + 1);
         }
         for (const enemy of state.enemies) {
-          if (enemy.health > 0) {
+          // A boss's body is drawn by its boss (render/bosses.js).
+          if (enemy.health > 0 && !enemy.boss) {
             drawEnemy(enemy, dt, alpha, time);
           }
         }

@@ -108,6 +108,10 @@
   proto.recomputePlayerStats = function () {
     const state = this.state;
     const stats = { ...BASE_PLAYER_STATS };
+    // V3, the difficulty pass: the frame itself is a little tougher.
+    if (!this.v3.classic) {
+      stats.maxHealth += RC.data.v3.TUNE.frameHealth;
+    }
 
     for (const [id, definition] of Object.entries(PERMANENT_UPGRADES)) {
       // V3: a calibration switched off in the Foundry counts for nothing.
@@ -117,7 +121,7 @@
       }
     }
 
-    this.eachRunBuffDefinition((buff, _buffId, slotKey, scale) => buff.apply(this, stats, scale, slotKey));
+    this.eachRunBuffDefinition((buff, buffId, slotKey, scale) => this.applyModule(buff, buffId, stats, scale, slotKey));
 
     for (const buff of state.activePowerups) {
       POWERUP_STAT_EFFECTS[buff.type]?.(stats);
@@ -238,8 +242,8 @@
       state.player.lastDamageAt = state.time;
     }
     this.emit("playerDamaged", { amount: scaledDamage, source });
-    this.eachRunBuffDefinition((buff, _buffId, slotKey, scale, entry) => {
-      buff.onDamage?.(this, source, scaledDamage, scale, slotKey, entry);
+    this.eachRunBuffDefinition((buff, buffId, slotKey, scale, entry) => {
+      buff.onDamage?.(this, source, scaledDamage, scale * this.getModuleGain(buffId), slotKey, entry);
     });
     if (state.player.health <= 0) {
       state.player.health = 0;

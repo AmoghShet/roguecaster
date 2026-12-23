@@ -185,10 +185,12 @@
   proto.updateWaveState = function (dt) {
     const state = this.state;
     // V3: a wave still being cast in is not a wave cleared, nor is one the frame is mustering for.
-    if (state.enemies.length === 0 && !state.arriving.hostiles.length && !this.isMustering() && state.running && !state.awaitingBuffPick) {
+    // And a boss's wave is not cleared while the boss lives, whether or not any of it is out to be shot at.
+    if (state.enemies.length === 0 && !state.arriving.hostiles.length && !this.isMustering() && state.running && !state.awaitingBuffPick && !state.boss) {
       state.waveDelay += dt;
       if (state.waveDelay > T.clearDelay) {
         state.waveDelay = 0;
+        this.emit("waveEnded", { wave: state.wave });
         this.openIntermission();
       }
     } else {

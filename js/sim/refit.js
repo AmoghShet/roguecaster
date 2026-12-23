@@ -16,10 +16,11 @@
   //   marksAtStart banked marks when the run began
   //   temperOpen   whether a seated module may be tempered at this refit
   //   tempersUsed  temperings done this run
+  //   freeTemper   whether this refit's tempering is a hidden boss's pay
   function createRefitState(marks) {
     return {
       offer: null, accepted: false, live: null, fell: false, result: null, offeredAt: -9,
-      marksAtStart: marks, temperOpen: false, tempersUsed: 0,
+      marksAtStart: marks, temperOpen: false, tempersUsed: 0, freeTemper: false,
     };
   }
 
@@ -71,6 +72,7 @@
       (TEMPER_RULES.waves.includes(state.wave) || Boolean(this.getCachePrize().temper)) &&
       refit.tempersUsed < TEMPER_RULES.perRun &&
       RUN_BUFF_LANES.some((lane) => canTemper(state.runBuffs[lane]));
+    refit.freeTemper = false;
   };
 
   // Takes the wager on the table, or puts it back.
@@ -92,7 +94,8 @@
       return;
     }
     entry.temper = (entry.temper || 0) + 1;
-    state.refit.tempersUsed += 1;
+    // A hidden boss pays a tempering that needs no licence and counts against nothing (sim/bosses.js).
+    state.refit.tempersUsed += state.refit.freeTemper ? 0 : 1;
     this.recomputePlayerStats();
     this.playSfx("moduleSelect");
     this.finishIntermission(REFIT_COPY.tempered(getRunBuffDisplayName(entry)));
@@ -108,6 +111,7 @@
     refit.offer = null;
     refit.accepted = false;
     refit.temperOpen = false;
+    refit.freeTemper = false;
     // The next wave's threat is read from the frame's stats, so they must carry the wager now.
     this.recomputePlayerStats();
   };

@@ -40,6 +40,10 @@ function clearWave(sim) {
       sim.applyAuxDamage(enemy, 1e6);
     }
     state.player.health = state.player.maxHealth;
+    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    if (state.boss) {
+      state.boss.health = 0;
+    }
     sim.step();
   }
   if (!state.awaitingBuffPick) {
@@ -207,6 +211,10 @@ function park(sim, x, y, health = 500, type = "brute") {
   const phases = new Set();
   for (let i = 0; i < Math.round((rules.period * 2) / STEP); i += 1) {
     state.player.health = state.player.maxHealth;
+    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    if (state.boss) {
+      state.boss.health = 0;
+    }
     sim.step();
     phases.add(vent.phase);
   }
@@ -221,6 +229,10 @@ function park(sim, x, y, health = 500, type = "brute") {
   state.player.y = vent.y;
   for (let i = 0; i < Math.round(rules.period / STEP); i += 1) {
     state.player.health = state.player.maxHealth;
+    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    if (state.boss) {
+      state.boss.health = 0;
+    }
     sim.step();
   }
   check("and burnt once a burst on one", hits.length === 1 && hits[0].amount === rules.frameDamage && hits[0].source === vent, JSON.stringify(hits.map((hit) => hit.amount)));

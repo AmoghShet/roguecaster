@@ -221,15 +221,18 @@
       return;
     }
     const { enemy } = hit;
-    const damage = enemy.health;
-    enemy.health = 0;
+    // A cut kills what it lands on. A boss's body it only hurts (sim/bosses.js).
+    const damage = sim.hurt(enemy, enemy.boss ? sim.getBossBlow("katana") : enemy.health, "katana");
+    const kill = !enemy.boss;
     enemy.flash = 0.2;
     const tint = enemy.isElite ? enemy.eliteAccent : weapon.color;
     sim.createBurst(enemy.x, enemy.y, tint, 10);
-    sim.addDamageNumber(enemy.x, enemy.y, damage, { color: tint, kill: true, weaponId: "katana" });
-    sim.addShotTrace(enemy.x, enemy.y, { color: weapon.color, impactColor: tint, hit: true, kill: true, weaponId: "katana", cut: number });
+    sim.addDamageNumber(enemy.x, enemy.y, damage, { color: tint, kill, weaponId: "katana" });
+    sim.addShotTrace(enemy.x, enemy.y, { color: weapon.color, impactColor: tint, hit: true, kill, weaponId: "katana", cut: number });
     sim.emit("enemyHit", { enemy, damage, weaponId: "katana", braced: false });
-    sim.removeEnemy(enemy);
+    if (kill) {
+      sim.removeEnemy(enemy);
+    }
     if (unbreakable) {
       return;
     }
@@ -276,8 +279,8 @@
       }
       landed = true;
       const shotContext = { weaponId: "lance", pelletsHit: 1, isBlast: false, sourceX: player.x, sourceY: player.y };
-      const damage = Math.max(sim.getShotDamage(enemy, "lance", player.damage * weapon.damageScale, shotContext), enemy.health);
-      enemy.health -= damage;
+      // The lance breaks what it lands on. A boss's body it only hurts (sim/bosses.js).
+      const damage = sim.hurt(enemy, enemy.boss ? sim.getBossBlow("lance") : Math.max(sim.getShotDamage(enemy, "lance", player.damage * weapon.damageScale, shotContext), enemy.health), "lance");
       enemy.flash = 0.18;
       sim.createBurst(enemy.x, enemy.y, shotContext.bracedHit ? BRACE_COLOR : enemy.isElite ? enemy.eliteAccent : enemy.color, 8);
       sim.addDamageNumber(enemy.x, enemy.y, damage, {
@@ -287,7 +290,9 @@
       });
       sim.emit("enemyHit", { enemy, damage, weaponId: "lance", braced: Boolean(shotContext.bracedHit) });
       sim.applyRunBuffHitEffects(enemy, damage, shotContext);
-      sim.removeEnemy(enemy);
+      if (!enemy.boss) {
+        sim.removeEnemy(enemy);
+      }
     }
     const opened = !spent && sim.revealSecretRoute(ray.hitCellX, ray.hitCellY);
     if (!spent) {

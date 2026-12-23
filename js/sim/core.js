@@ -311,6 +311,10 @@
   // The rest of v1's nextWave: the wave is drawn up and announced.
   proto.castWave = function (expandedStage) {
     const state = this.state;
+    // V3: a capstone's wave is the boss and nothing else (sim/bosses.js).
+    if (this.castBossWave()) {
+      return;
+    }
     const { budget, elites } = this.spawnWaveContent();
     const firstContactTypes = [...new Set(state.enemies.map((enemy) => enemy.type))].filter((type) => {
       if (state.seenEnemyTypes.has(type)) {
@@ -428,7 +432,8 @@
   };
 
   proto.step = function () {
-    if (this.state.running && !this.state.paused) {
+    // V3: the sim is held while a boss's film plays.
+    if (this.state.running && !this.state.paused && !this.isFilmPlaying()) {
       this.update(STEP);
       return true;
     }

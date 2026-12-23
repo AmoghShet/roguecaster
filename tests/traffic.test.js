@@ -98,6 +98,10 @@ function runGroup(types, seed) {
 
   for (let time = 0; time < limit; time += STEP) {
     state.player.health = state.player.maxHealth;
+    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    if (state.boss) {
+      state.boss.health = 0;
+    }
     sim.step();
     for (const entry of tracked) {
       if (entry.arrivedAt !== null) {

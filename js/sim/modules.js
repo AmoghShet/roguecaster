@@ -2,8 +2,8 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { MODULES, MODULE_RULES, EDGE_RULES } = RC.data.v3;
-  const { getAvailableRunBuffIdsForLane } = RC.data.modules;
+  const { MODULES, MODULE_RULES, EDGE_RULES, getModuleGain } = RC.data.v3;
+  const { getAvailableRunBuffIdsForLane, scaleShotDamage } = RC.data.modules;
   const { distance, normalizeAngle } = RC.core.math;
 
   // What V3 does for modules: its own nine (RC.data.v3.MODULES), surfaced to a save licensed for
@@ -32,15 +32,69 @@
     return open;
   };
 
+  // The difficulty pass (TUNE.moduleGain): what a module gives is worth more, and what it takes
+  // is not. Nothing in a module says which of its numbers is which, so each is read by what it
+  // does: a stat moved the way BETTER names is a gain, and so is a shot made stronger or a blow
+  // made weaker. With sim.v3.classic on every gain is 1.
+  const BETTER = {
+    damage: 1, maxHealth: 1, moveSpeed: 1, damageReduction: 1, regenRate: 1, killHeal: 1, pickupDropChance: 1, bonusBankPoints: 1,
+    telegraphScale: 1, pierceCount: 1, eliteMarkIntensity: 1, aimAssist: 1, combatRegen: 1, regenShrug: 1, holdResist: 1, wake: 1,
+    fireRate: -1, spread: -1, regenDelay: -1, threatBudgetMultiplier: -1,
+  };
+  // The least a blow can be cut to and the most a hostile can be slowed by, however a module is
+  // scaled.
+  const GAIN_LIMITS = { incoming: 0.15, wake: 0.75, holdResist: 0.9 };
+
+  proto.getModuleGain = function (id) {
+    return this.v3.classic ? 1 : getModuleGain(id);
+  };
+
+  // Called from recomputePlayerStats for each seated module. It is applied twice to copies of
+  // the stats, as it is and with what it gives raised; each stat it made better takes the
+  // raised value, each it made worse the plain one.
+  proto.applyModule = function (buff, id, stats, scale, slotKey) {
+    const gain = this.getModuleGain(id);
+    if (gain === 1) {
+      buff.apply(this, stats, scale, slotKey);
+      return;
+    }
+    const plain = { ...stats };
+    const raised = { ...stats };
+    buff.apply(this, plain, scale, slotKey);
+    buff.apply(this, raised, scale * gain, slotKey);
+    for (const key of Object.keys(plain)) {
+      if (plain[key] === stats[key]) {
+        continue;
+      }
+      if (!BETTER[key]) {
+        throw new Error(`The module "${id}" changes "${key}", and nothing says which way is better.`);
+      }
+      stats[key] = (plain[key] - (stats[key] ?? 0)) * BETTER[key] > 0 ? raised[key] : plain[key];
+    }
+  };
+
   // What the seated modules multiply a shot at this hostile by.
   proto.getModuleShotScale = function (hostile) {
     const { player } = this.state;
     const range = distance(player.x, player.y, hostile.x, hostile.y);
     let scale = 1;
-    this.eachRunBuffDefinition((buff, _id, _slotKey, output) => {
-      scale *= buff.shot ? buff.shot(this, hostile, range, output) : 1;
+    this.eachRunBuffDefinition((buff, id, _slotKey, output) => {
+      if (buff.shot) {
+        const plain = buff.shot(this, hostile, range, output);
+        scale *= plain > 1 ? buff.shot(this, hostile, range, output * this.getModuleGain(id)) : plain;
+      }
     });
     return scale;
+  };
+
+  // What the first game's two shot rules (Execution Circuit, Sunder Array) multiply a shot by,
+  // each with its gain.
+  proto.scaleShotByModules = function (damage, enemy) {
+    this.eachRunBuffDefinition((_buff, id, _slotKey, scale) => {
+      const plain = scaleShotDamage(damage, enemy, [{ id, scale }]);
+      damage = plain > damage ? scaleShotDamage(damage, enemy, [{ id, scale: scale * this.getModuleGain(id) }]) : plain;
+    });
+    return damage;
   };
 
   // What hurt the frame: a hostile's strike, something fired, or the floor; and whether it came
@@ -66,10 +120,11 @@
   proto.getModuleIncomingScale = function (source) {
     let hurt = null;
     let scale = 1;
-    this.eachRunBuffDefinition((buff, _id, _slotKey, output) => {
+    this.eachRunBuffDefinition((buff, id, _slotKey, output) => {
       if (buff.incoming) {
         hurt = hurt || describeHurt(this, source);
-        scale *= buff.incoming(this, hurt, output);
+        const plain = buff.incoming(this, hurt, output);
+        scale *= plain < 1 ? Math.max(GAIN_LIMITS.incoming, buff.incoming(this, hurt, output * this.getModuleGain(id))) : plain;
       }
     });
     return scale;
@@ -79,8 +134,8 @@
   // place for is kept on the frame.
   proto.applyModuleStats = function (stats) {
     const { player } = this.state;
-    player.holdResist = stats.holdResist || 0;
-    player.wake = stats.wake || 0;
+    player.holdResist = Math.min(GAIN_LIMITS.holdResist, stats.holdResist || 0);
+    player.wake = Math.min(GAIN_LIMITS.wake, stats.wake || 0);
     player.combatRegen = stats.combatRegen || 0;
     player.regenShrug = stats.regenShrug || 0;
   };
