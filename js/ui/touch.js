@@ -31,7 +31,11 @@
   // handheld's own (js/ui/deck.js), and the drag is on its turn wheel, which rolls with the view.
   // Either way, a drag that starts on Fire turns too. Seen from overhead that drag points the
   // frame instead (aimFromFire).
-  // It switches on at the first touch and stays on; until then the page is a mouse and keyboard game.
+  // Where the screen is what the hand points with (a phone, a tablet) it is on from the start:
+  // such a device has no keys, and one played on a controller may never be touched at all, yet
+  // still needs what touch play brings (the pause hold's line for typing a code). Anywhere else
+  // it switches on at the first touch and stays on; until then the page is a mouse and keyboard
+  // game.
   function createTouch(sim) {
     const { hold } = RC.ui;
     const state = sim.state;
@@ -107,6 +111,12 @@
 
     function sync() {
       layer.classList.toggle("hidden", !active || !playing());
+    }
+
+    function switchOn() {
+      active = true;
+      document.documentElement.dataset.input = "touch";
+      sync();
     }
 
     function pushStick(x, y) {
@@ -227,9 +237,7 @@
         return;
       }
       if (!active) {
-        active = true;
-        document.documentElement.dataset.input = "touch";
-        sync();
+        switchOn();
       }
       if (!playing()) {
         return;
@@ -304,6 +312,10 @@
       release();
       sync();
     });
+
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      switchOn();
+    }
 
     // Turning the phone moves every control out from under the thumbs.
     hold.onChange(() => {

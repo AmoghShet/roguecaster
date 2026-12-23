@@ -2,9 +2,10 @@
 
 // A controller, driven through the real reader (js/ui/pad.js) with a stand-in for the browser's
 // own: navigator.getGamepads is replaced by one that returns a pad this run moves by hand.
-//   ?run=pad   checks play in both views, the menus, the page's words and the hand-over to and
-//              from keys, mouse and touch, and prints a report
-RCDEV.runs.pad = async function (api) {
+//   ?run=pad             checks play in both views, the menus, the page's words and the
+//                        hand-over to and from keys, mouse and touch, and prints a report
+//   ?run=pad&hold=side   a phone played on a controller from its first press, never touched
+RCDEV.runs.pad = async function (api, params) {
   const { RC, sim, state } = api;
   const { PAD_RULES, OVERHEAD_RULES } = RC.data.v3;
   const report = [];
@@ -49,6 +50,56 @@ RCDEV.runs.pad = async function (api) {
   const shown = (which) => [...document.querySelectorAll(`.instruction-grid[data-for="${which}"]`)].some((node) => node.offsetParent !== null);
   const setsShown = () => ["keys", "touch", "pad:xbox", "pad:playstation"].filter(shown).join();
   const point = (type, x, y, kind = "mouse") => document.body.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerType: kind, pointerId: kind === "touch" ? 7 : 1 }));
+
+  const finish = () => {
+    const failed = report.filter((line) => line.startsWith("FAIL")).length;
+    report.unshift(`controller${params.hold ? " on a phone" : ""}: ${failed ? `${failed} FAILED` : "all passed"}`, "");
+    const pre = document.createElement("pre");
+    pre.id = "padReport";
+    pre.style.cssText = "position:fixed;inset:0;z-index:70;margin:0;padding:10px 14px;background:#08080c;color:#d8d2c8;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow:auto";
+    pre.textContent = report.join("\n");
+    document.body.append(pre);
+  };
+  const toStartRun = () => {
+    for (const way of [B.down, B.up]) {
+      for (let tries = 0; tries < 8 && cursorAt()?.dataset.action !== "start-run"; tries += 1) {
+        tap(way);
+      }
+    }
+  };
+
+  // A phone with a controller paired, played from its first press and never touched.
+  if (params.hold) {
+    api.pump(3);
+    check("a phone is a touch page before it has been touched", root.dataset.input === "touch" && root.dataset.pad === undefined, `data-input ${root.dataset.input}`);
+    tap(B.down);
+    check("the controller's first press takes it", root.dataset.pad === "xbox");
+    toStartRun();
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    tap(B.a);
+    check("the descent begins on the controller", state.running && !state.paused);
+    sim.v3.castIn = 0;
+    state.invincible = true;
+    alive(3);
+    const fire = document.querySelector('#touch [data-touch="fire"]');
+    check("the touch controls are off the picture", getComputedStyle(fire).visibility === "hidden");
+    check("the countdown speaks the controller's words", document.body.textContent.includes("X to call it"));
+    tap(B.start);
+    const line = document.getElementById("overlayCode");
+    check("Start pauses, and the pause hold has its line for typing a code", state.paused && line.offsetParent !== null && getComputedStyle(line).display === "block", `display ${getComputedStyle(line).display}`);
+    sim.showOverlay("controls");
+    api.pump(2);
+    check("the Controls screen's own tab is Touch", document.querySelector('[data-control-set="own"]').innerText.trim().toLowerCase() === "touch", setsShown());
+    sim.showOverlay("pause");
+    api.pump(2);
+    line.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch", pointerId: 9, clientX: 200, clientY: 200 }));
+    api.pump(2);
+    check("a finger on the line takes the page for touch, and the line stays", root.dataset.pad === undefined && line.offsetParent !== null);
+    tap(B.start);
+    check("the controller's Start resumes", !state.paused && root.dataset.pad === "xbox");
+    finish();
+    return;
+  }
 
   // 1. Not taken up until it is used; then a menu moves by it, one step a press.
   api.pump(3);
@@ -121,11 +172,7 @@ RCDEV.runs.pad = async function (api) {
   api.pump(2);
 
   // The start screen's cursor begins on Start Run, or is brought to it.
-  for (const way of [B.down, B.up]) {
-    for (let tries = 0; tries < 8 && cursorAt()?.dataset.action !== "start-run"; tries += 1) {
-      tap(way);
-    }
-  }
+  toStartRun();
   check("the cursor can be brought to Start Run", cursorAt()?.dataset.action === "start-run", `on ${cursorAt()?.dataset.action ?? "nothing"}`);
   // A screen that has just opened ignores a confirm for a moment.
   await new Promise((resolve) => setTimeout(resolve, 700));
@@ -369,11 +416,5 @@ RCDEV.runs.pad = async function (api) {
   set(B.a, false);
   check("a controller whose layout the browser does not know is left alone", root.dataset.pad === undefined);
 
-  const failed = report.filter((line) => line.startsWith("FAIL")).length;
-  report.unshift(`controller: ${failed ? `${failed} FAILED` : "all passed"}`, "");
-  const pre = document.createElement("pre");
-  pre.id = "padReport";
-  pre.style.cssText = "position:fixed;inset:0;z-index:70;margin:0;padding:10px 14px;background:#08080c;color:#d8d2c8;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow:auto";
-  pre.textContent = report.join("\n");
-  document.body.append(pre);
+  finish();
 };

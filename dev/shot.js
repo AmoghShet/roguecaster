@@ -44,11 +44,14 @@ const RCDEV = { runs: {} };
     page.querySelectorAll("script").forEach((script) => script.remove());
     document.body.prepend(...page.body.childNodes);
 
-    // ?hold=portrait: the page as a phone held upright has it from its first script on. A desk
-    // browser has no coarse pointer to answer js/ui/hold.js with, so this answers for it.
-    if (params.hold === "portrait") {
+    // ?hold=portrait, ?hold=side: the page as a phone has it from its first script on, held
+    // upright or on its side. A desk browser has no coarse pointer to answer js/ui/hold.js and
+    // js/ui/touch.js with, so this answers for it.
+    if (params.hold === "portrait" || params.hold === "side") {
       const matchMedia = window.matchMedia.bind(window);
-      window.matchMedia = (query) => (query.includes("pointer: coarse") ? { matches: true, addEventListener() {} } : matchMedia(query));
+      const upright = params.hold === "portrait";
+      window.matchMedia = (query) =>
+        query.includes("pointer: coarse") ? { matches: upright || !query.includes("orientation: portrait"), addEventListener() {} } : matchMedia(query);
       // An iPhone's browser has no pointer lock, not even the calls for one. Code that makes one
       // unguarded must fail here as it does there.
       delete Document.prototype.exitPointerLock;
