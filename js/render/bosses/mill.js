@@ -107,6 +107,53 @@
       },
     };
 
-    return { model: mill, film };
+    // In a fight (sim/bosses/mill.js): its rolls turning as it comes, a lamp out for each it has
+    // lost, and sparks off both walls.
+    let rolled = 0;
+    function fight(sim, boss, time, dt) {
+      const own = boss.own;
+      const speed = own.stun > 0 || boss.phase !== "fight" ? 0 : RC.data.bosses.MILL_RULES.speeds[3 - own.lamps];
+      rolled += speed * 4 * dt + 0.6 * dt;
+      const p = mill.instance.pose;
+      p.low.rz = rolled;
+      p.high.rz = -rolled - 0.4;
+      const hit = clamp(own.body.flash / 0.14, 0, 1);
+      for (let i = 0; i < 3; i += 1) {
+        const lit = i < own.lamps;
+        mill.style.channels[`lamp${i}`] = lit ? 0.26 + 0.04 * Math.sin(time * 7 + i) + 0.6 * hit : 0;
+        if (lit) {
+          light(own.f + 0.4, (i - 1) * 0.29, 0.72, [0.14 + 0.5 * hit, 0.11 + 0.4 * hit, 0.06 + 0.2 * hit], 2.6);
+        }
+      }
+      mill.style.channels.seam = 1.3;
+      const here = W(own.f, 0);
+      stand(mill.instance, mill.style, here.x + 0.004 * Math.sin(time * 53), here.y, heading());
+      shade(here.x, here.y, mill.shadow, 0.7);
+      light(own.f + 1.1, 0, 0.75, [0.26, 0.115, 0.032], 3.8);
+      for (let i = 0; i < (speed > 0 ? 12 : 3); i += 1) {
+        const k = (time * 3.1 + i * 0.37) % 1;
+        for (const s2 of [-0.47, 0.47]) {
+          const spark = W(own.f + 0.05 + k * 1.3, s2 * (1 - k * 0.12));
+          slab(spark.x, 0.2 + ((i * 0.23) % 1) * 1.1 - k * 0.25, spark.y, 0.022, 0.022, 0.022, [1, 0.75, 0.3], 2.0 * (1 - k));
+        }
+      }
+    }
+
+    // In the Archive (render/showcase.js): its rolls turning, its three lamps lit.
+    const portrait = {
+      height: 1.6,
+      shadow: mill.shadow,
+      pieces: [[mill.instance, mill.style]],
+      pose(time) {
+        mill.instance.pose.low.rz = time * 1.4;
+        mill.instance.pose.high.rz = -time * 1.4 - 0.4;
+        for (let i = 0; i < 3; i += 1) {
+          mill.style.channels[`lamp${i}`] = 0.3;
+        }
+        mill.style.channels.seam = 1.3;
+      },
+    };
+
+    return { model: mill, film, fight, portrait };
   };
 })();

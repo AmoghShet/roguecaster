@@ -132,6 +132,14 @@
           roll: (shot.roll || 0) + 0.003 * held * wander(time, 5.7),
         });
       },
+      // What the Archive shows of a boss (render/showcase.js): { height, shadow, pieces, pose }.
+      portrait(id) {
+        const { portrait } = partOf(id);
+        if (!portrait) {
+          throw new Error(`The boss "${id}" has no portrait.`);
+        }
+        return portrait;
+      },
       // Called every frame once the scene has set its own look: the film's picture, or the boss
       // as it fights.
       draw(dt, time) {

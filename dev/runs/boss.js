@@ -13,9 +13,15 @@ RCDEV.runs.boss = async function (api, params) {
     sim.v3.save.licences.relaySight = true;
     sim.setOverhead(true);
   }
-  sim.v3.startAt = rules.wave;
-  sim.beginRun();
-  for (let guard = 0; !state.boss && guard < 4000; guard += 1) {
+  // A capstone is met by reaching its wave. A hidden boss's ground is laid in a descent begun at
+  // wave 13, its gate opened, and the frame walked in.
+  if (rules.wave) {
+    sim.beginRunAt(rules.wave);
+  } else {
+    sim.beginRunWithHidden(id);
+  }
+  const ready = () => (rules.wave ? state.boss : state.grounds.some((ground) => ground.boss === id) && !state.awaitingBuffPick && !sim.isMustering() && !state.paused);
+  for (let guard = 0; !ready() && guard < 4000; guard += 1) {
     if (state.awaitingBuffPick) {
       sim.skipBuffDraft();
     } else if (sim.isMustering()) {
@@ -24,8 +30,19 @@ RCDEV.runs.boss = async function (api, params) {
       api.pump(1);
     }
   }
+  if (rules.fromWave) {
+    api.pump(240);
+    for (const enemy of [...state.enemies]) {
+      sim.applyAuxDamage(enemy, 1e6);
+    }
+    sim.enterHiddenGround();
+    for (let guard = 0; !state.boss && guard < 6; guard += 1) {
+      api.pump(1);
+    }
+  }
   if (!state.boss) {
-    throw new Error(`${rules.label} never came.`);
+    const ground = sim.groundOf(id);
+    throw new Error(`${rules.label} never came: wave ${state.wave}, running ${state.running}, paused ${state.paused}, pick ${state.awaitingBuffPick}, muster ${sim.isMustering()}, ground ${ground ? `shut ${ground.shut}, in ${sim.inGround(ground, state.player.x, state.player.y)}` : "none"}, hidden ${state.hidden}, met ${state.metBosses}`);
   }
   // &hold=<seconds> leaves the page as it stands that far into the film, for a picture of the whole page.
   if (params.hold) {

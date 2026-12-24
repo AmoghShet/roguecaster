@@ -40,7 +40,7 @@
   // The player calls the wave in now. Returns whether there was one to call.
   proto.callWave = function () {
     const state = this.state;
-    if (!this.isMustering() || !state.running || state.paused) {
+    if (!this.isMustering() || !state.running || state.paused || state.boss) {
       return false;
     }
     endMuster(this, true);
@@ -56,7 +56,8 @@
     }
     sim.on("tick", ({ dt }) => {
       const { muster } = sim.state;
-      if (muster.timer <= 0) {
+      // The clock stands while a hidden boss is fought (sim/bosses.js).
+      if (muster.timer <= 0 || sim.state.boss) {
         return;
       }
       muster.timer -= dt;

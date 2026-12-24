@@ -18,7 +18,8 @@
   //   health, maxHealth   its own; its bodies have none that counts
   //   ground   its entry in state.grounds
   //   own      whatever that boss keeps for itself
-  // state.hidden: the hidden bosses this descent has.
+  // state.metBosses: the bosses this descent has killed.
+  // state.hidden: the hidden bosses this descent has, drawn the first time they are asked for; null until then.
   // state.bossPay: what the boss killed in the wave just cleared pays at the refit, or null.
   // sim.v3.films: whether something is there to play a film and call finishFilm (js/main.js). A
   //   sim with nothing drawing it goes from the film straight to the fight.
@@ -37,6 +38,38 @@
     body.health = Number.MAX_SAFE_INTEGER;
     body.maxHealth = Number.MAX_SAFE_INTEGER;
     return body;
+  };
+
+  proto.hiddenBosses = function () {
+    const state = this.state;
+    if (!state.hidden) {
+      state.hidden = this.v3.growthRng.shuffle(Object.keys(BOSSES).filter((id) => BOSSES[id].fromWave)).slice(0, BOSS_RULES.hidden);
+    }
+    return state.hidden;
+  };
+
+  // Test codes (data/bosses.js). A descent begun at a hidden boss's first wave, with that boss
+  // the one it hides.
+  proto.beginRunWithHidden = function (id) {
+    this.v3.hiddenPick = id;
+    this.beginRunAt(BOSSES[id].fromWave);
+    this.v3.hiddenPick = null;
+  };
+
+  // Opens the gate of the hidden boss this descent has not met and puts the frame through it.
+  // Returns whether there was one to open.
+  proto.enterHiddenGround = function () {
+    const state = this.state;
+    const ground = state.grounds.find((entry) => BOSSES[entry.boss].fromWave && !state.metBosses.includes(entry.boss));
+    if (!ground || state.boss || state.awaitingBuffPick) {
+      return false;
+    }
+    const [outer, inner] = ground.block.gate;
+    this.shutGround(ground, false);
+    state.player.x = 2 * inner.x - outer.x - state.arenaOriginX + 0.5;
+    state.player.y = 2 * inner.y - outer.y - state.arenaOriginY + 0.5;
+    state.player.angle = Math.atan2(inner.y - outer.y, inner.x - outer.x);
+    return true;
   };
 
   proto.capstoneAt = function (wave) {
@@ -129,7 +162,9 @@
     state.enemies = state.enemies.filter((enemy) => !enemy.boss);
     state.projectiles = [];
     state.hazards = [];
+    sim.clearBlocks();
     state.boss = null;
+    state.metBosses.push(boss.id);
     state.player.health = state.player.maxHealth;
     const first = sim.tell(`kill:${boss.id}`);
     if (first) {
@@ -139,7 +174,7 @@
     state.bossPay = { id: boss.id, capstone: Boolean(rules.wave) };
     sim.playSfx("enemyKill");
     sim.updateStatus(first ? BOSS_COPY.bounty(rules.label, BOSS_RULES.bounty[boss.id]) : BOSS_COPY.killed(rules.label));
-    sim.emit("bossKilled", { id: boss.id, first, x: boss.x, y: boss.y });
+    sim.emit("bossKilled", { id: boss.id, first });
     sim.shutGround(boss.ground, false);
   }
 
@@ -171,13 +206,23 @@
     const reset = () => {
       sim.state.boss = null;
       sim.state.bossPay = null;
-      sim.state.hidden = [];
+      sim.state.hidden = sim.v3.hiddenPick ? [sim.v3.hiddenPick] : null;
+      sim.state.metBosses = [];
     };
     reset();
     sim.on("runReset", reset);
     sim.on("tick", ({ dt }) => {
-      const boss = sim.state.boss;
+      const state = sim.state;
+      const boss = state.boss;
       if (!boss) {
+        // A hidden boss is met by walking into its ground once its gate is open.
+        const { player } = state;
+        const entered = state.grounds.find(
+          (ground) => !ground.shut && BOSSES[ground.boss].fromWave && !state.metBosses.includes(ground.boss) && sim.inGround(ground, player.x, player.y),
+        );
+        if (entered) {
+          sim.beginBoss(entered.boss);
+        }
         return;
       }
       boss.clock += dt;

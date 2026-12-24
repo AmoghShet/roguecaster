@@ -108,7 +108,7 @@
       return [];
     }
     const laid = new Set(this.state.growth.blocks.filter((block) => block.ground).map((block) => block.ground));
-    return Object.keys(BOSSES).filter((id) => !laid.has(id) && (BOSSES[id].wave === wave || (this.state.hidden.includes(id) && BOSSES[id].fromWave <= wave)));
+    return Object.keys(BOSSES).filter((id) => !laid.has(id) && (BOSSES[id].wave === wave || (BOSSES[id].fromWave <= wave && this.hiddenBosses().includes(id))));
   };
 
   proto.groundOf = function (bossId) {
@@ -138,6 +138,15 @@
   proto.groundPoint = function (ground, f, s) {
     const stage = this.groundStage(ground);
     return { x: stage.x + stage.way.dx * f + stage.side.dx * s, y: stage.y + stage.way.dy * f + stage.side.dy * s };
+  };
+
+  // Whether a point of the map is on a ground's own floor, past its door.
+  proto.inGround = function (ground, x, y) {
+    const state = this.state;
+    const { block } = ground;
+    const cellX = Math.floor(x) + state.arenaOriginX;
+    const cellY = Math.floor(y) + state.arenaOriginY;
+    return cellX > block.x && cellY > block.y && cellX < block.x + block.width - 1 && cellY < block.y + block.height - 1;
   };
 
   // Whether a cell of the map lies in a ground whose door is shut.
@@ -173,10 +182,62 @@
     return state.grounds.find((ground) => ground.shut && ground.block.gate[0].x === x && ground.block.gate[0].y === y) || null;
   };
 
+  // Blocks of wall that come up out of the floor in a fight and go down again (BOSS_PLAN.md
+  // 5.7). A block is wall in state.map for as long as it stands, so nothing walks or shoots
+  // through it, and nothing else is told: the map is not redrawn, and whoever raised it draws
+  // it. state.blocks: [{ x, y, up, down, sink }]: its cell, when it came up, when it began to go
+  // down (or null), and how long that takes.
+  proto.raiseBlock = function (cellX, cellY, sink, crush) {
+    const state = this.state;
+    const { map, player } = state;
+    if (map.cells[cellY * map.width + cellX] !== 1) {
+      throw new Error("A block can only come up out of floor.");
+    }
+    map.cells[cellY * map.width + cellX] = 0;
+    state.blocks.push({ x: cellX, y: cellY, up: state.time, down: null, sink });
+    // What stands there is hurt and put out of it.
+    if (Math.floor(player.x) === cellX && Math.floor(player.y) === cellY) {
+      this.damagePlayer(crush, null);
+      this.unstickEntity(player, 0.2);
+    }
+    this.rebuildFlowField();
+  };
+
+  proto.sinkBlocks = function () {
+    for (const block of this.state.blocks) {
+      block.down = block.down ?? this.state.time;
+    }
+  };
+
+  // Every block gone at once, as when the fight that raised them is over.
+  proto.clearBlocks = function () {
+    const state = this.state;
+    for (const block of state.blocks) {
+      state.map.cells[block.y * state.map.width + block.x] = 1;
+    }
+    if (state.blocks.length) {
+      state.blocks = [];
+      this.rebuildFlowField();
+    }
+  };
+
   RC.sim.wiring.push((sim) => {
     sim.state.grounds = [];
+    sim.state.blocks = [];
     sim.on("runReset", () => {
       sim.state.grounds = [];
+      sim.state.blocks = [];
+    });
+    sim.on("tick", () => {
+      const state = sim.state;
+      const gone = state.blocks.filter((block) => block.down !== null && state.time >= block.down + block.sink);
+      if (gone.length) {
+        for (const block of gone) {
+          state.map.cells[block.y * state.map.width + block.x] = 1;
+        }
+        state.blocks = state.blocks.filter((block) => !gone.includes(block));
+        sim.rebuildFlowField();
+      }
     });
     // A stage just taken holds every ground with its door open. Each ground new to the map is
     // noted, and every door that was shut is shut again.

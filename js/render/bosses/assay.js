@@ -188,6 +188,62 @@
       },
     };
 
-    return { model: assay, film };
+    // In a fight (sim/bosses/assay.js): each cast where the frame was, coming up through pale
+    // squares, walking as the frame walked, and the thin line before each shot it makes again.
+    const RULES = RC.data.bosses.ASSAY_RULES;
+    const gaits = [0, 0, 0];
+    function fight(sim, boss, time) {
+      const { state } = sim;
+      boss.own.casts.forEach((cast, i) => {
+        if (cast.mode === "wait" || cast.mode === "down") {
+          gaits[i] = cast.walked;
+          return;
+        }
+        const rising = cast.mode === "rise";
+        const rise = rising ? -0.98 * (1 - ease(cast.clock, 0, 1)) : 0;
+        const moved = cast.walked - gaits[i];
+        gaits[i] = cast.walked;
+        const copy = assay.copies[i];
+        assay.frame.animate(copy.body, { time: time + i, gait: (cast.walked / 0.55) * Math.PI, walk: moved > 0.001 ? 1 : 0, pace: 0.45, hip: 0, backing: false, lean: [0.03, 0], kick: 0, brace: 0, knock: [0, 0], twist: 0 });
+        const aiming = cast.aims.reduce((most, aim) => Math.max(most, 1 - clamp((aim.fireAt - state.time) / RULES.aim, 0, 1)), 0);
+        assay.look.channels.eye = rising ? 0.08 : 0.63;
+        assay.look.channels.sight = rising ? 0.06 : 0.3 + 0.7 * aiming;
+        assay.look.flash = cast.body ? 0.12 * clamp(cast.body.flash / 0.14, 0, 1) : 0;
+        stand(copy.body, assay.look, cast.x, cast.y, cast.angle, rise);
+        stand(copy.arms, assay.look, cast.x, cast.y, cast.angle, rise);
+        shade(cast.x, cast.y, assay.shadow, rising ? 0.6 * ease(cast.clock, 0.3, 1) : 0.6);
+        if (rising) {
+          const open = ease(cast.clock, 0, 0.3) - ease(cast.clock, 0.8, 1);
+          outline(cast.x, cast.y, 0.94, PALE, 0.12 * open);
+          outline(cast.x, cast.y, 0.6 + 0.3 * cast.clock, PALE, 0.07 * open);
+        }
+        lamp(cast.x, 0.3, cast.y, [0.1, 0.13, 0.16], 2.8);
+        for (const aim of cast.aims) {
+          const from = { x: aim.x + Math.cos(aim.angle) * 0.8, y: aim.y + Math.sin(aim.angle) * 0.8 };
+          const to = { x: aim.x + Math.cos(aim.angle) * aim.length, y: aim.y + Math.sin(aim.angle) * aim.length };
+          const thin = 0.2 + 0.4 * (1 - clamp((aim.fireAt - state.time) / RULES.aim, 0, 1));
+          line(from.x, 0.66, from.y, to.x, 0.66, to.y, aim.fired ? 0.03 : 0.012, PALE, aim.fired ? 1.2 : thin);
+          if (aim.fired) {
+            lamp(from.x, 0.7, from.y, [3, 3.8, 4.4], 6);
+          }
+        }
+      });
+      assay.look.flash = 0;
+    }
+
+    // In the Archive (render/showcase.js): one cast, standing.
+    const portrait = {
+      height: 1.05,
+      shadow: assay.shadow,
+      pieces: [[assay.copies[0].body, assay.look], [assay.copies[0].arms, assay.look]],
+      pose(time) {
+        assay.frame.animate(assay.copies[0].body, { time, gait: 0, walk: 0, pace: 0.45, hip: 0, backing: false, lean: [0.03, 0], kick: 0, brace: 0, knock: [0, 0], twist: 0 });
+        assay.look.channels.eye = 0.63;
+        assay.look.channels.sight = 0.6;
+        assay.look.flash = 0;
+      },
+    };
+
+    return { model: assay, film, fight, portrait };
   };
 })();

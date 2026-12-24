@@ -784,6 +784,14 @@
   };
 
   proto.revealSecretRoute = function (cellX, cellY) {
+    // V3: a hidden boss's gate opens as a secret wall does (sim/grounds.js).
+    const ground = this.groundGateAt(cellX, cellY);
+    if (ground) {
+      this.shutGround(ground, false);
+      this.updateStatus(RC.data.bosses.BOSS_COPY.gate);
+      this.createBurst(cellX + 0.5, cellY + 0.5, SECRET_BURST_COLOR, 9);
+      return true;
+    }
     const route = this.state.secretRoutes.find(
       (entry) => !entry.opened && entry.gate.x === cellX && entry.gate.y === cellY,
     );
@@ -796,7 +804,7 @@
   };
 
   proto.isHiddenSecretGate = function (cellX, cellY) {
-    return this.state.secretRoutes.some(
+    return Boolean(this.groundGateAt(cellX, cellY)) || this.state.secretRoutes.some(
       (entry) => !entry.opened && entry.gate.x === cellX && entry.gate.y === cellY,
     );
   };

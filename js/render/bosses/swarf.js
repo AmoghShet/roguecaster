@@ -148,6 +148,51 @@
       },
     };
 
-    return { model: swarf, film };
+    // In a fight (sim/bosses/swarf.js): as many filings as it has health left, turning about
+    // where it is; what was cut away lying where it fell; and the line it will go down.
+    const RULES = RC.data.bosses.SWARF_RULES;
+    const fallen = [];
+    function fight(sim, boss, time) {
+      const own = boss.own;
+      const { body } = own;
+      const { player } = sim.state;
+      const share = clamp(boss.health / boss.maxHealth, 0, 1);
+      const left = Math.max(1, Math.round(swarf.shards.length * share));
+      while (fallen.length < swarf.shards.length - left) {
+        const shard = swarf.shards[swarf.shards.length - 1 - fallen.length];
+        fallen.push({ x: body.x + shard.along * 0.5, y: body.y + shard.across * 0.5, turn: shard.turn, size: shard.size });
+      }
+      fallen.length = Math.min(fallen.length, swarf.shards.length - left);
+      for (const piece of fallen) {
+        const reach = piece.size * 1.3;
+        beam(piece.x - Math.cos(piece.turn) * reach, 0.012, piece.y - Math.sin(piece.turn) * reach, piece.x + Math.cos(piece.turn) * reach, 0.012, piece.y + Math.sin(piece.turn) * reach, piece.size * 0.3, [0.3, 0.3, 0.34], 0, piece.size * 0.2);
+      }
+      const wide = RC.sim.bosses.swarf.reach(boss) / RULES.most;
+      const tight = own.mode === "draw" ? clamp(own.clock / RULES.warn, 0, 1) : own.mode === "lunge" ? 1 : 0;
+      const angry = own.mode === "draw" || own.mode === "lunge" ? 1 : 0.25;
+      for (let n = 0; n < left; n += 1) {
+        const shard = swarf.shards[n];
+        const swirl = shard.turn + time * shard.rate * (0.55 + 1.6 * tight);
+        const far = (0.95 + 0.07 * Math.sin(time * 1.6)) * (1 - 0.38 * tight) * Math.sqrt(Math.abs(shard.across)) * wide;
+        const x = body.x + Math.cos(swirl) * far;
+        const z = body.y + Math.sin(swirl) * far;
+        const y = shard.high * (0.75 + 0.25 * Math.sin(time * 1.8 + shard.turn)) * (0.5 + 0.5 * wide);
+        // Its points lean toward the frame, more when it is about to come.
+        const lean = angry * (0.42 + 0.08 * Math.sin(time * 37 + n * 1.7));
+        const away = Math.hypot(player.x - x, 0.38 - y, player.y - z) || 1;
+        const aim = [((player.x - x) / away) * lean, 1 - lean + ((0.38 - y) / away) * lean, ((player.y - z) / away) * lean];
+        const half = (shard.size * 1.1) / Math.hypot(aim[0], aim[1], aim[2]);
+        dart(x - aim[0] * half, y - aim[1] * half, z - aim[2] * half, x + aim[0] * half, y + aim[1] * half, z + aim[2] * half, shard.size, shard.hot ? EMBER : [0.36, 0.36, 0.41], shard.hot ? 0.6 + 0.9 * tight : 0, swirl * 3 + time * 2);
+      }
+      const glow = share * (1 + 1.5 * tight);
+      lamp(body.x, 0.8, body.y, [0.8 * glow, 0.36 * glow, 0.1 * glow], 3.6);
+      shade(body.x, body.y, 0.8 * wide, 0.6);
+      if (own.line) {
+        const { x, y, angle, length } = own.line;
+        line(x, 0.014, y, x + Math.cos(angle) * length, 0.014, y + Math.sin(angle) * length, 0.07, EMBER, 0.15 + 0.6 * tight);
+      }
+    }
+
+    return { model: swarf, film, fight, portrait: null };
   };
 })();

@@ -171,6 +171,90 @@
       },
     };
 
-    return { model: die, film };
+    // In a fight (sim/bosses/die.js): the marks, the blocks up out of them, the thin line, the
+    // metal, the strips still burning, and its mould open while it can be hurt.
+    const RULES = RC.data.bosses.DIE_RULES;
+    const HOT = [1, 0.9, 0.55];
+    function fight(sim, boss, time) {
+      const { state } = sim;
+      const own = boss.own;
+      const { body } = own;
+      const open = RC.sim.bosses.die.open(boss) ? 1 : 0;
+      const p = die.instance.pose;
+      const slam = own.mode === "pour" ? clamp(1 - own.clock / 0.5, 0, 1) : 0;
+      p.press.ty = own.mode === "warn" ? 0.16 * ease(own.clock, 0, RULES.warn) : -0.2 * slam;
+      p.halfL.tz = -0.16 * open;
+      p.halfR.tz = 0.16 * open;
+      die.style.channels.mould = 0.12 + 1.2 * open + (own.mode === "warn" ? 0.6 * ease(own.clock, 0, RULES.warn) : 0);
+      die.style.channels.seam = 0.25 + 5 * slam;
+      die.style.channels.eye = 1.1;
+      die.style.flash = 0.12 * clamp(body.flash / 0.14, 0, 1);
+      stand(die.instance, die.style, body.x, body.y, own.angle);
+      shade(body.x, body.y, die.shadow, 0.65);
+      const cos = Math.cos(own.angle);
+      const sin = Math.sin(own.angle);
+      for (const across of [-0.17, 0, 0.17]) {
+        slab(body.x + cos * 0.585 - sin * across, 0.5, body.y + sin * 0.585 + cos * across, 0.025, 0.42, 0.06, INK, 0, -own.angle);
+      }
+      const glow = die.style.channels.mould;
+      lamp(body.x + cos * 1.2, 0.6, body.y + sin * 1.2, [0.4 * glow + 6 * slam, 0.16 * glow + 4 * slam, 0.03 * glow + 1.4 * slam], 4.2);
+      lamp(body.x + cos * 0.9, 1.0, body.y + sin * 0.9, [0.5, 0.42, 0.18], 2.6);
+      // Marks, then the blocks that come up out of them. From overhead a block is kept low, so
+      // that what is behind it can be seen.
+      const marked = own.mode === "mark" ? ease(own.clock, 0, RULES.mark * 0.6) : 0;
+      for (const mark of own.marks) {
+        outline(mark.x + 0.5, mark.y + 0.5, 0.94, EMBER, 0.55 * marked);
+      }
+      const most = sim.overhead ? 0.42 : 1.5;
+      for (const block of state.blocks) {
+        const up = clamp((state.time - block.up) / RULES.rise, 0, 1) ** 1.6;
+        const down = block.down === null ? 0 : clamp((state.time - block.down) / block.sink, 0, 1);
+        const tall = most * up * (1 - down);
+        if (tall > 0.01) {
+          slab(block.x + 0.5, tall / 2, block.y + 0.5, 0.98, tall, 0.98, WALL, 0);
+          slab(block.x + 0.5, tall + 0.012, block.y + 0.5, 1.0, 0.02, 1.0, [0.3, 0.25, 0.12], 0);
+          slab(block.x + 0.5, 0.02, block.y + 0.5, 1.05, 0.03, 1.05, EMBER, 0.9 * clamp(1 - (state.time - block.up - RULES.rise) / 1.6, 0, 1));
+        }
+      }
+      const run = (strip, length, heat) => {
+        const to = { x: strip.x + Math.cos(strip.angle) * length, y: strip.y + Math.sin(strip.angle) * length };
+        const flick = 0.9 + 0.1 * Math.sin(time * 31);
+        line(strip.x, 0.022, strip.y, to.x, 0.022, to.y, 0.16, [1, mix(0.3, 0.9, heat), mix(0.04, 0.55, heat)], 2.2 * heat * flick, 0.014);
+        line(strip.x, 0.016, strip.y, to.x, 0.016, to.y, RULES.pour.width * 2, [1, 0.45, 0.1], 0.32 * (0.4 + 0.6 * heat) * flick, 0.01);
+        return to;
+      };
+      for (const strip of own.strips) {
+        run(strip, strip.length, 0.25 + 0.5 * clamp((strip.until - state.time) / RULES.strip, 0, 1));
+      }
+      if (own.mode === "warn") {
+        const { x, y, angle, length } = own.line;
+        line(x, 0.014, y, x + Math.cos(angle) * length, 0.014, y + Math.sin(angle) * length, 0.022, [1, 0.6, 0.2], 0.3 + 0.4 * ease(own.clock, 0, RULES.warn));
+      }
+      if (own.mode === "pour") {
+        const head = run(own.line, own.front, 1);
+        beam(body.x + cos * 0.62, 0.38, body.y + sin * 0.62, own.line.x + cos * 0.5, 0.03, own.line.y + sin * 0.5, 0.07, HOT, 1.6, 0.16);
+        slab(head.x, 0.03, head.y, 0.3, 0.05, 0.24, [1, 0.95, 0.7], 2.4, -own.line.angle);
+        lamp(head.x, 0.3, head.y, [2.6, 1.1, 0.24], 4.6);
+      }
+    }
+
+    // In the Archive (render/showcase.js): its mould a little open.
+    const portrait = {
+      height: 1.7,
+      shadow: die.shadow,
+      pieces: [[die.instance, die.style]],
+      pose(time) {
+        const open = 0.5 + 0.5 * Math.sin(time * 0.8);
+        die.instance.pose.press.ty = 0;
+        die.instance.pose.halfL.tz = -0.16 * open;
+        die.instance.pose.halfR.tz = 0.16 * open;
+        die.style.channels.mould = 0.2 + open;
+        die.style.channels.seam = 0.25;
+        die.style.channels.eye = 1.1;
+        die.style.flash = 0;
+      },
+    };
+
+    return { model: die, film, fight, portrait };
   };
 })();

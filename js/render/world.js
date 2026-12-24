@@ -61,7 +61,13 @@
       const state = sim.state;
       let decor;
       if (hasArena) {
-        const gates = state.secretRoutes.filter((route) => !route.opened).map((route) => route.gate);
+        // A hidden boss's shut gate is drawn as an unopened secret wall is (sim/grounds.js).
+        const gates = [
+          ...state.secretRoutes.filter((route) => !route.opened).map((route) => route.gate),
+          ...state.grounds
+            .filter((ground) => ground.shut && RC.data.bosses.BOSSES[ground.boss].fromWave)
+            .map((ground) => ({ x: ground.block.gate[0].x - state.arenaOriginX, y: ground.block.gate[0].y - state.arenaOriginY })),
+        ];
         decor = planDecor(state.map, seed, { x: state.arenaOriginX, y: state.arenaOriginY }, gates, state.zones, state.slag);
         renderer.setWorld(state.map, decor);
         previous = { width: state.map.width, height: state.map.height, cells: state.map.cells.slice() };

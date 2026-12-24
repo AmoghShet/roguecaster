@@ -11,6 +11,7 @@
   const { DISTRICTS, DISTRICT_COPY, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, MODULES, getModule, LICENCES, WAGERS, ARMAMENTS, ARCHIVE_COPY, SEAL_COPY, GRENADES, GRENADE_COPY, CHEATS, CHEAT_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_ARCHIVE, FOUNDRY_GUIDES, HOSTILES, ELITES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES } = RC.data.v3;
   const { getEliteCount } = RC.data.waves;
   const { CHEAT_CODES } = RC.data.cheats;
+  const { BOSSES, BOSS_COPY } = RC.data.bosses;
   const { requireElement, escapeHtml } = RC.ui.dom;
 
   const META_SEPARATOR = / • | \/\/ /;
@@ -200,6 +201,18 @@
                 ...enemy.eliteMods.map((modId) => ELITE_MODS[modId].label),
                 ...Object.values(ELITES).filter((mod) => mod.carriers.includes(id)).map((mod) => mod.label),
               ];
+              if (enemy.boss) {
+                return {
+                  id: `enemy:${id}`,
+                  title: enemy.label,
+                  meta: BOSS_COPY.meta(BOSSES[id]),
+                  lines: [["lead", wiki.summary], ["counter", wiki.counter]],
+                  accent: enemy.color,
+                  model: enemy.portrait ? { kind: "boss", id } : null,
+                  record: `hostile:${id}`,
+                  hint: BOSS_COPY.hint(BOSSES[id]),
+                };
+              }
               return {
                 id: `enemy:${id}`,
                 title: enemy.label,

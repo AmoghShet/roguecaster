@@ -35,7 +35,8 @@
 
   // The Archive's turntable: one live model drawn through the weapon lens, in front of everything,
   // where the interface has cut a window for it.
-  function createShowcase(renderer) {
+  // `portraitOf(id)` gives what a boss shows (render/bosses.js).
+  function createShowcase(renderer, portraitOf) {
     const halfHeight = DEPTH * Math.tan(renderer.lens.viewmodelFov / 2);
     const root = mat4.create();
     const matrix = mat4.create();
@@ -49,6 +50,12 @@
       const anim = createAnim();
       anim.kind = ATTACK_KIND[id] || "standard";
       return { kind: "enemy", model, archetype, style, anim, instance: createRigInstance(model.rig), clock: 0, glow: style.colors.glow };
+    }
+
+    function createBoss(id) {
+      const hex = getChassis(id).color;
+      const glow = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+      return { kind: "boss", portrait: portraitOf(id), clock: 0, glow };
     }
 
     function createWeapon(id) {
@@ -70,7 +77,7 @@
         return;
       }
       if (!subject || subject.kind !== request.kind || subject.id !== request.id) {
-        subject = request.kind === "enemy" ? createEnemy(request.id) : createWeapon(request.id);
+        subject = { enemy: createEnemy, boss: createBoss, weapon: createWeapon }[request.kind](request.id);
         subject.id = request.id;
       }
       subject.request = request;
@@ -168,6 +175,18 @@
           mat4.rotateY(root, root, -Math.PI / 2 + turn);
           mat4.scale(root, root, scale, scale, scale);
           pedestal(base, subject.model.shadow * scale * 1.5, turn);
+        } else if (subject.kind === "boss") {
+          const { portrait } = subject;
+          portrait.pose(subject.clock);
+          scale = subject.span / portrait.height;
+          mat4.translate(root, renderer.cameraWorld, subject.x, base, -DEPTH);
+          mat4.rotateY(root, root, -Math.PI / 2 + turn);
+          mat4.scale(root, root, scale, scale, scale);
+          pedestal(base, portrait.shadow * scale * 1.5, turn);
+          for (const [instance, style] of portrait.pieces) {
+            updateRig(instance, root);
+            emitRig(instance, renderer.viewBatch, style);
+          }
         } else {
           animateWeapon();
           const { center, length } = subject.fit;
@@ -180,8 +199,10 @@
           mat4.translate(root, root, -center[0], -center[1], -center[2]);
           pedestal(base, subject.span * 0.42, turn);
         }
-        updateRig(subject.instance, root);
-        emitRig(subject.instance, renderer.viewBatch, subject.style);
+        if (subject.kind !== "boss") {
+          updateRig(subject.instance, root);
+          emitRig(subject.instance, renderer.viewBatch, subject.style);
+        }
         light(0.5, subject.span * 0.5, 0.75, KEY_LIGHT, 2.6);
         light(-0.55, subject.span * 0.2, -0.5, scaled(subject.glow, 0.7), 2.2);
       },

@@ -37,7 +37,7 @@
     const viewmodel = createViewmodel(renderer, sim, draw);
     const figure = RC.render.createFigure(renderer, sim, draw);
     const impacts = RC.render.createImpacts(renderer, sim, draw, () => (sim.overhead ? figure.muzzleWorld() : viewmodel.muzzleWorld()), feedback);
-    const showcase = RC.render.createShowcase(renderer);
+    const showcase = RC.render.createShowcase(renderer, (id) => bosses.portrait(id));
 
     let time = 0;
     let hitFlash = 0;
@@ -522,7 +522,8 @@
         renderer.look.fogColor[channel] = damp(renderer.look.fogColor[channel], air.fog[channel], 2.4, frameDt);
       }
       // A blackout takes the site's lights down over a moment, and gives them back the same way.
-      const blackout = state.running && state.twists.active.includes("blackout");
+      // And for as long as the Black Heat lives (sim/bosses/blackheat.js).
+      const blackout = state.running && (state.twists.active.includes("blackout") || Boolean(state.boss && state.boss.dark && state.boss.phase !== "film"));
       renderer.look.siteLight = damp(renderer.look.siteLight, blackout ? BLACKOUT_LIGHT : 1, 3.2, frameDt);
       if (hasArena) {
         bosses.draw(dt, time);

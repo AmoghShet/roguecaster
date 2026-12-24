@@ -119,6 +119,63 @@
       },
     };
 
-    return { model: blackheat, film };
+    // In a fight (sim/bosses/blackheat.js): black in the dark, a plate glowing where it was hit,
+    // all of it heating before it runs, and the line it will run on the floor.
+    const RULES = RC.data.bosses.BLACKHEAT_RULES;
+    const HOT = [0.9, 0.3, 0.07];
+    const scars = blackheat.PLATES.map(() => 0);
+    let flashed = 0;
+    function fight(sim, boss, time, dt) {
+      const own = boss.own;
+      const { body } = own;
+      if (body.flash > flashed) {
+        scars[Math.floor(time * 97) % scars.length] = 1;
+      }
+      flashed = body.flash;
+      const heat = own.heat;
+      blackheat.PLATES.forEach((_, i) => {
+        scars[i] = Math.max(0, scars[i] - dt / 3);
+        const glow = Math.max(heat * (0.42 + 0.12 * Math.sin(time * 5 + i * 1.7)), scars[i] * 0.8);
+        blackheat.style.colors[`scale${i}`] = [mix(IRON[0], HOT[0], glow), mix(IRON[1], HOT[1], glow), mix(IRON[2], HOT[2], glow)];
+        blackheat.style.channels[`scar${i}`] = 0.55 * glow;
+      });
+      blackheat.style.channels.heat = 0.6 * heat;
+      blackheat.style.colors.vein = [mix(INK[0], EMBER[0], heat), mix(INK[1], EMBER[1], heat), mix(INK[2], EMBER[2], heat)];
+      const p = blackheat.instance.pose;
+      const moving = own.mode === "stalk" || own.mode === "cold" || own.mode === "lunge" ? 1 : 0;
+      blackheat.LEGS.forEach(([, z], i) => {
+        p[`leg${i}`].ry = 0.32 * Math.sin(time * (own.mode === "stalk" ? 9 : 16) + (i % 3) * 2.1) * z * moving;
+      });
+      p.body.ty = -0.08 * heat + 0.02 * Math.sin(time * 2.2);
+      p.body.rz = own.mode === "rear" ? 0.3 * clamp(own.clock / RULES.swipe.warn, 0, 1) : own.mode === "swiped" ? 0.3 * (1 - clamp(own.clock / 0.2, 0, 1)) : 0;
+      stand(blackheat.instance, blackheat.style, body.x, body.y, own.angle);
+      shade(body.x, body.y, blackheat.shadow, 0.5);
+      if (heat > 0.02) {
+        lamp(body.x, 0.16, body.y, [2.6 * heat * heat, 0.62 * heat * heat, 0.1 * heat], 2.6 + 3.4 * heat);
+      }
+      if (own.line) {
+        const { x, y, angle, length } = own.line;
+        line(x, 0.014, y, x + Math.cos(angle) * length, 0.014, y + Math.sin(angle) * length, 0.08, EMBER, 0.12 + 0.6 * heat);
+      }
+    }
+
+    // In the Archive (render/showcase.js): half hot, so that it can be seen at all.
+    const portrait = {
+      // Wider than it is tall: sized to its span, not its back.
+      height: 2.5,
+      shadow: blackheat.shadow * 0.5,
+      pieces: [[blackheat.instance, blackheat.style]],
+      pose(time) {
+        blackheat.PLATES.forEach((_, i) => {
+          const glow = 0.3 + 0.12 * Math.sin(time * 2 + i * 1.7);
+          blackheat.style.colors[`scale${i}`] = [mix(IRON[0], 0.9, glow), mix(IRON[1], 0.3, glow), mix(IRON[2], 0.07, glow)];
+          blackheat.style.channels[`scar${i}`] = 0.5 * glow;
+        });
+        blackheat.style.channels.heat = 0.35;
+        blackheat.style.colors.vein = [mix(INK[0], EMBER[0], 0.6), mix(INK[1], EMBER[1], 0.6), mix(INK[2], EMBER[2], 0.6)];
+      },
+    };
+
+    return { model: blackheat, film, fight, portrait };
   };
 })();
