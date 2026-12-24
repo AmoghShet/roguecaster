@@ -868,4 +868,20 @@ function ringRun(seed = 12, wave = 12) {
   check("the three changed chassis say so in their files", ["spitter", "bulwark", "seeder"].every((id) => typeof HOSTILE_NOTES[id] === "string"));
 }
 
+// The frame falls on the very tick a throw comes due
+{
+  const { sim, state, arrestor } = ringRun();
+  sim.step();
+  const thrown = state.ring.thrower === arrestor && state.ring.phase === "closing";
+  // What a blow that kills does, earlier in the tick than the Arrestor's turn.
+  sim.endRun();
+  let fine = true;
+  try {
+    sim.resolveRingThrow(arrestor);
+  } catch (error) {
+    fine = false;
+  }
+  check("a throw that comes due once the frame has fallen that tick is nothing, and no error", thrown && !state.running && fine && state.ring.phase === "none");
+}
+
 report("hostiles");
