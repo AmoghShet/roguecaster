@@ -3180,3 +3180,26 @@ PUBLISHED: origin/main 7ce4f4f -> 585d22e, one commit that only adds bosses/ (12
 - THAT FIRST PUBLISH HAS THE WAVE-11 SOFTLOCK (about one descent in a few hundred). It is to be refreshed from the commit that fixes it: worktree, `git rm -r bosses`, archive again, the same rewrites, commit, push pub-bosses:main, compare slowly.
 
 NOT DONE, and to say so: the owner's own run log (plan step 0); a film check on an upright phone; frame rate on a phone; anything heard; lever values against the plan's targets (see next entry); first-time notes for bosses; Swarf and Salamander portraits; a grinding sound for the Mill.
+
+## 2026-12-24 06:43 — BUILD LOG 3: soaked with the scripted player, two softlocks and one old crash fixed, test build refreshed and checked live
+
+WHAT THE SCRIPTED PLAYER FOUND (tools/measure.js over hundreds of seeds; my own headless fights and all the suites had passed with these in):
+1. Seed 126, wave 11 never ended: the Black Heat's hall had been laid against the hidden Mill's shut gallery. Fixed (BUILD LOG 2).
+2. Seed 297 (full save), wave 10 never ended: the Black Heat ended a charge INSIDE A WALL. Its line was measured down its middle (castRay) and forced to at least one cell. Fixed with `sim.clearRun(x, y, angle, radius, most)` in js/sim/bosses.js (how far the whole body can go); the Black Heat and the Swarf use it, and with no room they do not charge. The Swarf had the same fault.
+3. Start at wave 15: "An Arrestor's throw came due with no ring of its own" thrown as a fatal error. OLDER THAN THE BOSSES: the frame died earlier in the same tick, `runEnded` reset the ring, and v1's loop went on to the Arrestor whose throw was due. js/sim/hostiles.js resolveRingThrow now returns when the run is over. A check is in tests/hostiles.test.js.
+After the fixes, clean: 400 descents on a new save, 400 on a full save, 150 begun at wave 10, 150 begun at wave 15, and 40 with a pilot that cannot die through waves 15 to 23 (36 of them through the Die; the Die's wave took 130 s, the Assay's 77 s). Hidden bosses are NOT in this soak (the pilot opens no gate): they have only tests/bosses.test.js and my headless fights.
+
+NEW SUITE tests/bosses.test.js (59 checks): what each boss is; every fight fought on three seeds by a frame that cannot die, with no boss body and no frame ever in a wall; door open, ground put back and frame whole after the kill; capstone pay and bounty once a save; hidden ground shut, gate, code, the wave clock standing; raised blocks and taken cells put back; clearRun. 30 suites now, all pass; dev/audit.sh clean on the final tree. districts.test.js has a timing check ("placing a wave ... under 1.6 ms a hostile") that fails when the machine is busy with something else: run suites with nothing else running.
+
+DIFFICULTY WITH THE BOSSES IN (balance/measure/boss/bosses-*.md; scripted player, it is not a person):
+- New save, 400 seeds: mean last wave 5.46; entering wave 5 / 6 / 8 / 10: 81% / 26% / 18% / 2%. The Riser deals the last blow in 55% of descents: two in three of the frames that reach it die to it.
+- Full save, 400: mean 5.74; 87% / 28% / 20% / 4%. Riser 59%.
+- Levers alone, before the bosses (BUILD LOG 1): new save 5.89, 80% / 59% / 21% / 1%; full save 6.48.
+- From wave 10 (full save, 150): every one gets past the Black Heat; 31% enter wave 12.
+- READING: the plan's target for a new save was 85% / 40% / 15% entering 5 / 8 / 10. Measured 81 / 18 / 2. The Riser is the wall for the scripted player, which walks up to what it shoots; a frame that only keeps walking was never hit in my headless test, and one that stands still dies in about ten seconds. Whether the Riser is "easy" for a person is NOT KNOWN. Its knobs: RISER_RULES crack 1.0 (the warning), strike 30, bite 22, biteReach 1.35. I changed none of them after measuring.
+
+PUBLISHED, refreshed: origin/main 585d22e -> a778517 (six files under bosses/ changed; depth at 17a386d). Live: all 129 files under bosses/ byte-identical to the push; root index.html, styles/main.css, js/main.js, js/data/v3.js, manifest.webmanifest identical to 7ce4f4f; the live page boots with 127 scripts from the folder, seven bosses, its own save keys, no failed request, no console error. Address: https://amoghshet.github.io/roguecaster/bosses/
+- The worktree is scratchpad/pub (branch pub-bosses). To refresh again: in it `git rm -r bosses`, `git archive depth index.html js styles | tar -x -C bosses`, the four rewrites in bosses/index.html (data-save, title + base, stylesheet, scripts), commit, `git push origin pub-bosses:main` on the user's word, compare slowly.
+- depth itself is NOT pushed.
+
+A sheet of the seven as they are in the game: screenshots/bosses-in-game.jpg.
