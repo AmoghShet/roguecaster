@@ -350,7 +350,9 @@
     const { growth } = state;
     const settled = settledGround(state);
     const taken = [...settled, ...growth.blocks];
-    const hosts = [...settled.filter((block) => block.open), ...growth.blocks];
+    // Nothing is built against a boss's ground (sim/grounds.js), or joined to it: its one door
+    // is its own, so that shutting it shuts off that ground and nothing else.
+    const hosts = [...settled.filter((block) => block.open), ...growth.blocks.filter((block) => !block.ground)];
     for (const zone of rng.shuffle([...new Set(hosts.map((block) => block.zone))])) {
       const cast = chooseCast(sim, zone, null);
       const along = cast === "slagDeep" ? SLAG_ALONG : rng.pick(GROWTH_RULES.along);

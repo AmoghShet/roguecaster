@@ -72,9 +72,10 @@
           return;
         }
         own.next -= dt;
-        if (own.next <= 0 && away >= 1.5) {
-          const ray = RC.core.grid.castRay(state.map, body.x, body.y, toward, RULES.lunge.most, {});
-          own.line = { x: body.x, y: body.y, angle: toward, length: Math.max(0.5, ray.distance - RULES.least - 0.1) };
+        const length = own.next <= 0 && away >= 1.5 ? sim.clearRun(body.x, body.y, toward, RULES.least, RULES.lunge.most) : 0;
+        // With no room to go at the frame from here, it keeps after it and tries again.
+        if (length >= 0.5) {
+          own.line = { x: body.x, y: body.y, angle: toward, length };
           own.run = 0;
           setMode(own, "draw");
           sim.emit("swarfDraw", { x: body.x, y: body.y, angle: toward, length: own.line.length });

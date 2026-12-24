@@ -208,6 +208,10 @@
   proto.resolveRingThrow = function (thrower) {
     const state = this.state;
     const ring = state.ring;
+    // The frame fell earlier in this same tick: the descent is over, and its ring went with it.
+    if (!state.running) {
+      return;
+    }
     if (ring.thrower !== thrower) {
       throw new Error("An Arrestor's throw came due with no ring of its own.");
     }
