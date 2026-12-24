@@ -21,14 +21,35 @@
     fatalNode.classList.remove("hidden");
   });
 
+  // A build published beside the game names a save of its own (<html data-save>): every key it
+  // keeps carries that name, and its first visit begins from a copy of the game's own save.
+  function openSave(name) {
+    if (!name) {
+      return localStorage;
+    }
+    const own = (key) => `${name}:${key}`;
+    if (localStorage.getItem(own("copied")) === null) {
+      for (const key of Object.keys(localStorage).filter((each) => each.startsWith("roguecaster"))) {
+        localStorage.setItem(own(key), localStorage.getItem(key));
+      }
+      localStorage.setItem(own("copied"), "1");
+    }
+    return {
+      getItem: (key) => localStorage.getItem(own(key)),
+      setItem: (key, value) => localStorage.setItem(own(key), value),
+      removeItem: (key) => localStorage.removeItem(own(key)),
+    };
+  }
+  const storage = openSave(document.documentElement.dataset.save);
+
   const seed = (Math.random() * 0x100000000) >>> 0;
-  const sim = RC.sim.createSim({ seed, storage: localStorage });
+  const sim = RC.sim.createSim({ seed, storage });
   // A boss's film is played here (render/bosses.js); a sim with nothing drawing it skips them.
   sim.v3.films = true;
   // A device that asks for less motion, and has never had settings kept on it, starts with no
   // shake and with flashes turned well down. Both can be put back on the Settings page.
-  const calm = localStorage.getItem(SETTINGS_KEY) === null && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const settings = RC.core.createSettings(localStorage, SETTINGS_KEY, SETTINGS);
+  const calm = storage.getItem(SETTINGS_KEY) === null && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const settings = RC.core.createSettings(storage, SETTINGS_KEY, SETTINGS);
   if (calm) {
     settings.place("shake", 0);
     settings.place("flashes", 3);
