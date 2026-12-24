@@ -4,13 +4,19 @@
   const proto = RC.sim.proto;
   const { DISTRICTS } = RC.data.v3;
   const { SETS, BOSSES } = RC.data.bosses;
-  const { settledGround, overlaps, doorSites, settleDoors, dryWay, within } = RC.sim.growthInternals;
+  const { settledGround, overlaps, doorSites, dryWay, within } = RC.sim.growthInternals;
 
   // A boss's ground (V3, BOSS_PLAN.md 5.3): a block of map made for it, the same on every seed.
-  // It is built against the outer edge of open ground as an annex is, and kept with the annexes
-  // in state.growth.blocks, so every later stage of the map still holds it. A set may be laid
-  // turned by quarter turns, so that there is somewhere it fits; the stage its film and its
+  // It is built against the outer edge of its own district as an annex is, and kept with the
+  // annexes in state.growth.blocks, so every later stage of the map still holds it. A set may be
+  // laid turned by quarter turns, so that there is somewhere it fits; the stage its film and its
   // fight are placed on turns with it.
+  //
+  // Every ground a descent will have is placed as the descent first grows, before any annex is
+  // built, so that there is always room for it: two halls stand against the Synod Vault, and
+  // left until their waves the second often had nowhere to go. A ground placed is `dormant`: it
+  // keeps its place and is in no stage of the map until its wave.
+  const PLAN_TRIES = 40;
   //
   // A ground's block is an annex's (sim/annexes.js) with:
   //   ground   the boss it is for
@@ -19,6 +25,8 @@
   // state.grounds: [{ boss, block, shut }], `shut` being whether that door is closed. A shut door
   // is wall in state.map and nowhere else: the stages keep it open, so that their own checks on
   // what can be reached still hold, and it is shut again each time a stage is taken.
+  // A ground is shut until its time: a capstone's until its wave, when its gate stands open for
+  // the frame to walk through; a hidden boss's until its gate is found.
 
   // A set's rows as cells, turned `turns` quarter turns clockwise. `place` is where a cell of the
   // set as drawn lies once turned, and `aim` where a direction points.
@@ -43,17 +51,19 @@
     return { width, height, cells, slag, place, aim };
   }
 
-  // Lays a boss's ground against ground that is fully open, and returns its block. `ground` is
-  // the stage as it stands without it.
-  proto.layGround = function (bossId, ground) {
-    const state = this.state;
-    const rng = this.v3.growthRng;
+  // Places a boss's ground and returns its block, or null if what is placed already leaves it
+  // nowhere. `ground` is the map as it will stand when every district is whole.
+  function layGround(sim, bossId, ground) {
+    const state = sim.state;
+    const rng = sim.v3.growthRng;
     const { growth } = state;
     const boss = BOSSES[bossId];
     const settled = settledGround(state);
     const taken = [...settled, ...growth.blocks];
-    // Never against another boss's ground: a hidden one is shut, and its door is not a way through.
-    const hosts = [...settled.filter((block) => block.open), ...growth.blocks.filter((block) => !block.ground)];
+    const zone = DISTRICTS.findIndex((district) => district.id === boss.zone);
+    // A hidden boss's ground goes into the map on its wave: what it is built against must be whole by then.
+    const wholeBy = (block, wave) => block.zone === 0 || DISTRICTS[block.zone].wave + DISTRICTS[block.zone].stages - 1 <= wave;
+    const hosts = settled.filter((block) => (boss.wave ? block.zone === zone : wholeBy(block, boss.fromWave)));
     for (const turns of rng.shuffle([0, 1, 2, 3])) {
       const set = turnSet(SETS[boss.set], turns);
       const [doorX, doorY] = set.place(...boss.door);
@@ -83,33 +93,47 @@
           const [spotX, spotY] = set.place(...boss.spot);
           const [wayX, wayY] = set.aim(...boss.way);
           const laid = {
-            id: `ground:${bossId}`, ground: bossId, zone: DISTRICTS.findIndex((district) => district.id === boss.zone), cast: "ground", side: spot.side,
+            id: `ground:${bossId}`, ground: bossId, zone, cast: "ground", side: spot.side,
             ring: host.ring + 1, ...block, doors: [{ cut: site.cut, to: host.id }], dry: [], wave: state.wave,
-            spot: { x: block.x + spotX, y: block.y + spotY }, way: { dx: wayX, dy: wayY }, gate: site.cut,
+            spot: { x: block.x + spotX, y: block.y + spotY }, way: { dx: wayX, dy: wayY }, gate: site.cut, dormant: true,
           };
           const district = settled.find((each) => each.id === host.id && each.id !== "foundry");
           if (district) {
             laid.dry.push(...dryWay(ground, district, site.behind));
           }
           growth.blocks.push(laid);
-          for (const touched of growth.blocks.filter((each) => each.id === host.id)) {
-            settleDoors(touched, growth.blocks);
-          }
           return laid;
         }
       }
     }
-    throw new Error(`There is nowhere to lay the ground of ${boss.label}.`);
+    return null;
+  }
+
+  // Places the ground of every boss the descent will have: the capstones it is to meet, the
+  // deepest first, and its hidden boss. Where one finds no room among those placed before it,
+  // they are all taken up and placed afresh. The demo descent has none.
+  proto.planGrounds = function () {
+    const state = this.state;
+    if (state.formation.demo) {
+      return;
+    }
+    const { growth } = state;
+    const whole = state.arenaStages[state.arenaStages.length - 1];
+    const capstones = Object.keys(BOSSES).filter((id) => BOSSES[id].wave && this.capstoneAt(BOSSES[id].wave) === id).sort((a, b) => BOSSES[b].wave - BOSSES[a].wave);
+    const ids = [...capstones, ...this.hiddenBosses()];
+    for (let attempt = 0; attempt < PLAN_TRIES; attempt += 1) {
+      if (ids.every((id) => layGround(this, id, whole))) {
+        return;
+      }
+      growth.blocks = growth.blocks.filter((block) => !block.ground);
+    }
+    throw new Error("There is nowhere to lay every boss's ground.");
   };
 
-  // The bosses whose ground is to be laid as this wave begins: a capstone's on its own wave, and
-  // a hidden boss's on the first wave of the descent that is not before its own.
+  // The grounds that go into the map as this wave begins: a capstone's on its own wave, and a
+  // hidden boss's on the first wave of the descent that is not before its own.
   proto.groundsDue = function (wave) {
-    if (this.v3.classic || this.state.formation.demo) {
-      return [];
-    }
-    const laid = new Set(this.state.growth.blocks.filter((block) => block.ground).map((block) => block.ground));
-    return Object.keys(BOSSES).filter((id) => !laid.has(id) && (BOSSES[id].wave === wave || (BOSSES[id].fromWave <= wave && this.hiddenBosses().includes(id))));
+    return this.state.growth.blocks.filter((block) => block.dormant && (BOSSES[block.ground].wave === wave || BOSSES[block.ground].fromWave <= wave));
   };
 
   proto.groundOf = function (bossId) {
@@ -175,12 +199,13 @@
     this.emit("arenaChanged", { reason: "ground", offsetX: 0, offsetY: 0 });
   };
 
-  // Whether a wall cell is the shut door of a ground, seen from outside it.
+  // Whether a wall cell is the shut gate of a hidden boss's ground, seen from outside it. (A
+  // capstone's, shut before its wave, is plain wall: nothing opens it but its wave.)
   proto.groundGateAt = function (cellX, cellY) {
     const state = this.state;
     const x = cellX + state.arenaOriginX;
     const y = cellY + state.arenaOriginY;
-    return state.grounds.find((ground) => ground.shut && ground.block.gate[0].x === x && ground.block.gate[0].y === y) || null;
+    return state.grounds.find((ground) => ground.shut && BOSSES[ground.boss].fromWave && ground.block.gate[0].x === x && ground.block.gate[0].y === y) || null;
   };
 
   // Blocks of wall that come up out of the floor in a fight and go down again (BOSS_PLAN.md
@@ -188,16 +213,21 @@
   // through it, and nothing else is told: the map is not redrawn, and whoever raised it draws
   // it. state.blocks: [{ x, y, up, down, sink }]: its cell, when it came up, when it began to go
   // down (or null), and how long that takes.
-  proto.raiseBlock = function (cellX, cellY, sink, crush) {
+  //
+  // Blocks that come up together come up as one: a frame standing on any of them is hurt once
+  // and put out onto floor that none of them took. (Raised one by one, a frame pushed off the
+  // first onto the cell of the second was crushed twice in a tick.)
+  proto.raiseBlocks = function (cells, sink, crush) {
     const state = this.state;
     const { map, player } = state;
-    if (map.cells[cellY * map.width + cellX] !== 1) {
-      throw new Error("A block can only come up out of floor.");
+    for (const cell of cells) {
+      if (map.cells[cell.y * map.width + cell.x] !== 1) {
+        throw new Error("A block can only come up out of floor.");
+      }
+      map.cells[cell.y * map.width + cell.x] = 0;
+      state.blocks.push({ x: cell.x, y: cell.y, up: state.time, down: null, sink });
     }
-    map.cells[cellY * map.width + cellX] = 0;
-    state.blocks.push({ x: cellX, y: cellY, up: state.time, down: null, sink });
-    // What stands there is hurt and put out of it.
-    if (Math.floor(player.x) === cellX && Math.floor(player.y) === cellY) {
+    if (cells.some((cell) => Math.floor(player.x) === cell.x && Math.floor(player.y) === cell.y)) {
       this.damagePlayer(crush, null);
       this.unstickEntity(player, 0.2);
     }
@@ -272,9 +302,9 @@
       }
       const state = sim.state;
       for (const block of state.growth.blocks) {
-        if (block.ground && !state.grounds.some((ground) => ground.block === block)) {
-          // A hidden boss's door is shut from the moment its ground is laid.
-          state.grounds.push({ boss: block.ground, block, shut: Boolean(BOSSES[block.ground].fromWave) });
+        if (block.ground && !block.dormant && !state.grounds.some((ground) => ground.block === block)) {
+          // Shut from the moment it is laid, unless this is the very wave it is for.
+          state.grounds.push({ boss: block.ground, block, shut: sim.capstoneAt(state.wave) !== block.ground });
         }
       }
       const shut = state.grounds.filter((ground) => ground.shut);

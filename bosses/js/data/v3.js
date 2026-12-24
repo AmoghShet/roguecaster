@@ -308,8 +308,8 @@
   // `every` waves after. On such a wave it is the wave's first directive, and the usual draw
   // fills only what is left of the usual number. It is never drawn for the wave before one of
   // its own, and a wave before one of its own never makes a third directive running.
-  // (Waves 10, 15 and 20 are capstones': data/bosses.js. The Hunter's own waves begin past them.)
-  const HUNTER_RULES = { firstWave: 25, every: 5 };
+  // (Every fifth wave to 25 is a capstone's: data/bosses.js. The Hunter's own waves begin past them.)
+  const HUNTER_RULES = { firstWave: 30, every: 5 };
   const TWISTS = {
     blackout: {
       label: "Blackout",
@@ -335,9 +335,9 @@
     },
     hunter: {
       label: "Hunter",
-      change: "One hostile carries two elite marks and hunts you. A Scout joins it every few seconds until it dies. It comes unbidden on wave 25 and every fifth wave after.",
+      change: "One hostile carries two elite marks and hunts you. A Scout joins it every few seconds until it dies. It comes unbidden on wave 30 and every fifth wave after.",
       // What its licence buys, now that the Hunter comes on its own waves without one.
-      licence: "A Hunter comes unbidden on wave 25 and every fifth wave after. This lets the Relay send one on other waves too: a hostile with two elite marks that hunts you, a Scout joining it every few seconds until it dies.",
+      licence: "A Hunter comes unbidden on wave 30 and every fifth wave after. This lets the Relay send one on other waves too: a hostile with two elite marks that hunts you, a Scout joining it every few seconds until it dies.",
       pay: 0.3,
       cost: 150,
       every: 6,

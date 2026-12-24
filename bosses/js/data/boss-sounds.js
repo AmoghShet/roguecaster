@@ -453,7 +453,7 @@
     dieWarn: [{ at: 0, sound: "bossSwell", rate: 0.9, volume: 0.7 }],
     diePour: [{ at: 0, sound: "bossBoomShort", rate: 0.9, volume: 0.7 }, { at: 0, sound: "bossHiss", rate: 0.6, volume: 0.9 }],
     dieSink: [{ at: 0, sound: "bossScrapeLow", rate: 1.2, volume: 0.6 }],
-    millLamp: [{ at: 0, sound: "bossClankHigh", rate: 1.4, volume: 0.9 }, { at: 0.03, sound: "bossHiss", rate: 1.2, volume: 0.5 }],
+    millLamp: [{ at: 0, sound: "bossClankHigh", rate: 1.4, volume: 0.9 }, { at: 0, sound: "bossBoomShort", rate: 1.3, volume: 0.8 }, { at: 0.03, sound: "bossHiss", rate: 1.2, volume: 0.5 }],
     swarfDraw: [{ at: 0, sound: "bossSwell", rate: 1.5, volume: 0.7 }, { at: 0, sound: "bossScrapeHigh", rate: 1.6, volume: 0.5 }],
     swarfLunge: [{ at: 0, sound: "bossWhoosh", rate: 1, volume: 0.9 }],
     salamanderRise: [{ at: 0, sound: "bossHiss", rate: 0.8, volume: 0.6 }],
@@ -461,6 +461,15 @@
     salamanderBite: [{ at: 0, sound: "bossBoomShort", rate: 1.1, volume: 0.85 }, { at: 0, sound: "bossHiss", rate: 0.7, volume: 0.6 }],
     salamanderDive: [{ at: 0, sound: "bossHiss", rate: 0.6, volume: 0.5 }],
     bossShrugged: [{ at: 0, sound: "bossShrug", rate: 1, volume: 1 }],
+    // A capstone's gate opening, a boss's health gone (it is some seconds dying), and its end.
+    bossAwaits: [{ at: 0, sound: "bossKnock", rate: 0.8, volume: 0.8 }, { at: 0.5, sound: "bossGrowl", rate: 0.6, volume: 0.45 }],
+    bossDying: [
+      { at: 0, sound: "bossBoomShort", rate: 0.8, volume: 1 },
+      { at: 0, sound: "bossClankLow", rate: 0.8, volume: 0.8 },
+      { at: 0.1, sound: "bossGrowl", rate: 0.7, volume: 0.9 },
+      { at: 0.9, sound: "bossScrapeLow", rate: 0.9, volume: 0.6 },
+      { at: 1.8, sound: "bossScrapeLow", rate: 0.7, volume: 0.6 },
+    ],
     bossKilled: [{ at: 0, sound: "bossBoomLong", rate: 0.85, volume: 1 }],
   };
 

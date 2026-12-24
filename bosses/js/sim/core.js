@@ -302,6 +302,11 @@
     // V3: the wave's cache is marked, and from its wave the Relay holds the wave back while the
     // frame musters (sim/muster.js): castWave is then called when the muster ends.
     this.markCache();
+    // V3: a capstone's wave is the boss and nothing else, and begins when the frame walks in to
+    // it (sim/bosses.js).
+    if (this.awaitBoss()) {
+      return;
+    }
     if (this.beginMuster(expandedStage)) {
       return;
     }
@@ -311,10 +316,6 @@
   // The rest of v1's nextWave: the wave is drawn up and announced.
   proto.castWave = function (expandedStage) {
     const state = this.state;
-    // V3: a capstone's wave is the boss and nothing else (sim/bosses.js).
-    if (this.castBossWave()) {
-      return;
-    }
     const { budget, elites } = this.spawnWaveContent();
     const firstContactTypes = [...new Set(state.enemies.map((enemy) => enemy.type))].filter((type) => {
       if (state.seenEnemyTypes.has(type)) {

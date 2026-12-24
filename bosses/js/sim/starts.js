@@ -10,9 +10,10 @@
   // state.arrival: a descent begun past wave 1 opens with refits, one after another.
   //   refits   how many are still to be closed before its first wave, 0 once it is fighting
   //   of       how many it opened with
+  //   from     the wave the descent began at: nothing before it was fought
   // sim.v3.startAt: the wave the "warp" test code is beginning a descent at, or null.
   function createArrival() {
-    return { refits: 0, of: 0 };
+    return { refits: 0, of: 0, from: 1 };
   }
 
   function entry(wave) {
@@ -71,13 +72,14 @@
     if (this.v3.classic || wave === 1) {
       return false;
     }
+    state.arrival.from = wave;
     while (state.wave + 1 < wave) {
       state.wave += 1;
       if (state.wave > 1) {
         this.expandArena();
       }
     }
-    state.arrival = { refits: START_RULES.refits, of: START_RULES.refits };
+    state.arrival = { refits: START_RULES.refits, of: START_RULES.refits, from: wave };
     this.openIntermission();
     return true;
   };
@@ -103,11 +105,14 @@
     sim.on("runReset", () => {
       sim.state.arrival = createArrival();
     });
-    // The first time a run comes far enough to open an entry, the player is told there is one.
-    sim.on("waveStarted", ({ wave }) => {
-      if (STARTS.some((start) => start.wave + START_RULES.lead === wave) && !sim.state.overridden && sim.firstTime("entry")) {
+    // The first time a run comes far enough to open an entry, the player is told there is one:
+    // as the wave that opens it arrives, which for a capstone's wave is when its gate opens.
+    const tellEntry = () => {
+      if (STARTS.some((start) => start.wave + START_RULES.lead === sim.state.wave) && !sim.state.overridden && sim.firstTime("entry")) {
         sim.emit("firstNote", { id: "entry" });
       }
-    });
+    };
+    sim.on("waveStarted", tellEntry);
+    sim.on("bossAwaits", tellEntry);
   });
 })();

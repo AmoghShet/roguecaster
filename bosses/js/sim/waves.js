@@ -185,8 +185,9 @@
   proto.updateWaveState = function (dt) {
     const state = this.state;
     // V3: a wave still being cast in is not a wave cleared, nor is one the frame is mustering for.
-    // And a boss's wave is not cleared while the boss lives, whether or not any of it is out to be shot at.
-    if (state.enemies.length === 0 && !state.arriving.hostiles.length && !this.isMustering() && state.running && !state.awaitingBuffPick && !state.boss) {
+    // And a boss's wave is not cleared while the boss lives, whether or not any of it is out to be
+    // shot at, nor while a capstone still waits for the frame to walk in.
+    if (state.enemies.length === 0 && !state.arriving.hostiles.length && !this.isMustering() && state.running && !state.awaitingBuffPick && !state.boss && !state.awaited) {
       state.waveDelay += dt;
       if (state.waveDelay > T.clearDelay) {
         state.waveDelay = 0;
@@ -271,7 +272,10 @@
       return;
     }
     this.nextWave();
-    this.updateStatus(statusText);
+    // V3: a capstone that waits has said so (sim/bosses.js): no wave is "already moving".
+    if (!state.awaited) {
+      this.updateStatus(statusText);
+    }
     this.requestGameplayFocus();
   };
 

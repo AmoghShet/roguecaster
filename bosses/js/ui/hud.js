@@ -7,6 +7,7 @@
     TWISTS, TWIST_COPY, WAGERS, REFIT_COPY, DISTRICT_COPY, CHEAT_COPY, GRENADE_RULES, GRENADE_COPY, MUSTER_COPY, PAD_COPY, CACHE_COPY, DISTRICTS,
     ARMAMENT_COPY, SLAG_COPY, SLAG_FLOOR, FIRST_NOTES, FIRST_PROMPTS,
   } = RC.data.v3;
+  const { BOSSES, BOSS_RULES, BOSS_TICKS, BOSS_COPY } = RC.data.bosses;
   const HUNTER_BAND_SECONDS = 3.4;
   const { POWERUP_DEFS } = RC.data.powerups;
   const { getRunBuffOutputScale, formatPercent } = RC.data.modules;
@@ -73,7 +74,7 @@
     const strip = STRIP_CELLS.map(
       (cell) => `<div class="strip-cell${cell.hot ? " hot" : ""}">
         <p class="label">${escapeHtml(cell.label)}</p>
-        <p class="readout" id="${cell.id}"></p>${cell.id === "enemyLabel" ? '<p class="boss-line hidden" id="bossLine"><i></i></p>' : ""}
+        <p class="readout" id="${cell.id}"></p>
       </div>`,
     ).join("");
 
@@ -99,6 +100,10 @@
           <i class="ground-icon"></i>
           <div><p class="label">${escapeHtml(SLAG_COPY.plate)}</p><p class="twist-name">${escapeHtml(SLAG_COPY.value(Math.round((1 - SLAG_FLOOR.slow) * 100)))}</p></div>
         </div>
+      </div>
+      <div class="boss-bar hidden" id="bossBar">
+        <p class="label" id="bossName"></p>
+        <div class="boss-gauge"><div class="boss-ghost" id="bossGhost"></div><div class="boss-fill" id="bossFill"></div><span id="bossTicks"></span></div>
       </div>
       <div class="slag-heat hidden" id="slagHeat"></div>
       <div class="hunter-edge hidden" id="hunterEdge"></div>
@@ -146,7 +151,14 @@
 
     const stripNodes = STRIP_CELLS.map((cell) => requireElement(cell.id));
     const [waveNode, enemyNode, scoreNode, bestNode] = stripNodes;
-    const bossLine = requireElement("bossLine");
+    const bossBar = requireElement("bossBar");
+    const bossName = requireElement("bossName");
+    const bossGhost = requireElement("bossGhost");
+    const bossFill = requireElement("bossFill");
+    const bossTicks = requireElement("bossTicks");
+    // The boss the bar was last drawn for, and how much of it the bar shows.
+    let barBoss = null;
+    let barFraction = -1;
     const vitals = requireElement("vitals");
     const healthValue = requireElement("healthValue");
     const healthFill = requireElement("healthFill");
@@ -209,6 +221,36 @@
       }
       write.flag(vitals, "critical", fraction <= CRITICAL_FRACTION);
       write.text(healthValue, HUD.health(player.health, player.maxHealth));
+    }
+
+    // A boss's bar: its name, what is left of it, and a mark at each share of its health where
+    // something about it changes. What a hit took stays a beat as a pale ghost, the bar flashes
+    // as the hit lands, and it goes grey for as long as the boss cannot be hurt.
+    function updateBossBar(state) {
+      const boss = state.boss && state.boss.phase !== "film" ? state.boss : null;
+      write.flag(bossBar, "hidden", !boss);
+      if (!boss) {
+        barBoss = null;
+        return;
+      }
+      const fraction = Math.round(clamp(boss.health / boss.maxHealth, 0, 1) * GAUGE_STEPS) / GAUGE_STEPS;
+      if (boss !== barBoss) {
+        barBoss = boss;
+        barFraction = -1;
+        bossName.textContent = BOSSES[boss.id].label;
+        bossTicks.innerHTML = (BOSS_TICKS[boss.id] || []).map((share) => `<i style="left:${(share * 100).toFixed(2)}%"></i>`).join("");
+        bossGhost.classList.add("snap");
+        replay(bossBar, "entering");
+      }
+      if (fraction !== barFraction) {
+        bossGhost.classList.toggle("snap", barFraction < 0);
+        bossGhost.style.setProperty("--f", fraction);
+        bossFill.style.setProperty("--f", fraction);
+        barFraction = fraction;
+      }
+      write.flag(bossBar, "shut", boss.phase === "fight" && !sim.isBossOpen());
+      write.flag(bossBar, "hit", state.time - boss.hitAt < BOSS_RULES.hitShown);
+      write.flag(bossBar, "dying", boss.phase === "dying");
     }
 
     function updateRegen(state, player) {
@@ -317,14 +359,9 @@
       if (setReadout(waveNode, state.wave, STRIP_CELLS[0].digits)) {
         replay(waveNode.parentNode, "stamp");
       }
-      setReadout(enemyNode, state.enemies.length + state.arriving.hostiles.length, STRIP_CELLS[1].digits);
-      // While a boss is fought the count gives way to how much of it is left.
-      const boss = state.boss && state.boss.phase !== "film" ? state.boss : null;
-      write.flag(enemyNode, "hidden", Boolean(boss));
-      write.flag(bossLine, "hidden", !boss);
-      if (boss) {
-        bossLine.style.setProperty("--f", clamp(boss.health / boss.maxHealth, 0, 1));
-      }
+      // A boss is one hostile, however many bodies it has.
+      setReadout(enemyNode, state.boss ? 1 : state.enemies.length + state.arriving.hostiles.length, STRIP_CELLS[1].digits);
+      updateBossBar(state);
       setReadout(scoreNode, state.score, STRIP_CELLS[2].digits);
       setReadout(bestNode, Math.max(sim.getStandingBest(), state.score), STRIP_CELLS[3].digits);
       // One tag for what rides on the wave: its twists, a wager if one was taken, and the
@@ -344,12 +381,17 @@
       }
       // What the Relay is about: the wave it is holding back while the frame musters, and then
       // the wave's cache. Slag has a plate of its own while the frame wades it.
-      const mustering = sim.isMustering();
+      // A capstone that waits for the frame has the plate; a boss being fought has its own bar.
+      const awaited = state.boss ? null : state.awaited;
+      const mustering = !state.boss && sim.isMustering();
       const { cache } = state;
-      const cached = !mustering && Boolean(cache.ring) && cache.need > 0;
-      write.flag(relayTag, "hidden", !mustering && !cached);
+      const cached = !state.boss && !mustering && Boolean(cache.ring) && cache.need > 0;
+      write.flag(relayTag, "hidden", !awaited && !mustering && !cached);
       write.flag(relayTag, "open", cached && cache.open);
-      if (mustering) {
+      if (awaited) {
+        write.text(relayKind, BOSS_COPY.waitsPlate(BOSSES[awaited].label));
+        write.text(relayName, BOSS_COPY.waits);
+      } else if (mustering) {
         write.text(relayKind, MUSTER_COPY.plate);
         const { calls } = MUSTER_COPY;
         const using = controlsInUse();

@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { RISER_RULES } = RC.data.bosses;
 
-  // The Riser (wave 5). It lives under the floor. boss.own:
+  // The Riser. It lives under the floor. boss.own:
   //   mode    "under" (travelling), "crack" (the floor is breaking where it will come up),
   //           "up" (out, and the only time it can be hurt), "sink" (going back under)
   //   clock   seconds in that mode
@@ -89,12 +89,17 @@
           sim.emit("riserSink", { x: own.x, y: own.y });
         }
       } else if (own.clock >= RISER_RULES.sink) {
-        state.enemies = state.enemies.filter((enemy) => enemy !== own.body);
+        sim.retireBossBody(own.body);
         own.body = null;
         own.mode = "under";
         own.clock = 0;
         own.wait = RISER_RULES.rest * quick(boss);
       }
+    },
+
+    // It can be hurt only while it is out of the floor.
+    open(boss) {
+      return boss.own.mode === "up";
     },
 
     takes(sim, boss, body, amount) {

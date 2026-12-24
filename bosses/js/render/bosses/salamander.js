@@ -231,16 +231,20 @@
       }
       const mark = own.marks[0];
       const shore = mark ? { x: mark.x + 0.5 - own.head.x, y: mark.y + 0.5 - own.head.y } : { x: 0, y: 0 };
-      const hit = own.bodies.reduce((most, each) => Math.max(most, each.flash), 0);
       for (const piece of salamander.pieces) {
-        piece.style.flash = 0.12 * clamp(hit / 0.14, 0, 1);
+        piece.style.flash = 0.6 * kit.hit;
       }
       salamander.pieces[0].style.channels.eye = 0.3 + 0.7 * strike.warn;
-      body(time, (back) => along(boss, back), strike, shore, () => 0.8 * own.depth, 0.3 * strike.rear, still, 1, 1);
+      body(time, (back) => along(boss, back), strike, shore, () => 0.8 * own.depth, 0.3 * strike.rear, still, 1, 1 + 3 * kit.hit);
       own.marks.slice(own.taken).forEach((cell) => {
         const lit = own.mode === "rear" ? 0.3 + 0.9 * ease(own.clock, 0, RULES.warn) : own.mode === "slam" ? 1.2 : 0.18;
         outline(cell.x + 0.5, cell.y + 0.5, 0.94, [1, 0.7, 0.2], lit * (0.75 + 0.25 * Math.sin(time * 22)));
       });
+      taken(state, time);
+    }
+
+    // Every cell it has taken, drawn as slag over the floor that is still there underneath.
+    function taken(state, time) {
       state.bites.forEach((bite, n) => {
         const age = state.time - bite.at;
         const x = bite.x + 0.5;
@@ -267,6 +271,53 @@
       });
     }
 
-    return { model: salamander, film, fight, portrait: null };
+    // Dying (sim/bosses.js): it comes up out of the slag as far as it can, every seam of it
+    // blazing, thrashes, and goes over and down for good. The slag closes on it.
+    const LENGTH = RC.data.bosses.BOSSES.salamander.death;
+    function death(sim, boss, t, time) {
+      const { state } = sim;
+      const own = boss.own;
+      const { along } = RC.sim.bosses.salamander;
+      const up = glide(t, 0, 0.5);
+      const thrash = clamp(1 - (t - 0.4) / 1.5, 0, 1) * up;
+      const fall = glide(t, 1.9, 2.5);
+      const under = glide(t, 2.3, LENGTH - 0.2);
+      const dim = 1 - glide(t, 2.0, LENGTH - 0.3);
+      // Down flat on the slag, and then under it: what lays it flat lets go as it sinks.
+      const strike = { rear: up * (1 - fall), bite: fall * (1 - under), reach: 0, warn: dim };
+      for (const piece of salamander.pieces) {
+        piece.style.flash = 0.85 * clamp(1 - t / 0.22, 0, 1) * renderer.look.flashes;
+      }
+      salamander.pieces[0].style.channels.eye = 2.2 * dim * (0.6 + 0.4 * Math.sin(time * 43));
+      const depth = own.depth;
+      body(time, (back) => along(boss, back), strike, { x: 0, y: 0 }, (back) => 0.8 * depth * (1 - up) + (1.3 + 0.1 * back) * under, 0.3 * up + 0.5 * thrash * Math.sin(t * 15), (back) => 0.35 * thrash * Math.sin(t * 13 - back * 1.4), dim, 1 + 5 * dim);
+      taken(state, time);
+      const head = along(boss, 0);
+      if (kit.crossed(0.02)) {
+        kit.sparks(head.x, 0.6, head.y, [1, 0.92, 0.7], 44, 4.6);
+        kit.flash(head.x, 0.7, head.y, [3.6, 2.4, 0.9], 8, 0.4);
+      }
+      for (const when of [0.6, 1.0, 1.4, 1.8]) {
+        if (kit.crossed(when)) {
+          const at = along(boss, 0.6 + 2.2 * ((when * 3.7) % 1));
+          kit.sparks(at.x, 0.4, at.y, [1, 0.7, 0.2], 16, 2.8);
+          kit.shake(0.14, 0.5);
+        }
+      }
+      // It goes in: slag thrown up all along it, and rings going out.
+      if (kit.crossed(2.45)) {
+        for (const back of [0, 0.9, 1.8, 2.7]) {
+          const at = along(boss, back);
+          kit.sparks(at.x, 0.1, at.y, [1, 0.75, 0.25], 22, 3.6, 1.4);
+        }
+        kit.shake(0.6, 1.0);
+      }
+      for (const [back, lag] of [[0, 0], [1.4, 0.15], [2.8, 0.3]]) {
+        const at = along(boss, back);
+        ripple(at.x, at.y, (t - 2.45 - lag) * 1.6, [1, 0.7, 0.2], 0.9, 2.2);
+      }
+    }
+
+    return { model: salamander, film, fight, death, portrait: null };
   };
 })();

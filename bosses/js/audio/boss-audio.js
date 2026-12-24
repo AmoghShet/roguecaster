@@ -54,11 +54,6 @@
         sim.emit("music", { action: "resume" });
       }
     });
-    // A run left in the middle of a film: the film is dropped without ending.
-    sim.on("runReset", () => {
-      cues = null;
-    });
-
     sim.on("riserCrack", (place) => {
       // The crack is shorter once the Riser is quick (sim/bosses/riser.js), and its sound with it.
       const { health, maxHealth } = sim.state.boss;

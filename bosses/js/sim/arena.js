@@ -873,8 +873,9 @@
     if (nextIndex >= state.arenaStages.length) {
       return null;
     }
-    // V3: a district's stage waits for its wave. v1's own stages carry none and open in turn.
-    if (state.arenaStages[nextIndex].wave > state.wave) {
+    // V3: a district's stage waits for its wave, and on a capstone's wave for the capstone's death
+    // (sim/annexes.js). v1's own stages carry none and open in turn.
+    if (state.arenaStages[nextIndex].wave > state.wave || this.isStageHeld()) {
       return null;
     }
     this.applyArenaStage(nextIndex, true);
