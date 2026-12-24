@@ -108,6 +108,17 @@ const RCDEV = { runs: {} };
           RC.debug.tick(timestamp);
         }
       },
+      // For a run that plays down through waves and is not about bosses: a capstone that waits
+      // is walked in to, and its film skipped. (The run then fells it as it fells any hostile.)
+      meetBoss() {
+        const { sim } = RC.debug;
+        if (sim.state.awaited) {
+          sim.enterGate();
+        }
+        if (RC.debug.scene.bosses.filming) {
+          RC.debug.scene.bosses.skip();
+        }
+      },
       // Copies the 3D view as it stands into the contact sheet. Call right after pump() or a draw.
       capture(label) {
         const figure = document.createElement("figure");

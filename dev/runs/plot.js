@@ -24,6 +24,7 @@ RCDEV.runs.plot = async function (api, params) {
   const wave = Number(params.wave || 1);
   while (state.wave < wave) {
     for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
+      api.meetBoss();
       for (const enemy of [...state.enemies]) {
         sim.applyAuxDamage(enemy, 1e6);
       }
@@ -81,6 +82,7 @@ RCDEV.runs.plot = async function (api, params) {
     player.x = home.x;
     player.y = home.y;
     for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
+      api.meetBoss();
       for (const enemy of [...state.enemies]) {
         sim.applyAuxDamage(enemy, 1e6);
       }
@@ -93,6 +95,7 @@ RCDEV.runs.plot = async function (api, params) {
   }
   if (show === "arriving") {
     // A wave caught half cast in.
+    api.meetBoss();
     for (const enemy of [...state.enemies]) {
       sim.applyAuxDamage(enemy, 1e6);
     }

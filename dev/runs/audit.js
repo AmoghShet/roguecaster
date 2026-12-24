@@ -469,6 +469,7 @@ RCDEV.runs.audit = async function (api, params) {
   api.pump(5);
   const clearWave = () => {
     for (let guard = 0; guard < 400 && !state.awaitingBuffPick; guard += 1) {
+      api.meetBoss();
       for (const enemy of [...state.enemies]) {
         sim.applyAuxDamage(enemy, 1e6);
       }
@@ -546,9 +547,13 @@ RCDEV.runs.audit = async function (api, params) {
   state.invincible = true;
   api.pump(120);
   {
-    const slag = state.floorCells.find((cell) => sim.isSlagCell(cell.x, cell.y) && sim.inGround(state.boss.ground, cell.x + 0.5, cell.y + 0.5));
-    state.player.x = slag.x + 0.5;
-    state.player.y = slag.y + 0.5;
+    // The lake's slag, a cell to the left of where its staging starts (data/bosses.js SETS.lake).
+    const slag = sim.groundPoint(state.boss.ground, 0, -1);
+    if (!sim.isSlagAt(slag.x, slag.y)) {
+      throw new Error("The cell picked in the Salamander's lake is not slag.");
+    }
+    state.player.x = slag.x;
+    state.player.y = slag.y;
     sim.updateStatus(RC.data.bosses.BOSS_COPY.waitsStatus("The Black Heat", "Quench Hall"));
     sim.showBanner("LANCE RIGGED");
     api.pump(12);

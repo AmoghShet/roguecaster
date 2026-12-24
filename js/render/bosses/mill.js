@@ -169,8 +169,10 @@
       p.low.rz = rolled;
       p.high.rz = -rolled - 0.4;
       lamps(own, time, 1);
+      // A hit shows in its seam, not over the whole wall of it: it fills the gallery, and under
+      // steady fire a wall gone white hides the lamps that are being counted.
       mill.style.channels.seam = 1.3 + 2.2 * kit.hit;
-      mill.style.flash = 0.5 * kit.hit;
+      mill.style.flash = 0.12 * kit.hit;
       const here = W(own.f, 0);
       stand(mill.instance, mill.style, here.x + (thrown ? 0.02 : 0.004) * Math.sin(time * 53), here.y, heading());
       shade(here.x, here.y, mill.shadow, 0.7);

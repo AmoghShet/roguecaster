@@ -240,14 +240,14 @@
         const x = mark.x + 0.5;
         const z = mark.y + 0.5;
         const pulse = 0.75 + 0.25 * Math.sin(time * 26);
-        outline(x, z, 0.94, EMBER, 0.9 * marked * pulse);
+        outline(x, z, 0.94, EMBER, 0.6 * marked * pulse);
         slab(x, 0.012, z, 0.9, 0.008, 0.9, EMBER, 0.16 * marked);
         const tall = TALL * (0.25 + 0.75 * grown);
         for (const [qx, qz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-          slab(x + qx * 0.46, tall / 2, z + qz * 0.46, 0.035, tall, 0.035, EMBER, 0.8 * marked * pulse);
+          slab(x + qx * 0.46, tall / 2, z + qz * 0.46, 0.035, tall, 0.035, EMBER, 0.4 * marked * pulse);
         }
         for (const [qx, qz, sx, sz] of [[0, -1, 0.94, 0.03], [0, 1, 0.94, 0.03], [-1, 0, 0.03, 0.94], [1, 0, 0.03, 0.94]]) {
-          slab(x + qx * 0.46, tall, z + qz * 0.46, sx, 0.03, sz, EMBER, 0.7 * marked * pulse);
+          slab(x + qx * 0.46, tall, z + qz * 0.46, sx, 0.03, sz, EMBER, 0.35 * marked * pulse);
         }
       }
       blocks(sim, dt);

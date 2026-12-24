@@ -17,6 +17,7 @@ RCDEV.runs.alerts = async function (api, params) {
   };
   const clearWave = () => {
     for (let guard = 0; guard < 400 && !state.awaitingBuffPick; guard += 1) {
+      api.meetBoss();
       for (const enemy of [...state.enemies]) {
         sim.applyAuxDamage(enemy, 1e6);
       }
@@ -80,6 +81,7 @@ RCDEV.runs.alerts = async function (api, params) {
     // The frame has left the refit after wave 4: the wave is held back and the plate counts down.
     toWave(4);
     for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
+      api.meetBoss();
       for (const enemy of [...state.enemies]) {
         sim.applyAuxDamage(enemy, 1e6);
       }

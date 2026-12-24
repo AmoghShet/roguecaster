@@ -80,6 +80,7 @@ RCDEV.runs.iso = async function (api, params) {
   hold(3);
   while (state.wave < Number(params.wave || 1)) {
     for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
+      api.meetBoss();
       for (const enemy of [...state.enemies]) {
         sim.applyAuxDamage(enemy, 1e6);
       }

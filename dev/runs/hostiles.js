@@ -31,6 +31,7 @@ RCDEV.runs.hostiles = async function (api, params) {
   const hold = (n) => api.pump(n);
   const clearWave = () => {
     for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
+      api.meetBoss();
       for (const enemy of [...state.enemies]) {
         sim.applyAuxDamage(enemy, 1e6);
       }

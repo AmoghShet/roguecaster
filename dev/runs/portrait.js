@@ -15,6 +15,7 @@ RCDEV.runs.portrait = async function (api, params) {
   api.pump(2);
   while (state.wave < lastWave) {
     for (let guard = 0; guard < 400 && !state.awaitingBuffPick; guard += 1) {
+      api.meetBoss();
       for (const enemy of [...state.enemies]) {
         sim.applyAuxDamage(enemy, 1e6);
       }

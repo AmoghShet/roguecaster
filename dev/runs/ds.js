@@ -343,6 +343,7 @@ RCDEV.runs.ds = async function (api, params) {
   const wave = Number(params.wave || 12);
   while (state.wave < wave) {
     for (let guard = 0; guard < 600 && !state.awaitingBuffPick; guard += 1) {
+      api.meetBoss();
       for (const enemy of [...state.enemies]) {
         sim.applyAuxDamage(enemy, 1e6);
       }

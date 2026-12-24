@@ -2713,13 +2713,25 @@ div.refit-socket {
   pointer-events: none;
 }
 
-/* A banner and a status line shown while it is up go under it. */
-.boss-bar:not(.hidden) ~ .wave-banner {
+/* A banner and a status line shown while it is up go under it. (Played by touch they are low,
+   between the thumbs, and stay there.) */
+html:not([data-input="touch"]) .boss-bar:not(.hidden) ~ .wave-banner {
   top: calc(max(15%, 6.1em) + 3.1em);
 }
 
-.boss-bar:not(.hidden) ~ .callout {
-  top: calc(max(15%, 6.1em) + 6.2em);
+/* (The status line's own em is 0.86 of the HUD's: these are the bar's 6.1em and two rows of 3.1em in it.) */
+html:not([data-input="touch"]) .boss-bar:not(.hidden) ~ .callout {
+  top: calc(max(15%, 7.1em) + 7.2em);
+}
+
+/* On a phone held on its side the health plate is under the strip, where the bar would be: the
+   bar goes up into the top row, against the plot. */
+html[data-input="touch"]:not([data-portrait]) .boss-bar {
+  left: auto;
+  right: calc((var(--plot-width, 0) + 2.6) * var(--stage-em) + var(--safe-r));
+  top: 1.2em;
+  width: min(20em, 30%);
+  margin-left: 0;
 }
 
 .boss-bar.entering {

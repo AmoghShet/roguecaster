@@ -136,6 +136,7 @@ RCDEV.runs.ui = async function (api, params) {
   // &wave=5 plays on (waves cleared at once) until that wave, for the HUD with a district open.
   while (params.wave && state.wave < Number(params.wave)) {
     for (let guard = 0; guard < 400 && !state.awaitingBuffPick; guard += 1) {
+      api.meetBoss();
       for (const enemy of [...state.enemies]) {
         sim.applyAuxDamage(enemy, 1e6);
       }
