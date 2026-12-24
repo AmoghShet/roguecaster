@@ -104,7 +104,7 @@
   // The bosses whose ground is to be laid as this wave begins: a capstone's on its own wave, and
   // a hidden boss's on the first wave of the descent that is not before its own.
   proto.groundsDue = function (wave) {
-    if (this.v3.classic) {
+    if (this.v3.classic || this.state.formation.demo) {
       return [];
     }
     const laid = new Set(this.state.growth.blocks.filter((block) => block.ground).map((block) => block.ground));

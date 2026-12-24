@@ -741,7 +741,7 @@
   proto.refreshFloorCells = function () {
     // V3: floor in a boss's ground whose door is shut is not floor a wave may use (sim/grounds.js).
     const cells = collectGridFloorCells(this.state.map);
-    this.state.floorCells = this.state.grounds?.some((ground) => ground.shut) ? cells.filter((cell) => !this.inShutGround(cell.x, cell.y)) : cells;
+    this.state.floorCells = this.state.grounds.some((ground) => ground.shut) ? cells.filter((cell) => !this.inShutGround(cell.x, cell.y)) : cells;
   };
 
   proto.carveArenaCells = function (cells) {

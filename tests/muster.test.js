@@ -97,7 +97,10 @@ function openCache(sim) {
   }
   check("every wave is held back, a descent's first included", MUSTER_RULES.firstWave === 1 && held.length === CACHE_RULES.firstWave - 1 && held.every((yes) => yes));
   check(`no wave before ${CACHE_RULES.firstWave} has a cache`, cached.every((any) => !any));
-  check(`wave ${CACHE_RULES.firstWave} is held back, and has one`, sim.state.wave === CACHE_RULES.firstWave && sim.isMustering() && Boolean(sim.state.cache.ring));
+  check(`wave ${CACHE_RULES.firstWave} is held back; it is a capstone's, and has none`, sim.state.wave === CACHE_RULES.firstWave && sim.isMustering() && sim.capstoneAt(sim.state.wave) !== null && !sim.state.cache.ring);
+  clearWave(sim);
+  leaveRefit(sim);
+  check("the wave after is held back, and has one", sim.state.wave === CACHE_RULES.firstWave + 1 && sim.isMustering() && Boolean(sim.state.cache.ring));
 
   const classic = createSim(3, { muster: true, classic: true });
   toWave(classic, 7);
@@ -110,11 +113,13 @@ function openCache(sim) {
 }
 
 // 2. The muster
+// Wave 6, the first after Quench Hall opens: wave 5 itself is a capstone's (data/bosses.js),
+// with nothing cast in and no cache.
 {
   const sim = createSim(5, { muster: true });
-  toWave(sim, 5);
+  toWave(sim, 6);
   const state = sim.state;
-  check("the wave has begun: its number, and the ground it opens", state.wave === 5 && state.floorCells.some((cell) => sim.zoneAt(cell.x, cell.y) === 1));
+  check("the wave has begun: its number, on ground a district has opened", state.wave === 6 && state.floorCells.some((cell) => sim.zoneAt(cell.x, cell.y) === 1));
   check("nothing is on the floor or being cast in", state.enemies.length === 0 && state.arriving.hostiles.length === 0);
   check(`the Relay holds it for ${MUSTER_RULES.seconds} seconds`, state.muster.timer === MUSTER_RULES.seconds && state.muster.seconds === MUSTER_RULES.seconds);
   steps(sim, 3);
@@ -128,13 +133,13 @@ function openCache(sim) {
   const heard = [];
   sim.on("waveStarted", ({ wave }) => heard.push(wave));
   steps(sim, MUSTER_RULES.seconds - 3 + 0.1);
-  check("when the time is up the wave is cast in", !sim.isMustering() && heard.join() === "5" && state.arriving.hostiles.length > 0);
+  check("when the time is up the wave is cast in", !sim.isMustering() && heard.join() === "6" && state.arriving.hostiles.length > 0);
   check("round the frame where it now stands", state.arriving.hostiles.every((hostile) => Math.hypot(hostile.x - state.player.x, hostile.y - state.player.y) <= ARRIVAL_RULES.reach + 2.5));
   check("with the Relay's own cast-in still to run", state.arriving.timer > ARRIVAL_RULES.castIn - 0.2);
 
   clearWave(sim);
   leaveRefit(sim);
-  check("the next wave is held back too", sim.isMustering() && state.wave === 6);
+  check("the next wave is held back too", sim.isMustering() && state.wave === 7);
   check("the player may call it in at once", sim.callWave() === true && !sim.isMustering() && state.arriving.hostiles.length > 0);
   check("and there is then nothing left to call", sim.callWave() === false);
 }
@@ -142,10 +147,10 @@ function openCache(sim) {
 // 3. The cache
 {
   const sim = createSim(9);
-  toWave(sim, 5);
+  toWave(sim, 6);
   const state = sim.state;
   const { ring } = state.cache;
-  check("wave 5's ring is in Quench Hall, the ground that has just opened", state.cache.zone === 1 && ring.cells.every((cell) => sim.zoneAt(cell.x, cell.y) === 1));
+  check("wave 6's ring is in Quench Hall, the newest ground", state.cache.zone === 1 && ring.cells.every((cell) => sim.zoneAt(cell.x, cell.y) === 1));
   check("on dry floor, in one piece, within its radius", ring.cells.length >= 5 && ring.cells.every((cell) => sim.isFloorCell(cell.x, cell.y) && !sim.isSlagCell(cell.x, cell.y) && Math.hypot(cell.x + 0.5 - ring.x, cell.y + 0.5 - ring.y) <= CACHE_RULES.radius + 0.01));
   check("away from the frame", Math.hypot(ring.x - state.player.x, ring.y - state.player.y) >= CACHE_RULES.clearOfFrame);
   const wave = state.enemies.length;
@@ -172,7 +177,7 @@ function openCache(sim) {
 // 4. What an opened cache pays
 {
   const sim = createSim(9);
-  toWave(sim, 5);
+  toWave(sim, 6);
   const state = sim.state;
   // The refit's own cards, as they stood before the cache's was added.
   let drawn = null;
@@ -194,7 +199,7 @@ function openCache(sim) {
   sim.chooseOfferedBuff(intercept[0].offerId, "button");
   const lane = sim.getRunBuff(intercept[0].id).lane;
   sim.chooseBuffSlot(lane);
-  check("it seats like any card", state.runBuffs[lane].id === intercept[0].id && state.wave === 6);
+  check("it seats like any card", state.runBuffs[lane].id === intercept[0].id && state.wave === 7);
 
   // Not opened: three cards.
   clearWave(sim);
@@ -202,16 +207,16 @@ function openCache(sim) {
 
   // With four on the table, one of the refit's own may be taken, or none.
   const own = createSim(9);
-  toWave(own, 5);
+  toWave(own, 6);
   openCache(own);
   const first = own.state.intermissionChoices[0];
   own.chooseOfferedBuff(first.offerId, "button");
   own.chooseBuffSlot(own.getRunBuff(first.id).lane);
-  check("one of the refit's own three is taken as ever", own.state.runBuffs[own.getRunBuff(first.id).lane].id === first.id && own.state.wave === 6 && own.state.intermissionChoices.length === 0);
+  check("one of the refit's own three is taken as ever", own.state.runBuffs[own.getRunBuff(first.id).lane].id === first.id && own.state.wave === 7 && own.state.intermissionChoices.length === 0);
   const none = createSim(9);
-  toWave(none, 5);
+  toWave(none, 6);
   openCache(none);
-  check("and all four may be left", none.state.intermissionChoices.length === 4 && (leaveRefit(none), none.state.wave === 6) && RUN_BUFF_LANES.every((each) => !none.state.runBuffs[each]));
+  check("and all four may be left", none.state.intermissionChoices.length === 4 && (leaveRefit(none), none.state.wave === 7) && RUN_BUFF_LANES.every((each) => !none.state.runBuffs[each]));
 
   // Cut for the wave ahead: the refit before a Breach.
   const cut = createSim(9);
@@ -245,7 +250,9 @@ function openCache(sim) {
     toWave(sim, wave);
     return sim.state.cache.zone;
   };
-  check("the ring of the wave a district opens on is in that district", opening(10) === zoneOf("slagDeep") && opening(15) === zoneOf("synodVault"));
+  // The wave a district opens on is a capstone's and has no ring. Waves 12 and 16 are the first
+  // after it on which no annex is cast: the newest ground is then the district.
+  check("the ring of a wave soon after a district opens is in that district", opening(12) === zoneOf("slagDeep") && opening(16) === zoneOf("synodVault"));
   // Refits after waves fought with a ring in `zone` opened, and with it left closed. An annex is
   // new ground too, so the ring is not in the newest district every wave: it is put there here.
   const tally = (seed, from, to, owned, open, zone) => {
@@ -283,8 +290,8 @@ function openCache(sim) {
     }
     return total;
   };
-  const deep = sum(10, 13, ["lance", "mortar"], true, zoneOf("slagDeep"));
-  const deepShut = sum(10, 13, ["lance", "mortar"], false, zoneOf("slagDeep"));
+  const deep = sum(11, 14, ["lance", "mortar"], true, zoneOf("slagDeep"));
+  const deepShut = sum(11, 14, ["lance", "mortar"], false, zoneOf("slagDeep"));
   check("its cache surfaces armaments more often than a ring left closed", deep.armaments > deepShut.armaments && DISTRICTS[zoneOf("slagDeep")].cache.armamentChance > ARMAMENT_RULES.offerChance, `${deep.armaments} against ${deepShut.armaments} in ${deep.refits}`);
 
   const vault = sum(16, 19, ["tempering"], true, zoneOf("synodVault"));

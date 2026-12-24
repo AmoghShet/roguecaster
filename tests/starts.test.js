@@ -134,12 +134,14 @@ const throws = (action) => {
   check("skipping one closes it all the same", state.awaitingBuffPick && state.arrival.refits === 1 && state.wave === 4);
   sim.acknowledgeDirective();
   sim.skipBuffDraft();
-  check("after the third, wave 5 is drawn up", !state.awaitingBuffPick && !state.paused && state.wave === 5 && hostiles(state) > 3 && state.arrival.refits === 0);
+  // An entry's wave is a capstone's (data/bosses.js): what is drawn up is its boss.
+  check("after the third, wave 5 is drawn up: its capstone, and nothing else", !state.awaitingBuffPick && !state.paused && state.wave === 5 && state.boss !== null && state.boss.id === "riser" && hostiles(state) === state.enemies.filter((enemy) => enemy.boss).length && state.arrival.refits === 0);
   check("three refits were opened, then the wave", refitsOpened === 3 && state.overlayMode === "hidden", `${refitsOpened}`);
   check("and Quench Hall opened with it, and nothing deeper", new Set(state.zones).has(1) && !new Set(state.zones).has(2));
   check("the save's deepest wave is not lowered", state.deepestWave === 11);
+  const banked = state.bankedPoints;
   clearWave(sim);
-  check("the wave pays as any does", state.bankedPoints > 250 && state.kills > 3);
+  check("its first kill pays its bounty", state.bankedPoints === banked + RC.data.bosses.BOSS_RULES.bounty.riser && state.boss === null);
   sim.acknowledgeDirective();
   sim.skipBuffDraft();
   check("and after it there is one refit, as ever", state.wave === 6 && !state.awaitingBuffPick && hostiles(state) > 3);
@@ -189,8 +191,7 @@ const throws = (action) => {
     }
   }
   check("over forty descents begun at wave 10, no early refit offers a wager, a directive or a tempering", early === 0, `${early}`);
-  check("the last refit can offer a wager on the first wave", wagers > 3, `${wagers} of 40`);
-  check("and the first wave can carry a directive", directives > 10, `${directives} of 40`);
+  check("the first wave is a capstone's: the last refit lays no wager on it, and it carries no directive", wagers === 0 && directives === 0, `${wagers} wagers, ${directives} directives of 40`);
   check("no marks come of arriving", gained === 0, `${gained}`);
 }
 

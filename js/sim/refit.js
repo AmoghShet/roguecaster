@@ -61,7 +61,8 @@
     settleWager(this);
     refit.accepted = false;
     refit.offer = null;
-    const due = state.wave + 1 >= WAGER_RULES.firstWave && state.wave - refit.offeredAt > 1;
+    // No wager is laid on a capstone's wave (sim/bosses.js), as no directive is.
+    const due = state.wave + 1 >= WAGER_RULES.firstWave && state.wave - refit.offeredAt > 1 && !this.capstoneAt(state.wave + 1);
     if (this.hasLicence("wagers") && due && this.v3.rng.next() < WAGER_RULES.chance) {
       refit.offer = this.v3.rng.pick(Object.keys(WAGERS));
       refit.offeredAt = state.wave;

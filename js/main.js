@@ -72,6 +72,7 @@
   const scene = RC.render.createScene(renderer, sim, feedback, death);
   const film = RC.ui.createFilm(sim, scene.bosses);
   const audio = RC.audio.createAudio(sim, settings);
+  RC.audio.createBossAudio(sim);
   const ui = RC.ui.createInterface(sim, {
     showcase: scene.showcase,
     readout: () => debugNode.classList.toggle("hidden"),

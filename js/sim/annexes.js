@@ -459,14 +459,15 @@
     const base = due || current.base || current;
     const grows = wave >= GROWTH_RULES.everyWaveFrom || (wave >= GROWTH_RULES.firstWave && (wave - GROWTH_RULES.firstWave) % GROWTH_RULES.every === 0);
     let change = null;
-    // A boss's ground due this wave is laid (sim/grounds.js), and no annex with it.
+    // A boss's ground due this wave is laid (sim/grounds.js). It takes no annex's place: the
+    // ground grows as it would have, and the cap counts annexes alone.
     for (const boss of this.groundsDue(wave)) {
       change = { kind: "ground", block: this.layGround(boss, compose(base, growth.blocks)) };
     }
-    if (grows && !change) {
-      const annex = growth.blocks.length < GROWTH_RULES.cap ? castAnnex(this, compose(base, growth.blocks)) : null;
+    if (grows) {
+      const annex = growth.blocks.filter((block) => !block.ground).length < GROWTH_RULES.cap ? castAnnex(this, compose(base, growth.blocks)) : null;
       const recast = annex ? null : recastAnnex(this);
-      change = annex ? { kind: "annex", block: annex } : recast ? { kind: "recast", block: recast } : null;
+      change = annex ? { kind: "annex", block: annex } : recast ? { kind: "recast", block: recast } : change;
     }
     if (!change && !(due && growth.blocks.length)) {
       return;

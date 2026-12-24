@@ -23,11 +23,13 @@ const MARGIN = 0.1;
 const chassis = { ...ENEMY_ARCHETYPES, ...HOSTILES };
 
 check("the view is 16:9 off v1's field, with the eye above a Mite's old back", Math.abs(VIEW_WIDTH / VIEW_HEIGHT - 16 / 9) < 1e-9 && VIEW_RULES.eye === 0.6);
-check("every chassis has a model, and every model a chassis", Object.keys(chassis).every((id) => RC.render.rigs[id]) && RIGS.every((id) => chassis[id]));
+// A boss is not one rig: its model is with its film (render/bosses/<id>.js), and its fight is not
+// a strike at a reach.
+check("every chassis but a boss's has a model, and every model a chassis", Object.keys(chassis).every((id) => chassis[id].boss || RC.render.rigs[id]) && RIGS.every((id) => chassis[id]));
 for (const [id, each] of Object.entries(chassis)) {
   const model = RC.render.rigs[id];
   // A chassis that keeps its distance is seen from afar; one that strikes is judged at its reach.
-  if (each.ranged) {
+  if (each.ranged || each.boss) {
     continue;
   }
   const low = VIEW_RULES.eye - each.attackRange * RISE;

@@ -195,11 +195,12 @@ function toWave(sim, wave) {
     sim.applyAuxDamage(enemy, 1e6);
   }
   check("the first grenade earned is explained", sim.said.filter((id) => id === "grenade").length === 1);
-  toWave(sim, 5);
+  // Its wave is a capstone's: the district is told of once that is dead (sim/districts.js).
+  toWave(sim, 6);
   check("the first district to open is explained", sim.said.filter((id) => id === "district").length === 1);
   sim.rigArmament("katana");
   check("an armament is not explained at the refit it is rigged at", !sim.said.includes("weapon:katana"));
-  toWave(sim, 6);
+  toWave(sim, 7);
   check("but as the next wave starts", sim.said.filter((id) => id === "weapon:katana").length === 1);
   toWave(sim, 8);
   check("the first annex is explained", sim.said.filter((id) => id === "annex").length === 1);

@@ -124,7 +124,8 @@ function park(sim, x, y, health = 500, type = "brute") {
   check(`none before wave ${TWIST_RULES.firstWave}`, !early);
   check("the directive is shown before the refit", shownFirst);
   check("at most one twist a wave before they stack", [7, 8, 9, 10, 11, 12, 13, 14].every((wave) => byWave[wave].length <= 1), JSON.stringify(byWave));
-  check(`one or two, different, from wave ${TWIST_RULES.stackFromWave}`, [15, 16, 17, 18].every((wave) => byWave[wave].length >= 1 && byWave[wave].length <= 2 && new Set(byWave[wave]).size === byWave[wave].length), JSON.stringify(byWave));
+  check("a capstone's wave carries none", byWave[10].length === 0 && byWave[15].length === 0);
+  check(`one or two, different, from wave ${TWIST_RULES.stackFromWave}`, [16, 17, 18].every((wave) => byWave[wave].length >= 1 && byWave[wave].length <= 2 && new Set(byWave[wave]).size === byWave[wave].length), JSON.stringify(byWave));
   check("never the same twist two waves running", !repeated);
 
   // How often, over many seeds.
@@ -143,6 +144,11 @@ function park(sim, x, y, health = 500, type = "brute") {
       nextWave(many);
       const active = many.state.twists.active;
       active.forEach((id) => turnedUp.add(id));
+      // A capstone's wave carries no directive, and so ends a run of them (sim/bosses.js).
+      if (many.capstoneAt(many.state.wave)) {
+        run = 0;
+        continue;
+      }
       if (many.state.wave >= TWIST_RULES.firstWave && many.state.wave < TWIST_RULES.stackFromWave) {
         waves += 1;
         withOne += active.length ? 1 : 0;
@@ -156,7 +162,7 @@ function park(sim, x, y, health = 500, type = "brute") {
   }
   check("before they stack, about half the waves have a directive", withOne / waves > 0.4 && withOne / waves < 0.62, `${withOne} of ${waves}`);
   check("and never three waves running", !threeRunning && TWIST_RULES.maxRun === 2);
-  check("once they stack, every wave has one and some have two", stackedBare === 0 && stackedTwo > 20 && stackedTwo < 100, `${stackedTwo} of 120 with two`);
+  check("once they stack, every wave has one and some have two", stackedBare === 0 && stackedTwo > 20 && stackedTwo < 90, `${stackedTwo} of 90 with two`);
   check("every twist turned up", IDS.every((id) => turnedUp.has(id)));
   const again = createSim(4);
   again.beginRun();
@@ -316,8 +322,9 @@ function park(sim, x, y, health = 500, type = "brute") {
 {
   const { firstWave, every } = HUNTER_RULES;
   const own = (wave) => wave >= firstWave && (wave - firstWave) % every === 0;
-  check("on wave 10 and every fifth after", firstWave === 10 && every === 5 && [10, 15, 20, 25, 30].every(own) && ![5, 9, 11, 14, 16, 24].some(own));
-  check("as its words say", TWISTS.hunter.change.includes("wave 10") && TWISTS.hunter.change.includes("fifth") && LICENCES["twist:hunter"].description.includes("wave 10") && LICENCES["twist:hunter"].description.includes("fifth"));
+  // Past the last capstone (data/bosses.js): the descent's first twenty waves are the bosses'.
+  check("on wave 25 and every fifth after", firstWave === 25 && every === 5 && [25, 30, 35].every(own) && ![5, 10, 15, 20, 24, 26].some(own));
+  check("as its words say", TWISTS.hunter.change.includes("wave 25") && TWISTS.hunter.change.includes("fifth") && LICENCES["twist:hunter"].description.includes("wave 25") && LICENCES["twist:hunter"].description.includes("fifth"));
   check("its licence says what it still buys", LICENCES["twist:hunter"].description !== TWISTS.hunter.change && LICENCES["twist:hunter"].description.includes("other waves"));
   check("the other directives' licences read as the directive does", ["blackout", "ventCycle", "killbox", "dryCycle"].every((id) => LICENCES[`twist:${id}`].description === TWISTS[id].change));
 
@@ -333,7 +340,7 @@ function park(sim, x, y, health = 500, type = "brute") {
   bare.on("hunterLanded", () => {
     landed += 1;
   });
-  for (let wave = 1; wave <= 25; wave += 1) {
+  for (let wave = 1; wave <= 30; wave += 1) {
     const marks = bare.state.bankedPoints;
     const ran = [...bare.state.twists.active];
     clearWave(bare);
@@ -345,11 +352,11 @@ function park(sim, x, y, health = 500, type = "brute") {
     seen[bare.state.wave] = { active: [...bare.state.twists.active], hunters: bare.state.enemies.filter((enemy) => enemy.hunter).length };
   }
   const waves = Object.keys(seen).map(Number);
-  check("with no licence the Hunter comes on 10, 15, 20 and 25", [10, 15, 20, 25].every((wave) => seen[wave].active.join() === "hunter" && seen[wave].hunters === 1), JSON.stringify(seen));
+  check("with no licence the Hunter comes on 25 and 30", [25, 30].every((wave) => seen[wave].active.join() === "hunter" && seen[wave].hunters === 1), JSON.stringify(seen));
   check("and nothing comes on any other wave", waves.filter((wave) => !own(wave)).every((wave) => seen[wave].active.length === 0 && seen[wave].hunters === 0));
   check("its directive is shown before the refit, as any is", shown);
   check("it pays its share once, and only on its waves", paidRight && TWISTS.hunter.pay === 0.3);
-  check("it is announced as it lands, each time", landed === 4);
+  check("it is announced as it lands, each time", landed === 2);
   check("and explained the first time, in plain words", said.filter((id) => id === "hunter").length === 1 && FIRST_NOTES.hunter.includes("Hunter") && FIRST_NOTES.hunter.includes("power-up"));
 
   // Every directive owned: one Hunter, never two, never the wave before one of its own.
@@ -363,7 +370,7 @@ function park(sim, x, y, health = 500, type = "brute") {
     const sim = createSim(seed);
     sim.beginRun();
     let run = 0;
-    for (let wave = 1; wave <= 20; wave += 1) {
+    for (let wave = 1; wave <= 25; wave += 1) {
       const marks = sim.state.bankedPoints;
       const ran = [...sim.state.twists.active];
       clearWave(sim);
@@ -399,19 +406,19 @@ function park(sim, x, y, health = 500, type = "brute") {
     nextWave(classic);
     any = any || classic.state.twists.active.length > 0 || classic.state.enemies.some((enemy) => enemy.hunter || enemy.carries);
   }
-  check("with classic on there is no Hunter, on wave 10 or any other", !any && classic.state.wave === 12 && !classic.isHunterWave(10));
+  check("with classic on there is no Hunter, on wave 25 or any other", !any && classic.state.wave === 12 && !classic.isHunterWave(25));
 
-  // The code that begins a descent at a wave: wave 10 has its Hunter.
+  // The code that begins a descent at a wave: wave 25 has its Hunter.
   const warped = createSim(6, []);
   warped.beginRun();
-  for (const letter of "warp10") {
+  for (const letter of "warp25") {
     warped.processCheatKey(letter);
   }
   for (let refit = 0; refit < 3; refit += 1) {
     nextWave(warped);
   }
   steps(warped, 0.05);
-  check("a descent begun at wave 10 by its code meets the Hunter there", warped.state.wave === 10 && warped.state.twists.active.join() === "hunter" && warped.state.enemies.filter((enemy) => enemy.hunter).length === 1, `wave ${warped.state.wave}, ${warped.state.twists.active}`);
+  check("a descent begun at wave 25 by its code meets the Hunter there", warped.state.wave === 25 && warped.state.twists.active.join() === "hunter" && warped.state.enemies.filter((enemy) => enemy.hunter).length === 1, `wave ${warped.state.wave}, ${warped.state.twists.active}`);
 }
 
 report("twists");

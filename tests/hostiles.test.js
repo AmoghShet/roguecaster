@@ -434,7 +434,8 @@ const dazed = (sim, hostile) => hostile.dazedUntil > sim.state.time;
   const chassis = HOSTILES.arrestor;
   check("health 58, speed 1.5, no damage", chassis.health === 58 && chassis.speed === 1.5 && chassis.damage === 0);
   check("it is never elite", chassis.eliteMods.length === 0);
-  check("one from wave 12, two from wave 20", JSON.stringify(chassis.schedule) === "[[12,1],[20,2]]");
+  // Wave 20 is a capstone's (data/bosses.js): the pair comes the wave after.
+  check("one from wave 12, two from wave 21", JSON.stringify(chassis.schedule) === "[[12,1],[21,2]]");
   check("its throw takes 1.2 s and a failed one costs it 6", chassis.attackWindup === 1.2 && chassis.projectileTelegraph === 1.2 && chassis.attackRecovery === 6);
   check("the ring: three cells closing to two, held four seconds, three before another", ARRESTOR_RULES.throwRadius === 3 && ARRESTOR_RULES.radius === 2 && ARRESTOR_RULES.hold === 4 && ARRESTOR_RULES.immunity === 3);
   check("a quarter of its health stops the throw", ARRESTOR_RULES.stopShare === 0.25);
@@ -459,8 +460,8 @@ const dazed = (sim, hostile) => hostile.dazedUntil > sim.state.time;
   check("placed on open floor, away from the frame", sim.canOccupyPoint(first.x, first.y, first.size) && away(first, sim.state.player) > 3);
   toWave(sim, 19);
   check("wave 19: still one", count() === 1);
-  toWave(sim, 20);
-  check("wave 20: two", count() === 2);
+  toWave(sim, 21);
+  check("wave 21: two", count() === 2);
   check("never elite", sim.state.enemies.filter((enemy) => enemy.type === "arrestor").every((enemy) => !enemy.isElite));
   toWave(sim, 26);
   check("wave 26: two, and the rest of the wave is within the roster's limit", count() === 2 && sim.state.enemies.length - count() <= TUNING.waves.rosterLimit, String(sim.state.enemies.length));
@@ -757,8 +758,14 @@ function ringRun(seed = 12, wave = 12) {
 {
   for (const seed of [1, 7]) {
     const sim = createSim(seed);
-    toWave(sim, 13);
+    sim.beginRun();
     const state = sim.state;
+    const start = { x: state.player.x + state.arenaOriginX, y: state.player.y + state.arenaOriginY };
+    toWave(sim, 13);
+    // The last capstone's fight left the frame deep in that boss's hall, a minute's walk for an
+    // Arrestor: it is put back where the descent began.
+    state.player.x = start.x - state.arenaOriginX;
+    state.player.y = start.y - state.arenaOriginY;
     state.invincible = true;
     let thrown = 0;
     let closed = 0;

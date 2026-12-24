@@ -72,8 +72,9 @@
     return true;
   };
 
+  // The demo descent (sim/formations.js) is its four chassis and nothing else: it has no bosses.
   proto.capstoneAt = function (wave) {
-    return this.v3.classic ? null : Object.keys(BOSSES).find((id) => BOSSES[id].wave === wave) || null;
+    return this.v3.classic || this.state.formation.demo ? null : Object.keys(BOSSES).find((id) => BOSSES[id].wave === wave) || null;
   };
 
   // Called from castWave. Returns whether the wave is a capstone's, and so cast here.
@@ -87,6 +88,8 @@
     state.projectiles = [];
     state.hazards = [];
     state.relayLinks = [];
+    // It is cast in no formation: the one the wave before was cast in is over.
+    state.formation.active = [];
     this.emit("waveCleared", {});
     this.rebuildFlowField();
     this.emit("waveStarted", { wave: state.wave, boss: id });

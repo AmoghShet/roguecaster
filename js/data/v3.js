@@ -335,9 +335,9 @@
     },
     hunter: {
       label: "Hunter",
-      change: "One hostile carries two elite marks and hunts you. A Scout joins it every few seconds until it dies. It comes unbidden on wave 10 and every fifth wave after.",
+      change: "One hostile carries two elite marks and hunts you. A Scout joins it every few seconds until it dies. It comes unbidden on wave 25 and every fifth wave after.",
       // What its licence buys, now that the Hunter comes on its own waves without one.
-      licence: "A Hunter comes unbidden on wave 10 and every fifth wave after. This lets the Relay send one on other waves too: a hostile with two elite marks that hunts you, a Scout joining it every few seconds until it dies.",
+      licence: "A Hunter comes unbidden on wave 25 and every fifth wave after. This lets the Relay send one on other waves too: a hostile with two elite marks that hunts you, a Scout joining it every few seconds until it dies.",
       pay: 0.3,
       cost: 150,
       every: 6,

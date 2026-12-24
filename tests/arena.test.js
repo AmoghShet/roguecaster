@@ -31,6 +31,7 @@ const LOAD_ORDER = [
   "data/cheats.js",
   "data/copy.js",
   "data/v3.js",
+  "data/bosses.js",
   "sim/core.js",
   "sim/arena.js",
   "sim/v3.js",
@@ -38,6 +39,8 @@ const LOAD_ORDER = [
   "sim/annexes.js",
   "sim/hostiles.js",
   "sim/arrivals.js",
+  "sim/grounds.js",
+  "sim/bosses.js",
 ];
 
 for (const file of LOAD_ORDER) {

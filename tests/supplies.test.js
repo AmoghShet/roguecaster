@@ -152,7 +152,7 @@ const carriers = (sim) => roster(sim).filter((hostile) => hostile.carries && !ho
   // The first wave from 15 on that holds Mites.
   const full = force(createSim(4), 1);
   toWave(full, 15);
-  while (!roster(full).some((hostile) => hostile.type === "mite") && full.state.wave < 24) {
+  while (!roster(full).some((hostile) => hostile.type === "mite") && full.state.wave < 40) {
     clearWave(full);
     leaveRefit(full);
   }

@@ -22,15 +22,16 @@ function createNoise(seed) {
   };
 }
 
-function render(seconds, sampleAt) {
-  const samples = new Float64Array(Math.round(seconds * RATE));
+// rate: samples a second, for a sound low enough to be written with fewer than RATE.
+function render(seconds, sampleAt, rate = RATE) {
+  const samples = new Float64Array(Math.round(seconds * rate));
   for (let i = 0; i < samples.length; i += 1) {
-    samples[i] = sampleAt(i / RATE, i);
+    samples[i] = sampleAt(i / rate, i);
   }
   return samples;
 }
 
-function writeWav(name, samples, peak = 0.89) {
+function writeWav(name, samples, peak = 0.89, rate = RATE) {
   let loudest = 0;
   for (const value of samples) {
     loudest = Math.max(loudest, Math.abs(value));
@@ -43,8 +44,8 @@ function writeWav(name, samples, peak = 0.89) {
   data.writeUInt32LE(16, 16);
   data.writeUInt16LE(1, 20);
   data.writeUInt16LE(1, 22);
-  data.writeUInt32LE(RATE, 24);
-  data.writeUInt32LE(RATE * 2, 28);
+  data.writeUInt32LE(rate, 24);
+  data.writeUInt32LE(rate * 2, 28);
   data.writeUInt16LE(2, 32);
   data.writeUInt16LE(16, 34);
   data.write("data", 36, "latin1");
@@ -54,7 +55,7 @@ function writeWav(name, samples, peak = 0.89) {
   }
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, name), data);
-  console.log(`${name.padEnd(18)} ${(samples.length / RATE).toFixed(2)} s  ${data.length} bytes`);
+  console.log(`${name.padEnd(18)} ${(samples.length / rate).toFixed(2)} s  ${data.length} bytes  x${gain.toFixed(3)}`);
 }
 
 // The killing hit: a low thump that drops in pitch, a double crunch of metal, a short ring.
@@ -544,6 +545,271 @@ function bracedHit() {
   });
 }
 
+// What follows is for the bosses: the sound of their films and of their fights, played as cues
+// (js/data/boss-sounds.js). Each is a voice of the sound the films were first cut with
+// (pitches/bosses/tools/sound.py and cine-cut2.py), its numbers kept, so that a cue can ask for
+// it at the level the film had it: what a file was multiplied by to fill it is printed beside
+// it, and kept in that data file. Most of them are low, and are written at the lowest rate that
+// holds them.
+
+// Noise of the power those voices had at 44.1 kHz, at whatever rate it is made.
+function whiteNoise(seed, rate) {
+  const noise = createNoise(seed);
+  const scale = Math.sqrt((3 * rate) / RATE);
+  return () => noise() * scale;
+}
+
+// Two poles of a filter, "low" or "high": takes a sample, gives a sample.
+function filter(kind, hz, rate, q = Math.SQRT1_2) {
+  const turn = (2 * Math.PI * hz) / rate;
+  const cos = Math.cos(turn);
+  const alpha = Math.sin(turn) / (2 * q);
+  const b1 = kind === "low" ? 1 - cos : -(1 + cos);
+  const b0 = Math.abs(b1) / 2;
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+  return (x) => {
+    const y = (b0 * x + b1 * x1 + b0 * x2 + 2 * cos * y1 - (1 - alpha) * y2) / (1 + alpha);
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    return y;
+  };
+}
+
+function bandOf(low, high, rate) {
+  const above = filter("high", low, rate);
+  const below = filter("low", high, rate);
+  return (x) => below(above(x));
+}
+
+// Noise as loud in every octave as in the next.
+function pinkNoise(seed, rate) {
+  const white = whiteNoise(seed, rate);
+  const held = [0, 0, 0];
+  return () => {
+    const raw = white();
+    held[0] += (raw - held[0]) * 0.004;
+    held[1] += (raw - held[1]) * 0.04;
+    held[2] += (raw - held[2]) * 0.4;
+    return held[0] * 9 + held[1] * 3 + held[2] + raw * 0.33;
+  };
+}
+
+function loudness(samples) {
+  let sum = 0;
+  for (const value of samples) {
+    sum += value * value;
+  }
+  return Math.sqrt(sum / samples.length);
+}
+
+// A length of sound that is to be laid end over end: it comes up over `edge` and goes down over
+// `edge`, so that two of them overlapped by that much are as loud as one.
+function ends(t, seconds, edge) {
+  return Math.sin((Math.PI / 2) * Math.min(1, t / edge, (seconds - t) / edge));
+}
+
+// The room a film is in: a rumble under 110 Hz, and a tenth as much air over it.
+function bossBed({ seed, rate, seconds, edge }) {
+  const white = whiteNoise(seed, rate);
+  const still = filter("high", 18, rate);
+  const low = filter("low", 110, rate, 1);
+  const pole = 1 - Math.exp((-2 * Math.PI * 110) / rate);
+  const thin = bandOf(250, 1000, rate);
+  let walk = 0;
+  let held = 0;
+  const rumble = render(seconds, () => {
+    walk += white();
+    held += (still(walk) - held) * pole;
+    return low(held);
+  }, rate);
+  const air = render(seconds, () => thin(white()), rate);
+  const level = (0.1 * loudness(rumble)) / loudness(air);
+  return rumble.map((value, i) => (value + air[i] * level) * ends(i / rate, seconds, edge));
+}
+
+// The bed the films' first cuts had: noise that falls away above 139 Hz, kept between 50 and
+// 380 Hz, and three low tones. A film's tones were steady, swelling and sinking slowly. Here
+// each comes up from nothing over its own part of a length and is full by the end of it: two
+// lengths' tones, one over the other, would meet out of step and cancel, and laid this way
+// the next length's have not begun when this one's go.
+function bossDrone({ seed, rate, seconds, edge }) {
+  // hz, how loud at its fullest, and the seconds of the length it comes up over.
+  const TONES = [[98, 0.09, 0.4, 2.4], [146.8, 0.068, 1, 3.2], [49, 0.089, 0.2, 1.6]];
+  const white = whiteNoise(seed, rate);
+  const above = filter("high", 50, rate);
+  const below = filter("low", 380, rate);
+  const pole = 1 - Math.exp((-2 * Math.PI * 139) / rate);
+  let held = 0;
+  const noise = render(seconds, () => {
+    held += (white() - held) * pole;
+    return below(above(held));
+  }, rate);
+  const level = 0.08 / loudness(noise);
+  return noise.map((value, i) => {
+    const t = i / rate;
+    let tones = 0;
+    for (const [hz, most, from, to] of TONES) {
+      tones += most * Math.sin(2 * Math.PI * hz * t) * Math.sin((Math.PI / 2) * Math.max(0, Math.min(1, (t - from) / (to - from))));
+    }
+    return (value * level + tones) * ends(t, seconds, edge);
+  });
+}
+
+// A blow on something heavy: a tone that drops and dies away over `long`, with a thud and a
+// crack on the front of it.
+function bossBoom({ seed, rate, pitch, long }) {
+  const white = whiteNoise(seed, rate);
+  const thud = filter("low", 500, rate);
+  const crack = bandOf(900, 2600, rate);
+  const seconds = long + 0.6;
+  let phase = 0;
+  return render(seconds, (t) => {
+    phase += (2 * Math.PI * pitch * (0.42 + 0.58 * Math.exp(-t * 7))) / rate;
+    const tone = Math.sin(phase) * Math.exp((-t * 3.2) / long);
+    const front = 0.6 * thud(white()) * Math.exp(-t * 16) + 0.25 * crack(white()) * Math.exp(-t * 40);
+    return (tone + front) * Math.min(1, (seconds - t) / 0.04);
+  }, rate);
+}
+
+// The knock the films' first cuts had: one low note in three partials, and a soft crack of
+// noise from under 1100 Hz.
+function bossKnock({ seed, rate }) {
+  const SECONDS = 0.9;
+  const pink = pinkNoise(seed, rate);
+  const below = filter("low", 1100, rate);
+  const crack = render(SECONDS, () => below(pink()), rate);
+  const level = 0.157 / loudness(crack);
+  return crack.map((value, i) => {
+    const t = i / rate;
+    const thud = 0.8 * Math.sin(2 * Math.PI * 58 * t) + 0.45 * Math.sin(2 * Math.PI * 116 * t) + 0.25 * Math.sin(2 * Math.PI * 233 * t);
+    return 0.8 * thud * Math.exp(-7 * t) + 0.5 * value * level * Math.exp(-16 * t);
+  });
+}
+
+// The room a film is in, ringing on after its last blow: noise between 120 and 3500 Hz, dying
+// away as that room did. The films' sound had the room on every voice; here it is heard only
+// once everything else has stopped.
+function bossRoom({ seed, rate, seconds }) {
+  const pink = pinkNoise(seed, rate);
+  const band = bandOf(120, 3500, rate);
+  const ring = render(seconds, () => band(pink()), rate);
+  const level = 1 / loudness(ring);
+  return ring.map((value, i) => value * level * Math.exp((-5.5 * (i / rate)) / 2.6) * Math.min(1, (seconds - i / rate) / 0.2));
+}
+
+// Plate struck: six partials that are no chord, the high ones gone first, and the click of the
+// blow. `long` is how long it rings.
+function bossClank({ seed, rate, pitch, long }) {
+  const PARTIALS = [[1, 1], [2.32, 0.6], [3.87, 0.45], [5.61, 0.3], [7.13, 0.22], [9.4, 0.12]];
+  const white = whiteNoise(seed, rate);
+  const click = bandOf(1500, 6000, rate);
+  const seconds = long + 0.4;
+  return render(seconds, (t) => {
+    let ring = 0;
+    PARTIALS.forEach(([ratio, level], k) => {
+      ring += level * Math.sin(2 * Math.PI * pitch * ratio * t + k) * Math.exp((-t * (2.5 + 2.2 * k)) / long);
+    });
+    return (ring + 0.5 * click(white()) * Math.exp(-t * 90)) * 0.35 * Math.min(1, (seconds - t) / 0.04);
+  }, rate);
+}
+
+// Iron dragged on iron, a length of it: four partials, each a narrow band of noise `band` Hz
+// wide, with a judder `rough` times a second.
+function bossScrape({ seed, rate, pitch, band, rough, seconds, edge }) {
+  const PARTIALS = [[1, 1], [1.72, 0.6], [2.9, 0.4], [4.3, 0.22]];
+  const white = whiteNoise(seed, rate);
+  const drift = PARTIALS.map(() => filter("low", band, rate));
+  const phases = PARTIALS.map(() => 0);
+  const level = 9 * Math.sqrt(60 / band);
+  return render(seconds, (t) => {
+    const bend = 1 + 0.01 * Math.sin(2 * Math.PI * 0.8 * t);
+    let sum = 0;
+    PARTIALS.forEach(([ratio, share], k) => {
+      phases[k] += (2 * Math.PI * pitch * ratio * bend) / rate;
+      sum += share * drift[k](white()) * level * Math.sin(phases[k]);
+    });
+    return sum * (0.6 + 0.4 * Math.abs(Math.sin(2 * Math.PI * rough * t))) * 0.25 * ends(t, seconds, edge);
+  }, rate);
+}
+
+// Steam, or grit running: a length of noise between `low` and `high`.
+function bossHiss({ seed, rate, low, high, seconds, edge }) {
+  const white = whiteNoise(seed, rate);
+  const band = bandOf(low, high, rate);
+  return render(seconds, (t) => band(white()) * ends(t, seconds, edge), rate);
+}
+
+// One small thing striking another: noise between `low` and `high`, gone in a few times `long`.
+function bossTick({ seed, rate, low, high, long }) {
+  const white = whiteNoise(seed, rate);
+  const band = bandOf(low, high, rate);
+  return render(long * 6, (t) => band(white()) * Math.exp(-t / long), rate);
+}
+
+// Something large, breathing: five partials of a low note that waver, with a flutter in them.
+function bossGrowl({ seed, rate, pitch, flutter, seconds, edge }) {
+  const PARTIALS = [[1, 1], [2.03, 0.7], [3.1, 0.45], [4.7, 0.25], [6.2, 0.15]];
+  const white = whiteNoise(seed, rate);
+  const drift = PARTIALS.map(() => filter("low", 28, rate));
+  return render(seconds, (t) => {
+    const bend = 1 + 0.004 * Math.sin(2 * Math.PI * 1.3 * t);
+    let sum = 0;
+    PARTIALS.forEach(([ratio, share], k) => {
+      sum += share * drift[k](white()) * 12 * Math.sin(2 * Math.PI * pitch * ratio * t * bend);
+    });
+    return sum * (0.55 + 0.45 * Math.abs(Math.sin(Math.PI * flutter * t)) ** 0.6) * 0.2 * ends(t, seconds, edge);
+  }, rate);
+}
+
+// A rush that grows and is cut off: a band of noise that climbs from 120 Hz to 2400 as it
+// swells. The band is moved a step at a time; the filter of each step has run through the
+// step before it, so that it does not start from nothing.
+function bossSwell({ seed, rate, seconds }) {
+  const STEP = 0.05;
+  const white = whiteNoise(seed, rate);
+  const below = filter("low", 3000, rate);
+  const bandAt = (step) => {
+    const centre = 120 * 20 ** ((step * STEP) / seconds);
+    return bandOf(centre * 0.6, centre * 1.5, rate);
+  };
+  let step = 0;
+  let band = bandAt(0);
+  let next = bandAt(1);
+  return render(seconds, (t) => {
+    if (Math.floor(t / STEP) !== step) {
+      step = Math.floor(t / STEP);
+      band = next;
+      next = bandAt(step + 1);
+    }
+    const noise = below(white());
+    next(noise);
+    return band(noise) * (t / seconds) ** 3 * Math.min(1, (seconds - t) / 0.01);
+  }, rate);
+}
+
+// Something going by, close: a breath of noise that comes and goes.
+function bossWhoosh({ seed, rate, seconds }) {
+  const white = whiteNoise(seed, rate);
+  const band = bandOf(250, 2200, rate);
+  return render(seconds, (t) => band(white()) * Math.sin((Math.PI * t) / seconds) ** 2, rate);
+}
+
+// A shot heard in a film: a crack, and a low push under it that falls an octave.
+function bossGun({ seed, rate }) {
+  const white = whiteNoise(seed, rate);
+  const band = bandOf(300, 6500, rate);
+  let phase = 0;
+  return render(0.5, (t) => {
+    phase += (2 * Math.PI * 95 * (0.5 + 0.5 * Math.exp(-t * 18))) / rate;
+    return (band(white()) * Math.exp(-t * 55) + 0.8 * Math.sin(phase) * Math.exp(-t * 16)) * Math.min(1, (0.5 - t) / 0.02);
+  }, rate);
+}
+
 writeWav("frame_death.wav", frameDeath());
 writeWav("frame_derez.wav", frameDerez(), 0.7);
 writeWav("lance_charge.wav", lanceCharge(), 0.6);
@@ -574,3 +840,28 @@ writeWav("windup_brute.wav", windUp({ seed: 311, seconds: 0.62, low: 62, high: 9
 writeWav("windup_bulwark.wav", windUp({ seed: 313, seconds: 0.68, low: 48, high: 74, grit: 1400, teeth: [6, 18], blow: 70, ring: 0.09 }), 0.7);
 writeWav("windup_skulker.wav", windUp({ seed: 317, seconds: 0.42, low: 130, high: 210, grit: 2600, teeth: [18, 44], blow: 180, ring: 0.035 }), 0.7);
 writeWav("windup_shade.wav", windUp({ seed: 331, seconds: 0.45, low: 88, high: 120, grit: 650, teeth: null, blow: 110, ring: 0.05 }), 0.7);
+
+// The bosses' samples: each is made and written at a rate of its own.
+function writeAt(rate, name, make, options, peak) {
+  writeWav(name, make({ ...options, rate }), peak, rate);
+}
+
+writeAt(8000, "boss_bed.wav", bossBed, { seed: 337, seconds: 4, edge: 0.8 }, 0.8);
+writeAt(8000, "boss_drone.wav", bossDrone, { seed: 347, seconds: 4, edge: 0.4 }, 0.8);
+writeAt(11025, "boss_boom_long.wav", bossBoom, { seed: 349, pitch: 50, long: 1.7 }, 0.89);
+writeAt(11025, "boss_boom_short.wav", bossBoom, { seed: 353, pitch: 64, long: 0.9 }, 0.89);
+writeAt(11025, "boss_knock.wav", bossKnock, { seed: 359 }, 0.89);
+writeAt(22050, "boss_clank_low.wav", bossClank, { seed: 367, pitch: 150, long: 1 }, 0.89);
+writeAt(22050, "boss_clank_high.wav", bossClank, { seed: 373, pitch: 420, long: 0.5 }, 0.89);
+writeAt(11025, "boss_scrape_low.wav", bossScrape, { seed: 379, pitch: 40, band: 30, rough: 6, seconds: 1, edge: 0.4 }, 0.8);
+writeAt(11025, "boss_scrape_high.wav", bossScrape, { seed: 383, pitch: 200, band: 45, rough: 14, seconds: 0.5, edge: 0.2 }, 0.8);
+writeAt(22050, "boss_hiss.wav", bossHiss, { seed: 389, low: 2000, high: 8000, seconds: 0.6, edge: 0.2 }, 0.8);
+writeAt(RATE, "boss_tick.wav", bossTick, { seed: 397, low: 2500, high: 8000, long: 0.008 }, 0.89);
+writeAt(22050, "boss_chip.wav", bossTick, { seed: 401, low: 400, high: 2800, long: 0.012 }, 0.89);
+writeAt(11025, "boss_step.wav", bossTick, { seed: 409, low: 70, high: 300, long: 0.03 }, 0.89);
+writeAt(11025, "boss_shrug.wav", bossTick, { seed: 419, low: 150, high: 700, long: 0.02 }, 0.89);
+writeAt(11025, "boss_growl.wav", bossGrowl, { seed: 421, pitch: 50, flutter: 5.5, seconds: 2, edge: 0.5 }, 0.8);
+writeAt(11025, "boss_swell.wav", bossSwell, { seed: 431, seconds: 0.9 }, 0.8);
+writeAt(11025, "boss_whoosh.wav", bossWhoosh, { seed: 433, seconds: 0.4 }, 0.8);
+writeAt(22050, "boss_gun.wav", bossGun, { seed: 439 }, 0.89);
+writeAt(11025, "boss_room.wav", bossRoom, { seed: 443, seconds: 1.3 }, 0.8);

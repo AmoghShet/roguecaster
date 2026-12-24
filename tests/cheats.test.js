@@ -33,7 +33,7 @@ function type(sim, word) {
 // 1. The table
 {
   const all = [...CHEAT_CODES, ...CHEATS].map((entry) => entry.sequence);
-  check("there is a code for each new weapon, the frame, the view, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,rapidfire,overhead,grenades,arrestor,ramrod,sighter,shade,mites,purge,warp,demo,nofog,breach,siege,gunline,hunt,swarm,mixed,unlockall,tutorial,resetall");
+  check("there is a code for each new weapon, the frame, the view, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,rapidfire,overhead,grenades,arrestor,ramrod,sighter,shade,mites,purge,warp,demo,nofog,breach,siege,gunline,hunt,swarm,mixed,unlockall,tutorial,resetall,themill,theswarf,thesala,opengate");
   check("none is longer than the typed buffer, digits and all", CHEATS.every((entry) => entry.sequence.length + (entry.digits || 0) <= MAX_CHEAT_SEQUENCE_LENGTH));
   check("no code is part of another", all.every((a) => all.every((b) => a === b || !b.includes(a))));
   // The keys a descent is played on (js/main.js): move, turn, call, grenades, knife, view, and
@@ -193,7 +193,10 @@ function type(sim, word) {
   check("the frame stands on floor", sim.canOccupyPoint(state.player.x, state.player.y, RC.data.constants.PLAYER_RADIUS));
   check("the save's deepest wave does not follow a code", state.deepestWave === 1);
 
-  // The same ground as a descent that fought its way there.
+  // The same ground as a descent that fought its way there. A boss's ground is kept with the
+  // annexes (sim/grounds.js); which hidden boss a descent has is its own draw.
+  const annexesOf = (each) => each.growth.blocks.filter((block) => !block.ground).length;
+  const capstoneGroundsOf = (each) => each.growth.blocks.filter((block) => block.ground && RC.data.bosses.BOSSES[block.ground].wave).map((block) => block.ground).join();
   const fought = startRun(7);
   fought.state.invincible = true;
   for (let i = 0; i < 60 * 600 && fought.state.wave < 12; i += 1) {
@@ -207,8 +210,8 @@ function type(sim, word) {
   check(
     "the same districts and as many annexes as a descent that fought its way to that wave",
     fought.state.wave === 12 && fought.state.arenaStages[fought.state.arenaStageIndex].district === state.arenaStages[state.arenaStageIndex].district &&
-      fought.state.growth.blocks.length === state.growth.blocks.length,
-    `fought ${fought.state.growth.blocks.length} annexes, begun ${state.growth.blocks.length}`,
+      annexesOf(fought.state) === annexesOf(state) && capstoneGroundsOf(fought.state) === capstoneGroundsOf(state),
+    `fought ${annexesOf(fought.state)} annexes, begun ${annexesOf(state)}`,
   );
 
   type(sim, "ironframe");
@@ -253,7 +256,7 @@ function type(sim, word) {
   sim.saveMetaProgress();
   sim.saveBestScore();
   sim.beginRun();
-  check("a new save owns nothing", Object.keys(LICENCES).every((id) => !sim.hasLicence(id)) && sim.getSealsOpen() === 0 && state.player.maxHealth === BASE_PLAYER_STATS.maxHealth);
+  check("a new save owns nothing", Object.keys(LICENCES).every((id) => !sim.hasLicence(id)) && sim.getSealsOpen() === 0 && state.player.maxHealth === BASE_PLAYER_STATS.maxHealth + RC.data.v3.TUNE.frameHealth);
 
   check("the unlock code is taken", type(sim, "unlockall") === true);
   check("every licence is owned", Object.keys(LICENCES).every((id) => sim.hasLicence(id)));
@@ -277,7 +280,7 @@ function type(sim, word) {
   sim.beginRun();
   check("the wipe code is taken", type(sim, "resetall") === true);
   check("no licence is owned", Object.keys(LICENCES).every((id) => !sim.hasLicence(id)));
-  check("no calibration is held", Object.keys(PERMANENT_UPGRADES).every((id) => state.persistentUpgrades[id] === 0) && state.player.maxHealth === BASE_PLAYER_STATS.maxHealth);
+  check("no calibration is held", Object.keys(PERMANENT_UPGRADES).every((id) => state.persistentUpgrades[id] === 0) && state.player.maxHealth === BASE_PLAYER_STATS.maxHealth + RC.data.v3.TUNE.frameHealth);
   check("the seals are sealed and none is set", sim.getSealsOpen() === 0 && sim.v3.save.seal === 0);
   check("the Archive is blank", cards.every((id) => !sim.hasRecord(id)));
   check("marks and bests are gone", state.bankedPoints === 0 && state.bestScore === 0 && state.deepestWave === 0);

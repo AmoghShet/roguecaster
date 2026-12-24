@@ -118,7 +118,7 @@ function seatAll(sim) {
 // 3. Overpressure
 {
   const sim = createSim(5, ["wagers"]);
-  refitAfter(sim, 4);
+  refitAfter(sim, 6);
   const state = sim.state;
   state.refit.offer = "overpressure";
   sim.toggleWager();
@@ -129,7 +129,7 @@ function seatAll(sim) {
   sim.skipBuffDraft();
   check("the next wave carries more threat", state.refit.live === "overpressure" && Math.abs(state.player.threatBudgetMultiplier - (1 + WAGERS.overpressure.threat)) < 1e-9);
   const plain = createSim(5);
-  refitAfter(plain, 4);
+  refitAfter(plain, 6);
   plain.skipBuffDraft();
   check("so it has more to kill", state.enemies.length > plain.state.enemies.length, `${state.enemies.length} against ${plain.state.enemies.length}`);
   clearWave(sim);
@@ -141,11 +141,11 @@ function seatAll(sim) {
   check("the wave after is back to normal", state.refit.live === null && state.player.threatBudgetMultiplier === 1);
 }
 
-// 4. Double Or Nothing
+// 4. Double Or Nothing (as the Overpressure above, wagered on wave 7: wave 5 is a capstone's)
 {
   const play = (spoil) => {
     const sim = createSim(6, ["wagers"]);
-    refitAfter(sim, 4);
+    refitAfter(sim, 6);
     const state = sim.state;
     state.refit.offer = "doubleOrNothing";
     sim.toggleWager();

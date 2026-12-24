@@ -131,10 +131,13 @@ function throws(action) {
     let worth = 0;
     for (let wave = 1; wave <= 6; wave += 1) {
       heavier += threatOf(sim) >= plainThreat[wave - 1] ? 1 : 0;
+      // A capstone's wave has no kills to pay for: its first kill pays a bounty of its own, which
+      // no seal raises (sim/bosses.js).
+      const capstone = sim.capstoneAt(state.wave) !== null;
       const before = state.bankedPoints;
-      worth += state.enemies.reduce((sum, enemy) => sum + enemy.points, 0);
+      worth += capstone ? 0 : state.enemies.reduce((sum, enemy) => sum + enemy.points, 0);
       clearWave(sim);
-      paid += state.bankedPoints - before;
+      paid += capstone ? 0 : state.bankedPoints - before;
       sim.skipBuffDraft();
     }
     check(`${seal.label}: every wave carries at least an unsealed wave's threat`, heavier === 6, `${heavier} of 6`);

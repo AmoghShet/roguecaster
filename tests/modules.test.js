@@ -14,6 +14,13 @@ const { STEP } = RC.sim;
 const { MODULES, MODULE_RULES, MODULE_REWORKS, LICENCES, FORMATIONS, ARRESTOR_RULES, RAM_RULES, getModule } = RC.data.v3;
 const { RUN_BUFF_DEFS, getRunBuffDisplayName } = RC.data.modules;
 const { RUN_BUFF_LANES, BASE_PLAYER_STATS, PLAYER_RADIUS } = RC.data.constants;
+const { TUNE, MODULE_GAINS } = RC.data.v3;
+// Each module's own numbers are checked with the difficulty levers neutral: no gain on what a
+// module gives, no health added to the frame. What the levers add is checked last.
+const LEVERS = { moduleGain: TUNE.moduleGain, frameHealth: TUNE.frameHealth, piercing: MODULE_GAINS.piercing };
+TUNE.moduleGain = 1;
+TUNE.frameHealth = 0;
+MODULE_GAINS.piercing = 1;
 const COUNTER = ["counterAggression", "counterSurvival", "counterUtility"];
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 
@@ -225,7 +232,7 @@ function hurt(sim, source) {
 // 5. What V3 adds to two of v1's
 {
   check("two of v1's are reworked, and say so on the card", Object.keys(MODULE_REWORKS).join() === "nanosplice,reservoirMesh" && getModule("nanosplice").summary !== RUN_BUFF_DEFS.nanosplice.summary && getModule("reservoirMesh").drawback === RUN_BUFF_DEFS.reservoirMesh.drawback);
-  check("every other one of v1's is v1's own", Object.keys(RUN_BUFF_DEFS).filter((id) => !MODULE_REWORKS[id]).every((id) => getModule(id) === RUN_BUFF_DEFS[id]));
+  check("every other one of v1's is v1's own", Object.keys(RUN_BUFF_DEFS).filter((id) => !MODULE_REWORKS[id]).every((id) => Object.keys(RUN_BUFF_DEFS[id]).every((key) => getModule(id)[key] === RUN_BUFF_DEFS[id][key])));
 
   const nano = seated("nanosplice");
   const frame = nano.state.player;
@@ -248,6 +255,23 @@ function hurt(sim, source) {
   check("Reservoir Mesh: a hit for under 8 does not stop regen", held.lastDamageAt === 0 && held.health < held.maxHealth);
   mesh.damagePlayer(8, null);
   check("a hit for 8 does", held.lastDamageAt === 20);
+}
+
+// 7. The difficulty levers (data/v3.js TUNE), back on: what a module gives is worth more, what
+// it takes is not, and the frame has more health.
+{
+  TUNE.moduleGain = LEVERS.moduleGain;
+  TUNE.frameHealth = LEVERS.frameHealth;
+  MODULE_GAINS.piercing = LEVERS.piercing;
+  const choke = seated("chokeChamber");
+  check("with the gain on, what a module gives is that much more", LEVERS.moduleGain > 1 && near(choke.getModuleShotScale(place(choke, "brute", 2)), 1 + 0.4 * LEVERS.moduleGain));
+  check("and what it takes is as it was", near(choke.getModuleShotScale(place(choke, "brute", 7)), 0.75));
+  const plates = seated("ablativePlates");
+  check("the frame's health is v1's, the lever's and the module's with its gain", plates.state.player.maxHealth === BASE_PLAYER_STATS.maxHealth + LEVERS.frameHealth + Math.round(22 * LEVERS.moduleGain), String(plates.state.player.maxHealth));
+  const classic = createSim(4, { classic: true });
+  classic.beginRun();
+  check("with classic on the frame's health is v1's", classic.state.player.maxHealth === BASE_PLAYER_STATS.maxHealth);
+  check("the Piercing Chamber's gain is its own, a whole number of hostiles", Number.isInteger(LEVERS.piercing) && LEVERS.piercing > 1);
 }
 
 report("modules");

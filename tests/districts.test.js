@@ -197,9 +197,13 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
   sim.on("districtOpened", (payload) => opened.push(payload));
   const foot = { x: state.player.x, y: state.player.y };
   toWave(sim, hall.wave);
-  check("at its wave the map grows to hold it", state.mapWidth === before.width + hall.width && state.mapHeight === Math.max(before.height, hall.height), `${state.mapWidth}x${state.mapHeight}`);
+  // The wave is a capstone's: the map holds its ground too (sim/grounds.js).
+  check("at its wave the map grows to hold it", state.mapWidth >= before.width + hall.width && state.mapHeight >= Math.max(before.height, hall.height), `${state.mapWidth}x${state.mapHeight}`);
   check("zones cover the new map", state.zones.length === state.mapWidth * state.mapHeight && state.zones.some((zone) => zone === 1));
-  check("it is announced once, as a first meeting", opened.length === 1 && opened[0].district.id === hall.id && opened[0].first && sim.hasRecord(`district:${hall.id}`));
+  check("it is not announced while the wave's capstone lives", opened.length === 0 && state.boss !== null);
+  state.boss.health = 0;
+  sim.step();
+  check("it is announced once the capstone is dead, as a first meeting", opened.length === 1 && opened[0].district.id === hall.id && opened[0].first && sim.hasRecord(`district:${hall.id}`));
   check("the frame is still on floor", sim.isFloorCell(Math.floor(state.player.x), Math.floor(state.player.y)) && Math.hypot(state.player.x - foot.x, state.player.y - foot.y) < state.mapWidth);
   check("hostiles and pickups are on floor", [...state.enemies, ...state.pickups].every((thing) => sim.isFloorCell(Math.floor(thing.x), Math.floor(thing.y))));
   check("the wave arrives within reach of the frame, not only in the hall", state.enemies.every((enemy) => Math.hypot(enemy.x - state.player.x, enemy.y - state.player.y) <= RC.data.v3.ARRIVAL_RULES.reach + 1));
@@ -211,11 +215,12 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
     toWave(sim, wave);
     sizes.push(hallFloor());
   }
-  check("it has grown each wave until it is whole", sizes[1] > sizes[0] && sizes[2] === sizes[1] && state.mapWidth === before.width + hall.width, sizes.join());
+  check("it has grown each wave until it is whole", sizes[1] > sizes[0] && sizes[2] === sizes[1] && state.mapWidth >= before.width + hall.width, sizes.join());
 
   const again = createSim(7);
   toWave(again, hall.wave);
-  check("the same seed builds the same hall", again.state.map.cells.every((cell, at) => cell === state.arenaStages[3].map.cells[at]));
+  const stageAt = again.state.arenaStageIndex;
+  check("the same seed builds the same hall", again.state.arenaStages[stageAt].map.cells.every((cell, at) => cell === state.arenaStages[stageAt].map.cells[at]));
 
   const off = createSim(7, false);
   toWave(off, hall.wave + 1);

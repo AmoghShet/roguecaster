@@ -13,8 +13,11 @@ const ROOT = path.resolve(__dirname, "..");
 const MAX_SOUND_BYTES = 2 * 1024 * 1024;
 
 require(path.join(ROOT, "js", "core", "namespace.js"));
+require(path.join(ROOT, "js", "core", "rng.js"));
 require(path.join(ROOT, "js", "data", "audio.js"));
 require(path.join(ROOT, "js", "data", "v3.js"));
+// The bosses' sounds are added to V3's table by a file of their own.
+require(path.join(ROOT, "js", "data", "boss-sounds.js"));
 const { AUDIO_LIBRARY } = globalThis.RC.data.audio;
 const { SOUNDS } = globalThis.RC.data.v3;
 
@@ -60,4 +63,4 @@ console.log(`${entries.length} sounds, ${totalBytes} bytes in, ${output.length} 
 }
 
 build(AUDIO_LIBRARY.sfx, "js/audio/sfx-data.js", "sfxData", "data/audio.js");
-build(SOUNDS, "js/audio/sfx-data-v3.js", "sfxDataV3", "data/v3.js");
+build(SOUNDS, "js/audio/sfx-data-v3.js", "sfxDataV3", "data/v3.js and data/boss-sounds.js");

@@ -49,15 +49,15 @@ function ownCast(block) {
 }
 
 // Where a cell of the Foundry's frame is in the grid now.
-function floorAt(state, cell) {
+function floorAt(state, cell, cells = state.map.cells) {
   const x = cell.x - state.arenaOriginX;
   const y = cell.y - state.arenaOriginY;
-  return x >= 0 && y >= 0 && x < state.mapWidth && y < state.mapHeight && state.map.cells[y * state.mapWidth + x] === 1;
+  return x >= 0 && y >= 0 && x < state.mapWidth && y < state.mapHeight && cells[y * state.mapWidth + x] === 1;
 }
 
 // Every floor cell that can be walked to from the frame.
-function reachedFloor(state) {
-  const { width, height, cells } = state.map;
+function reachedFloor(state, cells = state.map.cells) {
+  const { width, height } = state.map;
   const reached = new Uint8Array(width * height);
   const start = Math.floor(state.player.y) * width + Math.floor(state.player.x);
   const queue = [start];
@@ -76,14 +76,25 @@ function reachedFloor(state) {
   return reached;
 }
 
+// A boss's ground (sim/grounds.js) is kept with the annexes and is none of them.
+const annexesOf = (state) => state.growth.blocks.filter((block) => !block.ground);
+
+// The ground is read with every boss's door open: a shut one (a hidden boss's gate not yet
+// found, a fight under way) is wall in state.map and nowhere else.
 function soundGround(sim) {
   const state = sim.state;
   const { blocks } = state.growth;
+  const cells = state.map.cells.slice();
+  for (const ground of state.grounds.filter((each) => each.shut)) {
+    for (const cell of ground.block.gate) {
+      cells[(cell.y - state.arenaOriginY) * state.mapWidth + cell.x - state.arenaOriginX] = 1;
+    }
+  }
   const all = [...settledGround(state), ...blocks];
   const apart = all.every((a, i) => all.slice(i + 1).every((b) => !overlaps(a, b)));
-  const reached = reachedFloor(state);
-  const whole = state.map.cells.every((cell, at) => cell !== 1 || reached[at] === 1);
-  const joined = blocks.every((block) => block.doors.length > 0 && block.doors.every((door) => door.cut.every((cell) => floorAt(state, cell))));
+  const reached = reachedFloor(state, cells);
+  const whole = cells.every((cell, at) => cell !== 1 || reached[at] === 1);
+  const joined = blocks.every((block) => block.doors.length > 0 && block.doors.every((door) => door.cut.every((cell) => floorAt(state, cell, cells))));
   const zoned = blocks.every((block) => block.doors.every((door) => state.zones[(door.cut[1].y - state.arenaOriginY) * state.mapWidth + door.cut[1].x - state.arenaOriginX] === block.zone));
   return { apart, whole, joined, zoned };
 }
@@ -95,9 +106,9 @@ function soundGround(sim) {
   toWave(classic, GROWTH_RULES.firstWave + 1);
   check("classic: nothing grows", classic.state.growth.blocks.length === 0 && classic.state.arenaStages.length === 3);
   const sim = createSim(2);
-  const stagesAtStart = (sim.beginRun(), sim.state.arenaStages.length);
+  sim.beginRun();
   toWave(sim, GROWTH_RULES.firstWave - 1);
-  check("before its first wave there is no annex", sim.state.growth.blocks.length === 0 && sim.state.arenaStages.length === stagesAtStart);
+  check("before its first wave there is no annex", annexesOf(sim.state).length === 0);
 }
 
 // 2. The first annex
@@ -109,8 +120,8 @@ function soundGround(sim) {
   const state = sim.state;
   const before = { x: state.player.x + state.arenaOriginX, y: state.player.y + state.arenaOriginY, open: state.floorCells.length };
   toWave(sim, GROWTH_RULES.firstWave);
-  const [block] = state.growth.blocks;
-  check("the first is cast at its wave", state.growth.blocks.length === 1 && annexed.length === 1 && annexed[0].block === block);
+  const [block] = annexesOf(state);
+  check("the first is cast at its wave", annexesOf(state).length === 1 && annexed.length === 1 && annexed[0].block === block);
   check("against the Foundry, the only ground fully open by then", block.zone === 0 && block.cast === "foundry" && block.doors.every((door) => door.to === "foundry") && block.ring === 1);
   check("its sides are the rules' sizes", [block.width, block.height].every((side) => [...GROWTH_RULES.along, ...GROWTH_RULES.depth].includes(side)));
   check("it adds floor", state.floorCells.length > before.open && annexed[0].cells.length > 20);
@@ -140,9 +151,9 @@ function soundGround(sim) {
       sim.skipBuffDraft();
       const each = soundGround(sim);
       sound = sound && each.apart && each.whole && each.joined && each.zoned;
-      counts[state.wave] = state.growth.blocks.length;
+      counts[state.wave] = annexesOf(state).length;
       if (state.wave < GROWTH_RULES.mixedFromWave) {
-        mixedEarly = mixedEarly || state.growth.blocks.some((block) => block.cast !== ownCast(block));
+        mixedEarly = mixedEarly || annexesOf(state).some((block) => block.cast !== ownCast(block));
       }
     }
     const tag = `seed ${seed}:`;
@@ -179,11 +190,11 @@ function soundGround(sim) {
   const sim = createSim(7);
   toWave(sim, 39);
   const state = sim.state;
-  check("the cap is reached", state.growth.blocks.length === GROWTH_RULES.cap);
+  check("the cap is reached", annexesOf(state).length === GROWTH_RULES.cap);
   const frameX = () => state.player.x + state.arenaOriginX;
   const frameY = () => state.player.y + state.arenaOriginY;
   // Stand in an annex, well inside it.
-  const home = state.growth.blocks[5];
+  const home = annexesOf(state)[5];
   const spot = state.floorCells.find((cell) => {
     const x = cell.x + state.arenaOriginX;
     const y = cell.y + state.arenaOriginY;
@@ -191,7 +202,7 @@ function soundGround(sim) {
   });
   state.player.x = spot.x + 0.5;
   state.player.y = spot.y + 0.5;
-  const shapes = new Map(state.growth.blocks.map((block) => [block.id, { rect: [block.x, block.y, block.width, block.height], doors: JSON.stringify(block.doors), cells: block.cells.slice() }]));
+  const shapes = new Map(annexesOf(state).map((block) => [block.id, { rect: [block.x, block.y, block.width, block.height], doors: JSON.stringify(block.doors), cells: block.cells.slice() }]));
   const recast = [];
   sim.on("groundRecast", (payload) => recast.push(payload.block));
   const stood = { x: frameX(), y: frameY() };
@@ -202,12 +213,12 @@ function soundGround(sim) {
   check("never the one the frame stands in", block !== home && Math.abs(frameX() - stood.x) < 1e-9 && Math.abs(frameY() - stood.y) < 1e-9);
   check("it keeps its outline and its doors", JSON.stringify([block.x, block.y, block.width, block.height]) === JSON.stringify(was.rect) && JSON.stringify(block.doors) === was.doors);
   check("and has a new inside", block.cells.some((cell, at) => cell !== was.cells[at]));
-  check("nothing else changes", state.growth.blocks.every((each) => each === block || each.cells.every((cell, at) => cell === shapes.get(each.id).cells[at])));
+  check("nothing else changes", annexesOf(state).every((each) => each === block || each.cells.every((cell, at) => cell === shapes.get(each.id).cells[at])));
   const sound = soundGround(sim);
   check("the ground is still sound", sound.apart && sound.whole && sound.joined);
   check("it is one of the nearest to the frame", (() => {
     const away = (each) => Math.hypot(Math.max(each.x - stood.x, 0, stood.x - (each.x + each.width)), Math.max(each.y - stood.y, 0, stood.y - (each.y + each.height)));
-    const nearer = state.growth.blocks.filter((each) => away(each) > GROWTH_RULES.keepClear && away(each) < away(block));
+    const nearer = annexesOf(state).filter((each) => away(each) > GROWTH_RULES.keepClear && away(each) < away(block));
     return nearer.length < GROWTH_RULES.recastNearest;
   })());
   check("it is told as a recast", DISTRICT_COPY.recast("Slag Deep") === "Slag Deep: annex recast" && state.newGround !== null && state.newGround.cells.length > 0);
@@ -221,7 +232,7 @@ function soundGround(sim) {
   for (const sim of [first, second, other]) {
     toWave(sim, 30);
   }
-  const shape = (sim) => JSON.stringify(sim.state.growth.blocks.map((block) => [block.zone, block.cast, block.x, block.y, block.width, block.height, block.doors]));
+  const shape = (sim) => JSON.stringify(annexesOf(sim.state).map((block) => [block.zone, block.cast, block.x, block.y, block.width, block.height, block.doors]));
   check("seed 11 reproduces", shape(first) === shape(second) && first.state.map.cells.every((cell, at) => cell === second.state.map.cells[at]));
   check("and differs from seed 12", shape(first) !== shape(other));
 }
@@ -234,7 +245,7 @@ function soundGround(sim) {
     try {
       toWave(sim, 44);
       const sound = soundGround(sim);
-      if (!sound.apart || !sound.whole || !sound.joined || sim.state.growth.blocks.length !== GROWTH_RULES.cap) {
+      if (!sound.apart || !sound.whole || !sound.joined || annexesOf(sim.state).length !== GROWTH_RULES.cap) {
         failed = `seed ${seed} is unsound at wave 44`;
       }
     } catch (error) {
