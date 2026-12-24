@@ -3278,3 +3278,11 @@ NOT DONE: first-time notes for bosses; Archive models for Swarf and Salamander; 
 - Pictures for the owner: screenshots/bosses-round-2.jpg (untracked).
 - NOT PUBLISHED. The test site still has the build from before this round. To refresh: the recipe in BUILD LOG 3 (worktree scratchpad/pub, branch pub-bosses), on the owner's word only.
 - OPEN, for the owner: the roster order is mine (Assay 20 and Die 25 both in the Synod Vault; Hunter to 30); the Riser's harder hits make it a bigger wall for the script (72-80% of frames that reach it die to it); nothing past wave 15 is measured (the script wades the Salamander's lake); all sound unheard.
+
+## 2026-12-24 16:12  TEST SITE REFRESHED on the owner's word ("Refresh test site")
+
+- origin/main a778517 -> 3dfc4d0: one commit, 30 files changed, all under bosses/ (index.html, js, styles from depth at 2b76eb1; bosses/index.html itself is byte-for-byte what it was). Worktree scratchpad/pub, branch pub-bosses.
+- Before the push, the built folder was served from the worktree on 8767 and booted in the Browser pane: every request 200, no console error, 127 scripts from the folder, own save keys; wave 5 -> "The Riser waits / Walk through its gate" -> gate -> film -> held Space skipped it -> bar "The Riser" -> health gone -> "Quench Hall opened", zones 0 and 1; the Mill through its gate with two marks on its bar.
+- Live, about 60 s after the push: all 129 files under bosses/ byte-identical to the push; root index.html, styles/main.css, js/main.js, js/data/v3.js, manifest.webmanifest identical to 7ce4f4f. The live page boots with 127 scripts from the folder, the new roster (riser 5, blackheat 10, salamander 15, assay 20, die 25; swarf and mill hidden), its own save, no error; warp to 15 -> "The Salamander waits" -> gate -> film -> fight with its bar.
+- The 8767 server is stopped. depth itself is still NOT pushed (36 commits ahead of origin/main).
+- Codes for the owner: warp05 / warp10 / warp15 / warp20 / warp25, themill, theswarf, opengate (now also puts the frame through a waiting capstone's gate), ironframe. thesala is gone.
