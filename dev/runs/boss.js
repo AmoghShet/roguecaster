@@ -1,6 +1,6 @@
 // Dev only. A boss as the game has it: its film, or its fight.
 //   dev/shot.html?run=boss&ui=off&seed=7&boss=riser&film=<frames>[&step=2]   the film, a picture every `step` frames
-//   dev/shot.html?run=boss&seed=7&boss=riser&hold=<seconds>   the page as it stands that far into the film
+//   dev/shot.html?run=boss&seed=7&boss=riser&still=<seconds>[&touch=1]   the page as it stands that far into the film
 //   dev/shot.html?run=boss&ui=off&seed=7&boss=riser&fight=<seconds>[&every=<seconds>][&view=over][&walk=0|line][&at=<f>,<s>][&kill=<seconds>]
 //       the fight: the frame walks a square round its start and fires at whatever of the boss can be hit;
 //       a picture every `every` seconds. kill: its health is gone that far in, and the pictures go on as it dies
@@ -49,9 +49,15 @@ RCDEV.runs.boss = async function (api, params) {
     const ground = sim.groundOf(id);
     throw new Error(`${rules.label} never came: wave ${state.wave}, running ${state.running}, paused ${state.paused}, pick ${state.awaitingBuffPick}, muster ${sim.isMustering()}, ground ${ground ? `shut ${ground.shut}, in ${sim.inGround(ground, state.player.x, state.player.y)}` : "none"}, hidden ${state.hidden}, met ${state.metBosses}`);
   }
-  // &hold=<seconds> leaves the page as it stands that far into the film, for a picture of the whole page.
-  if (params.hold) {
-    api.pump(Math.round(Number(params.hold) * 60));
+  // &still=<seconds> leaves the page as it stands that far into the film, for a picture of the
+  // whole page (&hold=<seconds> does the same; dev/phone.html has a `hold` of its own).
+  // &touch=1: the page has been touched, so it speaks in touch's words.
+  if (params.touch) {
+    document.getElementById("frame").dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
+  }
+  const still = Number(params.still || params.hold);
+  if (still) {
+    api.pump(Math.round(still * 60));
     return;
   }
   const frames = Number(params.film || 0);
@@ -113,5 +119,34 @@ RCDEV.runs.boss = async function (api, params) {
     if (tick % Math.round(every * 60) === 0) {
       api.capture(`${(tick / 60).toFixed(1)} s`);
     }
+  }
+  // &opened=<seconds>: once it is dead, the frame is put on the floor of the district its death opened
+  // (the newest there is), looking down the longest view from there, and that is pictured.
+  if (params.opened && !state.boss) {
+    // As in play: the wave ends, its refit is closed, and the next wave is on its way.
+    for (let guard = 0; guard < 400 && !state.awaitingBuffPick; guard += 1) {
+      api.pump(1);
+    }
+    sim.acknowledgeDirective();
+    sim.skipBuffDraft();
+    state.invincible = true;
+    api.pump(30);
+    const newest = Math.max(...state.zones);
+    const cells = state.floorCells.filter((cell) => state.zones[cell.y * state.mapWidth + cell.x] === newest && !sim.isSlagCell(cell.x, cell.y));
+    const cell = cells[Math.floor(cells.length / 2)];
+    state.player.x = cell.x + 0.5;
+    state.player.y = cell.y + 0.5;
+    let best = { distance: 0, angle: 0 };
+    for (let i = 0; i < 32; i += 1) {
+      const angle = (i / 32) * Math.PI * 2;
+      const { distance } = sim.castRay(angle);
+      if (distance > best.distance) {
+        best = { distance, angle };
+      }
+    }
+    state.player.angle = best.angle;
+    // Walls that the opening dropped are still sinking for a while (render/world.js).
+    api.pump(Math.round(Number(params.opened) * 60));
+    api.capture(`after the kill: zone ${newest}, ${RC.data.v3.DISTRICTS[newest].label}, ${cells.length} cells of it open`);
   }
 };

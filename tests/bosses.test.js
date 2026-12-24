@@ -297,6 +297,23 @@ function fight(sim, seconds) {
   check("a second hit on it in the same instant, as a module's echo makes, is nothing (it was a fatal error)", !threw && echo === 0 && state.boss.health === before - ASSAY_RULES.castHealth);
 }
 
+// 4c. The Black Heat is long: its head and its tail can be hit, not only its middle
+{
+  const { BLACKHEAT_RULES } = RC.data.bosses;
+  const sim = meet("blackheat", 4);
+  const state = sim.state;
+  for (let i = 0; i < 200 && state.boss.phase !== "fight"; i += 1) {
+    sim.step();
+  }
+  const own = state.boss.own;
+  const along = (body) => (body.x - own.body.x) * Math.cos(own.angle) + (body.y - own.body.y) * Math.sin(own.angle);
+  const across = (body) => Math.abs(-(body.x - own.body.x) * Math.sin(own.angle) + (body.y - own.body.y) * Math.cos(own.angle));
+  check("it has a body at its head and one at its tail, along the way it faces", own.ends.length === 2 && state.enemies.filter((enemy) => enemy.boss).length === 3 && along(own.ends[0]) > 0.3 && along(own.ends[1]) < -0.3 && own.ends.every((end) => across(end) < 1e-6 && end.size === BLACKHEAT_RULES.endSize));
+  const before = state.boss.health;
+  const taken = sim.hurt(own.ends[0], 25, "rifle") + sim.hurt(own.ends[1], 25, "rifle");
+  check("a hit on either is a hit on it", taken === 50 && state.boss.health === before - 50);
+}
+
 // 5. Ground that changes in a fight is the fight's own, and is put back
 {
   const sim = meet("die", 4);

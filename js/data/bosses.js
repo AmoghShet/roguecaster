@@ -12,6 +12,7 @@
   //   bounty   marks banked the first time a save kills each
   //   hidden   how many hidden bosses a descent has
   //   hitShown seconds a hit shows on a boss's body and on its bar
+  //   skipHold seconds the one skip control is held to skip a film
   const BOSS_RULES = {
     settle: 1.5,
     lance: 8,
@@ -19,6 +20,7 @@
     bounty: { riser: 60, blackheat: 120, salamander: 180, assay: 240, die: 300, swarf: 220, mill: 220 },
     hidden: 1,
     hitShown: 0.09,
+    skipHold: 5,
   };
 
   // The sets a boss's ground is built from, as rows: "#" wall, "." floor, "~" slag. `hall` is the
@@ -94,10 +96,10 @@
   //   death    seconds it takes to die once its health is gone
   const BOSSES = {
     riser: { label: "The Riser", wave: 5, set: "hall", spot: [17, 9], way: [1, 0], door: [0, 9], zone: "foundry", health: 1300, death: 3.2 },
-    blackheat: { label: "The Black Heat", wave: 10, set: "hall", spot: [13, 13], way: [1, 0], door: [0, 13], zone: "quenchHall", health: 3200, death: 3.6 },
+    blackheat: { label: "The Black Heat", wave: 10, set: "hall", spot: [13, 13], way: [1, 0], door: [0, 13], zone: "quenchHall", health: 1900, death: 3.6 },
     salamander: { label: "The Salamander", wave: 15, set: "lake", spot: [7, 5], way: [1, 0], door: [0, 6], zone: "slagDeep", health: 2200, death: 3.6 },
-    assay: { label: "The Assay", wave: 20, set: "hall", spot: [9, 17], way: [1, 0], door: [19, 20], zone: "synodVault", health: 4200, death: 3.0 },
-    die: { label: "The Die", wave: 25, set: "hall", spot: [19, 9], way: [-1, 0], door: [0, 9], zone: "synodVault", health: 2600, death: 3.4 },
+    assay: { label: "The Assay", wave: 20, set: "hall", spot: [9, 17], way: [1, 0], door: [19, 20], zone: "synodVault", health: 1600, death: 3.0 },
+    die: { label: "The Die", wave: 25, set: "hall", spot: [19, 9], way: [-1, 0], door: [0, 9], zone: "synodVault", health: 1400, death: 3.4 },
     swarf: { label: "The Swarf", fromWave: 12, set: "room", spot: [5, 3], way: [1, 0], door: [15, 3], zone: "foundry", health: 2400, death: 2.8 },
     mill: { label: "The Mill", fromWave: 9, set: "gallery", spot: [2, 1], way: [1, 0], door: [9, 2], zone: "foundry", health: 900, death: 3.2 },
   };
@@ -119,8 +121,10 @@
   // strikes what is within `lunge.reach` of it. Every other time it first goes cold and comes
   // round to the frame's back, `cold.away` cells off. A frame within `swipe.within` of it when it
   // is not running gets a swipe, `swipe.warn` seconds after it rears.
+  // It is long: beside the body at its middle it has one at its head and one at its tail,
+  // `ends` cells along the way it faces and `endSize` wide, so that a shot at any of it lands.
   const BLACKHEAT_RULES = {
-    size: 0.6, clear: 0.5, warn: 1.2, recover: 0.9,
+    size: 0.6, clear: 0.5, warn: 1.2, recover: 0.9, ends: [0.85, -0.8], endSize: 0.5,
     stalk: { speed: 2.0, radius: 5, time: [1.6, 3.0] },
     lunge: { speed: 9, reach: 0.8, strike: 56, most: 11 },
     cold: { speed: 5.5, away: [4, 6], most: 3 },
@@ -249,8 +253,15 @@
     waitsStatus(label, district) {
       return `${label} waits behind its gate in ${district}. The wave begins when you walk in.`;
     },
-    // In the lower bar of a film, once anything is pressed.
-    skip: { keys: "Hold any key to skip", touch: "Hold to skip", pad: "Hold any button to skip" },
+    // Beside a film, for as long as it plays: the one control that skips it, by the controls in
+    // use (a controller's by its button's name).
+    skip: {
+      keys: "Hold Space to skip",
+      touch: "Hold here to skip",
+      pad(names) {
+        return `Hold ${names.bottom} to skip`;
+      },
+    },
     // The Archive's line under a boss's name, and what stands in for an unmet one.
     meta(rules) {
       return rules.wave ? `Capstone • wave ${rules.wave}` : `Hidden • behind a gate, from wave ${rules.fromWave}`;

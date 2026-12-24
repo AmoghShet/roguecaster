@@ -532,6 +532,51 @@ RCDEV.runs.upright = async function (api, params) {
   api.pump(120);
   check("the end of a run is on the handheld", state.overlayMode === "gameover" && menuFaults() === "", menuFaults() || `${node("#overlayHint").offsetHeight} px of news, ${tallest()}`);
 
+  // A boss's film (js/ui/film.js): the pad's own controls are away, and the one control that
+  // skips the film stands in their place.
+  sim.returnToMainMenu();
+  sim.beginRunWithHidden("mill");
+  for (let guard = 0; guard < 40 && !state.grounds.some((ground) => ground.boss === "mill"); guard += 1) {
+    if (state.overlayMode === "directive") {
+      sim.acknowledgeDirective();
+    }
+    if (state.awaitingBuffPick) {
+      sim.skipBuffDraft();
+    }
+    api.pump(2);
+  }
+  api.pump(10);
+  sim.enterGate();
+  api.pump(5);
+  {
+    const { bosses } = RC.debug.scene;
+    const skip = node(".film-skip");
+    const filled = () => Number(getComputedStyle(document.documentElement).getPropertyValue("--film-skip"));
+    const rect = skip.getBoundingClientRect();
+    check("a boss's film plays when the frame walks in", bosses.filming);
+    check("its skip control is in the pad's place, a thumb's size, and is what a finger there lands on", within(rect, box("#deckPad")) && rect.height >= 44 && rect.width >= 150 && skip.contains(document.elementFromPoint(...centre(skip))), `${Math.round(rect.width)} by ${Math.round(rect.height)}`);
+    check("it says what to do", skip.textContent.trim() === "Hold here to skip", skip.textContent.trim());
+    check("the pad's own controls are away for the film", ["#deckStick", "#deckWheel", ".deck-face", ".deck-keys"].every((selector) => getComputedStyle(node(selector)).visibility === "hidden"));
+    down(61, ...centre(node("#game")));
+    api.pump(180);
+    up(61);
+    check("a finger on the picture is not a skip", bosses.filming && filled() === 0);
+    down(62, ...centre(skip));
+    api.pump(60);
+    const part = filled();
+    up(62);
+    api.pump(2);
+    check("held, its bar fills; let go, it empties", part > 0.1 && filled() === 0, `${part.toFixed(2)}, then ${filled().toFixed(2)}`);
+    const hold = RC.data.bosses.BOSS_RULES.skipHold;
+    down(63, ...centre(skip));
+    api.pump(Math.round(hold * 60) - 6);
+    check("short of the full hold the film still plays", bosses.filming && filled() > 0.9, filled().toFixed(2));
+    api.pump(12);
+    up(63);
+    check("held for the full hold, the film is skipped and the fight begins", !bosses.filming && state.boss !== null && state.boss.phase !== "film");
+    check("the pad's controls are back, and the skip control is gone", getComputedStyle(node("#deckStick")).visibility === "visible" && getComputedStyle(skip).display === "none");
+  }
+
   const failed = report.filter((line) => line.startsWith("FAIL")).length;
   // Failures first: the report is longer than a phone's page.
   report.sort((a, b) => b.startsWith("FAIL") - a.startsWith("FAIL"));

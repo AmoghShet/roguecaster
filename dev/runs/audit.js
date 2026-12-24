@@ -564,6 +564,86 @@ RCDEV.runs.audit = async function (api, params) {
   }
   sim.returnToMainMenu();
 
+  // 3c3. A film (js/ui/film.js): its one skip control is on show, off the picture, and is the
+  // only thing that skips it. The Mill's film is the longest, with room for all of this.
+  wipe();
+  sim.tell("prompts");
+  sim.beginRunWithHidden("mill");
+  for (let guard = 0; guard < 40 && !state.grounds.some((ground) => ground.boss === "mill"); guard += 1) {
+    if (state.overlayMode === "directive") {
+      sim.acknowledgeDirective();
+    }
+    if (state.awaitingBuffPick) {
+      sim.skipBuffDraft();
+    }
+    api.pump(2);
+  }
+  api.pump(10);
+  sim.enterGate();
+  api.pump(5);
+  scene = "a film: its skip control";
+  scenes.push(scene);
+  {
+    const { bosses } = RC.debug.scene;
+    const skip = q(".film-skip");
+    const filled = () => Number(getComputedStyle(document.documentElement).getPropertyValue("--film-skip"));
+    const press = (target, type, id) => target.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: params.touch ? "touch" : "mouse", bubbles: true, cancelable: true }));
+    const key = (type, code, repeat) => document.body.dispatchEvent(new KeyboardEvent(type, { code, key: code === "Space" ? " " : "w", repeat, bubbles: true }));
+    if (!bosses.filming) {
+      report("film: no film plays when the frame walks in to a boss");
+    }
+    const box = skip.getBoundingClientRect();
+    const stage = document.getElementById("stage").getBoundingClientRect();
+    const barTop = stage.bottom - stage.height * 0.0926;
+    if (getComputedStyle(skip).display === "none" || box.width < 80 || box.height < 12) {
+      report("film: the skip control is not on show");
+    }
+    if (box.left < stage.left || box.right > stage.right || box.bottom > stage.bottom + 0.5 || box.top < barTop - 0.5) {
+      report(`film: the skip control is not inside the lower bar (${Math.round(box.top - barTop)} px above it, ${Math.round(stage.bottom - box.bottom)} px off its foot)`);
+    }
+    const said = skip.textContent.trim();
+    if (said !== (params.touch ? "Hold here to skip" : "Hold Space to skip")) {
+      report(`film: the skip control says "${said}"`);
+    }
+    // What is not the control: a press on the picture, a key that walks, each held three seconds.
+    press(document.getElementById("game"), "pointerdown", 41);
+    api.pump(180);
+    press(document.getElementById("game"), "pointerup", 41);
+    key("keydown", "KeyW", false);
+    for (let i = 0; i < 180; i += 1) {
+      key("keydown", "KeyW", true);
+      api.pump(1);
+    }
+    key("keyup", "KeyW", false);
+    if (!bosses.filming || filled() > 0) {
+      report("film: something other than its skip control skipped the film, or filled its bar");
+    }
+    // The control itself: its bar fills while it is held, empties when it is let go, and the film is skipped at the full hold.
+    const hold = RC.data.bosses.BOSS_RULES.skipHold;
+    press(skip, "pointerdown", 42);
+    api.pump(60);
+    const part = filled();
+    press(window, "pointerup", 42);
+    api.pump(2);
+    if (!(part > 0.1) || filled() !== 0) {
+      report(`film: the bar does not fill while the control is held and empty when it is let go (${part.toFixed(2)}, then ${filled().toFixed(2)})`);
+    }
+    key("keydown", "Space", false);
+    api.pump(Math.round(hold * 60) - 6);
+    if (!bosses.filming || !(filled() > 0.9)) {
+      report("film: Space held short of the full hold skipped the film, or did not fill the bar");
+    }
+    api.pump(12);
+    key("keyup", "Space", false);
+    if (bosses.filming || !state.boss || state.boss.phase === "film") {
+      report("film: Space held for the full hold did not skip the film");
+    }
+    if (getComputedStyle(skip).display !== "none") {
+      report("film: the skip control is still on show after the film");
+    }
+  }
+  sim.returnToMainMenu();
+
   // 3d. Held in an Arrestor's ring for the first time: its two notes, one after the other.
   wipe();
   sim.tell("prompts");
