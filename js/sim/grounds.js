@@ -52,7 +52,8 @@
     const boss = BOSSES[bossId];
     const settled = settledGround(state);
     const taken = [...settled, ...growth.blocks];
-    const hosts = [...settled.filter((block) => block.open), ...growth.blocks];
+    // Never against another boss's ground: a hidden one is shut, and its door is not a way through.
+    const hosts = [...settled.filter((block) => block.open), ...growth.blocks.filter((block) => !block.ground)];
     for (const turns of rng.shuffle([0, 1, 2, 3])) {
       const set = turnSet(SETS[boss.set], turns);
       const [doorX, doorY] = set.place(...boss.door);

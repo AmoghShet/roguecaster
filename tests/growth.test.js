@@ -95,7 +95,9 @@ function soundGround(sim) {
   const reached = reachedFloor(state, cells);
   const whole = cells.every((cell, at) => cell !== 1 || reached[at] === 1);
   const joined = blocks.every((block) => block.doors.length > 0 && block.doors.every((door) => door.cut.every((cell) => floorAt(state, cell, cells))));
-  const zoned = blocks.every((block) => block.doors.every((door) => state.zones[(door.cut[1].y - state.arenaOriginY) * state.mapWidth + door.cut[1].x - state.arenaOriginX] === block.zone));
+  // A boss's ground is built against nothing but ordinary ground, and nothing is built against it.
+  const alone = blocks.every((block) => block.doors.every((door) => !String(door.to).startsWith("ground:")) && (!block.ground || block.doors.length === 1));
+  const zoned = alone && blocks.every((block) => block.doors.every((door) => state.zones[(door.cut[1].y - state.arenaOriginY) * state.mapWidth + door.cut[1].x - state.arenaOriginX] === block.zone));
   return { apart, whole, joined, zoned };
 }
 

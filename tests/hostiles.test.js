@@ -761,11 +761,12 @@ function ringRun(seed = 12, wave = 12) {
     sim.beginRun();
     const state = sim.state;
     const start = { x: state.player.x + state.arenaOriginX, y: state.player.y + state.arenaOriginY };
-    toWave(sim, 13);
-    // The last capstone's fight left the frame deep in that boss's hall, a minute's walk for an
-    // Arrestor: it is put back where the descent began.
+    toWave(sim, 12);
+    // The last capstone's fight left the frame deep in that boss's hall. It is put back where
+    // the descent began before the wave is cast, so that the wave lands round it there.
     state.player.x = start.x - state.arenaOriginX;
     state.player.y = start.y - state.arenaOriginY;
+    toWave(sim, 13);
     state.invincible = true;
     let thrown = 0;
     let closed = 0;
