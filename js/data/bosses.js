@@ -18,7 +18,7 @@
     katana: 6,
     bounty: { riser: 60, blackheat: 120, salamander: 180, assay: 240, die: 300, swarf: 220, mill: 220 },
     hidden: 1,
-    hitShown: 0.16,
+    hitShown: 0.09,
   };
 
   // The sets a boss's ground is built from, as rows: "#" wall, "." floor, "~" slag. `hall` is the
@@ -234,9 +234,6 @@
     forecast(label) {
       return label;
     },
-    banner(label) {
-      return label.toUpperCase();
-    },
     status(label) {
       return `${label}.`;
     },
@@ -245,10 +242,10 @@
     },
     gate: "A gate opens. Something is behind it.",
     // The plate that stands where the wave's clock would, while a capstone waits for the frame.
-    waitsPlate: "Its gate is open",
-    waits(label) {
-      return `${label} // walk in`;
+    waitsPlate(label) {
+      return `${label} waits`;
     },
+    waits: "Walk through its gate",
     waitsStatus(label, district) {
       return `${label} waits behind its gate in ${district}. The wave begins when you walk in.`;
     },

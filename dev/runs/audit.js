@@ -219,7 +219,7 @@ RCDEV.runs.audit = async function (api, params) {
   }
 
   // The HUD in play: its plates, notices and touch controls must not lie on one another.
-  const HUD_BLOCKS = [".hud-strip", "#twistTag", "#groundTag", "#slagTag", "#minimapFrame", "#vitals", ".hud-rig", "#controlPrompt", "#statusCopy", "#banner .banner-plate", "#hunterBand span", ".touch-button"];
+  const HUD_BLOCKS = [".hud-strip", "#twistTag", "#relayTag", "#slagTag", "#minimapFrame", "#vitals", ".hud-rig", "#controlPrompt", "#statusCopy", "#banner .banner-plate", "#hunterBand span", ".touch-button", "#bossBar"];
   function checkHud(label) {
     scene = label;
     scenes.push(label);
@@ -524,6 +524,38 @@ RCDEV.runs.audit = async function (api, params) {
   for (const frames of [3, 30, 150]) {
     api.pump(frames);
     checkHud(`hud, first wave, after ${frames} more frames`);
+  }
+  sim.returnToMainMenu();
+
+  // 3c2. A capstone: its plate while it waits, and its bar while it is fought, with the longest
+  // status line and a banner up under it, and the frame wading slag so that plate is up too.
+  wipe();
+  sim.tell("prompts");
+  sim.beginRunAt(15);
+  for (let guard = 0; guard < 9 && state.awaitingBuffPick; guard += 1) {
+    sim.skipBuffDraft();
+  }
+  api.pump(30);
+  if (state.awaited !== "salamander") {
+    report("boss: wave 15's capstone does not wait");
+  }
+  checkHud("hud, a capstone waits behind its gate");
+  sim.enterGate();
+  api.pump(3);
+  RC.debug.scene.bosses.skip();
+  state.invincible = true;
+  api.pump(120);
+  {
+    const slag = state.floorCells.find((cell) => sim.isSlagCell(cell.x, cell.y) && sim.inGround(state.boss.ground, cell.x + 0.5, cell.y + 0.5));
+    state.player.x = slag.x + 0.5;
+    state.player.y = slag.y + 0.5;
+    sim.updateStatus(RC.data.bosses.BOSS_COPY.waitsStatus("The Black Heat", "Quench Hall"));
+    sim.showBanner("LANCE RIGGED");
+    api.pump(12);
+    checkHud("hud, a boss fought: its bar, a banner, a status line, the slag plate");
+    if (document.getElementById("bossBar").classList.contains("hidden")) {
+      report("boss: no bar is up while a boss is fought");
+    }
   }
   sim.returnToMainMenu();
 

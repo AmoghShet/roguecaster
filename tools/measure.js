@@ -109,7 +109,7 @@ function playRun(seed, options) {
   const cellKey = (x, y) => Math.floor(y) * state.mapWidth + Math.floor(x);
   const sockets = () => RUN_BUFF_LANES.map((lane) => (state.runBuffs[lane] ? state.runBuffs[lane].id : "-"));
 
-  sim.on("waveStarted", ({ wave }) => {
+  const openWave = ({ wave }) => {
     if (options.heal) {
       state.player.health = state.player.maxHealth;
     }
@@ -187,7 +187,15 @@ function playRun(seed, options) {
       died: false,
     };
     waves.push(current);
+  };
+  sim.on("waveStarted", (event) => {
+    if (!current || current.wave !== event.wave) {
+      openWave(event);
+    }
   });
+  // A capstone's wave is come to before it begins (sim/bosses.js): what the frame takes on its
+  // way to the gate is that wave's.
+  sim.on("bossAwaits", () => openWave({ wave: state.wave }));
   sim.on("cacheOpened", () => {
     current.cacheOpened = 1;
   });

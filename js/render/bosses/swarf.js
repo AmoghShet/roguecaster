@@ -151,22 +151,47 @@
     // In a fight (sim/bosses/swarf.js): as many filings as it has health left, turning about
     // where it is; what was cut away lying where it fell; and the line it will go down.
     const RULES = RC.data.bosses.SWARF_RULES;
+    const COLD = [0.36, 0.36, 0.41];
+    // Seconds a filing cut away takes to fly off and fall, and seconds it lies glowing after.
+    const FLY = 0.45;
+    const COOL = 1.4;
     const fallen = [];
+
+    // What has been cut away: each filing flies off white-hot the way the shot was going, falls,
+    // and lies where it fell, cooling. `sunk` (0 to 1) takes them all down into the floor.
+    function litter(time, sunk) {
+      for (const piece of fallen) {
+        const age = time - piece.at;
+        const flying = clamp(age / FLY, 0, 1);
+        const heat = clamp(1 - (age - FLY) / COOL, 0, 1);
+        const x = piece.fromX + (piece.x - piece.fromX) * flying;
+        const z = piece.fromY + (piece.y - piece.fromY) * flying;
+        const y = flying < 1 ? piece.high * (1 - flying) + 1.4 * flying * (1 - flying) : 0.012;
+        const reach = piece.size * 1.3 * (1 - sunk);
+        const color = [mix(0.3, 1, heat), mix(0.3, 0.7, heat), mix(0.34, 0.3, heat)];
+        beam(x - Math.cos(piece.turn) * reach, y, z - Math.sin(piece.turn) * reach, x + Math.cos(piece.turn) * reach, y, z + Math.sin(piece.turn) * reach, piece.size * 0.3, color, 1.6 * heat, piece.size * 0.2);
+      }
+    }
+
     function fight(sim, boss, time) {
       const own = boss.own;
       const { body } = own;
       const { player } = sim.state;
       const share = clamp(boss.health / boss.maxHealth, 0, 1);
       const left = Math.max(1, Math.round(swarf.shards.length * share));
+      // A fight begun afresh has nothing cut away yet.
+      fallen.length = Math.min(fallen.length, swarf.shards.length - left);
+      const away = Math.atan2(body.y - player.y, body.x - player.x);
       while (fallen.length < swarf.shards.length - left) {
         const shard = swarf.shards[swarf.shards.length - 1 - fallen.length];
-        fallen.push({ x: body.x + shard.along * 0.5, y: body.y + shard.across * 0.5, turn: shard.turn, size: shard.size });
+        const thrown = away + shard.along * 1.1;
+        const far = 0.5 + 0.9 * shard.order;
+        fallen.push({
+          fromX: body.x + shard.along * 0.3, fromY: body.y + shard.across * 0.3, high: shard.high,
+          x: body.x + Math.cos(thrown) * far, y: body.y + Math.sin(thrown) * far, turn: shard.turn, size: shard.size, at: time,
+        });
       }
-      fallen.length = Math.min(fallen.length, swarf.shards.length - left);
-      for (const piece of fallen) {
-        const reach = piece.size * 1.3;
-        beam(piece.x - Math.cos(piece.turn) * reach, 0.012, piece.y - Math.sin(piece.turn) * reach, piece.x + Math.cos(piece.turn) * reach, 0.012, piece.y + Math.sin(piece.turn) * reach, piece.size * 0.3, [0.3, 0.3, 0.34], 0, piece.size * 0.2);
-      }
+      litter(time, 0);
       const wide = RC.sim.bosses.swarf.reach(boss) / RULES.most;
       const tight = own.mode === "draw" ? clamp(own.clock / RULES.warn, 0, 1) : own.mode === "lunge" ? 1 : 0;
       const angry = own.mode === "draw" || own.mode === "lunge" ? 1 : 0.25;
@@ -182,9 +207,11 @@
         const away = Math.hypot(player.x - x, 0.38 - y, player.y - z) || 1;
         const aim = [((player.x - x) / away) * lean, 1 - lean + ((0.38 - y) / away) * lean, ((player.y - z) / away) * lean];
         const half = (shard.size * 1.1) / Math.hypot(aim[0], aim[1], aim[2]);
-        dart(x - aim[0] * half, y - aim[1] * half, z - aim[2] * half, x + aim[0] * half, y + aim[1] * half, z + aim[2] * half, shard.size, shard.hot ? EMBER : [0.36, 0.36, 0.41], shard.hot ? 0.6 + 0.9 * tight : 0, swirl * 3 + time * 2);
+        // Hit, all of it shows the blow.
+        const struck = kit.hit;
+        dart(x - aim[0] * half, y - aim[1] * half, z - aim[2] * half, x + aim[0] * half, y + aim[1] * half, z + aim[2] * half, shard.size, shard.hot ? EMBER : [mix(COLD[0], 1, 0.6 * struck), mix(COLD[1], 0.9, 0.6 * struck), mix(COLD[2], 0.7, 0.6 * struck)], (shard.hot ? 0.6 + 0.9 * tight : 0) + 0.5 * struck, swirl * 3 + time * 2);
       }
-      const glow = share * (1 + 1.5 * tight);
+      const glow = share * (1 + 1.5 * tight) + 1.5 * kit.hit;
       lamp(body.x, 0.8, body.y, [0.8 * glow, 0.36 * glow, 0.1 * glow], 3.6);
       shade(body.x, body.y, 0.8 * wide, 0.6);
       if (own.line) {
@@ -193,6 +220,37 @@
       }
     }
 
-    return { model: swarf, film, fight, portrait: null };
+    // Dying (sim/bosses.js): what held it together lets go. Every filing left is thrown out from
+    // where it was, white-hot, and rains down; they lie cooling, and go down into the floor.
+    const LENGTH = RC.data.bosses.BOSSES.swarf.death;
+    function death(sim, boss, t, time) {
+      const { body } = boss.own;
+      const sunk = glide(t, LENGTH - 0.7, LENGTH);
+      litter(time, sunk);
+      const left = swarf.shards.length - fallen.length;
+      for (let n = 0; n < left; n += 1) {
+        const shard = swarf.shards[n];
+        const out = 0.9 + 2.6 * shard.order;
+        const lift = 2.2 + 3.2 * shard.lag;
+        const landing = (lift + Math.sqrt(lift * lift + 2 * 9 * shard.high)) / 9;
+        const air = Math.min(t, landing);
+        const x = body.x + Math.cos(shard.turn) * (0.2 + out * air);
+        const z = body.y + Math.sin(shard.turn) * (0.2 + out * air);
+        const y = t < landing ? Math.max(0.012, shard.high + lift * t - 4.5 * t * t) : 0.012;
+        const heat = clamp(1 - (t - landing) / COOL, 0, 1) * (t < landing ? 1 : 0.8);
+        const reach = shard.size * 1.2 * (1 - sunk);
+        const spin = shard.turn + (t < landing ? t * shard.rate * 3 : landing * shard.rate * 3);
+        const color = [mix(0.3, 1, heat), mix(0.3, 0.75, heat), mix(0.34, 0.35, heat)];
+        beam(x - Math.cos(spin) * reach, y, z - Math.sin(spin) * reach, x + Math.cos(spin) * reach, y + (t < landing ? reach * Math.sin(spin * 2) : 0), z + Math.sin(spin) * reach, shard.size * 0.3, color, 1.8 * heat, shard.size * 0.2);
+      }
+      const glow = clamp(1 - t / 1.6, 0, 1);
+      lamp(body.x, 0.8, body.y, [3.0 * glow, 1.5 * glow, 0.4 * glow], 5);
+      if (kit.crossed(0.02)) {
+        kit.sparks(body.x, 0.7, body.y, [1, 0.9, 0.65], 40, 4.6);
+        kit.flash(body.x, 0.8, body.y, [3.4, 2.2, 0.9], 8, 0.4);
+      }
+    }
+
+    return { model: swarf, film, fight, death, portrait: null };
   };
 })();

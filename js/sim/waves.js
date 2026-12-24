@@ -272,7 +272,10 @@
       return;
     }
     this.nextWave();
-    this.updateStatus(statusText);
+    // V3: a capstone that waits has said so (sim/bosses.js): no wave is "already moving".
+    if (!state.awaited) {
+      this.updateStatus(statusText);
+    }
     this.requestGameplayFocus();
   };
 

@@ -294,7 +294,7 @@
     const EYE_FOV = renderer.lens.fov;
     const playerAt = new Float32Array(3);
     // Bosses and their films (render/bosses.js).
-    const bosses = RC.render.createBosses(renderer, sim, EYE_FOV);
+    const bosses = RC.render.createBosses(renderer, sim, EYE_FOV, draw);
 
     function lookFrom(overhead, x = 0, z = 0) {
       const { look } = renderer;

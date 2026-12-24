@@ -1,9 +1,10 @@
 // Dev only. A boss as the game has it: its film, or its fight.
 //   dev/shot.html?run=boss&ui=off&seed=7&boss=riser&film=<frames>[&step=2]   the film, a picture every `step` frames
 //   dev/shot.html?run=boss&seed=7&boss=riser&hold=<seconds>   the page as it stands that far into the film
-//   dev/shot.html?run=boss&ui=off&seed=7&boss=riser&fight=<seconds>[&every=<seconds>][&view=over][&walk=0]
+//   dev/shot.html?run=boss&ui=off&seed=7&boss=riser&fight=<seconds>[&every=<seconds>][&view=over][&walk=0|line][&at=<f>,<s>][&kill=<seconds>]
 //       the fight: the frame walks a square round its start and fires at whatever of the boss can be hit;
-//       a picture every `every` seconds
+//       a picture every `every` seconds. kill: its health is gone that far in, and the pictures go on as it dies
+//   dev/shot.html?run=boss&seed=7&boss=riser&wait=1   the page as its capstone waits behind its open gate
 RCDEV.runs.boss = async function (api, params) {
   const { RC, sim, state } = api;
   const id = params.boss || "riser";
@@ -13,14 +14,14 @@ RCDEV.runs.boss = async function (api, params) {
     sim.v3.save.licences.relaySight = true;
     sim.setOverhead(true);
   }
-  // A capstone is met by reaching its wave. A hidden boss's ground is laid in a descent begun at
-  // wave 13, its gate opened, and the frame walked in.
+  // A capstone waits on its wave; a hidden boss's ground is in a descent begun at its wave. Either
+  // way the frame is put through the gate.
   if (rules.wave) {
     sim.beginRunAt(rules.wave);
   } else {
     sim.beginRunWithHidden(id);
   }
-  const ready = () => (rules.wave ? state.boss : state.grounds.some((ground) => ground.boss === id) && !state.awaitingBuffPick && !sim.isMustering() && !state.paused);
+  const ready = () => (rules.wave ? state.awaited === id : state.grounds.some((ground) => ground.boss === id) && !state.awaitingBuffPick && !sim.isMustering() && !state.paused);
   for (let guard = 0; !ready() && guard < 4000; guard += 1) {
     if (state.awaitingBuffPick) {
       sim.skipBuffDraft();
@@ -30,15 +31,19 @@ RCDEV.runs.boss = async function (api, params) {
       api.pump(1);
     }
   }
+  if (params.wait) {
+    api.pump(90);
+    return;
+  }
   if (rules.fromWave) {
     api.pump(240);
     for (const enemy of [...state.enemies]) {
       sim.applyAuxDamage(enemy, 1e6);
     }
-    sim.enterGate();
-    for (let guard = 0; !state.boss && guard < 6; guard += 1) {
-      api.pump(1);
-    }
+  }
+  sim.enterGate();
+  for (let guard = 0; !state.boss && guard < 6; guard += 1) {
+    api.pump(1);
   }
   if (!state.boss) {
     const ground = sim.groundOf(id);
@@ -62,12 +67,27 @@ RCDEV.runs.boss = async function (api, params) {
   const seconds = Number(params.fight || 6);
   const every = Number(params.every || 1);
   const ground = state.boss.ground;
+  // &at=<f>,<s>: the frame is put there on the boss's stage, in place of where it walked in.
+  if (params.at) {
+    const [f, across] = params.at.split(",").map(Number);
+    const point = sim.groundPoint(ground, f, across);
+    if (!sim.canOccupyPoint(point.x, point.y, 0.2)) {
+      throw new Error(`The frame cannot stand at ${params.at} on ${rules.label}'s stage.`);
+    }
+    state.player.x = point.x;
+    state.player.y = point.y;
+  }
   for (let tick = 1; tick <= seconds * 60 && state.boss && state.running; tick += 1) {
     const { player } = state;
     player.health = player.maxHealth;
+    // Felled at the first moment past `kill` at which it can be hurt, as a shot would fell it.
+    if (params.kill && tick >= Math.round(Number(params.kill) * 60) && state.boss.phase === "fight" && sim.isBossOpen()) {
+      state.boss.health = 0;
+    }
     if (params.walk !== "0") {
       const stage = sim.groundStage(ground);
-      const [along, across] = [[1, 0], [0, 1], [-1, 0], [0, -1]][Math.floor(tick / 150) % 4];
+      // walk=line: to and fro across the hall, two seconds each way, in place of the square.
+      const [along, across] = params.walk === "line" ? [[0, 1], [0, -1]][Math.floor((tick + 60) / 120) % 2] : [[1, 0], [0, 1], [-1, 0], [0, -1]][Math.floor(tick / 150) % 4];
       const x = player.x + ((stage.way.dx * along + stage.side.dx * across) * 3) / 60;
       const y = player.y + ((stage.way.dy * along + stage.side.dy * across) * 3) / 60;
       if (sim.canOccupyPoint(x, y, 0.2)) {
@@ -80,6 +100,13 @@ RCDEV.runs.boss = async function (api, params) {
       player.angle = Math.atan2(body.y - player.y, body.x - player.x);
       if (params.fire !== "0") {
         sim.fireActiveWeapon();
+      }
+    } else if (state.boss.phase === "dying") {
+      // The frame goes on looking at where it is dying.
+      const { own } = state.boss;
+      const at = own.body || (own.bodies && own.bodies[0]) || (own.casts && own.casts.find((cast) => cast.mode === "up")) || (own.head ? own.head : own);
+      if (at && Number.isFinite(at.x)) {
+        player.angle = Math.atan2(at.y - player.y, at.x - player.x);
       }
     }
     api.pump(1);

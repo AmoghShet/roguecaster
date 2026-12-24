@@ -190,10 +190,71 @@
 
     // In a fight (sim/bosses/assay.js): each cast where the frame was, coming up through pale
     // squares, walking as the frame walked, and the thin line before each shot it makes again.
+    //
+    // That the casts are the frame's own past has to be seen, not worked out. So the frame's
+    // path is drawn where it walked: a pale thread on the floor from its feet back to the last
+    // cast, an arrowhead on it every STAMP seconds pointing the way the frame faced there, and a
+    // bar where it fired, along the shot. Each cast walks that thread, arrowhead by arrowhead,
+    // and fires from each bar as it comes to it. All of it is flat on the floor: nothing of it
+    // stands between the frame and what it is shooting at. A mark goes out when the last cast
+    // has been over it.
     const RULES = RC.data.bosses.ASSAY_RULES;
+    const STAMP = 0.5;
+    const TRAIL = [0.3, 0.42, 0.5];
     const gaits = [0, 0, 0];
+
+    // `fade` dims all of it.
+    function echoes(state, own, fade) {
+      const { record, shots, casts } = own;
+      const delays = casts.filter((cast) => cast.mode === "up" || cast.mode === "rise").map((cast) => cast.delay);
+      if (!delays.length || record.length < 2) {
+        return;
+      }
+      const span = Math.max(...delays);
+      const oldest = state.time - span;
+      // Plainer the nearer a cast is to it.
+      const glow = (time) => (0.05 + 0.2 * clamp((state.time - time) / span, 0, 1)) * fade;
+      let from = null;
+      for (let i = 0; i < record.length; i += 6) {
+        const point = record[i];
+        if (point.time < oldest) {
+          continue;
+        }
+        if (from && Math.hypot(point.x - from.x, point.y - from.y) > 0.02) {
+          line(from.x, 0.016, from.y, point.x, 0.016, point.y, 0.022, TRAIL, glow(point.time));
+        }
+        from = point;
+      }
+      let last = null;
+      for (let stamp = Math.floor(state.time / STAMP) * STAMP; stamp > oldest; stamp -= STAMP) {
+        const point = record.find((each) => each.time >= stamp);
+        if (!point || (last && Math.hypot(point.x - last.x, point.y - last.y) < 0.35)) {
+          continue;
+        }
+        last = point;
+        const cos = Math.cos(point.angle);
+        const sin = Math.sin(point.angle);
+        const tip = { x: point.x + cos * 0.2, y: point.y + sin * 0.2 };
+        for (const flank of [-1, 1]) {
+          line(point.x - cos * 0.12 - sin * 0.2 * flank, 0.018, point.y - sin * 0.12 + cos * 0.2 * flank, tip.x, 0.018, tip.y, 0.035, TRAIL, 1.5 * glow(stamp));
+        }
+      }
+      let fired = null;
+      for (const shot of shots) {
+        if (shot.time < oldest || (fired && shot.time - fired.time < 0.35 && Math.hypot(shot.x - fired.x, shot.y - fired.y) < 0.3)) {
+          continue;
+        }
+        fired = shot;
+        const cos = Math.cos(shot.angle);
+        const sin = Math.sin(shot.angle);
+        line(shot.x + cos * 0.25, 0.02, shot.y + sin * 0.25, shot.x + cos * 0.95, 0.02, shot.y + sin * 0.95, 0.035, PALE, 2 * glow(shot.time));
+        line(shot.x + cos * 0.25 - sin * 0.16, 0.02, shot.y + sin * 0.25 + cos * 0.16, shot.x + cos * 0.25 + sin * 0.16, 0.02, shot.y + sin * 0.25 - cos * 0.16, 0.035, PALE, 2 * glow(shot.time));
+      }
+    }
+
     function fight(sim, boss, time) {
       const { state } = sim;
+      echoes(state, boss.own, 1);
       boss.own.casts.forEach((cast, i) => {
         if (cast.mode === "wait" || cast.mode === "down") {
           gaits[i] = cast.walked;
@@ -208,7 +269,7 @@
         const aiming = cast.aims.reduce((most, aim) => Math.max(most, 1 - clamp((aim.fireAt - state.time) / RULES.aim, 0, 1)), 0);
         assay.look.channels.eye = rising ? 0.08 : 0.63;
         assay.look.channels.sight = rising ? 0.06 : 0.3 + 0.7 * aiming;
-        assay.look.flash = cast.body ? 0.12 * clamp(cast.body.flash / 0.14, 0, 1) : 0;
+        assay.look.flash = cast.body && cast.body.flash > 0 ? 0.6 * kit.hit : 0;
         stand(copy.body, assay.look, cast.x, cast.y, cast.angle, rise);
         stand(copy.arms, assay.look, cast.x, cast.y, cast.angle, rise);
         shade(cast.x, cast.y, assay.shadow, rising ? 0.6 * ease(cast.clock, 0.3, 1) : 0.6);
@@ -231,6 +292,43 @@
       assay.look.flash = 0;
     }
 
+    // Dying (sim/bosses.js): every cast that stands stops where it is, its lights flare, and it
+    // goes back down into the floor through the pale square it came up by. The thread and the
+    // figures go out with them.
+    const LENGTH = RC.data.bosses.BOSSES.assay.death;
+    function death(sim, boss, t, time) {
+      const { state } = sim;
+      const fade = 1 - glide(t, 0.2, 1.6);
+      echoes(state, boss.own, fade);
+      const flare = clamp(1 - t / 0.6, 0, 1);
+      const down = glide(t, 0.9, LENGTH - 0.3);
+      boss.own.casts.forEach((cast, i) => {
+        if (cast.mode !== "up" && cast.mode !== "rise") {
+          return;
+        }
+        const copy = assay.copies[i];
+        assay.frame.animate(copy.body, { time: time + i, gait: 0, walk: 0, pace: 0.45, hip: 0, backing: false, lean: [0.03 + 0.25 * down, 0], kick: 0, brace: 0, knock: [0.5 * flare * Math.sin(t * 40 + i), 0], twist: 0 });
+        assay.look.channels.eye = 0.63 * (1 - down) + 2.4 * flare;
+        assay.look.channels.sight = 0.3 * (1 - down) + 2.4 * flare;
+        assay.look.flash = 0.85 * clamp(1 - t / 0.22, 0, 1) * renderer.look.flashes;
+        stand(copy.body, assay.look, cast.x, cast.y, cast.angle, -1.02 * down);
+        stand(copy.arms, assay.look, cast.x, cast.y, cast.angle, -1.02 * down);
+        shade(cast.x, cast.y, assay.shadow, 0.6 * (1 - down));
+        const open = ease(t, 0.5, 1.0) - ease(t, LENGTH - 0.5, LENGTH);
+        outline(cast.x, cast.y, 0.94, PALE, 0.5 * open);
+        outline(cast.x, cast.y, 0.6 + 0.12 * Math.sin(t * 9), PALE, 0.25 * open);
+        lamp(cast.x, 0.5, cast.y, [0.5 + 3 * flare, 0.65 + 3.8 * flare, 0.8 + 4.4 * flare].map((v) => v * (1 - down)), 4);
+        if (kit.crossed(0.02)) {
+          kit.sparks(cast.x, 0.6, cast.y, PALE, 26, 3.6);
+          kit.flash(cast.x, 0.7, cast.y, [2.4, 3.0, 3.6], 6, 0.35);
+        }
+        if (kit.crossed(LENGTH - 0.6)) {
+          kit.motes(cast.x, 0.05, cast.y, 0.4, PALE, 18, 1.0);
+        }
+      });
+      assay.look.flash = 0;
+    }
+
     // In the Archive (render/showcase.js): one cast, standing.
     const portrait = {
       height: 1.05,
@@ -244,6 +342,6 @@
       },
     };
 
-    return { model: assay, film, fight, portrait };
+    return { model: assay, film, fight, death, portrait };
   };
 })();

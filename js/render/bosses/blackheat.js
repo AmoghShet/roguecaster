@@ -124,14 +124,18 @@
     const RULES = RC.data.bosses.BLACKHEAT_RULES;
     const HOT = [0.9, 0.3, 0.07];
     const scars = blackheat.PLATES.map(() => 0);
-    let flashed = 0;
+    let scarred = -Infinity;
     function fight(sim, boss, time, dt) {
       const own = boss.own;
       const { body } = own;
-      if (body.flash > flashed) {
-        scars[Math.floor(time * 97) % scars.length] = 1;
+      // Each hit leaves a plate glowing where it struck.
+      if (boss.hitAt !== scarred) {
+        scarred = boss.hitAt;
+        if (Number.isFinite(scarred)) {
+          scars[Math.floor(time * 97) % scars.length] = 1;
+        }
       }
-      flashed = body.flash;
+      blackheat.style.flash = 0.6 * kit.hit;
       const heat = own.heat;
       blackheat.PLATES.forEach((_, i) => {
         scars[i] = Math.max(0, scars[i] - dt / 3);
@@ -159,6 +163,56 @@
       }
     }
 
+    // Dying (sim/bosses.js): every plate of it goes white-hot at once, and they go out one after
+    // another from its head back as it shudders and its legs give; cold and black, it goes down
+    // into the floor. The lamps come back when it is gone.
+    const LENGTH = RC.data.bosses.BOSSES.blackheat.death;
+    function death(sim, boss, t, time) {
+      const own = boss.own;
+      const { body } = own;
+      const flare = clamp(1 - t / 0.5, 0, 1);
+      const cool = glide(t, 0.6, 2.5);
+      const give = glide(t, 1.6, 2.7);
+      const gone = glide(t, LENGTH - 1.0, LENGTH);
+      const count = blackheat.PLATES.length;
+      blackheat.PLATES.forEach((_, i) => {
+        const out = clamp(cool * (count + 1) - i, 0, 1);
+        const glow = (0.9 + 0.6 * flare) * (1 - out) * (0.8 + 0.2 * Math.sin(time * 31 + i * 2.3));
+        const k = Math.min(1, glow);
+        blackheat.style.colors[`scale${i}`] = [mix(IRON[0], HOT[0], k), mix(IRON[1], HOT[1], k), mix(IRON[2], HOT[2], k)];
+        blackheat.style.channels[`scar${i}`] = 1.3 * glow;
+      });
+      const heat = (1 - cool) * (0.7 + 0.3 * Math.sin(time * 23));
+      blackheat.style.channels.heat = 1.5 * heat;
+      blackheat.style.colors.vein = [mix(INK[0], EMBER[0], heat), mix(INK[1], EMBER[1], heat), mix(INK[2], EMBER[2], heat)];
+      blackheat.style.flash = 0.85 * clamp(1 - t / 0.22, 0, 1) * renderer.look.flashes;
+      const p = blackheat.instance.pose;
+      blackheat.LEGS.forEach(([, z], i) => {
+        p[`leg${i}`].ry = 0.3 * Math.sin(time * 31 + i * 2.1) * (1 - cool) + z * 0.55 * give * (i % 2 ? 1 : 0.6);
+      });
+      p.body.ty = -0.04 - 0.26 * give;
+      p.body.rz = 0.1 * Math.sin(t * 13) * (1 - cool) + 0.08 * give;
+      stand(blackheat.instance, blackheat.style, body.x, body.y, own.angle, -0.75 * gone);
+      shade(body.x, body.y, blackheat.shadow, 0.5 * (1 - gone));
+      lamp(body.x, 0.3, body.y, [3.4 * heat + 1.2 * flare, 0.9 * heat + 0.8 * flare, 0.14 * heat + 0.4 * flare], 3 + 4 * heat);
+      if (kit.crossed(0.02)) {
+        kit.sparks(body.x, 0.5, body.y, [1, 0.9, 0.65], 44, 4.4);
+        kit.flash(body.x, 0.6, body.y, [3.6, 2.0, 0.8], 8, 0.4);
+      }
+      for (const when of [0.8, 1.25, 1.7, 2.15]) {
+        if (kit.crossed(when)) {
+          const [px, pz] = blackheat.PLATES[Math.floor(when * 4) % count];
+          const cos = Math.cos(own.angle);
+          const sin = Math.sin(own.angle);
+          kit.sparks(body.x + cos * px - sin * pz, 0.55, body.y + sin * px + cos * pz, [1, 0.5, 0.12], 14, 2.6);
+          kit.shake(0.12, 0.45);
+        }
+      }
+      if (kit.crossed(LENGTH - 1.0)) {
+        kit.motes(body.x, 0.1, body.y, 0.7, [0.9, 0.35, 0.08], 30, 1.1);
+      }
+    }
+
     // In the Archive (render/showcase.js): half hot, so that it can be seen at all.
     const portrait = {
       // Wider than it is tall: sized to its span, not its back.
@@ -176,6 +230,6 @@
       },
     };
 
-    return { model: blackheat, film, fight, portrait };
+    return { model: blackheat, film, fight, death, portrait };
   };
 })();

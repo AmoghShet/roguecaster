@@ -2682,22 +2682,127 @@ div.refit-socket {
   background: linear-gradient(to right, var(--bone-faint) calc(var(--film-skip, 0) * 100%), transparent 0) left 50% / 100% 2px no-repeat #000;
 }
 
-/* A boss's health, in place of the count of hostiles while it is fought. */
-.boss-line {
-  position: relative;
-  width: 3.4em;
-  height: 0.34em;
-  margin-top: 0.5em;
-  background: #1a1418;
-  box-shadow: inset 0 0 0 1px #3a3238;
+/* How to skip a film: in the lower bar, once anything is pressed. */
+.film-skip {
+  position: absolute;
+  right: 2.2em;
+  bottom: 0;
+  height: 9.26%;
+  display: none;
+  align-items: center;
+  margin: 0;
+  color: var(--bone-dim);
+  pointer-events: none;
+  z-index: 4;
 }
 
-.boss-line i {
+[data-film][data-film-skip] .film-skip {
+  display: flex;
+}
+
+/* A boss's name and what is left of it, across the top of the view for as long as it is fought
+   (js/ui/hud.js). */
+.boss-bar {
+  position: absolute;
+  left: 50%;
+  /* Where a wave's banner stands, and never up among the plates of the top row. */
+  top: max(15%, 6.1em);
+  width: min(30em, 58%);
+  margin-left: max(-15em, -29%);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* A banner and a status line shown while it is up go under it. */
+.boss-bar:not(.hidden) ~ .wave-banner {
+  top: calc(max(15%, 6.1em) + 3.1em);
+}
+
+.boss-bar:not(.hidden) ~ .callout {
+  top: calc(max(15%, 6.1em) + 6.2em);
+}
+
+.boss-bar.entering {
+  animation: wipe-in 0.3s steps(14) both;
+}
+
+.boss-bar .label {
+  color: var(--bone);
+  font-size: 0.74em;
+  letter-spacing: 0.34em;
+  text-shadow: 0 0 0.5em #000, 0 0.08em 0.1em #000;
+}
+
+.boss-gauge {
+  position: relative;
+  height: 0.62em;
+  margin-top: 0.5em;
+  background: #1a1418;
+  box-shadow: 0 0 0 1px #000, 0 0 0 2px #4a3f46;
+}
+
+.boss-fill,
+.boss-ghost {
   position: absolute;
   inset: 0;
-  background: var(--ember-hot);
   transform-origin: left center;
   transform: scaleX(var(--f, 1));
+}
+
+.boss-fill {
+  background: linear-gradient(#ffd08a, #ff8a35 45%, #d9571a);
+}
+
+.boss-ghost {
+  background: var(--bone);
+  transition: transform 0.45s cubic-bezier(0.5, 0, 1, 1) 0.3s;
+}
+
+.boss-ghost.snap {
+  transition: none;
+}
+
+/* A mark where something about the boss changes. */
+.boss-gauge i {
+  position: absolute;
+  top: -0.18em;
+  bottom: -0.18em;
+  width: 2px;
+  margin-left: -1px;
+  background: #000;
+  box-shadow: 0 0 0 1px #8a7d70;
+}
+
+.boss-bar.hit .boss-fill {
+  background: #fff;
+}
+
+/* It cannot be hurt just now. */
+.boss-bar.shut .boss-fill {
+  background: linear-gradient(#8f8a8c, #5d585c);
+}
+
+.boss-bar.shut .label {
+  color: var(--bone-dim);
+}
+
+.boss-bar.dying {
+  animation: boss-down 1.6s steps(16) both;
+}
+
+@keyframes boss-down {
+  0%, 12%, 24%, 36% {
+    opacity: 1;
+  }
+  6%, 18%, 30% {
+    opacity: 0.25;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 /* ---------------------------------------------------------------- Death */

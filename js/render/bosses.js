@@ -2,10 +2,24 @@
   "use strict";
   const RC = globalThis.RC;
   const { clamp } = RC.core.math;
+  const { rgb } = RC.render.draw;
+  const { BOSS_RULES } = RC.data.bosses;
+  const { HOSTILES } = RC.data.v3;
 
-  // Draws a boss in its fight, and plays its film (BOSS_PLAN.md 5.5, 5.6). Each boss's model, its
-  // film and how it is drawn fighting are in render/bosses/<id>.js, made with the stage kit
-  // (render/stage.js) and set on the stage of that boss's own ground.
+  // Where on a body a hit is seen, and the colours of one that counted and one that did not.
+  const HIT_HEIGHT = 0.56;
+  const WHITE_HOT = [1, 0.92, 0.72];
+  const DULL = [0.5, 0.55, 0.62];
+
+  // Draws a boss in its fight and as it dies, and plays its film (BOSS_PLAN.md 5.5, 5.6). Each
+  // boss's model, its film, how it is drawn fighting and how it dies are in
+  // render/bosses/<id>.js, made with the stage kit (render/stage.js) and set on the stage of
+  // that boss's own ground.
+  //
+  // A hit that counts is seen the same way on every boss: a burst of white-hot sparks off the
+  // side of it the frame is on, a flash of light, and `kit.hit` (1 as it lands, 0 a moment
+  // later), which each boss shows on its own body. A hit it shrugs off throws a few dull sparks
+  // and nothing else.
   //
   // A film is the one the owner approved: FILMS says which stretch of the film's own seconds
   // that cut kept. It comes up from black over FADE, cuts to black at its end, and the black is
@@ -26,8 +40,19 @@
   const FILM_LOOK = { emissiveBoost: 3.4, bloomStrength: 0.3 };
   const KEPT = ["emissiveBoost", "bloomStrength", "exposure", "vignette"];
 
-  function createBosses(renderer, sim, eyeFov) {
+  function createBosses(renderer, sim, eyeFov, draw) {
     const kit = RC.render.createStage(renderer);
+    kit.hit = 0;
+    // For a boss's death, which is drawn by how long it has been dying: whether that clock has
+    // just passed `when`, so that what happens once in it happens once.
+    kit.was = -1;
+    kit.now = -1;
+    kit.crossed = (when) => kit.was < when && kit.now >= when;
+    // For a boss's death: sparks thrown from a point, a flash of light there, a knock to the view.
+    kit.sparks = (x, y, z, color, count, speed, up = 0.6) => draw.sparks(renderer.worldParticles, x, y, z, color, count, speed, 0, up, 0);
+    kit.flash = (x, y, z, color, radius, life) => draw.flash(x, y, z, color, radius, life);
+    kit.shake = (amount, cap) => draw.shake(amount, cap);
+    kit.motes = (x, y, z, spread, color, count, rise) => draw.motes(x, y, z, spread, color, count, rise);
     const parts = {};
     const partOf = (id) => {
       if (!parts[id]) {
@@ -39,7 +64,7 @@
       return parts[id];
     };
     // film.id: the boss whose film is playing, or null. film.time: where it is, in its own seconds.
-    const film = { id: null, time: 0, first: false, kept: null };
+    const film = { id: null, time: 0, kept: null };
 
     function end() {
       const id = film.id;
@@ -50,22 +75,46 @@
       sim.finishFilm();
     }
 
-    sim.on("bossFilm", ({ id, first }) => {
+    sim.on("bossFilm", ({ id }) => {
       if (!sim.v3.films) {
         return;
       }
       kit.set(sim.groundStage(sim.state.boss.ground));
       film.id = id;
       film.time = FILMS[id].from;
-      film.first = first;
       film.kept = Object.fromEntries(KEPT.map((key) => [key, renderer.look[key]]));
       Object.assign(renderer.look, FILM_LOOK);
       sim.emit("filmBegan", { id, from: FILMS[id].from, to: FILMS[id].to });
     });
+    // Toward the frame from a body, as far as the body is wide: where a hit on it is seen.
+    const struck = (body) => {
+      const { player } = sim.state;
+      const away = Math.hypot(player.x - body.x, player.y - body.y) || 1;
+      const out = Math.min(body.size, away * 0.5);
+      return { x: body.x + ((player.x - body.x) / away) * out, y: body.y + ((player.y - body.y) / away) * out, dx: (player.x - body.x) / away, dy: (player.y - body.y) / away };
+    };
+    sim.on("bossHurt", ({ id, x, y, taken }) => {
+      const at = struck({ x, y, size: HOSTILES[id].size });
+      const count = clamp(Math.round(6 + taken / 5), 8, 28);
+      draw.sparks(renderer.worldParticles, at.x, HIT_HEIGHT, at.y, WHITE_HOT, count, 3.4, at.dx, 0.35, at.dy);
+      draw.sparks(renderer.worldParticles, at.x, HIT_HEIGHT, at.y, rgb(HOSTILES[id].color), Math.ceil(count / 2), 2.2, at.dx, 0.5, at.dy);
+      draw.flash(at.x, HIT_HEIGHT, at.y, [2.6, 1.9, 1.0], 3.2, 0.12);
+    });
+    sim.on("bossShrugged", ({ body }) => {
+      const at = struck(body);
+      draw.sparks(renderer.worldParticles, at.x, HIT_HEIGHT, at.y, DULL, 4, 1.6, at.dx, 0.2, at.dy);
+    });
+    // The kill: the view is knocked, wherever the frame stands.
+    sim.on("bossDying", () => {
+      draw.shake(0.5, 0.9);
+    });
+    // A run left in the middle of a film: the film is dropped, and everything that follows one is told.
     sim.on("runReset", () => {
       if (film.id) {
+        const id = film.id;
         Object.assign(renderer.look, film.kept);
         film.id = null;
+        sim.emit("filmEnded", { id });
       }
     });
 
@@ -85,10 +134,6 @@
         }
         const { from, to } = FILMS[film.id];
         return film.time >= to ? 1 : 1 - clamp((film.time - from) / FADE, 0, 1);
-      },
-      // Whether the film may be skipped: not the first time a save sees it.
-      get skippable() {
-        return film.id !== null && !film.first;
       },
       skip() {
         if (film.id) {
@@ -153,7 +198,16 @@
         const { boss } = sim.state;
         if (boss && sim.state.running) {
           kit.set(sim.groundStage(boss.ground));
-          partOf(boss.id).fight(sim, boss, time, dt);
+          kit.hit = clamp(1 - (sim.state.time - boss.hitAt) / BOSS_RULES.hitShown, 0, 1) * renderer.look.flashes;
+          const part = partOf(boss.id);
+          if (boss.phase === "dying") {
+            kit.now = boss.clock;
+            part.death(sim, boss, boss.clock, time, dt);
+            kit.was = boss.clock;
+          } else {
+            kit.was = -1;
+            part.fight(sim, boss, time, dt);
+          }
         }
       },
     };

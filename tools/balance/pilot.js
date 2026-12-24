@@ -85,6 +85,8 @@ function createPilot(sim, RC, habits = {}) {
   let closeInUntil = 0;
   let now = 0;
   let held = null;
+  // The way to the gate of the capstone that waits: { ground, field }.
+  let gate = null;
   let away = false;
   sim.on("enemyHit", () => {
     lastHurtAt = now;
@@ -355,6 +357,18 @@ function createPilot(sim, RC, habits = {}) {
     const player = state.player;
     now = tickNumber;
     state.keys.clear();
+    // A capstone waits behind its open gate: it walks in.
+    if (state.awaited) {
+      const waits = sim.groundOf(state.awaited);
+      if (!gate || gate.ground !== waits) {
+        const [outer, inner] = waits.block.gate;
+        gate = { ground: waits, field: stepsFrom([[2 * inner.x - outer.x - state.arenaOriginX, 2 * inner.y - outer.y - state.arenaOriginY]]) };
+      }
+      turnToward(downhill(gate.field));
+      state.keys.add("KeyW");
+      lastHurtAt = tickNumber;
+      return;
+    }
     // The Relay is holding the wave back: it walks to the ground it means to hold, then calls it in.
     if (sim.isMustering()) {
       const home = homeBearing();

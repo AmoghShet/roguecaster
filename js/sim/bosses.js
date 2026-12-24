@@ -153,7 +153,7 @@
     const rules = BOSSES[id];
     state.boss = { id, phase: "film", clock: 0, health: rules.health, maxHealth: rules.health, hitAt: -Infinity, hit: 0, ground: this.groundOf(id), own: {} };
     this.record(`hostile:${id}`);
-    this.emit("bossFilm", { id, first: this.tell(`film:${id}`) });
+    this.emit("bossFilm", { id });
     if (!this.v3.films) {
       this.finishFilm();
     }
@@ -178,7 +178,7 @@
     boss.phase = "settle";
     boss.clock = 0;
     RC.sim.bosses[boss.id].begin(this, boss);
-    this.showBanner(BOSS_COPY.banner(rules.label));
+    // Its name is on its bar (ui/hud.js), which comes in as the film ends.
     this.updateStatus(BOSS_COPY.status(rules.label));
     this.emit("bossBegan", { id: boss.id });
   };

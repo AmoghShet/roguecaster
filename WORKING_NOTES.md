@@ -3233,3 +3233,36 @@ Built so far (all 30 suites pass; nothing committed or published yet at this sta
 - Scratch tools: repro-warp.js, repro-onward.js, dbg-lay.js, soak-plan.js in the scratchpad.
 
 Still to do this round: HUD boss bar; the "waits" plate; hit flash and sparks; seven death animations; film skip prompt (and skippable the first time); Mill lamps; Assay ghosts; Die tall marks and overhead block height; pilot must walk to the gate (tools/balance/pilot.js) or measure.js stalls at wave 5; dev/runs/boss.js; audio cues for dying; audit; soak; then ask before refreshing the test site.
+
+## 2026-12-24 15:48  PLAYTEST ROUND 1, PART 2: what the owner sees (bar, hits, deaths, skip, clarity), the scripted player, measurements
+
+Built since the last entry (suites: all 30 pass; audit: see the next entry; NOT published, depth NOT pushed):
+
+INTERFACE
+- Boss bar (js/ui/hud.js updateBossBar, styles .boss-bar): name over a wide bar where a wave's banner stands (top: max(15%, 6.1em)); a banner or status line shown while it is up goes under it. Marks at BOSS_TICKS shares (Mill thirds, Assay 0.66/0.33, Riser 0.5). A pale ghost of what a hit took drains after a beat; the fill flashes white for BOSS_RULES.hitShown (0.09 s); grey while the boss cannot be hurt (sim.isBossOpen); blinks out when dying. The old thin line in the HOSTILES cell is gone; the cell reads 1 for a boss. The boss's name banner at fight start is gone (the bar carries the name).
+- "Waits" plate: the Relay's plate reads "<Boss> waits / Walk through its gate" while state.awaited. A refit that closes into a capstone's wave no longer overwrites the capstone's status line with "Wave N is already moving".
+- Films: any film can be skipped, first time included, by holding anything for 0.5 s. Pressing anything brings up "Hold any key to skip" (keys / touch / pad wording) in the lower black bar for 2.5 s; nothing is on the picture. A run left mid-film now ends the film properly (render emits filmEnded on runReset: bars off, music back).
+
+HIT FEEDBACK (render/bosses.js, shared): on "bossHurt" a burst of white-hot sparks plus sparks in the boss's colour off the side facing the frame, a 0.12 s light, and kit.hit (1 -> 0 over hitShown) which every boss shows on its body (look.flash 0.6, or its own glow). On "bossShrugged" four dull grey sparks. NOT changed: v1's own small burst and "enemyHit" sound still fire on a refused hit (six call sites in the weapons code; left alone).
+
+DEATHS: each render/bosses/<id>.js exports death(sim, boss, t, time, dt), drawn while phase is "dying" (kit.crossed(when) fires one-off effects). Riser thrashes with its maw blazing, goes rigid, drops down its hole; Black Heat goes white-hot, plates go out head to tail, legs give, sinks (hall stays dark until it is gone); Assay's casts flare and go back down through their pale squares; Die's mould is thrown open, it goes down into its own pour; Swarf's filings are thrown out white-hot and rain down; Mill's rolls run down, seam fails, it goes over on its back and down; Salamander rears blazing, thrashes, goes under. bossDying shakes the view. Sounds: fight cues bossAwaits, bossDying added, millLamp made bigger (all levels are guesses, unheard).
+
+PER BOSS
+- Mill: lamps are cold-white hex lamps with their own lights (was a 0.26 dim channel), a lamp shot out bursts (sparks, shake) and is left a dead red coal; hurled back visibly with rolls reversing. First try was too bright (three lamps bloomed into one): emissive 1.15 keeps them apart.
+- Swarf: filings cut away fly off glowing the way the shot went and lie cooling (were grey and unlit, so invisible in the dark room); whole swarm brightens on a hit.
+- Assay: the frame's path is drawn on the floor (thread, an arrowhead every 0.5 s showing facing, a bar where it fired) from the frame's feet back to the last cast. FIRST TRY, standing figures of pale lines every 0.5 s, was WRONG: slabs are opaque lit geometry, so they were solid white bars the frame walked through in first person. Floor marks hide nothing. Brightness matters: emissive above ~0.4 blooms white in the Synod Vault.
+- Die: each mark now has four posts of light as tall as the block will be and a rim joining their heads (seen at eye level), brighter outline. Blocks are WALL_HEIGHT (1.5) in both views. From overhead a block standing between the lens and the frame is let down to 0.42 (eased), as a wall there is cut open: the wall cut is in WORLD_FS only and loose shapes are not cut, and PRIM shaders must not be touched (a branch there once moved first-person pixels).
+- Salamander's death: its front four parts were held at the slag's surface by the "bite" term; that now lets go as it sinks.
+
+SCRIPTED PLAYER (tools/balance/pilot.js): walks to the gate of a capstone that waits. tools/measure.js opens the wave's record on "bossAwaits" too (a descent begun at a capstone took slag damage before any wave record existed and crashed the tool).
+
+MEASURED, balance/measure/boss2/ (scripted player, not a person):
+- New save, 300: mean last wave 5.44; entering 5 / 6 / 8 / 10: 80% / 23% / 15% / 5%. Riser deals the last blow in 57% of descents: 171 of the 239 that reach it die to it (72%; was 68% at strike 30).
+- Full save, 300: mean 5.37; 88% / 18% / 10% / 3%. Riser 71% of last blows: 212 of 265 die to it (80%; mean was 5.74 before).
+- From wave 10, full save, 120: 6 die to the Black Heat (5%; none did before); 31% enter wave 12.
+- From wave 15, full save, 120: mean 15.26. "slag" deals the last blow in 83%: the script wades into the lake after the Salamander and burns. It cannot fight this boss, so NOTHING PAST WAVE 15 IS MEASURED this round (Assay at 20 and Die at 25 have only their suite and headless fights).
+- READING: the Riser at strike 38 / bite 28 is a bigger wall for the script than it was. The owner asked for harder hits and the script walks up to what it shoots, which the Riser punishes; whether it is right for a person is theirs to say. If it is too much: RISER_RULES strike back toward 30-34.
+
+DEV: dev/runs/boss.js takes &kill=<s> (felled at the first moment past it that it can be hurt), &at=<f>,<s>, &walk=line, &wait=1; during "dying" the frame keeps looking at the boss. scratchpad/death.sh <boss> <kill s> "<query>" makes a sheet of the last 20 pictures. Driving RC.debug.tick by hand with a clock ahead of the page's own leaves look.siteLight NaN (white picture) once the real loop resumes: an artefact of the test, not the game; check in real time.
+
+NOT DONE: first-time notes for bosses; Archive models for Swarf and Salamander; a grinding sound for the Mill; the owner's run log; the Black Heat's lamps returning one by one; refused hits still make v1's hit sound and small burst; the Die's block lowering from overhead is whole-block, not a per-pixel cut.

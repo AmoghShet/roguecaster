@@ -175,7 +175,39 @@
     // metal, the strips still burning, and its mould open while it can be hurt.
     const RULES = RC.data.bosses.DIE_RULES;
     const HOT = [1, 0.9, 0.55];
-    function fight(sim, boss, time) {
+    // A block stands as tall as a wall, in either view.
+    const TALL = RC.render.worldmesh.WALL_HEIGHT;
+    const LOW = 0.42;
+    const { OVERHEAD_RULES } = RC.data.v3;
+    // How much of its height each block shows, by block: from overhead, one that stands between
+    // the lens and the frame is let down, as a wall there is cut open, so the frame is never hidden.
+    const shown = new WeakMap();
+    function blocks(sim, dt) {
+      const { state } = sim;
+      const { player } = state;
+      const lookX = Math.cos(OVERHEAD_RULES.yaw);
+      const lookY = Math.sin(OVERHEAD_RULES.yaw);
+      for (const block of state.blocks) {
+        const dx = player.x - (block.x + 0.5);
+        const dy = player.y - (block.y + 0.5);
+        const behind = dx * lookX + dy * lookY;
+        const hides = sim.overhead && behind > 0.2 && behind < 2.7 && Math.abs(dx * lookY - dy * lookX) < 1.05;
+        const want = hides ? LOW / TALL : 1;
+        const had = shown.has(block) ? shown.get(block) : 1;
+        const share = had + clamp(want - had, -dt * 6, dt * 6);
+        shown.set(block, share);
+        const up = clamp((state.time - block.up) / RULES.rise, 0, 1) ** 1.6;
+        const down = block.down === null ? 0 : clamp((state.time - block.down) / block.sink, 0, 1);
+        const tall = TALL * share * up * (1 - down);
+        if (tall > 0.01) {
+          slab(block.x + 0.5, tall / 2, block.y + 0.5, 0.98, tall, 0.98, WALL, 0);
+          slab(block.x + 0.5, tall + 0.012, block.y + 0.5, 1.0, 0.02, 1.0, [0.3, 0.25, 0.12], 0);
+          slab(block.x + 0.5, 0.02, block.y + 0.5, 1.05, 0.03, 1.05, EMBER, 0.9 * clamp(1 - (state.time - block.up - RULES.rise) / 1.6, 0, 1));
+        }
+      }
+    }
+
+    function fight(sim, boss, time, dt) {
       const { state } = sim;
       const own = boss.own;
       const { body } = own;
@@ -188,7 +220,7 @@
       die.style.channels.mould = 0.12 + 1.2 * open + (own.mode === "warn" ? 0.6 * ease(own.clock, 0, RULES.warn) : 0);
       die.style.channels.seam = 0.25 + 5 * slam;
       die.style.channels.eye = 1.1;
-      die.style.flash = 0.12 * clamp(body.flash / 0.14, 0, 1);
+      die.style.flash = 0.6 * kit.hit;
       stand(die.instance, die.style, body.x, body.y, own.angle);
       shade(body.x, body.y, die.shadow, 0.65);
       const cos = Math.cos(own.angle);
@@ -199,23 +231,26 @@
       const glow = die.style.channels.mould;
       lamp(body.x + cos * 1.2, 0.6, body.y + sin * 1.2, [0.4 * glow + 6 * slam, 0.16 * glow + 4 * slam, 0.03 * glow + 1.4 * slam], 4.2);
       lamp(body.x + cos * 0.9, 1.0, body.y + sin * 0.9, [0.5, 0.42, 0.18], 2.6);
-      // Marks, then the blocks that come up out of them. From overhead a block is kept low, so
-      // that what is behind it can be seen.
+      // Marks, then the blocks that come up out of them. A mark is on the floor, where an eye in
+      // the hall is not looking: so from each a post of light stands at every corner, as tall as
+      // the block will be by the time it comes, with a rim joining their heads.
       const marked = own.mode === "mark" ? ease(own.clock, 0, RULES.mark * 0.6) : 0;
+      const grown = own.mode === "mark" ? clamp(own.clock / RULES.mark, 0, 1) : 0;
       for (const mark of own.marks) {
-        outline(mark.x + 0.5, mark.y + 0.5, 0.94, EMBER, 0.55 * marked);
-      }
-      const most = sim.overhead ? 0.42 : 1.5;
-      for (const block of state.blocks) {
-        const up = clamp((state.time - block.up) / RULES.rise, 0, 1) ** 1.6;
-        const down = block.down === null ? 0 : clamp((state.time - block.down) / block.sink, 0, 1);
-        const tall = most * up * (1 - down);
-        if (tall > 0.01) {
-          slab(block.x + 0.5, tall / 2, block.y + 0.5, 0.98, tall, 0.98, WALL, 0);
-          slab(block.x + 0.5, tall + 0.012, block.y + 0.5, 1.0, 0.02, 1.0, [0.3, 0.25, 0.12], 0);
-          slab(block.x + 0.5, 0.02, block.y + 0.5, 1.05, 0.03, 1.05, EMBER, 0.9 * clamp(1 - (state.time - block.up - RULES.rise) / 1.6, 0, 1));
+        const x = mark.x + 0.5;
+        const z = mark.y + 0.5;
+        const pulse = 0.75 + 0.25 * Math.sin(time * 26);
+        outline(x, z, 0.94, EMBER, 0.9 * marked * pulse);
+        slab(x, 0.012, z, 0.9, 0.008, 0.9, EMBER, 0.16 * marked);
+        const tall = TALL * (0.25 + 0.75 * grown);
+        for (const [qx, qz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          slab(x + qx * 0.46, tall / 2, z + qz * 0.46, 0.035, tall, 0.035, EMBER, 0.8 * marked * pulse);
+        }
+        for (const [qx, qz, sx, sz] of [[0, -1, 0.94, 0.03], [0, 1, 0.94, 0.03], [-1, 0, 0.03, 0.94], [1, 0, 0.03, 0.94]]) {
+          slab(x + qx * 0.46, tall, z + qz * 0.46, sx, 0.03, sz, EMBER, 0.7 * marked * pulse);
         }
       }
+      blocks(sim, dt);
       const run = (strip, length, heat) => {
         const to = { x: strip.x + Math.cos(strip.angle) * length, y: strip.y + Math.sin(strip.angle) * length };
         const flick = 0.9 + 0.1 * Math.sin(time * 31);
@@ -238,6 +273,54 @@
       }
     }
 
+    // Dying (sim/bosses.js): its mould is thrown open and stays open, the metal in it runs out
+    // over the floor round it, and it goes down into its own pour, which cools and closes.
+    const LENGTH = RC.data.bosses.BOSSES.die.death;
+    function death(sim, boss, t, time, dt) {
+      const own = boss.own;
+      const { body } = own;
+      const burst = clamp(1 - t / 0.5, 0, 1);
+      const melt = glide(t, 0.3, 1.8);
+      const sink = glide(t, 1.7, LENGTH - 0.3);
+      const cold = glide(t, LENGTH - 1.1, LENGTH);
+      const p = die.instance.pose;
+      p.press.ty = -0.2 - 0.25 * melt;
+      p.halfL.tz = -0.16 - 0.2 * glide(t, 0, 0.25);
+      p.halfR.tz = 0.16 + 0.2 * glide(t, 0, 0.25);
+      die.style.channels.mould = (1.4 + 2.2 * burst + 0.4 * Math.sin(time * 19)) * (1 - cold);
+      die.style.channels.seam = (0.6 + 5 * burst + 1.5 * melt) * (1 - cold);
+      die.style.channels.eye = 1.1 * (1 - melt) * (0.5 + 0.5 * Math.sin(time * 47));
+      die.style.flash = 0.85 * clamp(1 - t / 0.22, 0, 1) * renderer.look.flashes;
+      const shudder = 0.02 * (1 - sink) * Math.sin(time * 61);
+      stand(die.instance, die.style, body.x + shudder, body.y, own.angle, -1.75 * sink);
+      shade(body.x, body.y, die.shadow, 0.65 * (1 - sink));
+      // The pour it goes down into: it spreads, then cools from the rim in and is gone.
+      const wide = 2.6 * melt * (1 - cold);
+      if (wide > 0.05) {
+        slab(body.x, 0.016, body.y, wide, 0.012, wide, [1, 0.45, 0.1], 0.5 * (1 - cold), time * 0.2, SHAPES.hex);
+        slab(body.x, 0.022, body.y, wide * 0.62, 0.012, wide * 0.62, [1, 0.85, 0.5], 2.0 * (1 - cold) * (1 - 0.6 * sink), -time * 0.3, SHAPES.hex);
+      }
+      lamp(body.x, 0.5, body.y, [3.4 * (1 - cold) + 3 * burst, 1.5 * (1 - cold) + 2 * burst, 0.3 * (1 - cold) + 0.8 * burst], 6);
+      blocks(sim, dt);
+      for (const strip of own.strips) {
+        const to = { x: strip.x + Math.cos(strip.angle) * strip.length, y: strip.y + Math.sin(strip.angle) * strip.length };
+        line(strip.x, 0.016, strip.y, to.x, 0.016, to.y, RULES.pour.width * 2, [1, 0.45, 0.1], 0.3 * (1 - glide(t, 0, 1.2)), 0.01);
+      }
+      if (kit.crossed(0.02)) {
+        kit.sparks(body.x, 0.7, body.y, [1, 0.92, 0.7], 44, 4.6);
+        kit.flash(body.x, 0.8, body.y, [3.6, 2.4, 1.0], 8, 0.4);
+      }
+      for (const when of [0.6, 1.05, 1.5, 1.95]) {
+        if (kit.crossed(when)) {
+          kit.sparks(body.x + Math.cos(when * 9) * 0.6, 0.2, body.y + Math.sin(when * 9) * 0.6, [1, 0.6, 0.18], 16, 2.8);
+          kit.shake(0.14, 0.5);
+        }
+      }
+      if (kit.crossed(LENGTH - 1.1)) {
+        kit.motes(body.x, 0.05, body.y, 0.9, [1, 0.55, 0.15], 36, 1.2);
+      }
+    }
+
     // In the Archive (render/showcase.js): its mould a little open.
     const portrait = {
       height: 1.7,
@@ -255,6 +338,6 @@
       },
     };
 
-    return { model: die, film, fight, portrait };
+    return { model: die, film, fight, death, portrait };
   };
 })();

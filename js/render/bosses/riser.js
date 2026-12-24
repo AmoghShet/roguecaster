@@ -292,7 +292,7 @@
       }
       riser.style.channels.maw = 0.2 + 1.5 * bend;
       riser.style.channels.melt = 0.4 + 0.15 * Math.sin(time * 2.4) + (up && own.clock < 0.35 ? 1.8 * (1 - own.clock / 0.35) : 0);
-      riser.style.flash = own.body ? 0.15 * clamp(own.body.flash / 0.14, 0, 1) : 0;
+      riser.style.flash = 0.6 * kit.hit;
       const toward = Math.atan2(player.y - own.y, player.x - own.x);
       stand(riser.instance, riser.style, own.x, own.y, toward, -0.95 * (1 - out));
       stand(riser.hole, { ...riser.style, flash: 0, channels: { ...riser.style.channels, melt: 0.16 } }, own.x, own.y, toward, -0.17 * (1 - clamp(out * 3, 0, 1)));
@@ -310,6 +310,51 @@
       }
     }
 
+    // Dying (sim/bosses.js): it thrashes with its maw blazing, goes rigid as its light fails, and
+    // drops back down the hole it came up through, which shuts over it.
+    const LENGTH = RC.data.bosses.BOSSES.riser.death;
+    function death(sim, boss, t, time, dt) {
+      const own = boss.own;
+      const { player } = sim.state;
+      const thrash = clamp(1 - (t - 0.15) / 1.7, 0, 1);
+      const dim = 1 - glide(t, 1.3, 2.2);
+      const drop = glide(t, 2.1, LENGTH - 0.25);
+      const p = riser.instance.pose;
+      for (let i = 0; i < riser.segments; i += 1) {
+        p[`seg${i}`].rz = -0.03 + thrash * 0.42 * Math.sin(t * 17 + i * 1.3) - 0.1 * (1 - thrash);
+        p[`seg${i}`].ry = thrash * 0.5 * Math.sin(t * 11 + i * 2.1);
+        p[`seg${i}`].ty = i ? -TALL[i - 1] * drop : 0;
+      }
+      p.head.rz = -0.06 + thrash * 0.75 * Math.sin(t * 19) - 0.5 * (1 - thrash);
+      p.head.ry += dt * (2 + 26 * thrash);
+      for (let i = 0; i < riser.teeth; i += 1) {
+        p[`tooth${i}`].rz = mix(0.36, -0.85, thrash * (0.5 + 0.5 * Math.sin(t * 23 + i * 2)));
+      }
+      riser.style.channels.maw = 2.6 * dim * (0.65 + 0.35 * Math.sin(t * 41));
+      riser.style.channels.melt = (0.5 + 1.6 * thrash) * dim;
+      riser.style.flash = 0.85 * clamp(1 - t / 0.22, 0, 1) * renderer.look.flashes;
+      const toward = Math.atan2(player.y - own.y, player.x - own.x);
+      stand(riser.instance, riser.style, own.x, own.y, toward, -1.25 * drop);
+      stand(riser.hole, { ...riser.style, flash: 0, channels: { ...riser.style.channels, melt: 0.5 * dim } }, own.x, own.y, toward, -0.2 * glide(t, LENGTH - 0.5, LENGTH));
+      shade(own.x, own.y, riser.shadow, 0.6 * (1 - drop));
+      lamp(own.x, 0.7, own.y, [3.2 * dim * (0.7 + 0.3 * Math.sin(t * 37)), 1.3 * dim, 0.2 * dim], 4.2);
+      if (kit.crossed(0.02)) {
+        kit.sparks(own.x, 0.9, own.y, [1, 0.92, 0.7], 40, 4.4);
+        kit.flash(own.x, 0.9, own.y, [3.4, 2.2, 0.9], 7, 0.35);
+      }
+      for (const when of [0.45, 0.85, 1.25, 1.65]) {
+        if (kit.crossed(when)) {
+          kit.sparks(own.x, 0.3 + 0.9 * ((when * 7.3) % 1), own.y, [1, 0.6, 0.18], 16, 2.8);
+          kit.shake(0.14, 0.5);
+        }
+      }
+      if (kit.crossed(LENGTH - 0.45)) {
+        kit.motes(own.x, 0.05, own.y, 0.5, [1, 0.5, 0.15], 34, 1.3);
+        kit.shake(0.3, 0.7);
+      }
+      ripple(own.x, own.y, (t - (LENGTH - 0.45)) * 2.4, [1, 0.5, 0.12], 0.6, 2.2);
+    }
+
     // In the Archive (render/showcase.js): out of the floor, its maw lit.
     const portrait = {
       height: 1.5,
@@ -322,6 +367,6 @@
       },
     };
 
-    return { model: riser, film, fight, portrait };
+    return { model: riser, film, fight, death, portrait };
   };
 })();
