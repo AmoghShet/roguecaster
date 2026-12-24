@@ -163,6 +163,7 @@
     state.projectiles = [];
     state.hazards = [];
     sim.clearBlocks();
+    sim.clearBites();
     state.boss = null;
     state.metBosses.push(boss.id);
     state.player.health = state.player.maxHealth;

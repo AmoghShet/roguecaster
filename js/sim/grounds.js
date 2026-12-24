@@ -221,12 +221,36 @@
     }
   };
 
+  // Floor that goes into the slag in a fight, and comes back when the fight is over (BOSS_PLAN.md
+  // 5.7). A cell taken is slag in state.slag for as long, so it burns and slows as any slag, and
+  // nothing else is told: the map is not redrawn, and whoever took it draws it.
+  // state.bites: [{ x, y, at }]: the cell, and when it went.
+  proto.biteCell = function (cellX, cellY) {
+    const state = this.state;
+    const at = cellY * state.mapWidth + cellX;
+    if (state.map.cells[at] !== 1 || state.slag[at] === 1) {
+      throw new Error("Only dry floor can go into the slag.");
+    }
+    state.slag[at] = 1;
+    state.bites.push({ x: cellX, y: cellY, at: state.time });
+  };
+
+  proto.clearBites = function () {
+    const state = this.state;
+    for (const bite of state.bites) {
+      state.slag[bite.y * state.mapWidth + bite.x] = 0;
+    }
+    state.bites = [];
+  };
+
   RC.sim.wiring.push((sim) => {
     sim.state.grounds = [];
     sim.state.blocks = [];
+    sim.state.bites = [];
     sim.on("runReset", () => {
       sim.state.grounds = [];
       sim.state.blocks = [];
+      sim.state.bites = [];
     });
     sim.on("tick", () => {
       const state = sim.state;

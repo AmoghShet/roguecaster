@@ -56,6 +56,23 @@
       "#...........####",
       "################",
     ],
+    // The Salamander's lake: two islands, a causeway between them and one in from the door. Its
+    // film was shot on the western island and the slag north of it.
+    lake: [
+      "#####################",
+      "#~~~~~~~~~~~~~~~~~~~#",
+      "#~~~~~~~~~~~~~~~~~~~#",
+      "#~~~~~~~~~~~~~~~~~~~#",
+      "#~~~~~~~~~~~~~~~~~~~#",
+      "#~~~.....~~~~.....~~#",
+      "#........~~~~.....~~#",
+      "#~~~..............~~#",
+      "#~~~.....~~~~.....~~#",
+      "#~~~~~~~~~~~~~~~~~~~#",
+      "#~~~~~~~~~~~~~~~~~~~#",
+      "#~~~~~~~~~~~~~~~~~~~#",
+      "#####################",
+    ],
     gallery: [
       "##################################",
       "#................................#",
@@ -76,6 +93,7 @@
     blackheat: { label: "The Black Heat", wave: 10, set: "hall", spot: [13, 13], way: [1, 0], door: [0, 13], start: { f: -6.6, s: 0, turn: 0 }, zone: "quenchHall", health: 3200 },
     assay: { label: "The Assay", wave: 15, set: "hall", spot: [9, 17], way: [1, 0], door: [19, 20], start: { f: 6.8, s: 1.3, turn: Math.PI }, zone: "quenchHall", health: 4200 },
     die: { label: "The Die", wave: 20, set: "hall", spot: [19, 9], way: [-1, 0], door: [0, 9], start: { f: 7, s: 0, turn: Math.PI }, zone: "quenchHall", health: 2600 },
+    salamander: { label: "The Salamander", fromWave: 16, set: "lake", spot: [7, 5], way: [1, 0], door: [0, 6], zone: "slagDeep", health: 3000 },
     swarf: { label: "The Swarf", fromWave: 12, set: "room", spot: [5, 3], way: [1, 0], door: [15, 3], zone: "foundry", health: 3400 },
     mill: { label: "The Mill", fromWave: 8, set: "gallery", spot: [2, 1], way: [1, 0], door: [9, 2], zone: "foundry", health: 900 },
   };
@@ -144,6 +162,16 @@
   // `grindEvery` seconds and is pushed on ahead of it. The third lamp is its end.
   const MILL_RULES = { size: 0.45, face: 0.6, lamp: 300, speeds: [1.6, 2.0, 2.5], thrown: 5, stun: 0.8, grind: 30, grindEvery: 0.4, hold: 0.95 };
 
+  // The Salamander. `parts`: how far behind its lead each part of it that can be hit is. `speed`
+  // and `dive`: cells a second up and under. `warn`: seconds reared over the cells it has marked;
+  // `drag`: seconds it takes them over; `back`: seconds to slide back in; `under`: seconds dived
+  // after. `cells`: how many it takes at a bite, by how many times it has struck. `bite`: what a
+  // frame standing on a cell as it goes is hurt; `gnash`: what touching it costs, every `gnashEvery`.
+  const SALAMANDER_RULES = {
+    size: 0.42, parts: [0, 1.0, 1.9, 2.8], long: 6, speed: 2.6, dive: 4.2, warn: 1.15, drag: 0.5, back: 0.45, under: 2.4, away: 6,
+    cells: [2, 2, 3], bite: 30, gnash: 16, gnashEvery: 0.6, reach: 0.85, start: { f: 8, s: -3 },
+  };
+
   // What a boss's bodies are to everything that asks about a hostile. They are in no ordinary
   // wave (`schedule` empty), and their health is the boss's, not their own.
   // `portrait`: whether the Archive has a model of it to show (render/bosses/<id>.js).
@@ -158,6 +186,7 @@
     assay: body("The Assay", "#c8ecff", ASSAY_RULES.size),
     die: body("The Die", "#ffb347", DIE_RULES.size),
     swarf: body("The Swarf", "#ff8a3c", SWARF_RULES.most, false),
+    salamander: body("The Salamander", "#ffb12e", SALAMANDER_RULES.size, false),
     mill: body("The Mill", "#ffd27a", MILL_RULES.size),
   });
   Object.assign(HOSTILE_WIKI, {
@@ -180,6 +209,10 @@
     swarf: {
       summary: "Hidden. The Foundry's filings moving as one body. Its size is its health: every shot cuts some away.",
       counter: "It is heavy and swings wide at a turn. When it draws tight a line shows where it will go: step off it. Do not let it over you.",
+    },
+    salamander: {
+      summary: "Hidden. It swims a lake of slag and cannot climb out of it. It takes the ground instead: it rears over the shore, and the cells it has marked go under.",
+      counter: "Be off the marked cells. It can be hurt whenever its back is above the slag, and not while it is dived. It takes causeways too. The ground is how long you have.",
     },
     mill: {
       summary: "Hidden. A wall of iron as wide as its gallery, coming on. Three lamps.",
@@ -220,7 +253,7 @@
 
   // Test codes, beside V3's (data/v3.js). A capstone is reached with warp05, warp10, warp15 and warp20.
   RC.data.v3.CHEATS.push(
-    ...[["themill", "mill"], ["theswarf", "swarf"]].map(([sequence, id]) => ({
+    ...[["themill", "mill"], ["theswarf", "swarf"], ["thesala", "salamander"]].map(([sequence, id]) => ({
       sequence,
       note: `Begins a new descent at wave ${BOSSES[id].fromWave} whose hidden boss is ${BOSSES[id].label}. Take the refits, then type opengate.`,
       apply(sim) {
@@ -240,5 +273,5 @@
     },
   );
 
-  RC.data.bosses = { BOSS_RULES, SETS, BOSSES, RISER_RULES, BLACKHEAT_RULES, ASSAY_RULES, DIE_RULES, SWARF_RULES, MILL_RULES, BOSS_COPY };
+  RC.data.bosses = { BOSS_RULES, SETS, BOSSES, RISER_RULES, BLACKHEAT_RULES, ASSAY_RULES, DIE_RULES, SWARF_RULES, MILL_RULES, SALAMANDER_RULES, BOSS_COPY };
 })();
