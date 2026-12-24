@@ -5,7 +5,7 @@
   const { clamp } = RC.core.math;
   const NEAR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
-  // The Salamander (hidden). It is in the slag of its lake and nowhere else. boss.own:
+  // The Salamander. It is in the slag of its lake and nowhere else. boss.own:
   //   mode    "swim" (to the shore it will bite), "rear" (up over the cells it has marked),
   //           "slam" (taking them, one after another), "under" (dived, and away)
   //   clock   seconds in that mode
@@ -220,6 +220,10 @@
     },
 
     // It is hurt whenever its back is above the slag.
+    open(boss) {
+      return boss.own.depth < 0.5;
+    },
+
     takes(sim, boss, body, amount) {
       return boss.own.depth < 0.5 ? amount : 0;
     },

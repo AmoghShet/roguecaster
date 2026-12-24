@@ -29,7 +29,10 @@ function clearWave(sim) {
       sim.applyAuxDamage(enemy, 1e6);
     }
     state.player.health = state.player.maxHealth;
-    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    // A capstone waits for the frame to walk in, and its wave is over when it is dead (sim/bosses.js).
+    if (state.awaited) {
+      sim.enterGate();
+    }
     if (state.boss) {
       state.boss.health = 0;
     }
@@ -197,19 +200,26 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
   sim.on("districtOpened", (payload) => opened.push(payload));
   const foot = { x: state.player.x, y: state.player.y };
   toWave(sim, hall.wave);
-  // The wave is a capstone's: the map holds its ground too (sim/grounds.js).
-  check("at its wave the map grows to hold it", state.mapWidth >= before.width + hall.width && state.mapHeight >= Math.max(before.height, hall.height), `${state.mapWidth}x${state.mapHeight}`);
-  check("zones cover the new map", state.zones.length === state.mapWidth * state.mapHeight && state.zones.some((zone) => zone === 1));
-  check("it is not announced while the wave's capstone lives", opened.length === 0 && state.boss !== null);
-  state.boss.health = 0;
+  // The wave is a capstone's (sim/bosses.js): the district opens when the capstone is dead.
+  check("on its wave it is not there yet: the wave's capstone waits, in ground of the Foundry's", state.awaited !== null && state.zones.every((zone) => zone === 0) && opened.length === 0);
+  sim.enterGate();
   sim.step();
-  check("it is announced once the capstone is dead, as a first meeting", opened.length === 1 && opened[0].district.id === hall.id && opened[0].first && sim.hasRecord(`district:${hall.id}`));
+  check("nor while the capstone lives", state.boss !== null && state.zones.every((zone) => zone === 0) && opened.length === 0);
+  state.boss.health = 0;
+  for (let guard = 0; guard < 600 && state.boss; guard += 1) {
+    sim.step();
+  }
+  check("when the capstone is dead the map grows to hold it", state.mapWidth >= before.width + hall.width && state.mapHeight >= Math.max(before.height, hall.height), `${state.mapWidth}x${state.mapHeight}`);
+  check("zones cover the new map", state.zones.length === state.mapWidth * state.mapHeight && state.zones.some((zone) => zone === 1));
+  check("it is announced then, as a first meeting", opened.length === 1 && opened[0].district.id === hall.id && opened[0].first && sim.hasRecord(`district:${hall.id}`));
   check("the frame is still on floor", sim.isFloorCell(Math.floor(state.player.x), Math.floor(state.player.y)) && Math.hypot(state.player.x - foot.x, state.player.y - foot.y) < state.mapWidth);
   check("hostiles and pickups are on floor", [...state.enemies, ...state.pickups].every((thing) => sim.isFloorCell(Math.floor(thing.x), Math.floor(thing.y))));
   check("the wave arrives within reach of the frame, not only in the hall", state.enemies.every((enemy) => Math.hypot(enemy.x - state.player.x, enemy.y - state.player.y) <= RC.data.v3.ARRIVAL_RULES.reach + 1));
   toWave(sim, hall.wave + 3);
   check("it stays open, and is announced once", state.zones.some((zone) => zone === 1) && opened.length === 1);
-  const hallFloor = () => state.floorCells.filter((cell) => sim.zoneAt(cell.x + 0.5, cell.y + 0.5) === 1).length;
+  // The hall's own floor: the ground of the capstone that ends it wears its surfaces too (sim/grounds.js).
+  const ofGround = (cell) => state.grounds.some((ground) => sim.inGround(ground, cell.x + 0.5, cell.y + 0.5) || ground.block.gate.some((gate) => gate.x - state.arenaOriginX === cell.x && gate.y - state.arenaOriginY === cell.y));
+  const hallFloor = () => state.floorCells.filter((cell) => sim.zoneAt(cell.x + 0.5, cell.y + 0.5) === 1 && !ofGround(cell)).length;
   const sizes = [hallFloor()];
   for (let wave = hall.wave + 4; wave <= hall.wave + hall.stages; wave += 1) {
     toWave(sim, wave);

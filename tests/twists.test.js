@@ -40,7 +40,10 @@ function clearWave(sim) {
       sim.applyAuxDamage(enemy, 1e6);
     }
     state.player.health = state.player.maxHealth;
-    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    // A capstone waits for the frame to walk in, and its wave is over when it is dead (sim/bosses.js).
+    if (state.awaited) {
+      sim.enterGate();
+    }
     if (state.boss) {
       state.boss.health = 0;
     }
@@ -217,7 +220,10 @@ function park(sim, x, y, health = 500, type = "brute") {
   const phases = new Set();
   for (let i = 0; i < Math.round((rules.period * 2) / STEP); i += 1) {
     state.player.health = state.player.maxHealth;
-    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    // A capstone waits for the frame to walk in, and its wave is over when it is dead (sim/bosses.js).
+    if (state.awaited) {
+      sim.enterGate();
+    }
     if (state.boss) {
       state.boss.health = 0;
     }
@@ -235,7 +241,10 @@ function park(sim, x, y, health = 500, type = "brute") {
   state.player.y = vent.y;
   for (let i = 0; i < Math.round(rules.period / STEP); i += 1) {
     state.player.health = state.player.maxHealth;
-    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    // A capstone waits for the frame to walk in, and its wave is over when it is dead (sim/bosses.js).
+    if (state.awaited) {
+      sim.enterGate();
+    }
     if (state.boss) {
       state.boss.health = 0;
     }
@@ -322,9 +331,9 @@ function park(sim, x, y, health = 500, type = "brute") {
 {
   const { firstWave, every } = HUNTER_RULES;
   const own = (wave) => wave >= firstWave && (wave - firstWave) % every === 0;
-  // Past the last capstone (data/bosses.js): the descent's first twenty waves are the bosses'.
-  check("on wave 25 and every fifth after", firstWave === 25 && every === 5 && [25, 30, 35].every(own) && ![5, 10, 15, 20, 24, 26].some(own));
-  check("as its words say", TWISTS.hunter.change.includes("wave 25") && TWISTS.hunter.change.includes("fifth") && LICENCES["twist:hunter"].description.includes("wave 25") && LICENCES["twist:hunter"].description.includes("fifth"));
+  // Past the last capstone (data/bosses.js): every fifth wave to 25 is a boss's.
+  check("on wave 30 and every fifth after", firstWave === 30 && every === 5 && [30, 35, 40].every(own) && ![5, 10, 15, 20, 25, 29, 31].some(own));
+  check("as its words say", TWISTS.hunter.change.includes("wave 30") && TWISTS.hunter.change.includes("fifth") && LICENCES["twist:hunter"].description.includes("wave 30") && LICENCES["twist:hunter"].description.includes("fifth"));
   check("its licence says what it still buys", LICENCES["twist:hunter"].description !== TWISTS.hunter.change && LICENCES["twist:hunter"].description.includes("other waves"));
   check("the other directives' licences read as the directive does", ["blackout", "ventCycle", "killbox", "dryCycle"].every((id) => LICENCES[`twist:${id}`].description === TWISTS[id].change));
 
@@ -340,7 +349,7 @@ function park(sim, x, y, health = 500, type = "brute") {
   bare.on("hunterLanded", () => {
     landed += 1;
   });
-  for (let wave = 1; wave <= 30; wave += 1) {
+  for (let wave = 1; wave <= 35; wave += 1) {
     const marks = bare.state.bankedPoints;
     const ran = [...bare.state.twists.active];
     clearWave(bare);
@@ -352,7 +361,7 @@ function park(sim, x, y, health = 500, type = "brute") {
     seen[bare.state.wave] = { active: [...bare.state.twists.active], hunters: bare.state.enemies.filter((enemy) => enemy.hunter).length };
   }
   const waves = Object.keys(seen).map(Number);
-  check("with no licence the Hunter comes on 25 and 30", [25, 30].every((wave) => seen[wave].active.join() === "hunter" && seen[wave].hunters === 1), JSON.stringify(seen));
+  check("with no licence the Hunter comes on 30 and 35", [30, 35].every((wave) => seen[wave].active.join() === "hunter" && seen[wave].hunters === 1), JSON.stringify(seen));
   check("and nothing comes on any other wave", waves.filter((wave) => !own(wave)).every((wave) => seen[wave].active.length === 0 && seen[wave].hunters === 0));
   check("its directive is shown before the refit, as any is", shown);
   check("it pays its share once, and only on its waves", paidRight && TWISTS.hunter.pay === 0.3);
@@ -406,19 +415,19 @@ function park(sim, x, y, health = 500, type = "brute") {
     nextWave(classic);
     any = any || classic.state.twists.active.length > 0 || classic.state.enemies.some((enemy) => enemy.hunter || enemy.carries);
   }
-  check("with classic on there is no Hunter, on wave 25 or any other", !any && classic.state.wave === 12 && !classic.isHunterWave(25));
+  check("with classic on there is no Hunter, on wave 30 or any other", !any && classic.state.wave === 12 && !classic.isHunterWave(30));
 
-  // The code that begins a descent at a wave: wave 25 has its Hunter.
+  // The code that begins a descent at a wave: wave 30 has its Hunter.
   const warped = createSim(6, []);
   warped.beginRun();
-  for (const letter of "warp25") {
+  for (const letter of "warp30") {
     warped.processCheatKey(letter);
   }
   for (let refit = 0; refit < 3; refit += 1) {
     nextWave(warped);
   }
   steps(warped, 0.05);
-  check("a descent begun at wave 25 by its code meets the Hunter there", warped.state.wave === 25 && warped.state.twists.active.join() === "hunter" && warped.state.enemies.filter((enemy) => enemy.hunter).length === 1, `wave ${warped.state.wave}, ${warped.state.twists.active}`);
+  check("a descent begun at wave 30 by its code meets the Hunter there", warped.state.wave === 30 && warped.state.twists.active.join() === "hunter" && warped.state.enemies.filter((enemy) => enemy.hunter).length === 1, `wave ${warped.state.wave}, ${warped.state.twists.active}`);
 }
 
 report("twists");

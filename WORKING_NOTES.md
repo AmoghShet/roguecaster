@@ -3203,3 +3203,33 @@ PUBLISHED, refreshed: origin/main 585d22e -> a778517 (six files under bosses/ ch
 - depth itself is NOT pushed.
 
 A sheet of the seven as they are in the game: screenshots/bosses-in-game.jpg.
+
+## 2026-12-24 15:10  OWNER'S FIRST PLAYTEST OF THE BOSSES: notes taken, round 1 of the fixes (sim done, UI and render to do)
+
+Owner played all seven on the test site (https://amoghshet.github.io/roguecaster/bosses/). Their notes, in short:
+- Teleport into the boss's ground "feels wrong". Riser should be in the Foundry and its death should open Quench Hall; the Die should be in the Synod Vault; "at least one boss per area". Salamander should be a main boss ("keeping him only as optional is whack"; "I like this fight a lot"; the Die: "this is fun").
+- Every boss: needs a real health bar, visible hit feedback, a death animation ("he just despawned"), a way to skip films ("press space or A or tap").
+- Boss damage should be higher (slow attacks, regen heals between them). EXCEPT the Swarf: "the swarm's damage is perfect ... do not change".
+- Swarf and Salamander: too much health. Mill: not clear it dies three times; the throw-back read as a respawn.
+- Assay: not clear it mirrors the player ("seems like the AI is scuffed"); wants ghosting from the player.
+- Die: in first person hard to tell where blocks will rise; from overhead the blocks only come part of the way up.
+- An error was thrown in the Assay's fight.
+- Bitten land in the Salamander's lake: asked, then withdrew the note once they saw the land come back. No change.
+
+What I decided where the notes left it open (MINE, not the owner's; say so when reporting):
+- Roster: five capstones 5/10/15/20/25 = Riser (Foundry) / Black Heat (Quench Hall) / Salamander (Slag Deep) / Assay (Synod Vault) / Die (Synod Vault). Hidden: Mill (from 9), Swarf (from 12). Hunter's own waves moved to 30. Arrestor pair stays at 21.
+- No teleport: a capstone's gate stands open on its wave, pointed out like newly opened ground (beam in the doorway, pulse and arrow on the plot); the wave begins when the frame walks through; no clock runs while it waits. `opengate` now puts the frame through whichever gate waits (capstone or hidden). `thesala` is gone (warp15).
+- Damage x1.4 for Black Heat, Assay, Die, Salamander; x1.25 for the Riser (it is where 55% of scripted runs already end); Swarf and Mill untouched. Health: Swarf 3400 -> 2400, Salamander 3000 -> 2200.
+
+Built so far (all 30 suites pass; nothing committed or published yet at this stamp):
+- THE ERROR: a module's echo/chain of the very shot that felled an Assay cast was dealt to a body no longer in the fight; `takes` found no cast and threw. Root: a boss body taken out is marked `gone` (sim.retireBossBody) and hurtBoss refuses it. Test added.
+- A second fault found on the way: Die blocks raised one by one crushed a frame twice in a tick (pushed off the first onto the second). At the old 45 that was 90 (survivable), at 63 it killed from full health. Now `raiseBlocks` raises them as one and crushes once.
+- state.boss.phase "dying" for BOSSES[id].death seconds: bodies gone, nothing hurts, door stays shut; then endBoss (pay, door, district).
+- A district opens on its capstone's death, not on the wave: growGround/expandArena hold the opening stage back (sim.isStageHeld), endBoss takes it (sim.takeHeldStage). state.heldOpening is gone.
+- A descent begun past a capstone's wave never meets it and has none of its ground (state.arrival.from).
+- GROUND PLACEMENT IS NOW A PLAN: every ground a descent will have is placed at the first growGround (wave 2), deepest capstone first, before any annex, as a `dormant` block (kept in growth.blocks so nothing overlaps it; compose skips it), and goes live on its wave. Reason: two halls on the Synod Vault often had no room left by wave 25 (4 descents in 40 threw "nowhere to lay"), and with the Mill's gallery competing with the Riser's hall for the Foundry the same. If an arrangement does not fit, all are taken up and placed afresh (PLAN_TRIES 40). Hidden grounds may sit against any district whole by their wave. Soak: 7,800 placements (seeds 1-900, begun at 2/6/11/16/21, either hidden boss): 0 failures, 0 overlaps.
+- Mill: thrown back at MILL_RULES.hurl cells a second (was an instant move).
+- hurtBoss sets boss.hitAt / boss.hit and emits "bossHurt"; sim.isBossOpen() says whether it can be hurt now (Riser up, Die's mould open, Salamander's back above the slag).
+- Scratch tools: repro-warp.js, repro-onward.js, dbg-lay.js, soak-plan.js in the scratchpad.
+
+Still to do this round: HUD boss bar; the "waits" plate; hit flash and sparks; seven death animations; film skip prompt (and skippable the first time); Mill lamps; Assay ghosts; Die tall marks and overhead block height; pilot must walk to the gate (tools/balance/pilot.js) or measure.js stalls at wave 5; dev/runs/boss.js; audio cues for dying; audit; soak; then ask before refreshing the test site.

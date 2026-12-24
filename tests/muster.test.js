@@ -44,7 +44,10 @@ function clearWave(sim) {
       sim.applyAuxDamage(enemy, 1e6);
     }
     state.player.health = state.player.maxHealth;
-    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    // A capstone waits for the frame to walk in, and its wave is over when it is dead (sim/bosses.js).
+    if (state.awaited) {
+      sim.enterGate();
+    }
     if (state.boss) {
       state.boss.health = 0;
     }
@@ -97,7 +100,7 @@ function openCache(sim) {
   }
   check("every wave is held back, a descent's first included", MUSTER_RULES.firstWave === 1 && held.length === CACHE_RULES.firstWave - 1 && held.every((yes) => yes));
   check(`no wave before ${CACHE_RULES.firstWave} has a cache`, cached.every((any) => !any));
-  check(`wave ${CACHE_RULES.firstWave} is held back; it is a capstone's, and has none`, sim.state.wave === CACHE_RULES.firstWave && sim.isMustering() && sim.capstoneAt(sim.state.wave) !== null && !sim.state.cache.ring);
+  check(`wave ${CACHE_RULES.firstWave} is a capstone's: it waits for the frame behind its gate with no clock running, and has none`, sim.state.wave === CACHE_RULES.firstWave && !sim.isMustering() && sim.state.awaited === sim.capstoneAt(sim.state.wave) && sim.state.enemies.length === 0 && !sim.state.cache.ring);
   clearWave(sim);
   leaveRefit(sim);
   check("the wave after is held back, and has one", sim.state.wave === CACHE_RULES.firstWave + 1 && sim.isMustering() && Boolean(sim.state.cache.ring));

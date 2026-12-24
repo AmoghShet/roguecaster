@@ -35,7 +35,7 @@ RCDEV.runs.boss = async function (api, params) {
     for (const enemy of [...state.enemies]) {
       sim.applyAuxDamage(enemy, 1e6);
     }
-    sim.enterHiddenGround();
+    sim.enterGate();
     for (let guard = 0; !state.boss && guard < 6; guard += 1) {
       api.pump(1);
     }

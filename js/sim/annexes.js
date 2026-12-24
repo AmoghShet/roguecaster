@@ -30,7 +30,7 @@
   // A stage this file builds carries `base` (the district stage under it), `sliced` (whether that
   // stage is new this wave) and `change` ({ kind: "annex" | "recast", block }, or null).
   function createGrowthState() {
-    return { blocks: [], lastRecast: null, count: 0 };
+    return { blocks: [], lastRecast: null, count: 0, planned: false };
   }
 
   const SIDES = ["east", "west", "south", "north"];
@@ -124,8 +124,10 @@
     return settled;
   }
 
-  // The district stage with every annex built onto it.
-  function compose(base, blocks) {
+  // The district stage with every annex built onto it. A boss's ground that is placed but not
+  // yet due (sim/grounds.js) is not in it.
+  function compose(base, placed) {
+    const blocks = placed.filter((block) => !block.dormant);
     let left = base.originX;
     let top = base.originY;
     let right = base.originX + base.width;
@@ -456,22 +458,29 @@
     const stages = state.arenaStages;
     const nextIndex = state.arenaStageIndex + 1;
     const next = stages[nextIndex];
-    const due = next && !(next.wave > wave) ? next : null;
+    const due = next && !(next.wave > wave) && !this.isStageHeld() ? next : null;
     const current = stages[state.arenaStageIndex];
     const base = due || current.base || current;
     const grows = wave >= GROWTH_RULES.everyWaveFrom || (wave >= GROWTH_RULES.firstWave && (wave - GROWTH_RULES.firstWave) % GROWTH_RULES.every === 0);
     let change = null;
-    // A boss's ground due this wave is laid (sim/grounds.js). It takes no annex's place: the
-    // ground grows as it would have, and the cap counts annexes alone.
-    for (const boss of this.groundsDue(wave)) {
-      change = { kind: "ground", block: this.layGround(boss, compose(base, growth.blocks)) };
+    // Every boss's ground is placed before anything else is built (sim/grounds.js), and goes
+    // into the map on its wave. It takes no annex's place: the ground grows as it would have,
+    // and the cap counts annexes alone.
+    if (!growth.planned) {
+      growth.planned = true;
+      this.planGrounds();
+    }
+    for (const block of this.groundsDue(wave)) {
+      block.dormant = false;
+      block.wave = wave;
+      change = { kind: "ground", block };
     }
     if (grows) {
       const annex = growth.blocks.filter((block) => !block.ground).length < GROWTH_RULES.cap ? castAnnex(this, compose(base, growth.blocks)) : null;
       const recast = annex ? null : recastAnnex(this);
       change = annex ? { kind: "annex", block: annex } : recast ? { kind: "recast", block: recast } : change;
     }
-    if (!change && !(due && growth.blocks.length)) {
+    if (!change && !(due && growth.blocks.some((block) => !block.dormant))) {
       return;
     }
     const stage = { ...compose(base, growth.blocks), wave, sliced: Boolean(due), opening: Boolean(due && due.opening), change };
@@ -480,6 +489,28 @@
     } else {
       stages.splice(nextIndex, 0, stage);
     }
+  };
+
+  // A district opens when the capstone before it dies (sim/bosses.js), not when its wave begins:
+  // on a capstone's wave the stage that opens one is held back for as long as the capstone lives.
+  proto.isStageHeld = function () {
+    const state = this.state;
+    const next = state.arenaStages[state.arenaStageIndex + 1];
+    const capstone = this.capstoneAt(state.wave);
+    return Boolean(next && next.opening && !next.base && !(next.wave > state.wave) && capstone && !state.metBosses.includes(capstone));
+  };
+
+  // The capstone is dead: the ground takes the stage that was held back for it, with everything
+  // built since on it.
+  proto.takeHeldStage = function () {
+    const state = this.state;
+    const index = state.arenaStageIndex + 1;
+    const next = state.arenaStages[index];
+    if (!next || !next.opening || next.wave > state.wave) {
+      throw new Error("No stage is held back.");
+    }
+    state.arenaStages[index] = { ...compose(next, state.growth.blocks), wave: state.wave, sliced: true, opening: true, change: null };
+    this.applyArenaStage(index, true);
   };
 
   RC.sim.wiring.push((sim) => {

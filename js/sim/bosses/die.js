@@ -4,7 +4,7 @@
   const { DIE_RULES: RULES } = RC.data.bosses;
   const { clamp, normalizeAngle } = RC.core.math;
 
-  // The Die (wave 20). boss.own:
+  // The Die. boss.own:
   //   mode     "mark" (cells lit where blocks will come up), "aim" (blocks up, turning its mould
   //            to the frame), "warn" (the thin line), "pour", "open" (the mould still open, the
   //            strip burning), "sink" (blocks going down), "roll" (moving to where it pours next)
@@ -112,11 +112,7 @@
         }
       } else if (own.mode === "mark") {
         if (own.clock >= RULES.mark) {
-          for (const mark of own.marks) {
-            if (sim.isFloorCell(mark.x, mark.y)) {
-              sim.raiseBlock(mark.x, mark.y, RULES.sink, RULES.crush);
-            }
-          }
+          sim.raiseBlocks(own.marks.filter((mark) => sim.isFloorCell(mark.x, mark.y)), RULES.sink, RULES.crush);
           own.marks = [];
           setMode(own, "aim");
           sim.emit("dieRise", {});

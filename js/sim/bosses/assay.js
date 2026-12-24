@@ -6,7 +6,7 @@
   // Seconds a cast takes to come up out of the floor, during which it neither hurts nor is hurt.
   const RISE = 1.0;
 
-  // The Assay (wave 15). boss.own:
+  // The Assay. boss.own:
   //   began    when the fight began, by the sim's clock
   //   record   where the frame has been: [{ time, x, y, angle }], `keep` seconds of it
   //   shots    every shot the frame has made in that time: [{ time, x, y, angle }]
@@ -35,7 +35,7 @@
   }
 
   function fall(sim, cast) {
-    sim.state.enemies = sim.state.enemies.filter((enemy) => enemy !== cast.body);
+    sim.retireBossBody(cast.body);
     sim.emit("assayFell", { x: cast.x, y: cast.y });
     cast.body = null;
     cast.mode = "down";

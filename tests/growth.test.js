@@ -23,7 +23,10 @@ function clearWave(sim) {
       sim.applyAuxDamage(enemy, 1e6);
     }
     state.player.health = state.player.maxHealth;
-    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    // A capstone waits for the frame to walk in, and its wave is over when it is dead (sim/bosses.js).
+    if (state.awaited) {
+      sim.enterGate();
+    }
     if (state.boss) {
       state.boss.health = 0;
     }
@@ -90,14 +93,17 @@ function soundGround(sim) {
       cells[(cell.y - state.arenaOriginY) * state.mapWidth + cell.x - state.arenaOriginX] = 1;
     }
   }
+  // Everything placed keeps clear of everything else, a boss's ground still to come included
+  // (sim/grounds.js); only what is in the map yet can be walked to.
   const all = [...settledGround(state), ...blocks];
   const apart = all.every((a, i) => all.slice(i + 1).every((b) => !overlaps(a, b)));
   const reached = reachedFloor(state, cells);
   const whole = cells.every((cell, at) => cell !== 1 || reached[at] === 1);
-  const joined = blocks.every((block) => block.doors.length > 0 && block.doors.every((door) => door.cut.every((cell) => floorAt(state, cell, cells))));
+  const standing = blocks.filter((block) => !block.dormant);
+  const joined = standing.every((block) => block.doors.length > 0 && block.doors.every((door) => door.cut.every((cell) => floorAt(state, cell, cells))));
   // A boss's ground is built against nothing but ordinary ground, and nothing is built against it.
   const alone = blocks.every((block) => block.doors.every((door) => !String(door.to).startsWith("ground:")) && (!block.ground || block.doors.length === 1));
-  const zoned = alone && blocks.every((block) => block.doors.every((door) => state.zones[(door.cut[1].y - state.arenaOriginY) * state.mapWidth + door.cut[1].x - state.arenaOriginX] === block.zone));
+  const zoned = alone && standing.every((block) => block.doors.every((door) => state.zones[(door.cut[1].y - state.arenaOriginY) * state.mapWidth + door.cut[1].x - state.arenaOriginX] === block.zone));
   return { apart, whole, joined, zoned };
 }
 

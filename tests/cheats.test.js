@@ -33,7 +33,7 @@ function type(sim, word) {
 // 1. The table
 {
   const all = [...CHEAT_CODES, ...CHEATS].map((entry) => entry.sequence);
-  check("there is a code for each new weapon, the frame, the view, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,rapidfire,overhead,grenades,arrestor,ramrod,sighter,shade,mites,purge,warp,demo,nofog,breach,siege,gunline,hunt,swarm,mixed,unlockall,tutorial,resetall,themill,theswarf,thesala,opengate");
+  check("there is a code for each new weapon, the frame, the view, and the save", CHEATS.map((entry) => entry.sequence).join() === "lance,mortar,katana,payday,ironframe,rapidfire,overhead,grenades,arrestor,ramrod,sighter,shade,mites,purge,warp,demo,nofog,breach,siege,gunline,hunt,swarm,mixed,unlockall,tutorial,resetall,themill,theswarf,opengate");
   check("none is longer than the typed buffer, digits and all", CHEATS.every((entry) => entry.sequence.length + (entry.digits || 0) <= MAX_CHEAT_SEQUENCE_LENGTH));
   check("no code is part of another", all.every((a) => all.every((b) => a === b || !b.includes(a))));
   // The keys a descent is played on (js/main.js): move, turn, call, grenades, knife, view, and
@@ -194,15 +194,23 @@ function type(sim, word) {
   check("the save's deepest wave does not follow a code", state.deepestWave === 1);
 
   // The same ground as a descent that fought its way there. A boss's ground is kept with the
-  // annexes (sim/grounds.js); which hidden boss a descent has is its own draw.
+  // annexes (sim/grounds.js); which hidden boss a descent has is its own draw, and a descent
+  // has no ground for a capstone whose wave it began past.
   const annexesOf = (each) => each.growth.blocks.filter((block) => !block.ground).length;
-  const capstoneGroundsOf = (each) => each.growth.blocks.filter((block) => block.ground && RC.data.bosses.BOSSES[block.ground].wave).map((block) => block.ground).join();
+  const capstoneGroundsOf = (each) => each.growth.blocks.filter((block) => block.ground && RC.data.bosses.BOSSES[block.ground].wave >= 12).map((block) => block.ground).join();
   const fought = startRun(7);
   fought.state.invincible = true;
   for (let i = 0; i < 60 * 600 && fought.state.wave < 12; i += 1) {
     fought.state.invincible = true;
     type(fought, "purge");
-    for (let n = 0; n < 200 && !fought.state.awaitingBuffPick; n += 1) {
+    for (let n = 0; n < 400 && !fought.state.awaitingBuffPick; n += 1) {
+      // A capstone waits for the frame to walk in, and its wave is over when it is dead.
+      if (fought.state.awaited) {
+        fought.enterGate();
+      }
+      if (fought.state.boss) {
+        fought.state.boss.health = 0;
+      }
       fought.step();
     }
     fought.skipBuffDraft();

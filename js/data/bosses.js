@@ -5,17 +5,20 @@
 
   // Bosses (sim/bosses.js, sim/grounds.js, BOSS_PLAN.md). None of it exists with sim.v3.classic on.
   //
-  // A capstone is the whole of its wave. A hidden boss waits in ground of its own behind a gate.
+  // A capstone is the whole of its wave: its gate stands open, and the wave is the fight the
+  // frame walks in to. A hidden boss waits in ground of its own behind a gate that has to be found.
   //   settle   seconds a boss does nothing once its film has ended
   //   lance, katana   what the two weapons that kill are worth against a boss, in rifle shots
   //   bounty   marks banked the first time a save kills each
   //   hidden   how many hidden bosses a descent has
+  //   hitShown seconds a hit shows on a boss's body and on its bar
   const BOSS_RULES = {
     settle: 1.5,
     lance: 8,
     katana: 6,
-    bounty: { riser: 60, blackheat: 120, assay: 180, die: 300, swarf: 220, mill: 220, salamander: 220 },
+    bounty: { riser: 60, blackheat: 120, salamander: 180, assay: 240, die: 300, swarf: 220, mill: 220 },
     hidden: 1,
+    hitShown: 0.16,
   };
 
   // The sets a boss's ground is built from, as rows: "#" wall, "." floor, "~" slag. `hall` is the
@@ -85,17 +88,18 @@
   //   set      its ground (SETS); `spot` the cell of it the film and the fight are staged from,
   //            `way` the direction that staging faces, `door` the wall cell its one door is cut
   //            through, all as the set is drawn
-  //   start    where the frame stands when the film ends, along `way` (f) and to its right (s),
-  //            and `turn`, how far round from `way` it faces
-  //   zone     the district whose surfaces the ground wears
+  //   zone     the district whose surfaces its ground wears. A capstone's is built against that
+  //            district, and is the last thing in it: the next district opens when it dies. A
+  //            hidden boss's is built against any district that is whole by its wave.
+  //   death    seconds it takes to die once its health is gone
   const BOSSES = {
-    riser: { label: "The Riser", wave: 5, set: "hall", spot: [17, 9], way: [1, 0], door: [0, 9], start: { f: -9, s: 0, turn: 0 }, zone: "quenchHall", health: 1300 },
-    blackheat: { label: "The Black Heat", wave: 10, set: "hall", spot: [13, 13], way: [1, 0], door: [0, 13], start: { f: -6.6, s: 0, turn: 0 }, zone: "quenchHall", health: 3200 },
-    assay: { label: "The Assay", wave: 15, set: "hall", spot: [9, 17], way: [1, 0], door: [19, 20], start: { f: 6.8, s: 1.3, turn: Math.PI }, zone: "quenchHall", health: 4200 },
-    die: { label: "The Die", wave: 20, set: "hall", spot: [19, 9], way: [-1, 0], door: [0, 9], start: { f: 7, s: 0, turn: Math.PI }, zone: "quenchHall", health: 2600 },
-    salamander: { label: "The Salamander", fromWave: 16, set: "lake", spot: [7, 5], way: [1, 0], door: [0, 6], zone: "slagDeep", health: 3000 },
-    swarf: { label: "The Swarf", fromWave: 12, set: "room", spot: [5, 3], way: [1, 0], door: [15, 3], zone: "foundry", health: 3400 },
-    mill: { label: "The Mill", fromWave: 8, set: "gallery", spot: [2, 1], way: [1, 0], door: [9, 2], zone: "foundry", health: 900 },
+    riser: { label: "The Riser", wave: 5, set: "hall", spot: [17, 9], way: [1, 0], door: [0, 9], zone: "foundry", health: 1300, death: 3.2 },
+    blackheat: { label: "The Black Heat", wave: 10, set: "hall", spot: [13, 13], way: [1, 0], door: [0, 13], zone: "quenchHall", health: 3200, death: 3.6 },
+    salamander: { label: "The Salamander", wave: 15, set: "lake", spot: [7, 5], way: [1, 0], door: [0, 6], zone: "slagDeep", health: 2200, death: 3.6 },
+    assay: { label: "The Assay", wave: 20, set: "hall", spot: [9, 17], way: [1, 0], door: [19, 20], zone: "synodVault", health: 4200, death: 3.0 },
+    die: { label: "The Die", wave: 25, set: "hall", spot: [19, 9], way: [-1, 0], door: [0, 9], zone: "synodVault", health: 2600, death: 3.4 },
+    swarf: { label: "The Swarf", fromWave: 12, set: "room", spot: [5, 3], way: [1, 0], door: [15, 3], zone: "foundry", health: 2400, death: 2.8 },
+    mill: { label: "The Mill", fromWave: 9, set: "gallery", spot: [2, 1], way: [1, 0], door: [9, 2], zone: "foundry", health: 900, death: 3.2 },
   };
 
   // The Riser (sim/bosses/riser.js). It travels under the floor toward where the frame stood
@@ -105,8 +109,8 @@
   // `biteReach`, `biteWarn` seconds after it bends. Then it sinks, and `rest` seconds later hunts
   // again. Under `quickBelow` of its health the crack and the rest are `quick` times as long.
   const RISER_RULES = {
-    speed: 4.6, lag: 1.2, crack: 1.0, up: 3.0, sink: 0.5, rest: 0.8, strike: 30, reach: 0.8, size: 0.42,
-    biteReach: 1.35, biteWarn: 0.6, bite: 22, biteRest: 1.2, quickBelow: 0.5, quick: 0.75,
+    speed: 4.6, lag: 1.2, crack: 1.0, up: 3.0, sink: 0.5, rest: 0.8, strike: 38, reach: 0.8, size: 0.42,
+    biteReach: 1.35, biteWarn: 0.6, bite: 28, biteRest: 1.2, quickBelow: 0.5, quick: 0.75,
   };
 
   // The Black Heat (sim/bosses/blackheat.js). The lamps are out for as long as it lives. It
@@ -118,9 +122,9 @@
   const BLACKHEAT_RULES = {
     size: 0.6, clear: 0.5, warn: 1.2, recover: 0.9,
     stalk: { speed: 2.0, radius: 5, time: [1.6, 3.0] },
-    lunge: { speed: 9, reach: 0.8, strike: 40, most: 11 },
+    lunge: { speed: 9, reach: 0.8, strike: 56, most: 11 },
     cold: { speed: 5.5, away: [4, 6], most: 3 },
-    swipe: { within: 1.5, warn: 0.5, reach: 1.7, strike: 25, rest: 1.5 },
+    swipe: { within: 1.5, warn: 0.5, reach: 1.7, strike: 35, rest: 1.5 },
   };
 
   // The Assay (sim/bosses/assay.js). A cast walks where the frame walked `delays[i]` seconds
@@ -130,7 +134,7 @@
   // `recast` seconds later. A cast that walks into the frame strikes it for `touch`.
   const ASSAY_RULES = {
     delays: [4, 7, 10], joins: [1, 0.66, 0.33], castHealth: 350, recast: 2, size: 0.3,
-    aim: 0.7, shot: 22, width: 0.3, reach: 14, touch: 18, touchWithin: 0.5, touchRest: 1, keep: 12,
+    aim: 0.7, shot: 31, width: 0.3, reach: 14, touch: 25, touchWithin: 0.5, touchRest: 1, keep: 12,
   };
 
   // The Die (sim/bosses/die.js). A cycle: it marks `blocks` cells for `mark` seconds and a block
@@ -142,8 +146,8 @@
   // pours and for `open` seconds after. Then the blocks sink, it rolls `roll` cells, and begins
   // again.
   const DIE_RULES = {
-    size: 0.62, blocks: 6, mark: 0.9, rise: 0.28, sink: 0.5, crush: 45, turn: 1.4, aim: 1.2, warn: 1.0, open: 2.2, front: 1.0,
-    pour: { speed: 8, long: 1.6, width: 0.45, most: 16 }, strip: 4, burn: 12, rest: 1.0, roll: { speed: 1.2, most: 3 },
+    size: 0.62, blocks: 6, mark: 0.9, rise: 0.28, sink: 0.5, crush: 63, turn: 1.4, aim: 1.2, warn: 1.0, open: 2.2, front: 1.0,
+    pour: { speed: 8, long: 1.6, width: 0.45, most: 16 }, strip: 4, burn: 17, rest: 1.0, roll: { speed: 1.2, most: 3 },
   };
 
   // The Swarf (sim/bosses/swarf.js). Its size is its health. It goes for the frame at `speed`
@@ -160,7 +164,13 @@
   // `speeds[lamps out]`. Each `lamp` of damage puts out one of its three lamps: it is thrown
   // back `thrown` cells and stands `stun` seconds. A frame its rolls reach takes `grind` each
   // `grindEvery` seconds and is pushed on ahead of it. The third lamp is its end.
-  const MILL_RULES = { size: 0.45, face: 0.6, lamp: 300, speeds: [1.6, 2.0, 2.5], thrown: 5, stun: 0.8, grind: 30, grindEvery: 0.4, hold: 0.95 };
+  // `hurl`: cells a second it goes back at when it is thrown, so that it is seen to go.
+  const MILL_RULES = { size: 0.45, face: 0.6, lamp: 300, speeds: [1.6, 2.0, 2.5], thrown: 5, hurl: 13, stun: 0.8, grind: 30, grindEvery: 0.4, hold: 0.95 };
+
+  // Where something about a boss changes as it is worn down, as shares of its health. They are
+  // marked on its bar (ui/hud.js): the Riser quickens, the Assay's second and third casts join,
+  // and each third of the Mill is a lamp.
+  const BOSS_TICKS = { riser: [RISER_RULES.quickBelow], assay: ASSAY_RULES.joins.filter((share) => share < 1), mill: [1 / 3, 2 / 3] };
 
   // The Salamander. `parts`: how far behind its lead each part of it that can be hit is. `speed`
   // and `dive`: cells a second up and under. `warn`: seconds reared over the cells it has marked;
@@ -169,7 +179,7 @@
   // frame standing on a cell as it goes is hurt; `gnash`: what touching it costs, every `gnashEvery`.
   const SALAMANDER_RULES = {
     size: 0.42, parts: [0, 1.0, 1.9, 2.8], long: 6, speed: 2.6, dive: 4.2, warn: 1.15, drag: 0.5, back: 0.45, under: 2.4, away: 6,
-    cells: [2, 2, 3], bite: 30, gnash: 16, gnashEvery: 0.6, reach: 0.85, start: { f: 8, s: -3 },
+    cells: [2, 2, 3], bite: 42, gnash: 22, gnashEvery: 0.6, reach: 0.85, start: { f: 8, s: -3 },
   };
 
   // What a boss's bodies are to everything that asks about a hostile. They are in no ordinary
@@ -191,7 +201,7 @@
   });
   Object.assign(HOSTILE_WIKI, {
     riser: {
-      summary: "Capstone of wave 5. It lives under the floor and is seen as a glow going along beneath the plates. It comes up where the frame stood a moment ago.",
+      summary: "Capstone of wave 5, in the Foundry. It lives under the floor and is seen as a glow going along beneath the plates. It comes up where the frame stood a moment ago.",
       counter: "Keep walking. The floor cracks a second before it breaks: be off that cell. It can only be hurt while it is up, and it snaps at what stands close.",
     },
     blackheat: {
@@ -199,11 +209,11 @@
       counter: "Turn with it. When it heats, a line on the floor shows where it will run: be off the line. Keep off it, or it swipes. Its death brings the lamps back.",
     },
     assay: {
-      summary: "Capstone of wave 15. A black cast of the frame that walks your own path a few seconds behind you and makes every shot you made, from where you made it.",
+      summary: "Capstone of wave 20. A black cast of the frame that walks your own path a few seconds behind you and makes every shot you made, from where you made it.",
       counter: "Keep ahead of your own trail and never stand on a line you fired down. More casts join as it weakens. Any of them can be hurt, and they share one health.",
     },
     die: {
-      summary: "Capstone of wave 20. It raises blocks of wall out of marked floor, and pours a line of metal that burns. It can be hurt only at its open mould.",
+      summary: "Capstone of wave 25. It raises blocks of wall out of marked floor, and pours a line of metal that burns. It can be hurt only at its open mould.",
       counter: "Be off the marks. Its own blocks stop its pour: stand behind one, then step out while the mould is still open, in front of it.",
     },
     swarf: {
@@ -211,12 +221,12 @@
       counter: "It is heavy and swings wide at a turn. When it draws tight a line shows where it will go: step off it. Do not let it over you.",
     },
     salamander: {
-      summary: "Hidden. It swims a lake of slag and cannot climb out of it. It takes the ground instead: it rears over the shore, and the cells it has marked go under.",
-      counter: "Be off the marked cells. It can be hurt whenever its back is above the slag, and not while it is dived. It takes causeways too. The ground is how long you have.",
+      summary: "Capstone of wave 15. It swims a lake of slag and cannot climb out of it. It takes the ground instead: it rears over the shore, and the cells it has marked go under.",
+      counter: "Be off the marked cells. It can be hurt whenever its back is above the slag, and not while it is dived. It takes causeways too. The ground is how long you have, and it comes back when the Salamander is dead.",
     },
     mill: {
       summary: "Hidden. A wall of iron as wide as its gallery, coming on. Three lamps.",
-      counter: "Give ground and aim. Each lamp shot out throws it back. The far wall is how long you have.",
+      counter: "Give ground and aim. It dies three times: each lamp shot out throws it back down the gallery, and it comes on faster. The far wall is how long you have.",
     },
   });
 
@@ -234,6 +244,16 @@
       return `${label} is down.`;
     },
     gate: "A gate opens. Something is behind it.",
+    // The plate that stands where the wave's clock would, while a capstone waits for the frame.
+    waitsPlate: "Its gate is open",
+    waits(label) {
+      return `${label} // walk in`;
+    },
+    waitsStatus(label, district) {
+      return `${label} waits behind its gate in ${district}. The wave begins when you walk in.`;
+    },
+    // In the lower bar of a film, once anything is pressed.
+    skip: { keys: "Hold any key to skip", touch: "Hold to skip", pad: "Hold any button to skip" },
     // The Archive's line under a boss's name, and what stands in for an unmet one.
     meta(rules) {
       return rules.wave ? `Capstone • wave ${rules.wave}` : `Hidden • behind a gate, from wave ${rules.fromWave}`;
@@ -245,15 +265,16 @@
       return `A descent from wave ${wave}. ${label} is behind a gate in it: type opengate once the refits are taken.`;
     },
     through: "Through the gate.",
-    noGate: "No gate to open: this descent's hidden boss is met, or its ground is not laid yet.",
+    noGate: "No gate to go through: no capstone waits, and this descent's hidden boss is met or its ground is not laid yet.",
     bounty(label, marks) {
       return `${label} is down. ${marks} marks banked for the first kill.`;
     },
   };
 
-  // Test codes, beside V3's (data/v3.js). A capstone is reached with warp05, warp10, warp15 and warp20.
+  // Test codes, beside V3's (data/v3.js). A capstone is reached with warp05, warp10, warp15,
+  // warp20 and warp25.
   RC.data.v3.CHEATS.push(
-    ...[["themill", "mill"], ["theswarf", "swarf"], ["thesala", "salamander"]].map(([sequence, id]) => ({
+    ...[["themill", "mill"], ["theswarf", "swarf"]].map(([sequence, id]) => ({
       sequence,
       note: `Begins a new descent at wave ${BOSSES[id].fromWave} whose hidden boss is ${BOSSES[id].label}. Take the refits, then type opengate.`,
       apply(sim) {
@@ -264,14 +285,14 @@
     })),
     {
       sequence: "opengate",
-      note: "Opens the gate of this descent's hidden boss and puts the frame through it.",
+      note: "Puts the frame through the gate of the boss that waits: the capstone whose wave it is, or else this descent's hidden boss.",
       apply(sim) {
-        const through = sim.enterHiddenGround();
+        const through = sim.enterGate();
         sim.emit("sfx", { soundId: through ? "pickupCollect" : "ringFail" });
         sim.emit("status", { text: through ? BOSS_COPY.through : BOSS_COPY.noGate });
       },
     },
   );
 
-  RC.data.bosses = { BOSS_RULES, SETS, BOSSES, RISER_RULES, BLACKHEAT_RULES, ASSAY_RULES, DIE_RULES, SWARF_RULES, MILL_RULES, SALAMANDER_RULES, BOSS_COPY };
+  RC.data.bosses = { BOSS_RULES, SETS, BOSSES, BOSS_TICKS, RISER_RULES, BLACKHEAT_RULES, ASSAY_RULES, DIE_RULES, SWARF_RULES, MILL_RULES, SALAMANDER_RULES, BOSS_COPY };
 })();

@@ -4,20 +4,26 @@
   const proto = RC.sim.proto;
   const { BOSS_RULES, BOSSES, BOSS_COPY } = RC.data.bosses;
   const { MODULE_VARIANTS } = RC.data.modules;
-  const { TEMPER_RULES } = RC.data.v3;
+  const { TEMPER_RULES, DISTRICTS } = RC.data.v3;
 
-  // Bosses (V3, BOSS_PLAN.md). A capstone is the whole of its wave: no hostiles are cast, and the
-  // wave is over when it is dead. A hidden boss waits in its ground until the frame walks in.
-  // Either way the fight is in the boss's own ground with the door shut, after its film.
+  // Bosses (V3, BOSS_PLAN.md). A capstone is the whole of its wave: no hostiles are cast, its
+  // gate stands open, and the wave is the fight the frame walks in to. A hidden boss waits behind
+  // a gate that has to be found. Either way the fight is in the boss's own ground with the door
+  // shut, after its film, and it is begun by the frame walking in: the frame is never moved.
   // None of it happens with sim.v3.classic on.
   //
   // state.boss: the boss being met, or null.
   //   id       which (data/bosses.js BOSSES)
-  //   phase    "film" (the sim is held while it plays), "settle" (it does nothing yet), "fight"
+  //   phase    "film" (the sim is held while it plays), "settle" (it does nothing yet), "fight",
+  //            "dying" (its health is gone: it does nothing and nothing hurts it, for as long as
+  //            it takes to die; only then is it down, its door open and its pay given)
   //   clock    seconds in that phase
   //   health, maxHealth   its own; its bodies have none that counts
+  //   hitAt    when it was last hurt, and `hit` how much that took
   //   ground   its entry in state.grounds
   //   own      whatever that boss keeps for itself
+  // state.awaited: the capstone whose wave this is and whose gate the frame has not yet walked
+  //   through, or null.
   // state.metBosses: the bosses this descent has killed.
   // state.hidden: the hidden bosses this descent has, drawn the first time they are asked for; null until then.
   // state.bossPay: what the boss killed in the wave just cleared pays at the refit, or null.
@@ -28,6 +34,7 @@
   //   begin(sim, boss)                          the film has ended and the frame is in place
   //   update(sim, boss, dt, fighting)           every tick; `fighting` is false while it settles
   //   takes(sim, boss, body, amount, weaponId)  what of a hit it takes; left out, all of it
+  //   open(boss)                                whether it can be hurt now; left out, always
   RC.sim.bosses = {};
 
   // A body of a boss: a hostile to everything that aims at one, with health that is never spent.
@@ -38,6 +45,23 @@
     body.health = Number.MAX_SAFE_INTEGER;
     body.maxHealth = Number.MAX_SAFE_INTEGER;
     return body;
+  };
+
+  // Takes a body out of the fight. Whatever still holds it (a module's echo of the very hit that
+  // felled it) deals with nothing: hurtBoss refuses a body that is gone.
+  proto.retireBossBody = function (body) {
+    this.state.enemies = this.state.enemies.filter((enemy) => enemy !== body);
+    body.gone = true;
+  };
+
+  // Whether the boss being fought can be hurt at this moment.
+  proto.isBossOpen = function () {
+    const boss = this.state.boss;
+    if (!boss || boss.phase !== "fight") {
+      return false;
+    }
+    const { open } = RC.sim.bosses[boss.id];
+    return open ? open(boss) : true;
   };
 
   proto.hiddenBosses = function () {
@@ -56,11 +80,12 @@
     this.v3.hiddenPick = null;
   };
 
-  // Opens the gate of the hidden boss this descent has not met and puts the frame through it.
-  // Returns whether there was one to open.
-  proto.enterHiddenGround = function () {
+  // Puts the frame through the gate of the boss that waits: the capstone whose wave it is, or
+  // else the hidden boss this descent has not met, whose gate it opens. Returns whether there
+  // was a gate to go through.
+  proto.enterGate = function () {
     const state = this.state;
-    const ground = state.grounds.find((entry) => BOSSES[entry.boss].fromWave && !state.metBosses.includes(entry.boss));
+    const ground = state.grounds.find((entry) => entry.boss === state.awaited) || state.grounds.find((entry) => BOSSES[entry.boss].fromWave && !state.metBosses.includes(entry.boss));
     if (!ground || state.boss || state.awaitingBuffPick) {
       return false;
     }
@@ -72,35 +97,61 @@
     return true;
   };
 
-  // The demo descent (sim/formations.js) is its four chassis and nothing else: it has no bosses.
+  // The capstone a wave is, or null. The demo descent (sim/formations.js) is its four chassis and
+  // nothing else: it has no bosses. A descent begun past a capstone's wave never meets it.
   proto.capstoneAt = function (wave) {
-    return this.v3.classic || this.state.formation.demo ? null : Object.keys(BOSSES).find((id) => BOSSES[id].wave === wave) || null;
+    const state = this.state;
+    if (this.v3.classic || state.formation.demo || wave < state.arrival.from) {
+      return null;
+    }
+    return Object.keys(BOSSES).find((id) => BOSSES[id].wave === wave) || null;
   };
 
-  // Called from castWave. Returns whether the wave is a capstone's, and so cast here.
-  proto.castBossWave = function () {
+  // Called from nextWave once the ground has grown. A capstone's wave is not cast in: its gate
+  // stands open, pointed out as newly opened ground is (sim/districts.js), and the wave begins
+  // when the frame walks through it. Returns whether this wave is one.
+  proto.awaitBoss = function () {
     const state = this.state;
     const id = this.capstoneAt(state.wave);
     if (!id) {
       return false;
     }
-    state.enemies = [];
+    const ground = this.groundOf(id);
+    const district = DISTRICTS[ground.block.zone];
+    // Ground laid ahead of its wave has stood shut until now.
+    this.shutGround(ground, false);
+    state.awaited = id;
+    // Its wave is cast in no formation: the one the wave before was cast in is over.
+    state.formation.active = [];
+    state.newGround = {
+      cells: state.floorCells.filter((cell) => this.inGround(ground, cell.x + 0.5, cell.y + 0.5)),
+      district,
+      until: Infinity,
+      doors: ground.block.gate.map((cell) => ({ x: cell.x - state.arenaOriginX, y: cell.y - state.arenaOriginY })),
+    };
+    this.rebuildFlowField();
+    this.updateStatus(BOSS_COPY.waitsStatus(BOSSES[id].label, district.label));
+    this.emit("bossAwaits", { id });
+    return true;
+  };
+
+  // The frame has walked through an awaited capstone's gate: its wave begins, and is the boss.
+  function castBossWave(sim, id) {
+    const state = sim.state;
+    state.awaited = null;
+    state.newGround = null;
     state.projectiles = [];
     state.hazards = [];
     state.relayLinks = [];
-    // It is cast in no formation: the one the wave before was cast in is over.
-    state.formation.active = [];
-    this.emit("waveCleared", {});
-    this.rebuildFlowField();
-    this.emit("waveStarted", { wave: state.wave, boss: id });
-    this.beginBoss(id);
-    return true;
-  };
+    sim.emit("waveCleared", {});
+    sim.rebuildFlowField();
+    sim.emit("waveStarted", { wave: state.wave, boss: id });
+  }
 
   proto.beginBoss = function (id) {
     const state = this.state;
     const rules = BOSSES[id];
-    state.boss = { id, phase: "film", clock: 0, health: rules.health, maxHealth: rules.health, ground: this.groundOf(id), own: {} };
+    state.boss = { id, phase: "film", clock: 0, health: rules.health, maxHealth: rules.health, hitAt: -Infinity, hit: 0, ground: this.groundOf(id), own: {} };
     this.record(`hostile:${id}`);
     this.emit("bossFilm", { id, first: this.tell(`film:${id}`) });
     if (!this.v3.films) {
@@ -112,8 +163,8 @@
     return this.state.boss !== null && this.state.boss.phase === "film";
   };
 
-  // The film has ended, or was skipped. A capstone's fight begins with the frame at the mouth of
-  // its ground; a hidden boss's with the frame where it walked in. The door is shut either way.
+  // The film has ended, or was skipped. The fight begins with the frame where it walked in, and
+  // the door shut behind it.
   proto.finishFilm = function () {
     const state = this.state;
     const boss = state.boss;
@@ -121,12 +172,6 @@
       throw new Error("No film is playing.");
     }
     const rules = BOSSES[boss.id];
-    if (rules.wave) {
-      const at = this.groundPoint(boss.ground, rules.start.f, rules.start.s);
-      state.player.x = at.x;
-      state.player.y = at.y;
-      state.player.angle = this.groundStage(boss.ground).facing + rules.start.turn;
-    }
     state.keys.clear();
     state.mouseDelta = 0;
     this.shutGround(boss.ground, true);
@@ -154,7 +199,7 @@
   // Called from hurt() for a boss's body. Returns what of the hit was taken.
   proto.hurtBoss = function (body, amount, weaponId) {
     const boss = this.state.boss;
-    if (!boss || boss.phase !== "fight" || boss.health <= 0) {
+    if (!boss || boss.phase !== "fight" || boss.health <= 0 || body.gone) {
       return 0;
     }
     const takes = RC.sim.bosses[boss.id].takes;
@@ -162,6 +207,10 @@
     boss.health -= taken;
     if (taken <= 0) {
       this.emit("bossShrugged", { body, weaponId });
+    } else {
+      boss.hitAt = this.state.time;
+      boss.hit = taken;
+      this.emit("bossHurt", { id: boss.id, x: body.x, y: body.y, taken, weaponId });
     }
     return taken;
   };
@@ -171,13 +220,28 @@
     return this.state.player.damage * BOSS_RULES[weaponId];
   };
 
+  // Its health is gone. It does nothing more and nothing more is done to it: it takes its time
+  // dying (render/bosses/<id>.js), and what it raised goes down.
+  function beginDeath(sim) {
+    const state = sim.state;
+    const boss = state.boss;
+    for (const body of state.enemies.filter((enemy) => enemy.boss)) {
+      sim.retireBossBody(body);
+    }
+    state.projectiles = [];
+    state.hazards = [];
+    sim.sinkBlocks();
+    boss.phase = "dying";
+    boss.clock = 0;
+    sim.emit("bossDying", { id: boss.id });
+  }
+
   function endBoss(sim) {
     const state = sim.state;
     const boss = state.boss;
     const rules = BOSSES[boss.id];
-    state.enemies = state.enemies.filter((enemy) => !enemy.boss);
-    state.projectiles = [];
-    state.hazards = [];
+    // A district that waited on this death (sim/annexes.js).
+    const held = sim.isStageHeld();
     sim.clearBlocks();
     sim.clearBites();
     state.boss = null;
@@ -192,7 +256,14 @@
     sim.playSfx("enemyKill");
     sim.updateStatus(first ? BOSS_COPY.bounty(rules.label, BOSS_RULES.bounty[boss.id]) : BOSS_COPY.killed(rules.label));
     sim.emit("bossKilled", { id: boss.id, first });
-    sim.shutGround(boss.ground, false);
+    // Its door opens, and the district with it: the map takes the stage that was held back, and
+    // the door is open in that.
+    if (held) {
+      boss.ground.shut = false;
+      sim.takeHeldStage();
+    } else {
+      sim.shutGround(boss.ground, false);
+    }
   }
 
   // Called once v1 has drawn a refit's offers: a capstone killed in the wave just cleared makes
@@ -222,6 +293,7 @@
   RC.sim.wiring.push((sim) => {
     const reset = () => {
       sim.state.boss = null;
+      sim.state.awaited = null;
       sim.state.bossPay = null;
       sim.state.hidden = sim.v3.hiddenPick ? [sim.v3.hiddenPick] : null;
       sim.state.metBosses = [];
@@ -232,23 +304,37 @@
       const state = sim.state;
       const boss = state.boss;
       if (!boss) {
-        // A hidden boss is met by walking into its ground once its gate is open.
+        // A boss is met by walking into its ground: a capstone's on its own wave, a hidden one's
+        // once its gate has been opened.
         const { player } = state;
         const entered = state.grounds.find(
-          (ground) => !ground.shut && BOSSES[ground.boss].fromWave && !state.metBosses.includes(ground.boss) && sim.inGround(ground, player.x, player.y),
+          (ground) =>
+            !ground.shut &&
+            !state.metBosses.includes(ground.boss) &&
+            (BOSSES[ground.boss].fromWave || state.awaited === ground.boss) &&
+            sim.inGround(ground, player.x, player.y),
         );
         if (entered) {
+          if (state.awaited === entered.boss) {
+            castBossWave(sim, entered.boss);
+          }
           sim.beginBoss(entered.boss);
         }
         return;
       }
       boss.clock += dt;
+      if (boss.phase === "dying") {
+        if (boss.clock >= BOSSES[boss.id].death) {
+          endBoss(sim);
+        }
+        return;
+      }
       if (boss.phase === "settle" && boss.clock >= BOSS_RULES.settle) {
         boss.phase = "fight";
         boss.clock = 0;
       }
       if (boss.health <= 0) {
-        endBoss(sim);
+        beginDeath(sim);
         return;
       }
       RC.sim.bosses[boss.id].update(sim, boss, dt, boss.phase === "fight");

@@ -4,7 +4,7 @@
   const { BLACKHEAT_RULES: RULES } = RC.data.bosses;
   const { clamp, normalizeAngle } = RC.core.math;
 
-  // The Black Heat (wave 10). boss.own:
+  // The Black Heat. boss.own:
   //   mode    "stalk" (round the frame, cold), "cold" (coming round to its back), "heat" (standing,
   //           heating, its line on the floor), "lunge" (running the line), "recover", "rear" (about
   //           to swipe), "swiped"

@@ -29,7 +29,10 @@ function clearWave(sim) {
       sim.applyAuxDamage(enemy, 1e6);
     }
     state.player.health = state.player.maxHealth;
-    // A capstone's wave is over when its boss is dead (sim/bosses.js).
+    // A capstone waits for the frame to walk in, and its wave is over when it is dead (sim/bosses.js).
+    if (state.awaited) {
+      sim.enterGate();
+    }
     if (state.boss) {
       state.boss.health = 0;
     }
@@ -134,14 +137,15 @@ const throws = (action) => {
   check("skipping one closes it all the same", state.awaitingBuffPick && state.arrival.refits === 1 && state.wave === 4);
   sim.acknowledgeDirective();
   sim.skipBuffDraft();
-  // An entry's wave is a capstone's (data/bosses.js): what is drawn up is its boss.
-  check("after the third, wave 5 is drawn up: its capstone, and nothing else", !state.awaitingBuffPick && !state.paused && state.wave === 5 && state.boss !== null && state.boss.id === "riser" && hostiles(state) === state.enemies.filter((enemy) => enemy.boss).length && state.arrival.refits === 0);
+  // An entry's wave is a capstone's (data/bosses.js): what is there is its boss, behind its gate.
+  check("after the third, wave 5 is come to: its capstone waits, and nothing else", !state.awaitingBuffPick && !state.paused && state.wave === 5 && state.awaited === "riser" && state.boss === null && hostiles(state) === 0 && state.arrival.refits === 0);
   check("three refits were opened, then the wave", refitsOpened === 3 && state.overlayMode === "hidden", `${refitsOpened}`);
-  check("and Quench Hall opened with it, and nothing deeper", new Set(state.zones).has(1) && !new Set(state.zones).has(2));
+  check("Quench Hall is not open until the capstone is dead", !new Set(state.zones).has(1));
   check("the save's deepest wave is not lowered", state.deepestWave === 11);
   const banked = state.bankedPoints;
   clearWave(sim);
   check("its first kill pays its bounty", state.bankedPoints === banked + RC.data.bosses.BOSS_RULES.bounty.riser && state.boss === null);
+  check("and opens Quench Hall, and nothing deeper", new Set(state.zones).has(1) && !new Set(state.zones).has(2));
   sim.acknowledgeDirective();
   sim.skipBuffDraft();
   check("and after it there is one refit, as ever", state.wave === 6 && !state.awaitingBuffPick && hostiles(state) > 3);
