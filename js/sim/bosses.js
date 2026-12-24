@@ -138,6 +138,19 @@
     this.emit("bossBegan", { id: boss.id });
   };
 
+  // How far a body of that radius can run from a point along an angle before a wall stops it,
+  // up to `most`. A boss that runs a line runs no farther than this: a line measured down its
+  // middle alone would put its edge, and at a corner all of it, into the wall.
+  proto.clearRun = function (x, y, angle, radius, most) {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    let run = 0;
+    while (run + 0.1 <= most && this.canOccupyPoint(x + dx * (run + 0.1), y + dy * (run + 0.1), radius)) {
+      run += 0.1;
+    }
+    return run;
+  };
+
   // Called from hurt() for a boss's body. Returns what of the hit was taken.
   proto.hurtBoss = function (body, amount, weaponId) {
     const boss = this.state.boss;

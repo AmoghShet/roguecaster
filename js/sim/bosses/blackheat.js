@@ -99,8 +99,14 @@
         }
       } else if (own.mode === "heat") {
         if (!own.line) {
-          const ray = RC.core.grid.castRay(state.map, body.x, body.y, toward, RULES.lunge.most, {});
-          own.line = { x: body.x, y: body.y, angle: toward, length: Math.max(1, ray.distance - RULES.size) };
+          const length = sim.clearRun(body.x, body.y, toward, RULES.clear, RULES.lunge.most);
+          // No room to run at the frame from here: it goes on stalking.
+          if (length < 1) {
+            setMode(own, "stalk");
+            own.until = sim.v3.rng.range(RULES.stalk.time[0], RULES.stalk.time[1]);
+            return;
+          }
+          own.line = { x: body.x, y: body.y, angle: toward, length };
           own.run = 0;
           sim.emit("blackheatHeat", { x: body.x, y: body.y, angle: toward, length: own.line.length });
         }
