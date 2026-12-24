@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" data-save="bosses">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Roguecaster // boss test</title>
+    <base href="../" />
+    <meta name="theme-color" content="#050406" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Roguecaster" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="icons/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="stylesheet" href="bosses/styles/main.css" />
+  </head>
+  <body>
+    <main class="frame" id="frame">
+      <div class="lid">
+        <div class="stage" id="stage">
+          <canvas id="game" tabindex="0" aria-label="Roguecaster game canvas"></canvas>
+          <div id="feedback"></div>
+          <div class="crosshair" id="crosshair" aria-hidden="true"></div>
+          <div class="hud" id="hud"></div>
+          <div class="relay-plot plate hidden" id="minimapFrame"><canvas id="minimap" aria-hidden="true"></canvas></div>
+          <section class="overlay hidden" id="overlay" data-mode="hidden"></section>
+          <pre class="debug hidden" id="debug"></pre>
+          <p class="fatal hidden" id="fatal"></p>
+        </div>
+      </div>
+      <div class="hinge" aria-hidden="true"><i></i><i><b>Roguecaster</b></i><i></i></div>
+      <div class="deck" id="deck">
+        <div class="deck-screen">
+          <div class="deck-rail" id="deckRail"></div>
+          <div class="deck-body">
+            <div class="deck-plot" id="deckPlot"></div>
+            <div class="deck-kit" id="deckKit"></div>
+          </div>
+        </div>
+        <div class="deck-pad" id="deckPad"></div>
+      </div>
+      <div class="touch hidden" id="touch" aria-hidden="true"></div>
+      <p class="rotate-notice" id="rotateNotice"></p>
+    </main>
+
+    <script src="bosses/js/core/namespace.js"></script>
+    <script src="bosses/js/core/math.js"></script>
+    <script src="bosses/js/core/rng.js"></script>
+    <script src="bosses/js/core/grid.js"></script>
+    <script src="bosses/js/core/settings.js"></script>
+
+    <script src="bosses/js/data/constants.js"></script>
+    <script src="bosses/js/data/weapons.js"></script>
+    <script src="bosses/js/data/powerups.js"></script>
+    <script src="bosses/js/data/enemies.js"></script>
+    <script src="bosses/js/data/upgrades.js"></script>
+    <script src="bosses/js/data/modules.js"></script>
+    <script src="bosses/js/data/waves.js"></script>
+    <script src="bosses/js/data/archive.js"></script>
+    <script src="bosses/js/data/audio.js"></script>
+    <script src="bosses/js/data/cheats.js"></script>
+    <script src="bosses/js/data/copy.js"></script>
+    <script src="bosses/js/data/v3.js"></script>
+    <script src="bosses/js/data/bosses.js"></script>
+    <script src="bosses/js/data/boss-sounds.js"></script>
+
+    <script src="bosses/js/sim/core.js"></script>
+    <script src="bosses/js/sim/arena.js"></script>
+    <script src="bosses/js/sim/player.js"></script>
+    <script src="bosses/js/sim/combat.js"></script>
+    <script src="bosses/js/sim/enemies.js"></script>
+    <script src="bosses/js/sim/waves.js"></script>
+    <script src="bosses/js/sim/meta.js"></script>
+    <script src="bosses/js/sim/v3.js"></script>
+    <script src="bosses/js/sim/views.js"></script>
+    <script src="bosses/js/sim/ground.js"></script>
+    <script src="bosses/js/sim/twists.js"></script>
+    <script src="bosses/js/sim/formations.js"></script>
+    <script src="bosses/js/sim/muster.js"></script>
+    <script src="bosses/js/sim/caches.js"></script>
+    <script src="bosses/js/sim/modules.js"></script>
+    <script src="bosses/js/sim/refit.js"></script>
+    <script src="bosses/js/sim/districts.js"></script>
+    <script src="bosses/js/sim/annexes.js"></script>
+    <script src="bosses/js/sim/armaments.js"></script>
+    <script src="bosses/js/sim/seals.js"></script>
+    <script src="bosses/js/sim/hostiles.js"></script>
+    <script src="bosses/js/sim/rams.js"></script>
+    <script src="bosses/js/sim/mites.js"></script>
+    <script src="bosses/js/sim/sighters.js"></script>
+    <script src="bosses/js/sim/shades.js"></script>
+    <script src="bosses/js/sim/supplies.js"></script>
+    <script src="bosses/js/sim/arrivals.js"></script>
+    <script src="bosses/js/sim/grenades.js"></script>
+    <script src="bosses/js/sim/chart.js"></script>
+    <script src="bosses/js/sim/edges.js"></script>
+    <script src="bosses/js/sim/starts.js"></script>
+    <script src="bosses/js/sim/notes.js"></script>
+    <script src="bosses/js/sim/grounds.js"></script>
+    <script src="bosses/js/sim/bosses.js"></script>
+    <script src="bosses/js/sim/bosses/riser.js"></script>
+    <script src="bosses/js/sim/bosses/blackheat.js"></script>
+    <script src="bosses/js/sim/bosses/assay.js"></script>
+    <script src="bosses/js/sim/bosses/die.js"></script>
+    <script src="bosses/js/sim/bosses/swarf.js"></script>
+    <script src="bosses/js/sim/bosses/mill.js"></script>
+    <script src="bosses/js/sim/bosses/salamander.js"></script>
+
+    <script src="bosses/js/render/gl.js"></script>
+    <script src="bosses/js/render/shaders.js"></script>
+    <script src="bosses/js/render/textures.js"></script>
+    <script src="bosses/js/render/lightgrid.js"></script>
+    <script src="bosses/js/render/worldmesh.js"></script>
+    <script src="bosses/js/render/primitives.js"></script>
+    <script src="bosses/js/render/particles.js"></script>
+    <script src="bosses/js/render/rig.js"></script>
+    <script src="bosses/js/render/rigs/kit.js"></script>
+    <script src="bosses/js/render/rigs/scout.js"></script>
+    <script src="bosses/js/render/rigs/brute.js"></script>
+    <script src="bosses/js/render/rigs/spitter.js"></script>
+    <script src="bosses/js/render/rigs/skulker.js"></script>
+    <script src="bosses/js/render/rigs/relay.js"></script>
+    <script src="bosses/js/render/rigs/bulwark.js"></script>
+    <script src="bosses/js/render/rigs/seeder.js"></script>
+    <script src="bosses/js/render/rigs/arrestor.js"></script>
+    <script src="bosses/js/render/rigs/ram.js"></script>
+    <script src="bosses/js/render/rigs/mite.js"></script>
+    <script src="bosses/js/render/rigs/sighter.js"></script>
+    <script src="bosses/js/render/rigs/shade.js"></script>
+    <script src="bosses/js/render/rigs/rifle.js"></script>
+    <script src="bosses/js/render/rigs/shotgun.js"></script>
+    <script src="bosses/js/render/rigs/lance.js"></script>
+    <script src="bosses/js/render/rigs/mortar.js"></script>
+    <script src="bosses/js/render/rigs/katana.js"></script>
+    <script src="bosses/js/render/rigs/blade.js"></script>
+    <script src="bosses/js/render/rigs/frame.js"></script>
+    <script src="bosses/js/render/renderer.js"></script>
+    <script src="bosses/js/render/draw.js"></script>
+    <script src="bosses/js/render/actors.js"></script>
+    <script src="bosses/js/render/props.js"></script>
+    <script src="bosses/js/render/viewmodel.js"></script>
+    <script src="bosses/js/render/figure.js"></script>
+    <script src="bosses/js/render/impacts.js"></script>
+    <script src="bosses/js/render/world.js"></script>
+    <script src="bosses/js/render/showcase.js"></script>
+    <script src="bosses/js/render/stage.js"></script>
+    <script src="bosses/js/render/bosses/riser.js"></script>
+    <script src="bosses/js/render/bosses/blackheat.js"></script>
+    <script src="bosses/js/render/bosses/assay.js"></script>
+    <script src="bosses/js/render/bosses/die.js"></script>
+    <script src="bosses/js/render/bosses/swarf.js"></script>
+    <script src="bosses/js/render/bosses/mill.js"></script>
+    <script src="bosses/js/render/bosses/salamander.js"></script>
+    <script src="bosses/js/render/bosses.js"></script>
+    <script src="bosses/js/render/scene.js"></script>
+
+    <script src="bosses/js/audio/sfx-data.js"></script>
+    <script src="bosses/js/audio/sfx-data-v3.js"></script>
+    <script src="bosses/js/audio/audio.js"></script>
+    <script src="bosses/js/audio/boss-audio.js"></script>
+
+    <script src="bosses/js/ui/dom.js"></script>
+    <script src="bosses/js/ui/hold.js"></script>
+    <script src="bosses/js/ui/skin.js"></script>
+    <script src="bosses/js/ui/nav.js"></script>
+    <script src="bosses/js/ui/archive.js"></script>
+    <script src="bosses/js/ui/overlay.js"></script>
+    <script src="bosses/js/ui/hud.js"></script>
+    <script src="bosses/js/ui/minimap.js"></script>
+    <script src="bosses/js/ui/feedback.js"></script>
+    <script src="bosses/js/ui/deck.js"></script>
+    <script src="bosses/js/ui/touch.js"></script>
+    <script src="bosses/js/ui/pad.js"></script>
+    <script src="bosses/js/ui/death.js"></script>
+    <script src="bosses/js/ui/film.js"></script>
+    <script src="bosses/js/ui/interface.js"></script>
+
+    <script src="bosses/js/main.js"></script>
+  </body>
+</html>
