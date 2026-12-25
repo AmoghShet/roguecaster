@@ -3443,3 +3443,12 @@ Said after seeing the 13 look-dev sheets and my verdict table (they first typed 
 - Loose shapes (tracers, floor marks, pickups, a boss's slabs) are drawn as before, except that the rim formula and the fog apply to everything.
 
 **Open**: push to main is the owner's call (main is the live site). The "before" worktree and its :8767 server are removed.
+
+## 2026-12-25 16:28  PUSHED TO MAIN (2073dcd) on "push to main"; and the owner's question "why do parts look brighter now?"
+
+- Before the push: dev/audit.sh re-run on the final tree, clean (87 scenes x 4 sizes, 0 issues; upright 106 x 5; controller and controller-on-phone pass); 30 suites pass. git push origin depth:main, c207a78..2073dcd.
+- Live (https://amoghshet.github.io/roguecaster/) ~60 s later: the six render files and index.html byte-identical to local; the page boots with no console error, look.fogGlow 0.1, rim [2, 0.75], shadowLean 5, layers 16-19 present.
+- The owner, looking at sheet 04 on the phone, asked why parts look brighter. Measured (mean grey x100 of the model's region, before -> after): Assay body 8.8 -> 10.1, Salamander plates 12.7 -> 14.0, Riser column 21.7 -> 22.5, Swarf 25.8 -> 26.8, Mill whole 41.8 -> 42.2, Mill lower drum 35.2 -> 34.9, the Die itself 27.9 -> 27.1, three hostiles +0.2 to +0.4. So models are not brighter on average except the darkest bosses; what reads as brighter is local.
+- Rim A/B (the built game with look.rim put back to the old [1, 0], same frames): Assay 9.3 (so +0.8 of its +1.3 is the rim), Salamander plates 12.3 (below the old game: ALL of its brightening, and more, is the rim). The other causes are in the shader, not on dials: steel's highlight (gloss 64, about 2.9x the old peak: 1.0 x 72/36 against 0.7), the lighter outer texel and the bevel that catches light, bare metal at worn edges and bolts.
+- Told the owner; offered nothing unasked beyond naming the dial (look.rim) that would take the dark bosses back. Their call.
+- Harness note: driving RC.debug.tick by hand in the Browser pane after a dev run gave an all-white frame again (the known clock artefact). A/B a look value by editing it, capturing headless, and git checkout.
