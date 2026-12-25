@@ -3646,3 +3646,19 @@ I did not draw a sketch first (the rule for motion the owner DESCRIBES): here th
 - Clips sent: screenshots/motion/brute-walk-front.mp4, brute-walk-side.mp4, riser-attack.mp4 (untracked).
 - My check of note 9 ran a wave-1 descent in localhost:8766's own save (the dev origin, not the live site's).
 - OPEN: all four are local. Push on the owner's word; audit before it.
+
+## 2026-12-25 23:56  THE BRUTE'S WALK, heavier (local, not pushed). The owner (verbatim): "The brute's walk is better, technically speaking, but it still feels a little too fast. It's supposed to feel heavy. It's supposed to feel brutish. This guy doesn't feel that brutish at the moment."
+
+(The session restarted before this: new scratchpad /private/tmp/claude-501/s/071454641736/scratchpad; the old one, /private/tmp/claude-501/s/832319208818/scratchpad, is still on disk with clip.sh, lerr.sh, the label PNGs and the earlier frames. The dev server on 8766 had stopped and was started again.)
+
+- WHY IT READ FAST (measured): its legs are short (thigh 0.25 + shin 0.26) and its stride was 0.5 cells, so at its ground speed (1.71 to 1.85 cells a second through wave 10, 2.15 at wave 20: sim.createEnemy) it took 3.4 to 3.7 steps a second, 4.3 at wave 20. That is a jogging rhythm under a body moving at a stroll.
+- WHAT CHANGED (js/render/rigs/brute.js only; the version before is scratchpad/motion/brute.walk-v2.js and commit b97191a; the sim, its speed and its attack are untouched):
+  - STRIDE 0.5 -> 0.76, in both places it lives (the model's `stride`, which paces the gait, and stepLegs' amp.stride, which places the feet): 2.2 to 2.4 steps a second through wave 10 (2.8 at wave 20), about a third fewer.
+  - To reach that far it walks low: the pelvis's walking drop 0.02 -> 0.07 (and the leg solver sinks it further as each foot lands). Hips ride 0.436 to 0.530 against 0.532 to 0.588 before (standing 0.580).
+  - Feet carried higher (lift 0.55 -> 0.85).
+  - Weight comes down AFTER each footfall: the bob is lowest 0.25 rad of gait after a foot lands (cos(2 gait - 0.5), 0.02), the chest dips after that (torso.rz + 0.03 cos(2 gait - 0.6)), the head after the chest (head.rz + 0.04 cos(2 gait - 1)). More hunch (torso.rz walk term -0.06 -> -0.1), more sway (lean 0.07 -> 0.09, shoulder turn 0.14 -> 0.16).
+  - Arms swing late and less (sin(gait - 0.45); right 0.3 -> 0.22, left 0.35 -> 0.3), and the maul swings behind its arm (0.1 sin(gait - 1.3)).
+- CHECKED from the rig in Node (scratchpad plant.js, plant-debug.js): through a whole stance the planted ankle does not move over the floor (0.0000 cells) and keeps its height; hip-to-ankle stays inside the leg's reach. For the record, the same measure on the LIVE game's walk: a planted ankle slides up to 0.099 cells (the hips' roll and turn dragging it), which my first fix took to 0.
+- 30 suites pass. Clips (the version they had just seen | this one): screenshots/motion/brute-walk-heavier-front.mp4, brute-walk-heavier-side.mp4 (sent).
+- THE LIMIT, to tell them: this is as slow as its legs can take it at this ground speed (a longer stride would put its feet out of reach). Slower still means its ground speed (1.56 base, a balance number) or longer legs (its model): both theirs.
+- Not touched: the Archive's showcase paces the walk off the same `stride`, so it slows there too.

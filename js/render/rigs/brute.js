@@ -7,6 +7,9 @@
   // Heavy pressure chassis: a walking furnace with a piston maul for a right arm.
   const LEG = { parent: "pelvis", hip: [0, -0.04, 0.17], thigh: 0.25, shin: 0.26, bulk: 0.15, foot: [0.25, 0.07, 0.16] };
   const REST = { thigh: 0.38, shin: -0.76, foot: 0.38 };
+  // The cells it covers in a step: long for legs this short, so it steps seldom for the ground
+  // it covers. To reach that far it walks low, on bent knees (the pelvis's drop in animateBrute).
+  const STRIDE = 0.76;
   const left = leg("L", -1, LEG);
   const right = leg("R", 1, LEG);
 
@@ -98,24 +101,28 @@
     channels.charge = 0.25 + raise * 1.5 + strike * 1.1;
     channels.furnace = 0.6 + 0.2 * Math.sin(anim.time * 5) + raise * 0.9;
 
-    p.pelvis.ty = -crouchDrop(LEG, REST, crouch) + walk * 0.028 * Math.cos(anim.gait * 2) - walk * 0.02 + idle * breath * 0.006;
+    // A foot lands at gait = pi / 2 and 3 pi / 2. Its weight comes down after each: the body
+    // is lowest a moment later, the chest dips after that, and the head after the chest.
+    p.pelvis.ty = -crouchDrop(LEG, REST, crouch) + walk * 0.02 * Math.cos(anim.gait * 2 - 0.5) - walk * 0.07 + idle * breath * 0.006;
     p.pelvis.tx = strike * 0.2 - raise * 0.06 - Math.abs(anim.flinchPitch) * 0.05;
     // It walks as a heavy thing does: the shoulder and the arm across from the leading foot come
     // forward, and it leans over the foot that is carrying it (s is 1 with the left foot fully
     // forward; the left is planted, and carrying, about gait = pi). The hips stay square: the
     // legs hang from them and are planted on their own (stepLegs), so a hip that turned or
     // rolled would drag a planted foot across the floor.
-    p.torso.rz = -0.2 - walk * 0.06 + idle * breath * 0.012 + raise * 0.34 - strike * 0.75 + anim.flinchPitch * 0.6;
-    p.torso.ry = walk * s * 0.14 - raise * 0.45 + strike * 0.55 + anim.flinchYaw * 0.6;
-    p.torso.rx = walk * Math.cos(anim.gait) * 0.07;
-    p.head.rz = 0.16 - raise * 0.25 + strike * 0.4 - anim.flinchPitch * 0.4;
+    p.torso.rz = -0.2 - walk * 0.1 + walk * 0.03 * Math.cos(anim.gait * 2 - 0.6) + idle * breath * 0.012 + raise * 0.34 - strike * 0.75 + anim.flinchPitch * 0.6;
+    p.torso.ry = walk * s * 0.16 - raise * 0.45 + strike * 0.55 + anim.flinchYaw * 0.6;
+    p.torso.rx = walk * Math.cos(anim.gait) * 0.09;
+    p.head.rz = 0.16 + walk * 0.04 * Math.cos(anim.gait * 2 - 1) - raise * 0.25 + strike * 0.4 - anim.flinchPitch * 0.4;
     p.head.ry = idle * Math.sin(anim.time * 0.7) * 0.25 * (1 - raise);
-    stepLegs(p, anim, LEG, REST, { stride: 0.5, lift: 0.55, foot: 0.22 }, crouch);
+    stepLegs(p, anim, LEG, REST, { stride: STRIDE, lift: 0.85, foot: 0.22 }, crouch);
 
-    p.armR.rz = mix(mix(0.2 + walk * s * 0.3, 3.05, raise), 1.3, strike);
+    // Its arms are heavy: they swing behind the legs' time, and the maul behind its arm.
+    const swing = walk * Math.sin(anim.gait - 0.45);
+    p.armR.rz = mix(mix(0.2 + swing * 0.22, 3.05, raise), 1.3, strike);
     p.armR.rx = -0.12 - raise * 0.25 * (1 - strike);
-    p.maul.rz = mix(mix(0.5, -0.55, raise), 0.2, strike);
-    p.armL.rz = 0.25 - walk * s * 0.35 + raise * 0.8 - strike * 1.1;
+    p.maul.rz = mix(mix(0.5 + walk * 0.1 * Math.sin(anim.gait - 1.3), -0.55, raise), 0.2, strike);
+    p.armL.rz = 0.25 - swing * 0.3 + raise * 0.8 - strike * 1.1;
     p.armL.rx = 0.14 + raise * 0.2;
     p.fist.rz = 0.6 + raise * 0.4 - strike * 0.3;
   }
@@ -123,7 +130,7 @@
   RC.render.rigs.brute = {
     rig: bruteRig,
     animate: animateBrute,
-    stride: 0.5,
+    stride: STRIDE,
     strikeTime: 0.16,
     core: 0.86,
     height: 1.22,
