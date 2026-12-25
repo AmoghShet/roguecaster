@@ -702,10 +702,10 @@
   // In these layers the glow slot is not glow: the model shader reads it as how far in from an
   // edge the paint is worn there.
   const RIG_SURFACES = {
-    rigPaint: { seed: 211, tone: [0.1, 0.05], streak: 0, grime: [0.18, 0.3], shine: 0.35, relief: 0.25 },
-    rigSteel: { seed: 223, tone: [0.06, 0], streak: 0.14, grime: [0.24, 0.55], shine: 0.55, relief: 0.2 },
-    rigDark: { seed: 227, tone: [0, 0.18], streak: 0, grime: [0, 0], shine: 0.2, relief: 0.2 },
-    rigBone: { seed: 229, tone: [0.1, 0.05], streak: 0, grime: [0.15, 0.3], shine: 0.3, relief: 0.35 },
+    rigPaint: { seed: 211, tone: [0.1, 0.05], streak: 0, grime: [0.18, 0.3], shine: 0.7, relief: 0.25 },
+    rigSteel: { seed: 223, tone: [0.06, 0], streak: 0.14, grime: [0.24, 0.55], shine: 1, relief: 0.2 },
+    rigDark: { seed: 227, tone: [0, 0.18], streak: 0, grime: [0, 0], shine: 0.25, relief: 0.2 },
+    rigBone: { seed: 229, tone: [0.1, 0.05], streak: 0, grime: [0.15, 0.3], shine: 0.42, relief: 0.35 },
   };
 
   function paintRigSurface(layer, surface) {

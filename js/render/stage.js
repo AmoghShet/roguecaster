@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { mat4, clamp } = RC.core.math;
   const { defineRig, createRigInstance, updateRig, emitRig } = RC.render.rig;
-  const { SHAPES, MATERIALS } = RC.render.primitives;
+  const { SHAPES, MATERIALS, SHEEN } = RC.render.primitives;
   const HALF_PI = Math.PI / 2;
   const TAU = Math.PI * 2;
 
@@ -46,9 +46,10 @@
     const ring = (count, each) => Array.from({ length: count }, (_, i) => each((i / count) * TAU, i)).flat().filter(Boolean);
 
     // ---- Drawing: added to the frame the game is about to draw.
+    // A boss's metal keeps its full highlight: its rigs and its loose darts are drawn with sheen.
     // What a loose shape is made of: a dart is steel. A slab or a beam is drawn plain, as what
     // glows is: the largest of them are walls, and a wall keeps the plating a plain shape has.
-    const surfaceOf = (shape, emissive) => (shape === SHAPES.spike && !(emissive > 0) ? MATERIALS.steel : MATERIALS.none);
+    const surfaceOf = (shape, emissive) => (shape === SHAPES.spike && !(emissive > 0) ? MATERIALS.steel + SHEEN : MATERIALS.none);
     const root = mat4.create();
     const matrix = mat4.create();
     const BASE = mat4.create();
@@ -58,7 +59,7 @@
       mat4.translate(root, BASE, x, y, z);
       mat4.rotateY(root, root, -angle);
       updateRig(instance, root);
-      emitRig(instance, renderer.worldBatch, look);
+      emitRig(instance, renderer.worldBatch, look, SHEEN);
     };
     const slab = (x, y, z, sx, sy, sz, color, emissive, turn = 0, shape = SHAPES.cube) => {
       mat4.translate(matrix, BASE, x, y, z);

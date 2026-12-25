@@ -3514,3 +3514,18 @@ Said after seeing the 13 look-dev sheets and my verdict table (they first typed 
 - dev/audit.sh exit 0: 87 scenes at each of the 4 sizes with 0 issues; upright all 106 at 5 sizes; controller and controller-on-phone pass. 30 suites pass.
 - Local depth is ahead of origin/main (2073dcd) by: abe2698 (notes), a34eae7 (rim), 37358a6 (heavy weathering, kept in history only), b36eb8c (matte; takes the weathering back out), and this note. NOT pushed. Asked the owner once whether to push; do not push without their word.
 - Still theirs to say: whether the Brute at 24.3 (12% under its old 27.5) reads too dim.
+
+## 2026-12-25 18:31  THE OWNER (verbatim): "revert the bosses to how it was before (with the rim pulled back) the rest of the mobs looks good and push to main"
+
+- My reading: bosses = the live build's surfaces and highlights with the rim pulled back (commit a34eae7, the look of pictures 08 and 09 they were sent); hostiles, weapons and the player's figure stay matte (b36eb8c). Not "before the surface build": they said they like the added texture, and the old rim is already what "before the build" had.
+- HOW: one finish flag, no new texture or pass. primitives.js SHEEN = 32768, added to a surface (above the 12 shade bits; PRIM_VS: vSheen = step(4095.5, shade), a flat varying). With sheen a surface has the live highlight (GLOSS 28/64/12/20, worn paint and bolts at power 72 and mask x 1.7); without it the dulled one (DULL_GLOSS 20/28/12/16, mask x DULL 0.5/0.55/0.8/0.714). The layers' masks are the live ones again (textures.js == 2073dcd): 0.7 x 0.5 = 0.35, 1 x 0.55, 0.25 x 0.8 = 0.2, 0.42 x 0.714 = 0.3, the matte values, now made in the shader.
+- WHERE the flag is set: stage.js, the boss kit: stand() draws every boss rig with emitRig(..., SHEEN), and a loose dart (the Swarf) is steel + SHEEN. First try put it on the rig's definition (kit's defineRig): six bosses matched, the Assay did not, because its body is the player's frame rig (RC.render.rigs.frame), defined elsewhere. Sheen belongs to how a boss is DRAWN, not to a model.
+- CHECK: Assay film frame 5 and Salamander film frame 7 are pixel-identical (RMSE 0) to the same frames rendered at a34eae7 (frames/c-*). Hostile check against frames/m-* follows the full render (frames/f-*).
+- 30 suites pass. Then: audit, commit, push depth:main, check live.
+
+## 2026-12-25 18:32  FINAL LOOK RENDERED AND CHECKED: bosses with sheen and the rim back, everything else matte
+
+- Matte side against the approved matte frames (frames/m-*), worst frame RMSE: hostiles 0.11%, weapons 0.08%, player 0.02%, first-person fight 0.06%, overhead 0.02%. That is the 8-bit rounding of the masks (now scaled in the shader), not a visible change.
+- Bosses (mean grey x100; live | matte | final): Riser 9.0 | 8.8 | 8.8; Black Heat 13.9 | 13.5 | 13.5; Salamander plates 14.0 | 12.0 | 12.3; Assay body 10.1 | 9.2 | 9.3; Die frame 31.2 | 26.5 | 26.6 (the live Die frame was that much brighter from the rim on its wall slabs); Swarf 15.3 | 14.9 | 15.0; Mill 29.7 | 28.7 | 28.8. Assay and Salamander pixel-identical to a34eae7.
+- Sheets live | final: screenshots/final/01..07. Frames: scratchpad/frames/f-*.
+- 30 suites pass. Audit next, then push depth:main (the owner asked for the push in this message).

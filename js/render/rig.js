@@ -174,7 +174,9 @@
 
   // style: { colors: { key: [r, g, b] }, channels: { base, ... }, tags: { name: true }, flash, rim, heat }
   // A part's emissive is scaled by its channel, so one rig can drive several independent glows.
-  function emitRig(instance, batch, style) {
+  // sheen: SHEEN (render/primitives.js) to draw it with its materials' full highlight, as a
+  // boss is drawn; left out, their highlight is dulled.
+  function emitRig(instance, batch, style, sheen = 0) {
     for (const part of instance.def.parts) {
       if (part.when && !style.tags[part.when]) {
         continue;
@@ -188,7 +190,7 @@
         style.flash,
         style.rim,
         style.heat,
-        part.surface,
+        part.surface && part.surface + sheen,
       );
     }
   }

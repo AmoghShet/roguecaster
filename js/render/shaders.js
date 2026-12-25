@@ -217,6 +217,8 @@ out vec4 vEdgeRun;
 // The texture layer; the face's shorter side in texels (0 where the face is no rectangle); how
 // much of the light the rig's other parts leave this side; the material.
 flat out vec4 vSurface;
+// 1 on a surface that keeps its material's full highlight, 0 on one whose highlight is dulled.
+flat out float vSheen;
 
 const float FOUR[6] = float[6](1.0, 4.0, 16.0, 64.0, 256.0, 1024.0);
 
@@ -255,6 +257,7 @@ void main() {
   float wide = step(1e-10, dot(side2, side2)) * sqrt(min(dot(side0, side0), dot(side1, side1))) * texels;
   float shade = floor(aFx.w / 8.0);
   float material = aFx.w - shade * 8.0;
+  vSheen = step(4095.5, shade);
   // Which of the part's six sides this face is: +x -x +y -y +z -z.
   int axis = (an.x > an.y && an.x > an.z) ? 0 : (an.y > an.z ? 1 : 2);
   int side = axis * 2 + (aNormal[axis] < 0.0 ? 1 : 0);
@@ -322,6 +325,7 @@ in vec4 vFx;
 centroid in vec4 vEdge;
 in vec4 vEdgeRun;
 flat in vec4 vSurface;
+flat in float vSheen;
 uniform sampler2DArray uAlbedoTex;
 uniform sampler2DArray uNormalTex;
 uniform float uTexelDensity;
@@ -330,8 +334,11 @@ uniform float uEmissiveBoost;
 uniform vec2 uRim;
 out vec4 outColor;
 
-// The highlight's power for each material: none, paint, steel, dark, bone.
-const float GLOSS[5] = float[5](28.0, 20.0, 28.0, 12.0, 16.0);
+// The highlight of each material (none, paint, steel, dark, bone): its power with sheen, and
+// without sheen its power and how much of its strength it keeps.
+const float GLOSS[5] = float[5](28.0, 28.0, 64.0, 12.0, 20.0);
+const float DULL_GLOSS[5] = float[5](28.0, 20.0, 28.0, 12.0, 16.0);
+const float DULL[5] = float[5](1.0, 0.5, 0.55, 0.8, 0.714);
 
 void main() {
   vec3 Ng = normalize(vNormal);
@@ -382,7 +389,10 @@ void main() {
     base *= 1.0 - 0.5 * seam;
     base = mix(base, base * 1.25 + 0.015, rimLine * 0.55);
     base = mix(base, mix(vec3(0.3, 0.31, 0.34), base, 0.25), metal * 0.85);
-    gloss = GLOSS[int(vSurface.w)];
+    // With sheen, worn paint and a bolt shine as bare metal; without, they are as dull as the rest.
+    int made = int(vSurface.w);
+    gloss = mix(DULL_GLOSS[made], mix(GLOSS[made], 72.0, metal), vSheen);
+    spec *= mix(DULL[made], 1.0 + 0.7 * metal, vSheen);
 
     // The normal leans by the slope of what the face is taken to be, edge by edge: rounded over
     // at the edge, cut in along the panel line, domed over a bolt.

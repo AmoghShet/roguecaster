@@ -5,6 +5,9 @@
   const SHAPES = { cube: 0, wedge: 1, hex: 2, spike: 3 };
   // What a shape's surface is made of. `none` is drawn plain, as a tracer or a floor mark is.
   const MATERIALS = { none: 0, paint: 1, steel: 2, dark: 3, bone: 4 };
+  // Added to a material: the surface keeps that material's full highlight, as a boss's does.
+  // Without it the highlight is dulled.
+  const SHEEN = 32768;
   const INSTANCE_FLOATS = 24;
   const VERTEX_FLOATS = 18;
 
@@ -147,7 +150,7 @@
       },
 
       // color = [r, g, b]; fx: flash 0..1, rim strength, heat 0..1. surface: a material, plus for
-      // a rig's part eight times its baked shade (render/rig.js); 0 is drawn plain.
+      // a rig's part eight times its baked shade (render/rig.js), plus SHEEN or not; 0 is drawn plain.
       add(shapeId, matrix, color, emissive, flash, rim, heat, surface = 0) {
         const shape = shapes[shapeId];
         if (shape.count >= capacity) {
@@ -184,5 +187,5 @@
     };
   }
 
-  RC.render.primitives = { SHAPES, MATERIALS, createPrimitiveBatch };
+  RC.render.primitives = { SHAPES, MATERIALS, SHEEN, createPrimitiveBatch };
 })();
