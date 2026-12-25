@@ -3539,3 +3539,9 @@ Said after seeing the 13 look-dev sheets and my verdict table (they first typed 
 - Not measured: frame time in a real tab for this change (the pane was hidden; the shader gained one flat varying, two mixes and two small tables against the first build, no texture read, pass or branch). Phone not measured.
 - Still the owner's to say, not to be re-asked: whether the Brute at 24.3 against its old 27.5 reads too dim.
 - This note is local (one commit ahead of main).
+
+## 2026-12-25 18:49  The owner asked to see all the cutscenes in the chat: seven films sent as videos
+
+- How: scratchpad gfilm.sh "seed=7&boss=<id>&film=2000&step=2" <dir> 960 627 (window 960x627 gives a 960x540 picture; step 2 is 30 pictures a second; the run stops when the film ends; about 4 s a film), then ffmpeg -framerate 30 -i f%03d.jpg -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -movflags +faststart. 0.6 to 2.2 MB each.
+- Lengths with the fade and the black: Riser 9.9 s, Black Heat 9.7, Salamander 9.0, Assay 15.6, Die 8.8, Swarf 10.6, Mill 20.7. Silent (the capture has no sound). Rendered from the tree that is on main (8ea07cc).
+- Files: screenshots/films/1-The-Riser.mp4 .. 7-The-Mill.mp4 (untracked), in the game's order. Each checked on a contact sheet before sending.
