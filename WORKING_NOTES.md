@@ -3335,3 +3335,40 @@ WHAT THE GAME DOES TODAY (read from js/render/shaders.js and renderer.js):
 
 PLAN: a look-dev lab that lives in dev/lab/ and is loaded only by dev/shot.html?lab=1: forks of the shaders and the renderer that override RC.render.shaders / RC.render.createRenderer after the game's own have loaded, plus a wrapper on rig.emitRig that gives each part a material by its colour key (paint, steel, dark, bone, glow), carried in the rim float as 10 x material + rim. Every lab feature is a switch on renderer.look.lab; with all off it must draw what the game draws. Before and after are taken on the same frozen frame in one page (tick with the same timestamp redraws without stepping).
 Experiments, in order: surface detail (procedural noise, bevelled and worn edges, panel seams, derived normals, per-material roughness); occlusion (the world's wall field on models, ground contact, a hemisphere ambient, then screen-space AO); shadows (a shadow map from one soft key light, against today's blobs); rim (light-coloured, stronger); fog that carries the lamps' light (marched through the baked light field); bloom (off / as now / wider).
+
+## 2026-12-25 15:29  LOOK-DEV RESULTS: renders sent, nothing under js/ changed, awaiting the owner's pick
+
+**Asked:** experiment with (1) procedural noise / normal maps / roughness on weapons, enemies, player; (2) ambient occlusion and soft directional shadows, "see if its needed"; (3) fresnel rim, volumetric fog, emissive bloom. Renders before implementing, before|after plus standalone, ALL models.
+
+**Where things are**
+- Lab (dev only, loaded by dev/shot.html?lab=1): dev/lab/materials.js (material per rig part by colour key, carried as 10 x material + rim), dev/lab/stage.js (bosses' loose slabs/beams/darts get a material), dev/lab/shaders.js (forked PRIM + WORLD_FS), dev/lab/renderer.js (copy of the game's with a shadow map, a models-only depth pass, the switches in look.lab { detail, ao, rim, fog, shadow, contact }).
+- Runs: dev/runs/lookdev.js (set=hostiles|weapons|player|ideas, &treat=, &only=, &view=over), dev/runs/boss.js gained &pair=1 (game + treated on one frame, film or fight) and &close=<cells,...> (a lens near the boss).
+- Tools: dev/lab/lshot.sh "<query>" <dir> (keeps a run's captioned frames), dev/lab/sheets.sh <out> <frames dir>.
+- Pictures: screenshots/lookdev/01..13 (sheets) + standalone/ (33 full frames). Untracked, like the rest of screenshots/.
+- Dev server: python3 -m http.server 8766 from the project root (it had died overnight; restarted as a background task this session).
+
+**What the surface detail is (idea 1), all in the shader, no new texture**
+- Per material (paint, steel, dark, bone; glowing parts untouched): low-frequency tone, grime in patches (more low down), a lighter edge texel, bare-metal wear along edges (two noise octaves), a panel line inset 2.5 texels on faces >= 14 texels and 4 texels + corner bolts on faces >= 28, brushed streaks on steel.
+- Normal turned ANALYTICALLY from the part's own axes (bevel at the edge, groove, bolt dome, a little unevenness). Screen-derivative bump mapping broke slanted edges into dashes: do not go back to it.
+- Roughness: the game's own highlight (power 28, the texture's alpha) is the base; worn metal and steel are tighter and brighter, grime duller, dark parts matte. Starting from fixed low values made treated models read much darker than the game's: do not.
+- Edge distance is exact for cubes only; wedge/hex/spike faces get it from the bounding box (approximate). A real build wants it right per shape.
+- "cast" is a reserved word in GLSL ES 3 (cost a failed compile).
+
+**What I found, by the pictures (my read; the owner has not answered yet)**
+1. Surface detail: the one that closes the gap with the environment. Clear on every model close up, still readable at fight distance, weak from overhead (models are ~60 px).
+2a. Site occlusion on models (wall-distance field, floor, hemisphere ambient): almost invisible alone.
+2b. Screen-space contact occlusion (models' depth pass + 16 taps): visible only close up (under the chest, arm against body). Extra pass.
+2c. Shadow map (one slanted key, 1024, 25 taps): little to see in first person (dark floors, shadow falls near the feet); a single key direction is invented, the site is lit by many lamps.
+3a. Rim: the game already has one (0.2, part's colour). +0.3 tinted by room light helps dark models against dark rooms. Free.
+3b. Fog that carries light (10 steps through the baked light field + closed-form halo per live light): lifts the blacks round lamps, costs contrast; the dearest idea (every pixel of the screen).
+3c. Bloom: already in the game (5 levels, threshold 1.0, strength 0.42). Off shows how much it does; stronger washes out the visors.
+- Treated models with everything on read a little darker/more saturated than the game's in the fight frame (occlusion + shadow stack). With detail alone brightness is close.
+- NOT measured: cost on the phone (headless Chrome says nothing about it). NOT rendered: the live-light halo without the marched fog.
+
+**Checks**
+- Lab with every switch off vs the game without the lab: hostile sheets 0 to 8 pixels differ beyond 1%. The fight frame differs along the hostiles' outlines only (world and weapon identical): my inference is the idle animation is a tick out of phase because the lab page loads four more files; two runs of the game alone are identical.
+- Before|after pairs are exact: same frozen frame, redrawn (api.redraw()).
+- git status: nothing under js/, index.html or styles/ changed. dev/runs/boss.js without the lab still films (3 frames checked).
+- A Shade cannot be slowed through enemy.speed (flatSpeed): lookdev.js puts each held hostile back at its home every frame.
+
+**My recommendation put to the owner:** build 1 (+ the small rim change 3a) into the game's model shader; skip 2b, 2c and the marched fog; leave bloom alone. Waiting on their answer; nothing to be pushed.

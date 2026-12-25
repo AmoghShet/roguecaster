@@ -5,6 +5,10 @@
 //       the fight: the frame walks a square round its start and fires at whatever of the boss can be hit;
 //       a picture every `every` seconds. kill: its health is gone that far in, and the pictures go on as it dies
 //   dev/shot.html?run=boss&seed=7&boss=riser&wait=1   the page as its capstone waits behind its open gate
+//   &close=<cells>[,<lens height>,<aim height>,<turn>]   the fight's pictures are taken through a lens that far
+//       from the boss, on the frame's side of it turned `turn` radians about it, and no weapon is in the hand
+//   &lab=1&pair=1   each picture of the film or the fight is taken twice on the one frame: as the game draws
+//       it, and with the look-dev lab's treatment on (dev/lab/)
 RCDEV.runs.boss = async function (api, params) {
   const { RC, sim, state } = api;
   const id = params.boss || "riser";
@@ -60,16 +64,37 @@ RCDEV.runs.boss = async function (api, params) {
     api.pump(Math.round(still * 60));
     return;
   }
+  const { renderer, scene } = RC.debug;
+  const { lab } = renderer.look;
+  const TREATED = { detail: 1, ao: 1, rim: 0.3, shadow: 1, contact: 1 };
+  const picture = (caption) => {
+    if (!(lab && params.pair)) {
+      api.capture(caption);
+      return;
+    }
+    api.capture(`${rules.label} ${caption} | game`);
+    Object.assign(lab, TREATED);
+    api.redraw();
+    api.capture(`${rules.label} ${caption} | treated`);
+    Object.assign(lab, { detail: 0, ao: 0, rim: 0, shadow: 0, contact: 0 });
+  };
   const frames = Number(params.film || 0);
   const step = Number(params.step || 2);
   if (frames) {
     for (let i = 0; i < frames && bosses.filming; i += 1) {
       api.pump(step);
-      api.capture("");
+      picture(params.pair ? `film ${String(i).padStart(2, "0")}` : "");
     }
     return;
   }
   bosses.skip();
+  let lens = null;
+  const close = params.close ? params.close.split(",").map(Number) : null;
+  if (close) {
+    const setCamera = renderer.setCamera;
+    renderer.setCamera = (camera) => setCamera(lens ? { ...camera, ...lens } : camera);
+    scene.weaponShown = false;
+  }
   const seconds = Number(params.fight || 6);
   const every = Number(params.every || 1);
   const ground = state.boss.ground;
@@ -115,9 +140,14 @@ RCDEV.runs.boss = async function (api, params) {
         player.angle = Math.atan2(at.y - player.y, at.x - player.x);
       }
     }
+    if (close && body) {
+      const [far, high = 1.1, aim = 0.6, turn = 0.5] = close;
+      const toward = Math.atan2(player.y - body.y, player.x - body.x) + turn;
+      lens = { x: body.x + Math.cos(toward) * far, y: high, z: body.y + Math.sin(toward) * far, yaw: toward + Math.PI, pitch: Math.atan2(aim - high, far), roll: 0 };
+    }
     api.pump(1);
     if (tick % Math.round(every * 60) === 0) {
-      api.capture(`${(tick / 60).toFixed(1)} s`);
+      picture(`${(tick / 60).toFixed(1)} s`);
     }
   }
   // &opened=<seconds>: once it is dead, the frame is put on the floor of the district its death opened
