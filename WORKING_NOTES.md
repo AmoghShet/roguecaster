@@ -3578,3 +3578,20 @@ Said after seeing the 13 look-dev sheets and my verdict table (they first typed 
 - The owner has not said in words that the heavier Die sounds right; they answered my "want me to push it" with the push. Nobody but them has heard it.
 - Left as they are, and told to the owner once: the fight's dieRise cue and the other six films lean on booms that a small speaker does not play.
 - This note is local (one commit ahead of main).
+
+## 2026-12-25 22:33  OWNER'S PLAYTEST NOTES (playing the live game, 5c3486c, "with ironframe on"). VERBATIM. Asked: "First save them to file. then, understand and assimilate". NOT asked to fix anything yet.
+
+"okay im playtesting the game with ironframe on; here are my notes:
+
+1. Think the "wear" on the shotgun and riffle is just a white texture; think it should have some brown as well to show rust
+2. think the hand model itself should be tuned/improved
+3. think the heavy brutes walk animation is wonky need to fix
+4. When a boss cutscene starts, the music should still keep playing, but in a slightly lower volume
+5. The riser's attack animation is whack; it seems to snap into frame and even if that wasnt there it looks wonky
+6. Think the difference between the shotgun and riffle is bad; like the rifle was doing roughly 23 dmg and shotgun 30 but the rifle has a higher fire rate so the effective DPS is so much higher
+7. Game needs an FOC slider maybe?
+8. The quench hall opened in the _opposite_ end of where the riser boss battle happened. wtf
+9. I should be able to press escape on keyboard or B on gamepad in a refit screen to skip
+10. New rooms keep spawning in other ends of the map; making traversal a chore
+
+These are my notes for now. First save them to file. then, understand and assimilate"
