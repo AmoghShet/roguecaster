@@ -7,6 +7,7 @@
 //     set=weapons    every weapon in the hand
 //     set=player     the player's figure (the overhead view's), as it is played and close
 //     set=fight      one fight (&view=over: from overhead)
+//     set=walk       one hostile walking at the frame, 30 pictures a second (&only=<id>, &frames=<n>, &view=side|front|top)
 //   &cost=<frames>: after each picture the same frame is drawn that many times over, each waited
 //     for, and the time one takes is put in the next picture's caption. Not under a virtual clock:
 //     it is for a real browser tab.
@@ -174,6 +175,32 @@ RCDEV.runs.lookdev = async function (api, params) {
       studio = { x: enemy.x, y: enemy.y, height: model.height };
       settle(200);
       shot(type);
+    }
+    return;
+  }
+
+  if (set === "walk") {
+    // A hostile walking at the frame, a picture every second frame (30 a second): &only=<id>,
+    // &frames=<pictures>, &view=side (a lens beside it, keeping pace) or front (ahead of it).
+    scene.weaponShown = false;
+    const type = (only && only[0]) || "brute";
+    const model = RC.render.actors.modelOf(type);
+    const enemy = hostile(type, Math.min(view.distance - 1.5, 9.5), 0);
+    const own = { speed: enemy.speed, attackRange: enemy.attackRange, attackTimer: enemy.attackTimer };
+    settle(200);
+    Object.assign(enemy, own);
+    const side = params.view !== "front";
+    for (let i = 0; i < Number(params.frames || 100); i += 1) {
+      player.health = player.maxHealth;
+      api.pump(2);
+      const from = side ? { x: enemy.x + across.x * 2.3 - ahead.x * 0.3, y: enemy.y + across.y * 2.3 - ahead.y * 0.3 } : { x: enemy.x - ahead.x * 2.4 + across.x * 0.9, y: enemy.y - ahead.y * 2.4 + across.y * 0.9 };
+      // view=top: from straight above, the way it is going to the picture's right.
+      lens = params.view === "top"
+        ? { x: enemy.x, y: 3.1, z: enemy.y, yaw: Math.atan2(across.y, across.x), pitch: -Math.PI / 2 + 0.001, roll: 0 }
+        : lookFrom(from, model.height * 0.6, enemy, model.height * 0.48);
+      studio = { x: enemy.x, y: enemy.y, height: model.height };
+      api.redraw();
+      api.capture(`walk ${String(i).padStart(3, "0")}`);
     }
     return;
   }

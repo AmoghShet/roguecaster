@@ -3623,3 +3623,26 @@ WHAT IS THE OWNER'S TO DECIDE before any of it is built (mine): 1 guns only or e
   Not covered: a page opened from file:// levels its music on the element and has no duck at all (true of every music duck already). The dev film render cannot carry music (it is a media element), so the videos stay music-less.
 - 30 suites pass.
 - NEXT: note 3 (Brute's walk) and note 5 (Riser's rise and bite). Both are motion: I cannot see motion, so each gets a before | after clip for the owner, and nothing is pushed until they say.
+
+## 2026-12-25 23:24  Notes 3 and 5 BUILT (local, not pushed): the Brute's walk, the Riser's rise and bite. Shown to the owner as before | after clips.
+
+I did not draw a sketch first (the rule for motion the owner DESCRIBES): here they named a fault and said start; I showed the motion itself, before beside after, and nothing goes live until they say.
+
+**NOTE 3, the Brute's walk** (js/render/rigs/brute.js animateBrute; the old file is scratchpad/motion/brute.before.js and in git).
+- What was wrong, from the rig's own axes (kit.js: +X forward, +Z right, the left leg's gait sign +1; mat4.rotateY(+) brings the RIGHT side forward; rotateX(+) leans it to the right): with the left foot forward (sin gait = 1) the left arm was forward, the right arm back, the left shoulder forward and the hips turned the other way; and it leaned by sin(gait), which is greatest as a foot lands and nothing when one leg carries it. The hips' roll and turn also dragged planted feet (stepLegs plants them without knowing of either), which is the legs kicking sideways in the front view.
+- Now: pelvis.rx and pelvis.ry are not set (0): the hips stay square. torso.ry = +0.14 sin(gait) (the shoulder across from the leading foot comes forward); torso.rx = 0.07 cos(gait) (it leans over the foot that carries it: right at gait 0, left at pi); armR.rz walk term +0.3 sin (was -0.3), armL.rz -0.35 sin (was +0.35). Bob, legs, raise, strike, flinch: untouched.
+- Seen in the strips (side: the near arm is now back when the near leg is forward; front: the legs stay under it).
+- Not done, from the helper's list and unasked: it still walks at full cycle under a raised maul; the gait ignores body scale; the Bulwark's ram arm has the Brute's old sign (same recipe, smaller).
+
+**NOTE 5, the Riser in a fight** (js/render/bosses/riser.js fight(); the old file is scratchpad/motion/riser.before.js; the sim and RISER_RULES are untouched: timings, damage and reach are as they were).
+- The rise: 0.22 s in one curve -> two punches, as its film has it: out = 0.55 burst(clock / 0.16) + 0.45 burst((clock - 0.24) / 0.22), then the wobble from 0.46 s. The head is through the floor in a sixth of a second, the column driven up by about half a second. (Its 38 still lands on the breach frame: the sim's.)
+- The bite: the sim's bend is gone the frame the bite lands, which drew it bolt upright at once. The picture now notes that frame itself (seen.bit) and from there drives down further (bend to 1.22 over 0.07 s) with the teeth shut over the same 0.07 s, holds, and straightens between 0.22 and 0.7 s.
+- The head: its tilt was on the spinning joint, so its spin carried the tilt round (it tipped in a direction that depended on the clock). A "neck" joint now carries the tilt and the head only spins. The film and the death set neck.rz = 0 and pose the head as before: the Riser's film is pixel-identical to main's over 16 frames (RMSE 0).
+- Facing: it faces the frame as it breaks out and then turns after it at 3.5 rad/s (was instant); the hole and its rubble no longer turn at all; it dies facing the way it was.
+- Smaller: the cracks stay on the floor for 0.6 s under it, fading (they vanished on the breach frame); the glow's head under the floor is drawn where the Riser is (it hopped between spots 0.35 cell apart); the quick crack's tell runs to full (it stopped at 75% under half health).
+- Checked: before | after strips of the rise (30 a second) and the bite (15 a second) looked at; no console error in a fight or through its death; 30 suites pass.
+
+**Dev tools added**: dev/runs/lookdev.js set=walk (&only, &frames, &view=side|front|top); dev/runs/boss.js &watch=<cells>[,<height>,<turn>] (a lens outside the frame, on the first clear way round it). scratchpad/clip.sh "<query>" out.mp4 makes a silent 30-a-second clip of any run. This ffmpeg has no drawtext: labels are PNGs laid over with overlay.
+- Clips sent: screenshots/motion/brute-walk-front.mp4, brute-walk-side.mp4, riser-attack.mp4 (untracked).
+- My check of note 9 ran a wave-1 descent in localhost:8766's own save (the dev origin, not the live site's).
+- OPEN: all four are local. Push on the owner's word; audit before it.

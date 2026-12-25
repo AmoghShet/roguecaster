@@ -33,7 +33,9 @@
         parent = name;
         rise = segment.tall;
       });
-      joints.push({ name: "head", parent, pos: [0, rise, 0] });
+      // The head turns on a neck: a tilt put on the head itself would be carried round by its spin.
+      joints.push({ name: "neck", parent, pos: [0, rise, 0] });
+      joints.push({ name: "head", parent: "neck", pos: [0, 0, 0] });
       const TEETH = [0, 1, 2].map((i) => (i / 3) * TAU);
       TEETH.forEach((a, i) => joints.push({ name: `tooth${i}`, parent: "head", pos: [Math.cos(a) * 0.2, 0.2, Math.sin(a) * 0.2] }));
       parts.push(
@@ -114,6 +116,7 @@
           p[`seg${i}`].ry = 0;
           p[`seg${i}`].ty = i ? -this.TALL[i - 1] * (1 - e[i - 1]) : 0;
         }
+        p.neck.rz = 0;
         p.head.rz = -0.06 - bend * 0.62;
         // The bit turns hard while it bores, and runs down once it is in the roof.
         const bore = since + 0.6;
@@ -248,54 +251,97 @@
     const PLATE = [0.085, 0.078, 0.085];
     // Where the glow has just been, newest first.
     const wake = [];
-    function fight(sim, boss, time) {
+    // What the picture keeps of one time out of the floor: the way it faces (it turns at TURN
+    // radians a second, and its hole does not turn at all), the sim's bend as it was last
+    // frame, and when its bite landed.
+    const TURN = 3.5;
+    const seen = { facing: null, hole: 0, bend: null, bit: -Infinity };
+    // 0 to 1, fastest at its start.
+    const burst = (k) => 1 - (1 - clamp(k, 0, 1)) ** 3;
+    // The floor broken round where it comes up: `open` 0 to 1 is how far the cracks have run.
+    const cracks = (x, y, open, glow) => {
+      for (let i = 0; i < 9; i += 1) {
+        const a = i * 0.7 + 0.3;
+        const reach = 0.42 + open * (0.3 + (i % 3) * 0.16);
+        line(x + Math.cos(a) * 0.42, 0.014, y + Math.sin(a) * 0.42, x + Math.cos(a) * reach, 0.014, y + Math.sin(a) * reach, 0.018, EMBER, glow);
+      }
+    };
+    function fight(sim, boss, time, dt) {
       const own = boss.own;
       const { player } = sim.state;
       if (own.mode === "under" || own.mode === "crack") {
+        seen.facing = null;
+        seen.bend = null;
+        seen.bit = -Infinity;
         if (!wake.length || Math.hypot(wake[0].x - own.x, wake[0].y - own.y) > 0.35) {
           wake.unshift({ x: own.x, y: own.y });
           wake.length = Math.min(wake.length, 4);
         }
         const still = own.mode === "crack";
-        const cracking = still ? clamp(own.clock / RULES.crack, 0, 1) : 0;
+        // The crack is shorter once the Riser is quick (sim/bosses/riser.js).
+        const quick = boss.health / boss.maxHealth < RULES.quickBelow ? RULES.quick : 1;
+        const cracking = still ? clamp(own.clock / (RULES.crack * quick), 0, 1) : 0;
         wake.forEach((spot, i) => {
           if (still && i) {
             return;
           }
-          const here = still ? own : spot;
+          // The glow's head is where the Riser is; what trails it is where it has been.
+          const here = i ? spot : own;
           slab(here.x, 0.013, here.y, 0.5, 0.01, 0.5, EMBER, still ? 0.3 + 0.5 * cracking : 0.6 - i * 0.12, 0, SHAPES.hex);
           const lift = still ? 0.02 + 0.03 * cracking * Math.abs(Math.sin(time * 43)) : 0.07 * (1 - i / 4);
           slab(here.x, 0.02 + lift, here.y, 0.86, 0.03, 0.86, PLATE, 0, 0.05 * Math.sin(i + time * (still ? 30 : 0)));
         });
         lamp(own.x, 0.22, own.y, [1.6 + 1.6 * cracking, 0.6 + 0.6 * cracking, 0.13], 3.6 + cracking);
-        for (let i = 0; still && i < 9; i += 1) {
-          const a = i * 0.7 + 0.3;
-          const reach = 0.42 + cracking * (0.3 + (i % 3) * 0.16);
-          line(own.x + Math.cos(a) * 0.42, 0.014, own.y + Math.sin(a) * 0.42, own.x + Math.cos(a) * reach, 0.014, own.y + Math.sin(a) * reach, 0.018, EMBER, 0.2 + cracking * 0.5);
+        if (still) {
+          cracks(own.x, own.y, cracking, 0.2 + cracking * 0.5);
         }
         return;
       }
       wake.length = 0;
       const up = own.mode === "up";
-      const out = up ? 1 - (1 - clamp(own.clock / 0.22, 0, 1)) ** 3 + settle(own.clock, 0.22, 0.07, 34, 10) : 1 - glide(own.clock, 0, RULES.sink);
-      const bend = own.bend === null ? 0 : glide(own.bend, 0, RULES.biteWarn);
+      // It comes out a length at a time, as in its film: its head is through the floor in a
+      // sixth of a second, and the column is driven up after it.
+      const out = up ? 0.55 * burst(own.clock / 0.16) + 0.45 * burst((own.clock - 0.24) / 0.22) + settle(own.clock, 0.46, 0.05, 34, 10) : 1 - glide(own.clock, 0, RULES.sink);
+      // The bite. It bends over the frame for as long as the sim winds it up; as the bite lands it
+      // drives down and its teeth shut, it holds, and then it straightens. The sim's `bend` is
+      // gone the moment the bite lands, so from there the picture keeps its own time.
+      if (seen.bend !== null && own.bend === null) {
+        seen.bit = time;
+      }
+      seen.bend = own.bend;
+      const since = time - seen.bit;
+      const winding = own.bend !== null;
+      const bend = winding ? glide(own.bend, 0, RULES.biteWarn) : (1 + 0.22 * burst(since / 0.07)) * (1 - glide(since, 0.22, 0.7));
+      const bared = winding ? bend : 1 - clamp(since / 0.07, 0, 1);
       const p = riser.instance.pose;
       for (let i = 0; i < riser.segments; i += 1) {
         p[`seg${i}`].rz = (i === 0 ? -0.02 : -0.03) - bend * 0.2;
         p[`seg${i}`].ry = 0;
         p[`seg${i}`].ty = i ? -TALL[i - 1] * (1 - out) : 0;
       }
-      p.head.rz = -0.06 - bend * 0.62;
+      p.neck.rz = -0.06 - bend * 0.62;
+      p.head.rz = 0;
       p.head.ry = time * 3;
       for (let i = 0; i < riser.teeth; i += 1) {
-        p[`tooth${i}`].rz = mix(0.36, -0.85, bend);
+        p[`tooth${i}`].rz = mix(0.36, -0.85, bared);
       }
       riser.style.channels.maw = 0.2 + 1.5 * bend;
       riser.style.channels.melt = 0.4 + 0.15 * Math.sin(time * 2.4) + (up && own.clock < 0.35 ? 1.8 * (1 - own.clock / 0.35) : 0);
       riser.style.flash = 0.6 * kit.hit;
+      // It faces the frame as it breaks out, and turns after it from there.
       const toward = Math.atan2(player.y - own.y, player.x - own.x);
-      stand(riser.instance, riser.style, own.x, own.y, toward, -0.95 * (1 - out));
-      stand(riser.hole, { ...riser.style, flash: 0, channels: { ...riser.style.channels, melt: 0.16 } }, own.x, own.y, toward, -0.17 * (1 - clamp(out * 3, 0, 1)));
+      if (seen.facing === null) {
+        seen.facing = toward;
+        seen.hole = toward;
+      } else {
+        seen.facing += clamp(Math.atan2(Math.sin(toward - seen.facing), Math.cos(toward - seen.facing)), -TURN * dt, TURN * dt);
+      }
+      stand(riser.instance, riser.style, own.x, own.y, seen.facing, -0.95 * (1 - out));
+      stand(riser.hole, { ...riser.style, flash: 0, channels: { ...riser.style.channels, melt: 0.16 } }, own.x, own.y, seen.hole, -0.17 * (1 - clamp(out * 3, 0, 1)));
+      // The floor it broke stays broken for a moment under it.
+      if (up && own.clock < 0.6) {
+        cracks(own.x, own.y, 1, 0.7 * (1 - own.clock / 0.6));
+      }
       shade(own.x, own.y, riser.shadow, 0.6 * out);
       lamp(own.x, 0.6, own.y, [0.9 + 2 * bend, 0.4 + 0.5 * bend, 0.1], 3);
       // What it throws up as it breaks the floor.
@@ -325,6 +371,7 @@
         p[`seg${i}`].ry = thrash * 0.5 * Math.sin(t * 11 + i * 2.1);
         p[`seg${i}`].ty = i ? -TALL[i - 1] * drop : 0;
       }
+      p.neck.rz = 0;
       p.head.rz = -0.06 + thrash * 0.75 * Math.sin(t * 19) - 0.5 * (1 - thrash);
       p.head.ry += dt * (2 + 26 * thrash);
       for (let i = 0; i < riser.teeth; i += 1) {
@@ -333,9 +380,10 @@
       riser.style.channels.maw = 2.6 * dim * (0.65 + 0.35 * Math.sin(t * 41));
       riser.style.channels.melt = (0.5 + 1.6 * thrash) * dim;
       riser.style.flash = 0.85 * clamp(1 - t / 0.22, 0, 1) * renderer.look.flashes;
-      const toward = Math.atan2(player.y - own.y, player.x - own.x);
+      // It dies facing the way it was, if it was out of the floor.
+      const toward = seen.facing ?? Math.atan2(player.y - own.y, player.x - own.x);
       stand(riser.instance, riser.style, own.x, own.y, toward, -1.25 * drop);
-      stand(riser.hole, { ...riser.style, flash: 0, channels: { ...riser.style.channels, melt: 0.5 * dim } }, own.x, own.y, toward, -0.2 * glide(t, LENGTH - 0.5, LENGTH));
+      stand(riser.hole, { ...riser.style, flash: 0, channels: { ...riser.style.channels, melt: 0.5 * dim } }, own.x, own.y, seen.facing === null ? toward : seen.hole, -0.2 * glide(t, LENGTH - 0.5, LENGTH));
       shade(own.x, own.y, riser.shadow, 0.6 * (1 - drop));
       lamp(own.x, 0.7, own.y, [3.2 * dim * (0.7 + 0.3 * Math.sin(t * 37)), 1.3 * dim, 0.2 * dim], 4.2);
       if (kit.crossed(0.02)) {

@@ -7,6 +7,8 @@
 //       the fight: the frame walks a square round its start and fires at whatever of the boss can be hit;
 //       a picture every `every` seconds. kill: its health is gone that far in, and the pictures go on as it dies
 //   dev/shot.html?run=boss&seed=7&boss=riser&wait=1   the page as its capstone waits behind its open gate
+//   &watch=<cells>[,<lens height>,<turn>]   the fight's pictures are taken through a lens that far from the FRAME, looking
+//       at where it stands from `turn` radians round it: what comes at the frame is seen from outside
 //   &close=<cells>[,<lens height>,<aim height>,<turn>]   the fight's pictures are taken through a lens that far
 //       from the boss, on the frame's side of it turned `turn` radians about it, and no weapon is in the hand
 RCDEV.runs.boss = async function (api, params) {
@@ -152,7 +154,8 @@ RCDEV.runs.boss = async function (api, params) {
   bosses.skip();
   let lens = null;
   const close = params.close ? params.close.split(",").map(Number) : null;
-  if (close) {
+  const watch = params.watch ? params.watch.split(",").map(Number) : null;
+  if (close || watch) {
     const setCamera = renderer.setCamera;
     renderer.setCamera = (camera) => setCamera(lens ? { ...camera, ...lens } : camera);
     scene.weaponShown = false;
@@ -201,6 +204,16 @@ RCDEV.runs.boss = async function (api, params) {
       if (at && Number.isFinite(at.x)) {
         player.angle = Math.atan2(at.y - player.y, at.x - player.x);
       }
+    }
+    if (watch) {
+      // From the first way round the frame, starting at `turn`, that is clear of walls that far out.
+      const [far, high = 1.5, turn = 0.6] = watch;
+      const facing = sim.groundStage(ground).facing;
+      const clear = Array.from({ length: 16 }, (unused, i) => facing + turn + (i * Math.PI) / 8).find((angle) => sim.castRay(angle).distance > far + 0.6);
+      if (clear === undefined) {
+        throw new Error(`Nowhere ${far} cells from the frame is clear of walls.`);
+      }
+      lens = { x: player.x + Math.cos(clear) * far, y: high, z: player.y + Math.sin(clear) * far, yaw: clear + Math.PI, pitch: Math.atan2(0.55 - high, far), roll: 0 };
     }
     if (close && body) {
       const [far, high = 1.1, aim = 0.6, turn = 0.5] = close;
