@@ -1,6 +1,7 @@
 #!/bin/zsh
-# renders.sh <frames dir> <a|b> [port]  -- every run sheets.sh wants, kept under <frames dir>/<a|b>-<run>.
-# a: this checkout, on port 8766. b: the checkout to compare against, served on another port.
+# renders.sh <frames dir> <side> [port]  -- every run sheets.sh wants, kept under <frames dir>/<side>-<run>.
+# A side is one look: a letter for this checkout on port 8766, another for the checkout to
+# compare against, served on another port.
 # One headless Chrome at a time.
 set -e
 here="${0:a:h}"; L="$1"; side="$2"; export PORT="${3:-8766}"

@@ -1,10 +1,12 @@
 #!/bin/zsh
-# sheets.sh <out dir> <frames dir>  -- before | after sheets of every model and of one fight.
+# sheets.sh <out dir> <frames dir> [<left side> <right side> <left name> <right name>]
+#   -- sheets of every model and of one fight, one look beside another.
 # The frames are what lshot.sh kept of dev/runs/lookdev.js and dev/runs/boss.js, each run once
-# from the checkout to compare against (folders b-<run>) and once from this one (a-<run>):
+# for each look into folders <side>-<run> (renders.sh's <a|b> is the side):
 #   <run> = hostiles, weapons, player, fight, over, and a boss's id (its film; the Mill: its fight).
+# Without the last four: b beside a, named before and after.
 set -e
-OUT="$1"; L="$2"
+OUT="$1"; L="$2"; LEFT="${3:-b}"; RIGHT="${4:-a}"; LEFT_NAME="${5:-before}"; RIGHT_NAME="${6:-after}"
 T="$L/tmp"; rm -rf "$T"; mkdir -p "$T" "$OUT"
 FONT=/System/Library/Fonts/Helvetica.ttc
 BG='#0b0b0d'
@@ -16,9 +18,9 @@ half() {
 }
 # pair <name> <run> <nth frame> <crop or -> <out> : that frame of the run, before beside after
 pair() {
-  local before=($L/b-$2/*.jpg) after=($L/a-$2/*.jpg)
-  half "${before[$3]}" "$4" "$1  ·  before" $T/x.png
-  half "${after[$3]}" "$4" "$1  ·  after" $T/y.png
+  local before=($L/$LEFT-$2/*.jpg) after=($L/$RIGHT-$2/*.jpg)
+  half "${before[$3]}" "$4" "$1  ·  $LEFT_NAME" $T/x.png
+  half "${after[$3]}" "$4" "$1  ·  $RIGHT_NAME" $T/y.png
   magick $T/x.png $T/y.png -background $BG +smush 8 "$5"
 }
 # stack <out> <width> <files...> : one under another, at a width

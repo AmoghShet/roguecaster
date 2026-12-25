@@ -3460,3 +3460,29 @@ Said after seeing the 13 look-dev sheets and my verdict table (they first typed 
 - 30 suites pass. Pictures: screenshots/built/08-rim-pulled-back-assay.jpg, 09-rim-pulled-back-salamander.jpg (before the build | live | pulled back). Frames: scratchpad/frames/c-*.
 - THE OWNER, mid-turn (verbatim): "Also, I don't like how "shiny" everything looks. If this is supposed to be an underground dungeon crawler, and even lore wise, why does everything look like it's brand new and polished with WD40? Also, idk what the numeric values are, but even generic enemies look brighter now. Like the environment walls don't suffer from this cause hey look grungy and work and rusted. It's the models now"
 - My reading (mine, not theirs): keep the detail they approved (panel lines, bolts, materials, baked shade); take out what reads as new and polished: the tight strong highlight on steel, the light edge line and bright bare metal at worn edges; put in what the walls have: rust, grime, streaks, matte. All of it is texture paint at load and shader constants: no new cost. Build on depth, show before | live | new, push only on their word.
+
+## 2026-12-25 18:08  WEATHERING THE MODELS (local, uncommitted while renders run): what was changed and why
+
+**What made the models read as new and polished (found in PRIM_FS and RIG_SURFACES)**
+- Steel: highlight power 64 with mask 1 (peak about 2.9x the old game's); paint mask 0.7 (the walls' painted plating is 0.28).
+- A lighter line on the outermost texel of EVERY face (base x 1.25 + 0.015, 55%).
+- Worn paint and bolts drawn as bright bare metal (0.3, 0.31, 0.34), power 72, mask x 1.7.
+- The layers themselves were nearly clean: grime 0.18, no rust, tone wander 0.1.
+
+**What is changed (two files; no new texture read, no new pass; the shader lost a few operations and gained a divide)**
+- js/render/shaders.js PRIM_FS: GLOSS (28, 28, 64, 12, 20) -> (28, 18, 24, 12, 14); the light edge line is gone; RUST = (0.19, 0.08, 0.035); rusted = max(what the layer says, worn paint, bolt); base = mix(base, RUST x albedo.r x 1.14, rusted x 0.85); spec x (1 - 0.7 rusted); power is the material's own everywhere (no 72).
+- js/render/textures.js: RIG_SURFACES gains rust; a layer's texel is as red as it has rusted (blue against red: b/r = 1 - 0.7 x rust), which the shader reads back, so rust is painted in rust's own colour whatever the part's colour is, with no extra channel. paintRigSurface: finer dirt (cells 16/8/4), dirt that has run down about one column in three, rust as hard-edged chips (the walls' chip formula: fbm(2x, 2y) over a threshold) with a stain round them, pits in the relief. Base grey 0.8 -> 0.88.
+  rigPaint { tone [0.16, 0.12], grime [0.22, 0.6], rust 0.45, shine 0.3, relief 0.3 }; rigSteel { tone [0.14, 0.08], streak 0.12, grime [0.3, 0.6], rust 0.9, shine 0.42, relief 0.3 }; rigDark { tone [0.06, 0.18], grime [0.15, 0.5], rust 0, shine 0.15 }; rigBone { tone [0.16, 0.1], grime [0.3, 0.6], rust 0, shine 0.2 }.
+- First cut (soft dark dirt at 0.45, rust as soft patches) read as soot smears on the Brute: replaced by the chips above. Second cut left the Brute 26% darker than before the build: base grey lifted to 0.88.
+- Measured so far (mean grey x100; before the build | live | weathered): scout 18.8 | 19.4 | 17.5; brute 27.5 | 28.0 | 22.1; ram 31.1 | 31.8 | 30.2; first-person fight frame 19.1 | 20.5 | 19.3. Darker than before the build on purpose (dirt is dark, the highlight is gone); the Brute most (-20%). To be told to the owner as a number.
+- dev/look/sheets.sh now takes [<left side> <right side> <left name> <right name>]; renders.sh's side is any letter. Frames of this look: scratchpad/frames/w-*.
+- Memory: roguecaster-look-worn-not-polished.md (the owner's words and my reading).
+- NEXT: sheets live | weathered (screenshots/weathered/), all means, frame cost in a real tab (fight, cost=200), suites, commit locally, show the owner, push only on their word (audit before any push).
+
+## 2026-12-25 18:11  THE OWNER, mid-turn (verbatim): "Now you've swung too far in the other direction"
+
+- They had been SENT only the two rim pictures (08, 09) since the shine note; the weathered renders were only in my tool output. So it is not certain whether they mean the rim (bosses too dark again) or the rust and dirt. Asked them in one line; carried on with what holds either way.
+- What holds either way: the heavy cut missed my own stated target (at or just under the brightness before the build): the Brute is 20% darker, steel is about 45% rust. That is an overshoot by my measure, not only by their word.
+- The heavy cut is kept: committed locally as its own commit (values in the entry above), frames in scratchpad/frames/w-* (full set, 12 hostiles, weapons, player, fights, bosses).
+- The middle is anchored, not guessed: AS WORN AS THE WALLS. The walls' plating chips at fbm(2x, 2y) > 0.76 and its highlight mask is 0.28. Models: rust so that paint chips at about that threshold, steel a little more; dirt lighter; highlights stay matte; the light edge line stays out.
+- To show: a ladder (live | as worn as the walls | heavy) for the owner to pick from, with measured brightness. Push only on their word.

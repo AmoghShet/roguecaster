@@ -309,8 +309,8 @@ void main() {
 `;
 
   // A shape with a material is drawn as that material: the layer it reads gives its tone, dirt,
-  // roughness and where its paint is worn; what is drawn from the face's own edges (a lighter,
-  // worn, rounded edge; a panel line and its bolts on a face wide enough) is worked out here
+  // roughness, rust and where its paint is worn; what is drawn from the face's own edges (a worn,
+  // rounded edge; a panel line and its bolts on a face wide enough) is worked out here
   // from vEdge. It reads the same two textures as a plain shape and nothing else.
   const PRIM_FS = `${HEADER}
 ${LIGHTING}
@@ -331,7 +331,8 @@ uniform vec2 uRim;
 out vec4 outColor;
 
 // The highlight's power for each material: none, paint, steel, dark, bone.
-const float GLOSS[5] = float[5](28.0, 28.0, 64.0, 12.0, 20.0);
+const float GLOSS[5] = float[5](28.0, 18.0, 24.0, 12.0, 14.0);
+const vec3 RUST = vec3(0.19, 0.08, 0.035);
 
 void main() {
   vec3 Ng = normalize(vNormal);
@@ -363,8 +364,7 @@ void main() {
     float lod = max(max(abs(dx.x), abs(dx.y)), max(abs(dy.x), abs(dy.y))) * ${TEXTURE_SIZE}.0;
     float soft = max(lod, 0.05) * 0.8;
     float near = 1.0 - smoothstep(1.0, 2.2, lod);
-    // The outermost texel of a face is lighter; paint is worn to the metal further in here and there.
-    float rimLine = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, edge)) * near;
+    // Paint is worn off from a face's edge inward, here and there.
     float worn = 3.6 * smoothstep(0.56, 0.8, albedo.a);
     float wear = (1.0 - smoothstep(worn - soft, worn + soft, edge)) * step(vSurface.w, 1.5) * near;
     // A face 14 texels wide carries a panel line; one 28 wide carries it further in, and a bolt
@@ -378,12 +378,12 @@ void main() {
     float boltR2 = min(min(bolt2.x, bolt2.y), min(bolt2.z, bolt2.w));
     float boltR = sqrt(boltR2);
     float bolt = panel * bolted * (1.0 - smoothstep(1.1 - soft, 1.1 + soft, boltR));
-    float metal = max(wear, bolt);
+    // Rust: where the layer says so, where the paint is worn off, and on a bolt. It is dull.
+    float rusted = max(clamp((1.0 - albedo.b / max(albedo.r, 0.004)) * 1.43, 0.0, 1.0), max(wear, bolt));
     base *= 1.0 - 0.5 * seam;
-    base = mix(base, base * 1.25 + 0.015, rimLine * 0.55);
-    base = mix(base, mix(vec3(0.3, 0.31, 0.34), base, 0.25), metal * 0.85);
-    gloss = mix(GLOSS[int(vSurface.w)], 72.0, metal);
-    spec *= 1.0 + 0.7 * metal;
+    base = mix(base, RUST * albedo.r * 1.14, rusted * 0.85);
+    gloss = GLOSS[int(vSurface.w)];
+    spec *= 1.0 - 0.7 * rusted;
 
     // The normal leans by the slope of what the face is taken to be, edge by edge: rounded over
     // at the edge, cut in along the panel line, domed over a bolt.
