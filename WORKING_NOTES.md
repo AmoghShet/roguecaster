@@ -3676,3 +3676,13 @@ I did not draw a sketch first (the rule for motion the owner DESCRIBES): here th
   - Read: a little easier early, by an amount near the noise. Told to the owner as that.
 - 30 suites pass. Clips (heavier walk at the old speed | the same at 80%): screenshots/motion/brute-walk-slower-front.mp4, brute-walk-slower-side.mp4 (sent).
 - OPEN: push on the owner's word (audit before it). Local and unpushed now: refit skip, film music, Brute walk (two rounds) and speed, Riser attack.
+
+## 2026-12-26 02:48 — Pushed to main: refit skip, film music, Riser attack, Brute walk and speed
+
+- Owner said "yes" to pushing everything local. `git push origin depth:main`: `5c3486c..351d1e8`.
+- Before the push: 30 suites pass; `dev/audit.sh` exit 0 (87 scenes x 4 sizes, 0 issues; upright 106 x 5; controller and controller on a phone pass).
+- After: live files byte-identical to local (v3.js, sim/enemies.js, rigs/brute.js, bosses/riser.js, showcase.js, main.js, audio/audio.js, audio/boss-audio.js, index.html); live page boots with no console errors and `TUNE.pace.brute` reads 0.8. (First compare showed three "differs": those were dropped downloads, curl status 000, not mismatches.)
+- On main now from the ten playtest notes: 9 (Escape / pad B skips a refit), 4 (music plays on, 6 dB lower, under a boss film), 5 (Riser attack), 3 (Brute walk, heavier, and 80% ground speed via `TUNE.pace`).
+- Still traced only, waiting on the owner: notes 1, 2, 6, 7, 8, 10. Do not re-ask unless they raise them.
+- Unexplained and not chased: the scripted player took more damage in waves 2-3 with the slower Brute while fewer runs ended there.
+- This push approval covers this push only.
