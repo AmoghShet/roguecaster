@@ -1,5 +1,7 @@
 // Dev only. A boss as the game has it: its film, or its fight.
 //   dev/shot.html?run=boss&ui=off&seed=7&boss=riser&film=<frames>[&step=2]   the film, a picture every `step` frames
+//   ...&film=<frames>&step=2&sound=1   the film with its sound, for dev/look/films.sh: the pictures and a WAV of what the
+//       game plays over them are posted to the server the page came from (dev/look/film-server.py), under <boss>/
 //   dev/shot.html?run=boss&seed=7&boss=riser&still=<seconds>[&touch=1]   the page as it stands that far into the film
 //   dev/shot.html?run=boss&ui=off&seed=7&boss=riser&fight=<seconds>[&every=<seconds>][&view=over][&walk=0|line][&at=<f>,<s>][&kill=<seconds>]
 //       the fight: the frame walks a square round its start and fires at whatever of the boss can be hit;
@@ -43,6 +45,19 @@ RCDEV.runs.boss = async function (api, params) {
       sim.applyAuxDamage(enemy, 1e6);
     }
   }
+  // &sound=1: the game's sound is rendered, not played. Its context is an offline one, made
+  // here so that nothing from before the gate is in it, and run a frame at a time with the film.
+  const RATE = 48000;
+  let heard = null;
+  if (params.sound) {
+    heard = new OfflineAudioContext(2, RATE * 40, RATE);
+    heard.createMediaElementSource = () => heard.createGain();
+    window.AudioContext = function () {
+      return heard;
+    };
+    RC.debug.audio.unlock();
+    await RC.debug.audio.ready;
+  }
   sim.enterGate();
   for (let guard = 0; !state.boss && guard < 6; guard += 1) {
     api.pump(1);
@@ -65,6 +80,68 @@ RCDEV.runs.boss = async function (api, params) {
   const { renderer, scene } = RC.debug;
   const frames = Number(params.film || 0);
   const step = Number(params.step || 2);
+  if (frames && heard) {
+    // One frame of sound to each frame of the game: the context is stopped at every sixtieth
+    // of a second, the game is moved on a frame there, and the context is let go again.
+    const view = document.getElementById("game");
+    const pictures = [];
+    let played = 0;
+    const sound = await new Promise((resolve) => {
+      const frame = (k) => {
+        const filming = played < frames * step && bosses.filming;
+        if (filming) {
+          api.pump(1);
+          played += 1;
+          if (played % step === 0) {
+            pictures.push(view.toDataURL("image/jpeg", 0.9));
+          }
+          heard.suspend((k + 1) / 60).then(() => frame(k + 1));
+        }
+        if (k === 0) {
+          resolve(heard.startRendering());
+        } else {
+          heard.resume();
+        }
+      };
+      frame(0);
+    });
+    // The film's length of it and a second and a half of what rings on, as 16-bit PCM.
+    const length = Math.round((played / 60 + 1.5) * RATE);
+    const wav = new DataView(new ArrayBuffer(44 + length * 4));
+    const text = (at, word) => [...word].forEach((letter, i) => wav.setUint8(at + i, letter.charCodeAt(0)));
+    text(0, "RIFF");
+    wav.setUint32(4, 36 + length * 4, true);
+    text(8, "WAVEfmt ");
+    wav.setUint32(16, 16, true);
+    wav.setUint16(20, 1, true);
+    wav.setUint16(22, 2, true);
+    wav.setUint32(24, RATE, true);
+    wav.setUint32(28, RATE * 4, true);
+    wav.setUint16(32, 4, true);
+    wav.setUint16(34, 16, true);
+    text(36, "data");
+    wav.setUint32(40, length * 4, true);
+    const sides = [sound.getChannelData(0), sound.getChannelData(1)];
+    let peak = 0;
+    for (let i = 0; i < length; i += 1) {
+      for (let side = 0; side < 2; side += 1) {
+        peak = Math.max(peak, Math.abs(sides[side][i]));
+        wav.setInt16(44 + i * 4 + side * 2, Math.round(Math.max(-1, Math.min(1, sides[side][i])) * 32767), true);
+      }
+    }
+    const put = async (name, body) => {
+      const answer = await fetch(`/put/${id}/${name}`, { method: "POST", body });
+      if (!answer.ok) {
+        throw new Error(`The server would not keep ${name}: ${answer.status}.`);
+      }
+    };
+    await put("sound.wav", wav.buffer);
+    for (let i = 0; i < pictures.length; i += 1) {
+      await put(`f${String(i).padStart(3, "0")}.jpg`, await (await fetch(pictures[i])).blob());
+    }
+    await put("done", `${played} frames of the game, ${pictures.length} pictures, sound peak ${peak.toFixed(3)}`);
+    return;
+  }
   if (frames) {
     for (let i = 0; i < frames && bosses.filming; i += 1) {
       api.pump(step);
