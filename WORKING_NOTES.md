@@ -3529,3 +3529,13 @@ Said after seeing the 13 look-dev sheets and my verdict table (they first typed 
 - Bosses (mean grey x100; live | matte | final): Riser 9.0 | 8.8 | 8.8; Black Heat 13.9 | 13.5 | 13.5; Salamander plates 14.0 | 12.0 | 12.3; Assay body 10.1 | 9.2 | 9.3; Die frame 31.2 | 26.5 | 26.6 (the live Die frame was that much brighter from the rim on its wall slabs); Swarf 15.3 | 14.9 | 15.0; Mill 29.7 | 28.7 | 28.8. Assay and Salamander pixel-identical to a34eae7.
 - Sheets live | final: screenshots/final/01..07. Frames: scratchpad/frames/f-*.
 - 30 suites pass. Audit next, then push depth:main (the owner asked for the push in this message).
+
+## 2026-12-25 18:36  PUSHED TO MAIN (8ea07cc) on the owner's "push to main": bosses with sheen and the rim back, the rest matte
+
+- Before the push, on 8ea07cc: 30 suites pass; dev/audit.sh exit 0 (87 scenes x 4 sizes, 0 issues; upright all 106 at 5 sizes; controller and controller-on-phone pass).
+- git push origin depth:main, 2073dcd..8ea07cc. About 50 s later the six render files that changed and index.html on https://amoghshet.github.io/roguecaster/ were byte-identical to local; the live page boots to the title screen with no console error, RC.render.primitives.SHEEN is 32768, the live shaders carry DULL_GLOSS and vSheen.
+- What is live against the first surface build (2073dcd): look.rim [1, 0]; hostiles, weapons, the player's figure and debris dulled (paint 0.35 at power 20, steel 0.55 at 28, dark 0.2 at 12, bone 0.3 at 16; chips and bolts no longer glint); bosses (every rig drawn by the stage kit's stand(), and the Swarf's darts) as the first build. No rust, no dirt.
+- History on main now includes 37358a6 (the heavy weathering) followed by b36eb8c that takes it out; nothing of it is in the tree.
+- Not measured: frame time in a real tab for this change (the pane was hidden; the shader gained one flat varying, two mixes and two small tables against the first build, no texture read, pass or branch). Phone not measured.
+- Still the owner's to say, not to be re-asked: whether the Brute at 24.3 against its old 27.5 reads too dim.
+- This note is local (one commit ahead of main).
