@@ -30,7 +30,7 @@
     // How much of a room's own light its fog takes on.
     fogGlow: 0.1,
     // The rim light on a shape: how much of it is the shape's own colour, how much the room's light.
-    rim: [2, 0.75],
+    rim: [1, 0],
     // How tall a body is taken to be, in radii of its shadow, when its shadow is thrown away
     // from the room's light.
     shadowLean: 5,
