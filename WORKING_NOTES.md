@@ -3372,3 +3372,24 @@ Experiments, in order: surface detail (procedural noise, bevelled and worn edges
 - A Shade cannot be slowed through enemy.speed (flatSpeed): lookdev.js puts each held hostile back at its home every frame.
 
 **My recommendation put to the owner:** build 1 (+ the small rim change 3a) into the game's model shader; skip 2b, 2c and the marched fog; leave bloom alone. Waiting on their answer; nothing to be pushed.
+
+## 2026-12-25 15:46  OWNER: "Build all of these with as minimal of a performance cost as possible. We need this to be EFFICIENT"
+
+Said after seeing the 13 look-dev sheets and my verdict table (they first typed "yes, build the surface detail and rim change", interrupted it, and sent the line above). I read it as: every idea in the table goes into the game, each in its cheapest form. My rule for the build: NO new render pass, NO new texture read per pixel. Where the lab's version broke that rule, the game gets a cheap equivalent, and I show the owner the result (they approved pictures, so they see what the cheap forms look like).
+
+**The build, idea by idea (js/ now changes)**
+1. Surface detail. The noise moves out of the shader into four new texture layers painted at load (rigPaint, rigSteel, rigDark, rigBone: tone, grime, streaks, roughness in the normal's alpha, wear noise in the albedo's alpha). A part's material rides the instance's spare fourth fx float. Edges/panel lines/bolts are a few vec4 operations on a new varying: each vertex carries its face's four corners, the vertex shader turns them into the distance to each of the face's edges in texels (exact for every shape: cube, wedge, hex, spike; a hex cap is cut into six wedges from its middle). The normal's tilt = sum of each edge's slope x the gradient of that edge's distance, which is LINEAR over the face, so screen derivatives of it are exact (no dashes). Same two texture reads per model pixel as before.
+2a. Site occlusion on models: only the free terms (darker near the floor, ambient darker from below). No wall-distance read.
+2b. Occlusion between a model's parts: baked once per rig at defineRig in the rest pose (probe points off each of a part's six faces, tested against the other parts' boxes), 2 bits a face, 12 bits packed with the material into the same float (surface = material + 8 x code). Decoded in the vertex shader. Zero per-pixel cost. (Lab: a depth pass + 16 taps.)
+2c. Soft directional shadows: the round blobs lean and stretch away from the room's own baked light (two texture reads per blob VERTEX). No shadow map. (Lab: 1024 depth pass + 25 taps on every pixel, for little to see.)
+3a. Rim: one formula, the part's colour plus the room's light, scaled by the style's rim as now.
+3b. Fog that carries light: the fog's colour takes the room light the surface shader has ALREADY read at that point; live lights add a halo by the closest approach of the line of sight (no atan, no march). (Lab: 10 reads per pixel of the whole screen.)
+3c. Bloom: already in the game, unchanged.
+- shadeSurface gains gloss (the highlight's power; 28 for the world, so the world is unchanged) and sky (ambient shaping; 1 for the world), and leaves the room's light in a global for the rim and the fog.
+- Loose shapes with no material (tracers, floor marks, pickups) are drawn exactly as before. A boss's loose slabs/beams are paint, its darts steel. Debris keeps its part's material.
+- The lab (dev/lab/*.js forks) goes once the game has this: a fork of shaders that no longer exist is dead weight. dev/runs/lookdev.js stays as the model-sheet run, without switches.
+
+**How it will be judged**
+- Before|after from the same deterministic runs: "before" from a worktree of the commit before the build, served on :8767.
+- Frame cost measured before and after on this Mac's GPU (A18 Pro, the same family as an iPhone's), same scene, readPixels-synced.
+- 30 suites, dev/audit.sh.
