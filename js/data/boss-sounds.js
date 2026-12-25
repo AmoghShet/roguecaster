@@ -13,7 +13,7 @@
   Object.assign(SOUNDS, {
     bossBed: { src: "assets/audio/v3/boss_bed.wav", volume: 0.5, poolSize: 4, pitch: 0.03 },
     bossDrone: { src: "assets/audio/v3/boss_drone.wav", volume: 0.5, poolSize: 4, pitch: 0 },
-    bossBoomLong: { src: "assets/audio/v3/boss_boom_long.wav", volume: 0.65, poolSize: 5, pitch: 0 },
+    bossBoomLong: { src: "assets/audio/v3/boss_boom_long.wav", volume: 0.65, poolSize: 8, pitch: 0 },
     bossBoomShort: { src: "assets/audio/v3/boss_boom_short.wav", volume: 0.65, poolSize: 6, pitch: 0 },
     bossKnock: { src: "assets/audio/v3/boss_knock.wav", volume: 0.65, poolSize: 5, pitch: 0 },
     bossClankLow: { src: "assets/audio/v3/boss_clank_low.wav", volume: 0.6, poolSize: 6, pitch: 0 },
@@ -282,20 +282,32 @@
     }]]),
 
     // sound.py `die`.
-    die: score({ from: 0, fade: 0.6, seed: 17 }, [[DIE, (m) => {
+    die: score({ from: 0, fade: 0.6, seed: 17 }, [[DIE, (m, rng) => {
       const RISE = [2.2, 3, 3.7, 4.3, 4.8, 5.2];
       const [UP, EYES, LINE, SLAM, POUR, END] = [0.28, 5.8, 6.4, 7.2, 7.25, 7.9];
       m.bed(0, END, 0.4);
       // The mould, hot.
       m.growl(0.3, END, 0.22, 48);
       m.hiss(0.6, SLAM, 0.05, 2500, 8000, (k) => k ** 1.5);
-      // Each pair of blocks, nearer and louder: the mark, the grind up, the roof.
+      // Each pair of blocks, nearer and louder: the mark, the load coming on, the roof, the
+      // block seating, and what the roof lets go of. A block is heavy. Nearly all of a boom is
+      // under 80 Hz, which a small speaker does not play, so the weight is carried above that
+      // as well: the grit of the drag, a thud and a low clank at the roof, the rubble after.
       RISE.forEach((when, i) => {
-        const near = 0.35 + 0.13 * i;
+        const near = 0.5 + 0.08 * i;
+        const roof = when + UP;
         m.ticks([when - 0.45], 0.2 * near, 2000, 7000, 0.006);
-        m.scrape(when - 0.05, when + UP, 0.3 * near, 90, 200, (k) => k ** 1.5);
-        m.boom(when + UP, 0.9 * near, 62 - 2 * i, 0.9);
-        m.clank(when + UP, 0.3 * near, 140 - 8 * i);
+        // It groans downward as the load comes on, and is loudest as the block meets the roof.
+        m.scrape(when - 0.1, roof + 0.25, 1.6 * near, 150, 105, () => 1);
+        m.scrape(when - 0.1, roof + 0.3, near, 70, 48, () => 1);
+        m.boom(roof, 0.7 * near, 46 - i, 1.6);
+        m.knock(roof, 0.8 * near);
+        m.ticks([roof, roof + 0.035], 4 * near, 70, 300, 0.03);
+        m.clank(roof, 0.95 * near, 96 - 4 * i);
+        m.knock(roof + 0.17, 0.35 * near);
+        m.ticks([roof + 0.17], 1.6 * near, 70, 300, 0.03);
+        m.ticks(count(7, () => roof + 0.06 + rng.range(0, 0.5)), 0.4 * near, 300, 2400, 0.02);
+        m.hiss(roof + 0.02, roof + 0.5, 0.12 * near, 700, 4000);
       });
       // The press lifts; its eyes; the thin line.
       m.scrape(5.6, 6.7, 0.1, 150, 240, (k) => Math.sin(Math.PI * k) ** 0.6);
@@ -303,6 +315,9 @@
       m.hiss(LINE, LINE + 0.5, 0.12, 4000, 10000, (k) => Math.sin(Math.PI * k) ** 0.5);
       // The press comes down, and the metal comes.
       m.clank(SLAM, 0.7, 150);
+      m.clank(SLAM, 0.9, 84);
+      m.knock(SLAM, 1);
+      m.ticks([SLAM, SLAM + 0.04], 4.5, 70, 300, 0.03);
       m.boom(SLAM, 1, 50, 2);
       m.hiss(POUR, END, 0.5, 500, 6500, (k) => Math.min(1, k * 6) * (0.4 + 0.6 * k * k));
       m.scrape(POUR, END, 0.4, 70, 110, (k) => 0.2 + 0.8 * k * k);
