@@ -697,21 +697,19 @@
 
   // A material a rig's part can be made of (render/rig.js), in grey: the part's own colour
   // multiplies it. tone: how far its brightness wanders, in broad clouds and texel to texel.
-  // streak: brushed lines along the face. grime: how dark its dirt is, and how much it dulls.
-  // rust: how much of it has chipped and rusted. shine: how strong its highlight is. relief: how uneven it
-  // is to the light.
+  // streak: brushed lines along the face. grime: how dark its patches of dirt are, and how much
+  // they dull it. shine: how strong its highlight is. relief: how uneven it is to the light.
   // In these layers the glow slot is not glow: the model shader reads it as how far in from an
-  // edge the paint is worn there. And a texel is as red as it has rusted (its blue against its
-  // red): the model shader paints rust there in rust's own colour, whatever the part's is.
+  // edge the paint is worn there.
   const RIG_SURFACES = {
-    rigPaint: { seed: 211, tone: [0.16, 0.12], streak: 0, grime: [0.22, 0.6], rust: 0.45, shine: 0.3, relief: 0.3 },
-    rigSteel: { seed: 223, tone: [0.14, 0.08], streak: 0.12, grime: [0.3, 0.6], rust: 0.9, shine: 0.42, relief: 0.3 },
-    rigDark: { seed: 227, tone: [0.06, 0.18], streak: 0, grime: [0.15, 0.5], rust: 0, shine: 0.15, relief: 0.2 },
-    rigBone: { seed: 229, tone: [0.16, 0.1], streak: 0, grime: [0.3, 0.6], rust: 0, shine: 0.2, relief: 0.35 },
+    rigPaint: { seed: 211, tone: [0.1, 0.05], streak: 0, grime: [0.18, 0.3], shine: 0.35, relief: 0.25 },
+    rigSteel: { seed: 223, tone: [0.06, 0], streak: 0.14, grime: [0.24, 0.55], shine: 0.55, relief: 0.2 },
+    rigDark: { seed: 227, tone: [0, 0.18], streak: 0, grime: [0, 0], shine: 0.2, relief: 0.2 },
+    rigBone: { seed: 229, tone: [0.1, 0.05], streak: 0, grime: [0.15, 0.3], shine: 0.3, relief: 0.35 },
   };
 
   function paintRigSurface(layer, surface) {
-    const { seed, tone, streak, grime, rust, shine, relief } = surface;
+    const { seed, tone, streak, grime, shine, relief } = surface;
     const smooth = (from, to, value) => {
       const k = clamp((value - from) / (to - from), 0, 1);
       return k * k * (3 - 2 * k);
@@ -721,18 +719,10 @@
         const cloud = noise(x, y, 32, seed) * 0.6 + noise(x, y, 16, seed + 1) * 0.4;
         const grit = hash(x, y, seed + 2);
         const brush = hash(Math.floor(x / 8), y, seed + 3);
-        const patch = smooth(0.4, 0.75, noise(x, y, 16, seed + 4) * 0.5 + noise(x, y, 8, seed + 5) * 0.3 + noise(x, y, 4, seed + 9) * 0.2);
-        // Dirt has run down from somewhere in about one column in three.
-        const below = (hash(x, 0, seed + 10) * S - y + S) % S;
-        const run = hash(x, 1, seed + 10) > 0.68 ? Math.max(0, 1 - below / (6 + hash(x, 2, seed + 10) * 18)) : 0;
-        const dirt = Math.max(patch, run * 0.7);
-        // Rust: chips with a hard edge, as on the walls' plating, and a stain that spreads from them.
-        const flake = fbm(x * 2, y * 2, seed + 11);
-        const chip = 0.78 - rust * 0.14;
-        const pit = rust > 0 ? Math.max(flake > chip ? 1 : 0, 0.6 * rust * smooth(chip - 0.16, chip, flake)) : 0;
+        const dirt = smooth(0.55, 0.9, noise(x, y, 32, seed + 4) * 0.5 + noise(x, y, 16, seed + 5) * 0.5);
         const shade = (1 - tone[0] / 2 + tone[0] * cloud + tone[1] * (grit - 0.5) + streak * (brush - 0.5)) * (1 - grime[0] * dirt);
-        const height = (noise(x, y, 4, seed + 6) - 0.5) * relief + streak * (brush - 0.5) * 2 - pit * grit * 0.6;
-        put(layer, x, y, [0.88, 0.88 * (1 - 0.45 * pit), 0.88 * (1 - 0.7 * pit)], shade, shine * (1 - grime[1] * dirt) * (1 - 0.8 * pit), height);
+        const height = (noise(x, y, 4, seed + 6) - 0.5) * relief + streak * (brush - 0.5) * 2;
+        put(layer, x, y, [0.8, 0.8, 0.8], shade, shine * (1 - grime[1] * dirt), height);
         layer.emissive[at(x, y)] = noise(x, y, 16, seed + 7) * 0.65 + noise(x, y, 8, seed + 8) * 0.35;
       }
     }

@@ -3486,3 +3486,25 @@ Said after seeing the 13 look-dev sheets and my verdict table (they first typed 
 - The heavy cut is kept: committed locally as its own commit (values in the entry above), frames in scratchpad/frames/w-* (full set, 12 hostiles, weapons, player, fights, bosses).
 - The middle is anchored, not guessed: AS WORN AS THE WALLS. The walls' plating chips at fbm(2x, 2y) > 0.76 and its highlight mask is 0.28. Models: rust so that paint chips at about that threshold, steel a little more; dirt lighter; highlights stay matte; the light edge line stays out.
 - To show: a ladder (live | as worn as the walls | heavy) for the owner to pick from, with measured brightness. Push only on their word.
+
+## 2026-12-25 18:13  THE OWNER SETTLES IT (verbatim): the weathering is OUT; only the shine and the brightness go
+
+- "Like... I *liked* the previous models. They just looked a little flat in the environment. I like the extra texture you ended but it was just too shiny and bright. But this last pass? Now they look like they've rolled around in dirt and come (talking specifically of the big heavy brute)". Then, with phone screenshots of my Brute pair (before the build | heavy) and of the fight pair (live | heavy): "Like here. The smaller scout(?) is fine".
+- So they DO see the pictures in my tool output, not only what I send. And the ask was never rust or dirt: it was the live texture, duller and no brighter. I had read their comparison with the walls as a request. Mine to own; memory roguecaster-look-worn-not-polished.md rewritten, change-only-what-was-asked.md given the second incident.
+- The "as worn as the walls" middle cut was never committed and is dropped too (values in the entry above this one's predecessor; frames were in m-*, now overwritten). The heavy cut stays in history as 37358a6 and in frames w-*; nothing of it is in the tree.
+- WHAT IS IN THE TREE NOW, against the live game (2073dcd): the rim (a34eae7, [1, 0]) and highlights only.
+  - js/render/textures.js: shine rigPaint 0.7 -> 0.35, rigSteel 1 -> 0.55, rigDark 0.25 -> 0.2, rigBone 0.42 -> 0.3. Nothing else in the layers: tone, grime, relief, wear as live.
+  - js/render/shaders.js: GLOSS (28, 28, 64, 12, 20) -> (28, 20, 28, 12, 16); worn paint and bolts no longer get power 72 and mask x 1.7 (gloss = the material's own). The light edge line, the bare-metal colour, panel lines, bolts, bevels: as live.
+  - Peak highlight (mask x (power + 8) / 36): paint 0.7 -> 0.27 (the walls' painted plating is 0.28), steel 2.0 -> 0.55 (the models before the build: 0.7), chips and bolts on paint 2.6 -> 0.27.
+- Measured, quick set (mean grey x100; before the build | live | rim back | matte): scout 18.8 | 19.4 | 18.5 | 18.2; brute 27.5 | 28.0 | 26.4 | 24.3; ram 31.1 | 31.8 | 30.5 | 31.0; fight frame 19.1 | 20.5 | 19.8 | 19.7; Assay body 8.8 | 10.1 | 9.3 | 9.2.
+- 30 suites passed on the heavy tree; to be re-run on this one. Full renders running into frames/m-*; then sheets live | matte into screenshots/matte/.
+
+## 2026-12-25 18:19  MATTE HIGHLIGHTS: rendered for every model, measured, committed locally (not pushed)
+
+- Tree against the live game (2073dcd): look.rim [1, 0]; shine masks rigPaint 0.35, rigSteel 0.55, rigDark 0.2, rigBone 0.3; GLOSS (28, 20, 28, 12, 16); worn paint and bolts take their material's own highlight. Nothing else. The rust/dirt code is not in the tree (history: 37358a6 heavy cut, then this commit takes it out).
+- Full set, mean grey x100 (before the build | live | matte): scout 18.8 | 19.4 | 18.2; brute 27.5 | 28.0 | 24.3; spitter 13.3 | 14.0 | 13.1; skulker 19.3 | 20.5 | 19.4; relay 15.0 | 15.5 | 15.2; bulwark 39.5 | 39.9 | 38.6; seeder 15.0 | 15.9 | 15.0; arrestor 14.1 | 14.6 | 13.9; sighter 13.1 | 13.5 | 12.4; shade 19.4 | 20.7 | 19.4; ram 31.1 | 31.8 | 29.3; mite 13.1 | 13.2 | 13.1; Assay body 8.8 | 10.1 | 9.2; Salamander plates 12.7 | 14.0 | 12.0; fight frame 19.1 | 20.5 | 19.7; overhead frame 10.7 | 10.6 | 10.6; Mill 29.6 | 29.7 | 28.7; Riser 8.7 | 9.0 | 8.8; Swarf 14.9 | 15.3 | 14.9; Die frame 26.6 | 31.2 | 26.5; Black Heat 13.5 | 13.9 | 13.5; weapons (hand's corner) rifle 13.4 | 14.3 | 13.5, shotgun 13.3 | 14.4 | 13.6, lance 12.9 | 14.0 | 13.2, mortar 13.3 | 14.5 | 13.5, katana 13.9 | 14.3 | 14.2, knife 16.3 | 17.0 | 16.4.
+  So every model is at or under its brightness before the build; the furthest under are the Brute (-3.2, 12%) and the Ram (-1.8): large pale faces that carried a broad highlight before. Mostly within 0.7.
+- Sheets live | matte: screenshots/matte/01..07 (sent), plus 00-brute and 00-assay three-way (before the build | live | matte; sent). Frames: scratchpad/frames/m-*.
+- Cost: the change takes two operations out of PRIM_FS and changes constants; no texture, pass or branch added. Timing in the Browser pane was NOT usable (pane hidden, the owner on the phone: samples 8.05, 4.37, 7.82 ms; the tool itself says hidden-pane timings are unreliable). Not claimed as measured.
+- 30 suites pass on this tree.
+- OPEN: push to main is the owner's call. dev/audit.sh to be run before any push.
