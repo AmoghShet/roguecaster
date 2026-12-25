@@ -13,9 +13,11 @@
 //                         [--without none|<chassis ids, comma separated>] [--elites 1|0]
 //                         [--formation drawn|<formation id>] [--start-wave 1] [--cache 0|1] [--intercept 0|1]
 //                         [--module-gain <n>] [--frame-health <n>] [--slope off|<health>,<damage>]
+//                         [--pace <chassis>=<n>,...]
 //
-// The last three are the difficulty pass's levers (RC.data.v3.TUNE), each as the game has it
-// unless given: --module-gain 1 --frame-health 0 --slope off is the game before the pass.
+// The last four are the difficulty pass's levers (RC.data.v3.TUNE), each as the game has it
+// unless given: --module-gain 1 --frame-health 0 --slope off is the game before the pass, and
+// --pace brute=1 the Brute at the first game's speed.
 //
 // --upgrades 1 gives the save every Foundry calibration and lane licence. --heal 1 makes the
 // frame whole at the start of every wave: what stalling on the last hostile would give a player
@@ -60,7 +62,7 @@ function readArguments() {
     label: "base", seeds: 300, "first-seed": 1, "max-wave": 30, "mortal-from": 1,
     own: "none", upgrades: 0, second: "none", stall: 0, heal: 0, armaments: 1, sockets: 1, turn: 7,
     ground: "any", wagers: 0, temper: 0, seat: "none", without: "none", elites: 1, formation: "drawn", "start-wave": 1, cache: 0, intercept: 0,
-    "module-gain": "game", "frame-health": "game", slope: "game",
+    "module-gain": "game", "frame-health": "game", slope: "game", pace: "game",
   };
   const given = process.argv.slice(2);
   for (let i = 0; i < given.length; i += 2) {
@@ -621,6 +623,12 @@ if (options["module-gain"] !== "game") {
 }
 if (options["frame-health"] !== "game") {
   TUNE.frameHealth = Number(options["frame-health"]);
+}
+if (options.pace !== "game") {
+  for (const each of options.pace.split(",")) {
+    const [chassis, share] = each.split("=");
+    TUNE.pace[chassis] = Number(share);
+  }
 }
 if (options.slope !== "game") {
   const [healthPerWave, damagePerWave] = options.slope.split(",").map(Number);

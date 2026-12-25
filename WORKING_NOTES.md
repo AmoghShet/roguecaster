@@ -3662,3 +3662,17 @@ I did not draw a sketch first (the rule for motion the owner DESCRIBES): here th
 - 30 suites pass. Clips (the version they had just seen | this one): screenshots/motion/brute-walk-heavier-front.mp4, brute-walk-heavier-side.mp4 (sent).
 - THE LIMIT, to tell them: this is as slow as its legs can take it at this ground speed (a longer stride would put its feet out of reach). Slower still means its ground speed (1.56 base, a balance number) or longer legs (its model): both theirs.
 - Not touched: the Archive's showcase paces the walk off the same `stride`, so it slows there too.
+
+## 2026-12-26 00:11  THE BRUTE'S GROUND SPEED, slower (local, not pushed). The owner, to "should I slow its ground speed as well?": "Slow its speed too"
+
+- HOW MUCH (mine; they gave no number): to 80% of the first game's. Chosen from the walk: with the 0.76 stride that is 1.8 steps a second through wave 6, 1.9 at wave 10, 2.3 at wave 20: a walking rhythm (it was 3.4 to 3.7 before any of this). Its speed: 1.39 cells a second at wave 1, 1.37 at wave 6, 1.47 at wave 10, 1.72 at wave 20 (a Scout at wave 6: 2.64; the frame: 3.0).
+- WHERE: the first game's number (data/enemies.js brute.speed 1.56) is pinned by tests/data-parity.test.js and is what sim.v3.classic plays, so it is not touched. data/v3.js TUNE gains pace: { brute: 0.8 } ("a chassis's speed over the ground, as a share of the first game's"); sim/enemies.js createEnemy multiplies base.speed by it unless classic; render/showcase.js paces the Archive's walk by it too. tools/measure.js takes --pace <chassis>=<n>,... like the other levers.
+- WHAT ELSE MOVES WITH IT (from the code, not changed): it closes on the frame during its wind-up at 58% of its speed, so its blow covers about a fifth less ground (0.63 -> 0.50 cells over the 0.62 s).
+- MEASURED (tools/measure.js, 300 scripted descents each, seeds 1-300, to wave 15; balance/measure/brute-pace-first-game and brute-pace-heavy; the scripted player is not a person):
+  - Last wave: mean 5.43 -> 5.64 (standard error 0.12 each: about one and a quarter standard errors of the difference, not clear of noise).
+  - Runs entering wave 3: 95% -> 98%; wave 4: 90% -> 92%; wave 5 (the Riser): 80% -> 85%; wave 6: 23% -> 25%.
+  - Waves run longer: wave 1 20.7 -> 22.8 s, wave 2 24.7 -> 27.2, wave 3 29.6 -> 33.0 (about a tenth).
+  - Damage taken per wave went UP in waves 2 and 3 for the script (12 -> 18, 20 -> 32) with the Brute's share of it up (56% -> 71% in wave 2), while fewer runs ended there (wave 2: 11 -> 2). I do not have a tested reason; my guess is that Brutes now arrive after the Scouts instead of with them. Not chased.
+  - Read: a little easier early, by an amount near the noise. Told to the owner as that.
+- 30 suites pass. Clips (heavier walk at the old speed | the same at 80%): screenshots/motion/brute-walk-slower-front.mp4, brute-walk-slower-side.mp4 (sent).
+- OPEN: push on the owner's word (audit before it). Local and unpushed now: refit skip, film music, Brute walk (two rounds) and speed, Riser attack.

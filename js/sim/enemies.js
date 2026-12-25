@@ -73,6 +73,8 @@
     const grown = (scale, perWave, later) =>
       slope && scale > slope.fromWave - 1 ? (slope.fromWave - 1) * perWave + (scale - (slope.fromWave - 1)) * later : scale * perWave;
     const healthGrowth = grown(healthScale, T.healthPerWave, slope?.healthPerWave);
+    // V3, the difficulty pass: a chassis whose pace over the ground is not the first game's.
+    const pace = this.v3.classic ? 1 : RC.data.v3.TUNE.pace[type] ?? 1;
     return {
       id: state.nextEntityId++,
       type,
@@ -84,6 +86,7 @@
       maxHealth: base.health * (1 + healthGrowth) * variance,
       speed:
         base.speed *
+        pace *
         earlyPressureBonus *
         (1 + speedScale * T.speedPerWave) *
         this.rand(T.speedVariance[0], T.speedVariance[1]),

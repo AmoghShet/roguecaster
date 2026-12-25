@@ -92,7 +92,7 @@
       const recoverAt = strikeAt + model.strikeTime;
       anim.time = subject.clock;
       anim.walk = Math.min(clamp(t / 0.3, 0, 1), clamp(1 - (t - WALK) / SETTLE, 0, 1));
-      anim.gait += dt * anim.walk * Math.PI * (archetype.speed / model.stride) * 0.5;
+      anim.gait += dt * anim.walk * Math.PI * ((archetype.speed * (RC.data.v3.TUNE.pace[subject.id] ?? 1)) / model.stride) * 0.5;
       anim.brace = smoothstep(1.2, 1.6, t) * (1 - smoothstep(WALK - 0.4, WALK, t));
       anim.links = 2;
       if (t < windupAt) {

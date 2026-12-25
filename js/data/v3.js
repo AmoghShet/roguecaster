@@ -803,7 +803,10 @@
   //   frameHealth  added to the frame's health before anything else touches it
   //   slope        past `fromWave`, what each further wave adds to a hostile's health and to its
   //                damage, in place of the first game's 0.16 and 0.11. Counts are not touched.
-  const TUNE = { moduleGain: 1.35, frameHealth: 10, slope: { fromWave: 5, healthPerWave: 0.12, damagePerWave: 0.07 } };
+  //   pace         a chassis's speed over the ground, as a share of the first game's. The Brute
+  //                is a heavy thing and walks as one (render/rigs/brute.js): at the first
+  //                game's speed its legs had to hurry.
+  const TUNE = { moduleGain: 1.35, frameHealth: 10, slope: { fromWave: 5, healthPerWave: 0.12, damagePerWave: 0.07 }, pace: { brute: 0.8 } };
   // A module whose gain is not TUNE.moduleGain. The Piercing Chamber's is a whole number of
   // hostiles, so it is doubled or it is nothing.
   const MODULE_GAINS = { piercing: 2 };
