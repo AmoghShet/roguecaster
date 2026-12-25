@@ -3570,3 +3570,11 @@ Said after seeing the 13 look-dev sheets and my verdict table (they first typed 
 - Tools: scratchpad/die/measure.py and envelope.py (numpy/scipy); dev/look/films.sh takes a third argument, one boss's id.
 - NOT TOUCHED and to say: the FIGHT's own cue for a rising block (fight.dieRise: short boom + low scrape) has the same under-80 Hz problem; the other six films lean on the same booms.
 - 30 suites pass. Film: screenshots/films-with-sound/5-The-Die-heavier.mp4 (sent); the earlier one is beside it. I still cannot hear it.
+
+## 2026-12-25 19:31  PUSHED TO MAIN (5c3486c) on the owner's "Push to main": the Die's heavier film sound, and the dev film tools
+
+- Before the push, on 5c3486c: 30 suites pass; dev/audit.sh exit 0 (87 scenes x 4 sizes, 0 issues; upright all 106 at 5 sizes; controller and controller-on-phone pass).
+- git push origin depth:main, 8ea07cc..5c3486c. About 50 s later js/data/boss-sounds.js and index.html on the live site were byte-identical to local; the live page boots with no console error; live RC.data.bossCues.films.die has 151 cues (20 thuds, 13 knocks) and bossBoomLong's pool is 8.
+- The owner has not said in words that the heavier Die sounds right; they answered my "want me to push it" with the push. Nobody but them has heard it.
+- Left as they are, and told to the owner once: the fight's dieRise cue and the other six films lean on booms that a small speaker does not play.
+- This note is local (one commit ahead of main).
