@@ -23,8 +23,9 @@
   //            `warning` for as long as a tell sounds, `hurt` for `seconds` from `sound`. A
   //            Shade stirs over and over for as long as it goes unseen, so its duck is the
   //            music's alone and is held from one stir to the next: the music sinks and stays
-  //            down, where ducking by each stir would pump it. `fall` and `rise`: how fast a
-  //            level goes down and comes back, in seconds.
+  //            down, where ducking by each stir would pump it. `film`: the music's, for as
+  //            long as a boss's film plays (audio/boss-audio.js). `fall` and `rise`: how fast
+  //            a level goes down and comes back, in seconds.
   //   limiter  the compressor everything ends in, with a hard knee. A browser's compressor adds
   //            a fixed lift worked out from the threshold and the ratio (MAKE_UP is that lift,
   //            taken off before it), so what is under the threshold comes out as it went in.
@@ -49,6 +50,7 @@
       warning: { guns: -3, music: -4 },
       stir: { sound: "shadeStir", seconds: SHADE_RULES.stir + 0.15, by: { music: -4 } },
       hurt: { sound: "playerHurt", seconds: 0.25, by: { guns: -4, world: -4, music: -4 } },
+      film: { music: -6 },
       fall: 0.02,
       rise: 0.12,
     },
@@ -138,6 +140,8 @@
     // What is ducked now, each { until: context time, by: { bus: dB } }, and the dB each bus is
     // held down by as a result.
     const ducks = [];
+    // The duck a film holds the music under, for as long as it plays.
+    let filmDuck = null;
     const ducked = Object.fromEntries(BUSES.map((bus) => [bus, 0]));
     // Wind-ups being heard: { enemy, voice, strikeAt: context time, distance }.
     const windUps = [];
@@ -533,6 +537,16 @@
         resumeMusic();
       } else if (action === "runStart" || action === "menu") {
         startOrResume();
+      } else if (action === "lower") {
+        if (!filmDuck) {
+          filmDuck = { by: MIX.duck.film, until: Infinity };
+          ducks.push(filmDuck);
+        }
+      } else if (action === "raise") {
+        if (filmDuck) {
+          ducks.splice(ducks.indexOf(filmDuck), 1);
+          filmDuck = null;
+        }
       } else {
         throw new Error(`Unknown music action "${action}".`);
       }

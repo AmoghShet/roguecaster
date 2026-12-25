@@ -12,9 +12,10 @@
   // (render/bosses.js), and a fight's as the sim says what happened. Each is played the way the
   // sim plays any sound, so it is mixed and placed as every other is (js/audio/audio.js).
   //
-  // The music is paused for as long as a film plays: the films were cut with none. Nothing
-  // started here can be stopped from here, so a film that is skipped leaves what was sounding
-  // to run out: no sample is longer than four seconds, and only the beds are longer than two.
+  // The music plays on under a film, held a little lower for as long as it plays (the mix's
+  // `duck.film`, js/audio/audio.js). Nothing started here can be stopped from here, so a film
+  // that is skipped leaves what was sounding to run out: no sample is longer than four seconds,
+  // and only the beds are longer than two.
   function createBossAudio(sim) {
     // The cues of the film that is playing, and how many of them have been set off.
     let cues = null;
@@ -38,7 +39,7 @@
       if (done < 0 || cues[cues.length - 1].at > to) {
         throw new Error(`The sound of the film "${id}" does not fit its cut, ${from} to ${to}.`);
       }
-      sim.emit("music", { action: "pause" });
+      sim.emit("music", { action: "lower" });
     });
     sim.on("filmClock", ({ time }) => {
       while (done < cues.length && cues[done].at <= time + AHEAD) {
@@ -49,10 +50,7 @@
     });
     sim.on("filmEnded", () => {
       cues = null;
-      // Ended while the game is paused, the music is left to the pause to bring back.
-      if (!sim.state.paused) {
-        sim.emit("music", { action: "resume" });
-      }
+      sim.emit("music", { action: "raise" });
     });
     sim.on("riserCrack", (place) => {
       // The crack is shorter once the Riser is quick (sim/bosses/riser.js), and its sound with it.

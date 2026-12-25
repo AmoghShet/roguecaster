@@ -189,7 +189,8 @@
   let triggerHeld = false;
 
   // What Escape does on a screen that has somewhere to go back to: out of a menu page, off a
-  // primed card, back to the pause hold, or out of the pause. Returns whether it did.
+  // primed card, past a refit with nothing taken, back to the pause hold, or out of the pause.
+  // Returns whether it did.
   function goBack() {
     if (!state.running && MENU_OVERLAYS.includes(state.overlayMode)) {
       sim.showOverlay("start");
@@ -197,6 +198,10 @@
     }
     if (state.pendingBuffChoice) {
       sim.chooseOfferedBuff(state.pendingBuffChoice, "card");
+      return true;
+    }
+    if (state.awaitingBuffPick) {
+      sim.skipBuffDraft();
       return true;
     }
     if (state.paused && (state.overlayMode === "wiki" || state.overlayMode === "settings")) {
@@ -230,6 +235,10 @@
     }
 
     if (event.code === "Escape") {
+      // Escape still held as a refit comes up is not a press on it.
+      if (event.repeat && state.awaitingBuffPick) {
+        return;
+      }
       if (goBack()) {
         return;
       }

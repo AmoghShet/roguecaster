@@ -3613,3 +3613,13 @@ How this was found: notes 1, 2, 4, 6, 7, 9 read by me. Notes 3, 5 and 8, 10 trac
 10. NEW ROOMS AT THE FAR ENDS. Sure of the rule (sim/annexes.js castAnnex:349-418, read by me at 353-390): the zone is picked at random, the spot at random on any side of any open block of it, district-adjacent before annex-adjacent ("so the map fills in before it reaches out"). Nothing looks at where the frame is or where the last room went. Helper: first annex at wave 8, then every 3 waves, every wave from 20, 24 at most, then one is recast a wave. What tells the frame where new ground is: a pulse and an edge arrow on the minimap, light columns at the doors, a banner, all for 14 s; no arrow in the main view; an annex cast on the wave a district opens gets no door marks.
 
 WHAT IS THE OWNER'S TO DECIDE before any of it is built (mine): 1 guns only or every model; 2 what "improved" means (fingers and a thumb? a new arm?); 6 which way to close the gap (shotgun up, how); 7 the range of the slider; 8 and 10 whether the fixed sides stay. 3, 4, 5, 9 need no decision.
+
+## 2026-12-25 23:11  The owner: "Start those four" (notes 9, 4, 3, 5). Notes 9 and 4 BUILT (local, not pushed).
+
+- NOTE 9, Escape / B on the refit screen: js/main.js goBack() gains one step after "off a primed card": if state.awaitingBuffPick, sim.skipBuffDraft(). So the first press un-primes a primed card, the next (or the first, with none primed) skips the refit; the pad's B runs the same goBack (ui/pad.js:157). Escape still HELD as the refit comes up is not taken as a press (event.repeat while awaitingBuffPick is dropped). The Skip button and its words are as they were.
+  Checked in the real page (localhost:8766/index.html, driven through RC.debug): refit reached at wave 1; a repeat Escape left it up; a fresh Escape took it down.
+- NOTE 4, music under a film: boss-audio.js sends music "lower" on filmBegan and "raise" on filmEnded (was "pause" and "resume"). audio.js: MIX.duck.film = { music: -6 } dB, held as a duck with no end (filmDuck) for as long as the film plays; it goes down and comes back at the mix's own fall and rise (0.02 / 0.12 s time constants). -6 is my number for "slightly lower": one value to change.
+  Checked in the real page: audio.describe().ducked.music reads -6 after "lower", 0 after "raise".
+  Not covered: a page opened from file:// levels its music on the element and has no duck at all (true of every music duck already). The dev film render cannot carry music (it is a media element), so the videos stay music-less.
+- 30 suites pass.
+- NEXT: note 3 (Brute's walk) and note 5 (Riser's rise and bite). Both are motion: I cannot see motion, so each gets a before | after clip for the owner, and nothing is pushed until they say.
