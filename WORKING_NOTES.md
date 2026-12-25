@@ -3393,3 +3393,53 @@ Said after seeing the 13 look-dev sheets and my verdict table (they first typed 
 - Before|after from the same deterministic runs: "before" from a worktree of the commit before the build, served on :8767.
 - Frame cost measured before and after on this Mac's GPU (A18 Pro, the same family as an iPhone's), same scene, readPixels-synced.
 - 30 suites, dev/audit.sh.
+
+## 2026-12-25 16:05  BUILT: surface detail, baked occlusion, leaning shadows, rim, fog that carries light (js/render changed)
+
+**What changed in the game (6 files, all under js/render)**
+- primitives.js: MATERIALS { none, paint, steel, dark, bone }; a vertex now carries its face's four corners (18 floats; attributes 8-11); a hex cap is six wedges from its middle; add(..., surface = 0) fills the instance's old spare float.
+- rig.js: MADE_OF (colour key -> material; unknown key THROWS: "core" was the one I had missed, the dark middle of the frame's mask); bakeSurfaces(def) at defineRig: part.surface = material + 8 x shade code (12 bits, 2 a side, +x -x +y -y +z -z; 10 probes off each side against the other parts' boxes in the rest pose; glowing parts, style-only parts and spikes shade nothing). emitRig and debris pass part.surface.
+- stage.js: a boss's loose slab/beam is paint, a dart steel, anything glowing plain.
+- textures.js: layers rigPaint 16, rigSteel 17, rigDark 18, rigBone 19 (RIG_SURFACES: tone, streak, grime, shine, relief; wear noise in the glow slot).
+- shaders.js: shadeSurface(P, N, Ng, albedo, specMask, gloss, ao, sky) leaves roomLight in a global; applyFog adds roomLight x strong x uFogGlow to the fog's colour; PRIM_VS makes vEdge (centroid) / vEdgeRun (for derivatives) / flat vSurface; PRIM_FS draws edge, wear, panel line, bolts and the leaning normal from them, ao = baked shade x floor, sky = hemisphere; rim = (own colour x uRim.x + room tint x uRim.y) x style rim; SHADOW_VS leans the blob away from the baked light.
+- renderer.js: look.fogGlow 0.15, look.rim [2, 0.75], look.shadowLean 5; corner attributes; uRigSurface; the shadow program reads the light textures.
+- Loose shapes with surface 0 read the rigMetal layer as before and skip the whole detail branch. The rim formula and the fog do apply to them.
+
+**Lessons (cost real time)**
+- A halo for live lights inside shadeSurface's light loop (my first cut of "volumetric" for live lights) took the first-person fight from ~4.7 ms to 9-11 ms a frame: it ran on every pixel for every live light. REMOVED. The fog's room-light term is the whole of 3b now. If live-light glow is wanted later: an additive sprite per light in the particle pass, not the lit shaders.
+- Edge lines read at a pixel's middle break into dots on small (overhead) models where a face only partly covers the pixel: vEdge is centroid-sampled, and everything drawn from the edges fades between 1.0 and 2.2 texels a pixel.
+- The in-app Browser pane throttles a tab whose script blocks for more than ~2 s: timing bursts must be short (cost=200).
+- zsh: $RANDOM inside $( ) repeats; a helper that names temp files with it overwrites itself.
+
+**Measured (this Mac, A18 Pro, real tab, 1600x900, readPixels-synced redraws of one frozen frame)**
+- First-person fight: before 4.06 4.72 5.45 4.54 4.83 4.53 4.58 (mean 4.67 ms), after 5.07 4.92 (mean 5.00).
+- Two hostiles close, studio lit: before 4.63 4.69, after 5.09 4.89.
+- Overhead fight: before 5.31, after 5.04.
+- So: about +0.3 ms on a ~4.7 ms frame in first person, nothing measurable overhead; run-to-run noise is about +-0.5 ms. Not measured on a phone.
+- Brightness of the models in the fight frame (mean grey x100): chest 34.9 -> 33.9, brute 24.0 -> 28.4, scout 29.9 -> 30.8, rifle 23.4 -> 25.5 (taken with fogGlow 0.25; it is 0.15 now).
+
+**Dev side**
+- dev/lab/ is gone (the forks are in the game now). dev/look/: lshot.sh (PORT= picks the server), renders.sh <frames dir> <a|b> [port], sheets.sh <out> <frames dir>. dev/runs/lookdev.js: sets hostiles | weapons | player | fight, &cost=<frames>. dev/runs/boss.js keeps &close=, lost &pair=.
+- "Before" checkout: git worktree at scratchpad/before (commit 90534aa) served on :8767 (background task), with the new lookdev.js copied in. Remove the worktree when done: git worktree remove.
+
+## 2026-12-25 16:21  BUILD FINISHED LOCALLY (not pushed): fixes after the first sheets, final checks
+
+**Three things the first before|after sheets showed, all fixed**
+- The baked shade was measured in the rig's un-posed layout, where a rig's limbs lie inside its body (the Bulwark's shield slab came out fully shaded and its face went dark). bakeSurfaces now counts only the other parts ON THE SAME JOINT: they move as one, so the bake is exact in every pose. What limbs and body keep off each other is not modelled.
+- A boss's loose slabs and beams are drawn PLAIN again (stage.js surfaceOf): the Die's risen walls are loose slabs, and as "paint" they lost the plating the plain layer gives them and showed the paint's dirt as smears. Only loose darts (the Swarf) get a material: steel.
+- Fog glow down from 0.15 to 0.1: at 0.15 it flattened the lit floor from overhead. Paint's dirt lightened (grime [0.18, 0.3]): on a large flat face it read as dark clouds.
+
+**Final values**: look.fogGlow 0.1, look.rim [2, 0.75], look.shadowLean 5; shade a level 0.14; edge detail fades 1.0-2.2 texels a pixel.
+
+**Checks on the final tree**
+- 30 suites pass. dev/audit.sh clean (87 scenes x 4 sizes, 0 issues; upright all 106 at 5 sizes; controller and controller-on-phone pass): run on the tree before the three fixes above, which change rendering values only.
+- Frame cost, final tree, same method (bursts of 200): first person before 4.45 6.60, after 5.00 6.30; overhead before 4.47, after 5.06. All samples together: first person before median 4.58 ms (n 9), after median 5.04 ms (n 4); overhead before 5.31 4.47, after 5.04 5.06. Call it +0.3 to +0.5 ms on a ~4.6 ms frame in first person, with noise of the same size; no clear difference from overhead. Phone not measured.
+- Before|after sheets: screenshots/built/01..07 (sent). Frames: scratchpad/frames (a-*, b-*).
+
+**What the owner should know (told them)**
+- The live-light halo is NOT in: it doubled the frame time. Fog carries the room's light only.
+- The shadows lean with the room's light, but the site's lamps are overhead, so the lean is small; this is not a shadow map.
+- Occlusion between parts covers parts on one joint only.
+- Loose shapes (tracers, floor marks, pickups, a boss's slabs) are drawn as before, except that the rim formula and the fog apply to everything.
+
+**Open**: push to main is the owner's call (main is the live site). The "before" worktree and its :8767 server are removed.

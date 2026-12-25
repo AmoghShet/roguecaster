@@ -3,7 +3,7 @@
   const RC = globalThis.RC;
   const { mat4, clamp } = RC.core.math;
   const { defineRig, createRigInstance, updateRig, emitRig } = RC.render.rig;
-  const { SHAPES } = RC.render.primitives;
+  const { SHAPES, MATERIALS } = RC.render.primitives;
   const HALF_PI = Math.PI / 2;
   const TAU = Math.PI * 2;
 
@@ -46,6 +46,9 @@
     const ring = (count, each) => Array.from({ length: count }, (_, i) => each((i / count) * TAU, i)).flat().filter(Boolean);
 
     // ---- Drawing: added to the frame the game is about to draw.
+    // What a loose shape is made of: a dart is steel. A slab or a beam is drawn plain, as what
+    // glows is: the largest of them are walls, and a wall keeps the plating a plain shape has.
+    const surfaceOf = (shape, emissive) => (shape === SHAPES.spike && !(emissive > 0) ? MATERIALS.steel : MATERIALS.none);
     const root = mat4.create();
     const matrix = mat4.create();
     const BASE = mat4.create();
@@ -61,7 +64,7 @@
       mat4.translate(matrix, BASE, x, y, z);
       mat4.rotateY(matrix, matrix, turn);
       mat4.scale(matrix, matrix, sx, sy, sz);
-      renderer.worldBatch.add(shape, matrix, color, emissive, 0, 0.2, 0);
+      renderer.worldBatch.add(shape, matrix, color, emissive, 0, 0.2, 0, surfaceOf(shape, emissive));
     };
     const shade = (x, z, radius, strength) => {
       renderer.shadows.add(x, z, radius, strength);
@@ -93,7 +96,7 @@
       mat4.rotateY(matrix, matrix, -Math.atan2(z1 - z0, x1 - x0));
       mat4.rotateZ(matrix, matrix, Math.atan2(y1 - y0, flat));
       mat4.scale(matrix, matrix, Math.hypot(flat, y1 - y0), width, deep);
-      renderer.worldBatch.add(SHAPES.cube, matrix, color, emissive, 0, 0.2, 0);
+      renderer.worldBatch.add(SHAPES.cube, matrix, color, emissive, 0, 0.2, 0, surfaceOf(SHAPES.cube, emissive));
     };
     // A spike lying from one point to another, point first, turned `twist` about its own length.
     const dart = (x0, y0, z0, x1, y1, z1, width, color, emissive, twist = 0) => {
@@ -103,7 +106,7 @@
       mat4.rotateZ(matrix, matrix, Math.atan2(y1 - y0, flat) - HALF_PI);
       mat4.rotateY(matrix, matrix, twist);
       mat4.scale(matrix, matrix, width, Math.hypot(flat, y1 - y0), width);
-      renderer.worldBatch.add(SHAPES.spike, matrix, color, emissive, 0, 0.2, 0);
+      renderer.worldBatch.add(SHAPES.spike, matrix, color, emissive, 0, 0.2, 0, surfaceOf(SHAPES.spike, emissive));
     };
 
     // ---- Filming.

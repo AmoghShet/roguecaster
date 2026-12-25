@@ -2,10 +2,35 @@
   "use strict";
   const RC = globalThis.RC;
   const { mat4 } = RC.core.math;
-  const { SHAPES } = RC.render.primitives;
+  const { SHAPES, MATERIALS } = RC.render.primitives;
 
   const GRAVITY = 7.5;
   const MAX_PIECES = 720;
+  // What a part is made of, by the colour it is painted with (a colour's trailing number is a
+  // variant of it). A part that glows has no surface: it is drawn plain.
+  const MADE_OF = {
+    armor: "paint", plate: "paint", paint: "paint", slab: "paint", block: "paint", trim: "paint", crust: "paint",
+    accent: "paint", glow: "paint", hot: "paint", vent: "paint", vein: "paint", eye: "paint", lamp: "paint",
+    steel: "steel", frame: "steel", iron: "steel", blade: "steel", roll: "steel", brace: "steel", scale: "steel",
+    dark: "dark", ink: "dark", glove: "dark", visor: "dark", floor: "dark", core: "dark",
+    bone: "bone",
+  };
+  const IDENTITY = mat4.create();
+  // Where the space off a part's side is tried, on the side (in the part's own half-units) and
+  // out from it (in the world's units).
+  const PROBES = [[0, 0], [0.3, 0.3], [0.3, -0.3], [-0.3, 0.3], [-0.3, -0.3]];
+  const PROBE_REACH = [0.03, 0.09];
+
+  function materialOf(part) {
+    if (part.emissive > 0) {
+      return MATERIALS.none;
+    }
+    const made = MADE_OF[String(part.color).replace(/\d+$/, "")];
+    if (!made) {
+      throw new Error(`A rig part is painted "${part.color}", and nothing says what that is made of.`);
+    }
+    return MATERIALS[made];
+  }
 
   // spec.joints: [{ name, parent, pos: [x, y, z] }] with parents listed before children.
   // spec.parts:  [{ joint, shape, size, offset?, rot?, color, emissive?, channel?, when? }]
@@ -39,7 +64,55 @@
         when: part.when || null,
       };
     });
-    return { joints, parts, index, channels: [...new Set(parts.map((part) => part.channel))] };
+    const def = { joints, parts, index, channels: [...new Set(parts.map((part) => part.channel))] };
+    bakeSurfaces(def);
+    return def;
+  }
+
+  // Each part's `surface`, as the primitive batch takes it: its material, plus eight times its
+  // shade. The shade is how much of the space just off each of its six sides is filled by the
+  // other parts on its own joint: 0 to 3 a side, two bits a side, in the order +x -x +y -y +z -z.
+  // Parts on one joint move as one, so what they keep off each other is the same in every pose
+  // and is worked out once here: the picture is asked nothing. (Parts on other joints are left
+  // out: as a rig is defined, before it is posed, its limbs lie inside its body.) A part that
+  // glows, or is only there for some styles, or is a spike, shades nothing.
+  function bakeSurfaces(def) {
+    const instance = createRigInstance(def);
+    updateRig(instance, IDENTITY);
+    const boxes = def.parts.map((part) => {
+      const m = partWorldMatrix(mat4.create(), instance, part);
+      const axes = [0, 4, 8].map((o) => [m[o], m[o + 1], m[o + 2]]);
+      return { m, axes, joint: part.joint, size2: axes.map((axis) => axis[0] ** 2 + axis[1] ** 2 + axis[2] ** 2), solid: !part.when && !(part.emissive > 0) && part.shape !== SHAPES.spike };
+    });
+    const inside = (box, x, y, z) => box.axes.every((axis, i) => (
+      Math.abs((x - box.m[12]) * axis[0] + (y - box.m[13]) * axis[1] + (z - box.m[14]) * axis[2]) <= box.size2[i] * 0.5
+    ));
+    def.parts.forEach((part, index) => {
+      const material = materialOf(part);
+      let code = 0;
+      if (material !== MATERIALS.none) {
+        const { m, axes, size2 } = boxes[index];
+        for (let side = 0; side < 6; side += 1) {
+          const axis = side >> 1;
+          const sign = side & 1 ? -1 : 1;
+          const u = (axis + 1) % 3;
+          const v = (axis + 2) % 3;
+          const length = Math.sqrt(size2[axis]);
+          let filled = 0;
+          for (const [pu, pv] of PROBES) {
+            for (const reach of PROBE_REACH) {
+              const out = sign * (0.5 + reach / length);
+              const x = m[12] + axes[axis][0] * out + axes[u][0] * pu + axes[v][0] * pv;
+              const y = m[13] + axes[axis][1] * out + axes[u][1] * pu + axes[v][1] * pv;
+              const z = m[14] + axes[axis][2] * out + axes[u][2] * pu + axes[v][2] * pv;
+              filled += boxes.some((box, other) => other !== index && box.solid && box.joint === part.joint && inside(box, x, y, z)) ? 1 : 0;
+            }
+          }
+          code += Math.round(Math.min(1, (filled / (PROBES.length * PROBE_REACH.length)) * 1.4) * 3) * 4 ** side;
+        }
+      }
+      part.surface = material + 8 * code;
+    });
   }
 
   function createRigInstance(def) {
@@ -115,6 +188,7 @@
         style.flash,
         style.rim,
         style.heat,
+        part.surface,
       );
     }
   }
@@ -164,6 +238,7 @@
           shape: part.shape,
           color: style.colors[part.color],
           emissive: part.emissive * style.channels[part.channel],
+          surface: part.surface,
           life: rng.range(1.5, 2.4),
           age: 0,
           matrix: mat4.create(),
@@ -180,7 +255,7 @@
       mat4.scale(base, base, size[0], size[1], size[2]);
       pieces.push({
         base, pos, vel, angle: [0, 0, 0], spin, rest: Math.max(0.01, Math.min(size[0], size[1], size[2]) * 0.5),
-        shape, color, emissive, life, age: 0, matrix: mat4.create(),
+        shape, color, emissive, surface: MATERIALS.none, life, age: 0, matrix: mat4.create(),
       });
     }
 
@@ -224,7 +299,7 @@
         mat4.rotateX(m, m, piece.angle[0]);
         mat4.scale(m, m, shrink, shrink, shrink);
         mat4.multiply(m, m, piece.base);
-        batch.add(piece.shape, m, piece.color, piece.emissive * shrink, 0, 0.15, heat);
+        batch.add(piece.shape, m, piece.color, piece.emissive * shrink, 0, 0.15, heat, piece.surface);
       }
     }
 

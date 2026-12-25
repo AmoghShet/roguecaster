@@ -21,6 +21,12 @@
     wallSecret: 13,
     floorSlag: 14,
     wallTop: 15,
+    // What a rig's parts are made of, in the order of the materials after `none`
+    // (render/primitives.js MATERIALS): the model shader reaches them by number.
+    rigPaint: 16,
+    rigSteel: 17,
+    rigDark: 18,
+    rigBone: 19,
   };
   const LAYER_COUNT = Object.keys(LAYERS).length;
 
@@ -689,6 +695,39 @@
     }
   }
 
+  // A material a rig's part can be made of (render/rig.js), in grey: the part's own colour
+  // multiplies it. tone: how far its brightness wanders, in broad clouds and texel to texel.
+  // streak: brushed lines along the face. grime: how dark its patches of dirt are, and how much
+  // they dull it. shine: how strong its highlight is. relief: how uneven it is to the light.
+  // In these layers the glow slot is not glow: the model shader reads it as how far in from an
+  // edge the paint is worn there.
+  const RIG_SURFACES = {
+    rigPaint: { seed: 211, tone: [0.1, 0.05], streak: 0, grime: [0.18, 0.3], shine: 0.7, relief: 0.25 },
+    rigSteel: { seed: 223, tone: [0.06, 0], streak: 0.14, grime: [0.24, 0.55], shine: 1, relief: 0.2 },
+    rigDark: { seed: 227, tone: [0, 0.18], streak: 0, grime: [0, 0], shine: 0.25, relief: 0.2 },
+    rigBone: { seed: 229, tone: [0.1, 0.05], streak: 0, grime: [0.15, 0.3], shine: 0.42, relief: 0.35 },
+  };
+
+  function paintRigSurface(layer, surface) {
+    const { seed, tone, streak, grime, shine, relief } = surface;
+    const smooth = (from, to, value) => {
+      const k = clamp((value - from) / (to - from), 0, 1);
+      return k * k * (3 - 2 * k);
+    };
+    for (let y = 0; y < S; y += 1) {
+      for (let x = 0; x < S; x += 1) {
+        const cloud = noise(x, y, 32, seed) * 0.6 + noise(x, y, 16, seed + 1) * 0.4;
+        const grit = hash(x, y, seed + 2);
+        const brush = hash(Math.floor(x / 8), y, seed + 3);
+        const dirt = smooth(0.55, 0.9, noise(x, y, 32, seed + 4) * 0.5 + noise(x, y, 16, seed + 5) * 0.5);
+        const shade = (1 - tone[0] / 2 + tone[0] * cloud + tone[1] * (grit - 0.5) + streak * (brush - 0.5)) * (1 - grime[0] * dirt);
+        const height = (noise(x, y, 4, seed + 6) - 0.5) * relief + streak * (brush - 0.5) * 2;
+        put(layer, x, y, [0.8, 0.8, 0.8], shade, shine * (1 - grime[1] * dirt), height);
+        layer.emissive[at(x, y)] = noise(x, y, 16, seed + 7) * 0.65 + noise(x, y, 8, seed + 8) * 0.35;
+      }
+    }
+  }
+
   function encodeLayer(layer, normalStrength) {
     const albedo = new Uint8Array(S * S * 4);
     const normal = new Uint8Array(S * S * 4);
@@ -743,12 +782,16 @@
       wallSecret: (layer) => paintWallSecret(layer, rng),
       floorSlag: paintFloorSlag,
       wallTop: paintWallTop,
+      rigPaint: (layer) => paintRigSurface(layer, RIG_SURFACES.rigPaint),
+      rigSteel: (layer) => paintRigSurface(layer, RIG_SURFACES.rigSteel),
+      rigDark: (layer) => paintRigSurface(layer, RIG_SURFACES.rigDark),
+      rigBone: (layer) => paintRigSurface(layer, RIG_SURFACES.rigBone),
     };
     const encoded = new Array(LAYER_COUNT);
     for (const [name, index] of Object.entries(LAYERS)) {
       const layer = createLayer();
       painters[name](layer, rng);
-      encoded[index] = encodeLayer(layer, name === "rigMetal" ? 0.35 : 0.9);
+      encoded[index] = encodeLayer(layer, name.startsWith("rig") ? 0.35 : 0.9);
     }
     return encoded;
   }

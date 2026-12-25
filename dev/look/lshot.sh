@@ -7,7 +7,7 @@ profile="$(mktemp -d "${TMPDIR:-/tmp}/roguecaster-shot.XXXXXX")"
 perl -e 'alarm 280; exec @ARGV' "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
   --headless=new --user-data-dir="$profile" --no-first-run --disable-extensions \
   --window-size="$w,$h" --virtual-time-budget=120000 \
-  --dump-dom "http://localhost:8766/dev/shot.html?$query" > "$out/page.html" 2>/dev/null || true
+  --dump-dom "http://localhost:${PORT:-8766}/dev/shot.html?$query" > "$out/page.html" 2>/dev/null || true
 rm -rf "$profile"
 python3 - "$out" <<'PY'
 import sys, re, base64, html

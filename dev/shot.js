@@ -8,12 +8,6 @@
 // See shot.sh for the command that takes the picture. Needs http://, not file://.
 
 const RCDEV = { runs: {} };
-// What the look-dev lab loads, and after which of the game's own scripts.
-const LAB = {
-  "js/render/rig.js": ["dev/lab/materials.js"],
-  "js/render/stage.js": ["dev/lab/stage.js"],
-  "js/render/renderer.js": ["dev/lab/shaders.js", "dev/lab/renderer.js"],
-};
 
 (async function () {
   const params = Object.fromEntries(new URLSearchParams(location.search));
@@ -99,12 +93,6 @@ const LAB = {
         };
       }
       await loadScript(src);
-      // ?lab=1: the look-dev lab (dev/lab/) is laid over the renderer as it loads.
-      if (params.lab) {
-        for (const extra of LAB[src] || []) {
-          await loadScript(extra);
-        }
-      }
     }
 
     const RC = window.RC;

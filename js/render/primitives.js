@@ -3,9 +3,16 @@
   const RC = globalThis.RC;
 
   const SHAPES = { cube: 0, wedge: 1, hex: 2, spike: 3 };
+  // What a shape's surface is made of. `none` is drawn plain, as a tracer or a floor mark is.
+  const MATERIALS = { none: 0, paint: 1, steel: 2, dark: 3, bone: 4 };
   const INSTANCE_FLOATS = 24;
+  const VERTEX_FLOATS = 18;
 
   // Every shape fits the unit box centred on the origin, so a part's size is just its scale.
+  // A vertex is its place, its face's normal, and the four corners of its face (a triangle's last
+  // corner twice). The model shader works out from the corners how far the vertex is from each
+  // edge of its face, and draws the face's worn edges and panel lines from that. A face of more
+  // than four corners is cut into wedges from its middle, each knowing the one edge it reaches.
   function facesToVertices(faces) {
     const out = [];
     for (const face of faces) {
@@ -19,10 +26,22 @@
       nx /= length;
       ny /= length;
       nz /= length;
-      for (let i = 1; i < face.length - 1; i += 1) {
-        for (const p of [face[0], face[i], face[i + 1]]) {
-          out.push(p[0], p[1], p[2], nx, ny, nz);
+      const push = (p, corners) => out.push(p[0], p[1], p[2], nx, ny, nz, ...corners.flat());
+      if (face.length <= 4) {
+        const corners = [face[0], face[1], face[2], face[face.length - 1]];
+        for (let i = 1; i < face.length - 1; i += 1) {
+          for (const p of [face[0], face[i], face[i + 1]]) {
+            push(p, corners);
+          }
         }
+      } else {
+        const middle = [0, 1, 2].map((axis) => face.reduce((sum, p) => sum + p[axis], 0) / face.length);
+        face.forEach((p, i) => {
+          const next = face[(i + 1) % face.length];
+          for (const q of [middle, p, next]) {
+            push(q, [p, next, next, next]);
+          }
+        });
       }
     }
     return new Float32Array(out);
@@ -91,10 +110,15 @@
       const vertexBuffer = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+      const stride = VERTEX_FLOATS * 4;
       gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
       gl.enableVertexAttribArray(1);
-      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+      for (let corner = 0; corner < 4; corner += 1) {
+        gl.enableVertexAttribArray(8 + corner);
+        gl.vertexAttribPointer(8 + corner, 3, gl.FLOAT, false, stride, 24 + corner * 12);
+      }
 
       const instanceBuffer = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
@@ -108,7 +132,7 @@
       return {
         vao,
         instanceBuffer,
-        vertexCount: vertices.length / 6,
+        vertexCount: vertices.length / VERTEX_FLOATS,
         data: new Float32Array(capacity * INSTANCE_FLOATS),
         count: 0,
       };
@@ -122,8 +146,9 @@
         }
       },
 
-      // color = [r, g, b]; fx: flash 0..1, rim strength, heat 0..1.
-      add(shapeId, matrix, color, emissive, flash, rim, heat) {
+      // color = [r, g, b]; fx: flash 0..1, rim strength, heat 0..1. surface: a material, plus for
+      // a rig's part eight times its baked shade (render/rig.js); 0 is drawn plain.
+      add(shapeId, matrix, color, emissive, flash, rim, heat, surface = 0) {
         const shape = shapes[shapeId];
         if (shape.count >= capacity) {
           throw new Error("Primitive batch capacity exceeded.");
@@ -137,7 +162,7 @@
         shape.data[o + 20] = flash;
         shape.data[o + 21] = rim;
         shape.data[o + 22] = heat;
-        shape.data[o + 23] = 0;
+        shape.data[o + 23] = surface;
         shape.count += 1;
       },
 
@@ -159,5 +184,5 @@
     };
   }
 
-  RC.render.primitives = { SHAPES, createPrimitiveBatch };
+  RC.render.primitives = { SHAPES, MATERIALS, createPrimitiveBatch };
 })();

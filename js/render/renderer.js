@@ -27,6 +27,13 @@
     ambient: [0.09, 0.07, 0.12],
     fogColor: [0.034, 0.02, 0.03],
     fogDensity: 0.052,
+    // How much of a room's own light its fog takes on.
+    fogGlow: 0.1,
+    // The rim light on a shape: how much of it is the shape's own colour, how much the room's light.
+    rim: [2, 0.75],
+    // How tall a body is taken to be, in radii of its shadow, when its shadow is thrown away
+    // from the room's light.
+    shadowLean: 5,
     emissiveBoost: 5.5,
     rigTexelDensity: 2.5,
     viewmodelTexelDensity: 8,
@@ -50,7 +57,7 @@
 
   function createRenderer(canvas) {
     const gl = glx.createContext(canvas);
-    const sharedPrimAttributes = { aPos: 0, aNormal: 1, aM0: 2, aM1: 3, aM2: 4, aM3: 5, aColor: 6, aFx: 7 };
+    const sharedPrimAttributes = { aPos: 0, aNormal: 1, aM0: 2, aM1: 3, aM2: 4, aM3: 5, aColor: 6, aFx: 7, aCorner0: 8, aCorner1: 9, aCorner2: 10, aCorner3: 11 };
     const programs = {
       world: glx.createProgram(gl, "world", shaders.WORLD_VS, shaders.WORLD_FS, { aPos: 0, aNormal: 1, aLayer: 2 }),
       prim: glx.createProgram(gl, "prim", shaders.PRIM_VS, shaders.PRIM_FS, sharedPrimAttributes),
@@ -188,6 +195,7 @@
       gl.uniform3fv(u.uFogColor, look.fogColor);
       gl.uniform1f(u.uFogDensity, look.fogDensity);
       gl.uniform1f(u.uEmissiveBoost, look.emissiveBoost);
+      gl.uniform1f(u.uFogGlow, look.fogGlow);
       gl.uniform1i(u.uDynCount, lightCount);
       gl.uniform4fv(u.uDynPos, dynPos);
       gl.uniform3fv(u.uDynColor, dynColor);
@@ -393,6 +401,9 @@
 
       bindLitProgram(programs.prim, lightCount);
       gl.uniform1f(programs.prim.uniforms.uRigLayer, textures.LAYERS.rigMetal);
+      // A material's layer is its number past this (materials start at 1: render/primitives.js).
+      gl.uniform1f(programs.prim.uniforms.uRigSurface, textures.LAYERS.rigPaint - 1);
+      gl.uniform2fv(programs.prim.uniforms.uRim, look.rim);
       gl.uniform1f(programs.prim.uniforms.uTexelDensity, look.rigTexelDensity);
       drawCalls += worldBatch.draw();
 
@@ -404,6 +415,10 @@
       gl.uniformMatrix4fv(programs.shadow.uniforms.uViewProj, false, viewProj);
       gl.uniform3fv(programs.shadow.uniforms.uFogFrom, look.fogFrom || camPos);
       gl.uniform1f(programs.shadow.uniforms.uFogDensity, look.fogDensity);
+      gl.uniform1i(programs.shadow.uniforms.uLightColorTex, 2);
+      gl.uniform1i(programs.shadow.uniforms.uLightDirTex, 3);
+      gl.uniform2fv(programs.shadow.uniforms.uLightGridInvSize, world.lightField.invSize);
+      gl.uniform1f(programs.shadow.uniforms.uShadowLean, look.shadowLean);
       drawCalls += shadows.draw();
 
       gl.blendFunc(gl.ONE, gl.ONE);

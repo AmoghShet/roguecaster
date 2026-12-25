@@ -1,44 +1,45 @@
 "use strict";
 
-// Dev only. Pictures for the look-dev lab (dev/lab/): the same frozen frame drawn as the game
-// draws it and again with the lab's experiments on, so that what differs is the experiment.
-//   dev/shot.html?run=lookdev&lab=1&ui=off&seed=7&set=<set>[&wave=<n>][&view=over][&only=<id,id>]
-//     set=hostiles   every chassis, close, one after another: as the game has it, then treated
-//     set=weapons    every weapon in the hand, the same
-//     set=player     the player's figure (the overhead view's), close and as it is played
-//     set=ideas      one fight, drawn once for each experiment alone, and for all of them
-//   &treat=<switch,switch> treats the models with those switches alone, not with all of them
-//   Without &lab=1 only the "game" picture of each is taken: the lab is not loaded at all. That
-//   is how the lab's own "game" pictures are checked against the game's.
-// Every picture's caption is "<subject> | <variant>": the sheets are cut from those.
+// Dev only. Pictures of every model, and of one fight, as the game draws them: what the look of
+// the models is judged from (a "before" is the same run from an earlier checkout, served apart).
+//   dev/shot.html?run=lookdev&ui=off&seed=7&set=<set>[&wave=<n>][&view=over][&only=<id,id>][&cost=<frames>]
+//     set=hostiles   every chassis, close, one after another, each lit the same
+//     set=weapons    every weapon in the hand
+//     set=player     the player's figure (the overhead view's), as it is played and close
+//     set=fight      one fight (&view=over: from overhead)
+//   &cost=<frames>: after each picture the same frame is drawn that many times over, each waited
+//     for, and the time one takes is put in the next picture's caption. Not under a virtual clock:
+//     it is for a real browser tab.
 RCDEV.runs.lookdev = async function (api, params) {
   const { RC, sim, state } = api;
   const { renderer, scene } = RC.debug;
-  const { lab } = renderer.look;
   const set = params.set || "hostiles";
   const only = params.only ? params.only.split(",") : null;
+  const gl = document.querySelector("canvas").getContext("webgl2");
+  const pixel = new Uint8Array(4);
 
-  // What a model gets when it is "treated": the surface, the occlusion, the rim, the shadow.
-  const OFF = { detail: 0, ao: 0, rim: 0, fog: 0, shadow: 0, contact: 0 };
-  const ALL = { detail: 1, ao: 1, rim: 0.3, shadow: 1, contact: 1 };
-  // &treat=detail,contact treats with those alone (for telling the experiments apart on one model).
-  const TREATED = params.treat ? Object.fromEntries(params.treat.split(",").map((key) => [key, ALL[key]])) : ALL;
-  const GAME_LOOK = { bloomStrength: renderer.look.bloomStrength, bloomThreshold: renderer.look.bloomThreshold, emissiveBoost: renderer.look.emissiveBoost };
-
-  // One picture of the frame as it stands, under these lab switches and these look values.
-  function shot(subject, variant, switches = {}, look = {}) {
-    if (lab) {
-      Object.assign(lab, OFF, switches);
-    } else if (Object.keys(switches).length || Object.keys(look).length) {
+  // One picture of the frame as it stands.
+  function shot(subject) {
+    api.redraw();
+    api.capture(subject);
+    const frames = Number(params.cost || 0);
+    if (!frames) {
       return;
     }
-    Object.assign(renderer.look, GAME_LOOK, look);
-    api.redraw();
-    api.capture(`${subject} | ${variant}`);
-    Object.assign(renderer.look, GAME_LOOK);
-    if (lab) {
-      Object.assign(lab, OFF);
+    const draw = () => {
+      api.redraw();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    };
+    for (let i = 0; i < 20; i += 1) {
+      draw();
     }
+    const from = performance.now();
+    for (let i = 0; i < frames; i += 1) {
+      draw();
+    }
+    const each = (performance.now() - from) / frames;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    api.capture(`COST ${subject}: ${each.toFixed(3)} ms a frame over ${frames}, ${gl.drawingBufferWidth}x${gl.drawingBufferHeight}, ${info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown gpu"}`);
   }
 
   // ---- A descent at the wave asked for, with nothing alive in it.
@@ -172,8 +173,7 @@ RCDEV.runs.lookdev = async function (api, params) {
       lens = lookFrom(at(0.15, 0.95), model.height * 0.62 + 0.12, enemy, model.height * 0.5);
       studio = { x: enemy.x, y: enemy.y, height: model.height };
       settle(200);
-      shot(type, "game");
-      shot(type, "treated", TREATED);
+      shot(type);
     }
     return;
   }
@@ -195,16 +195,14 @@ RCDEV.runs.lookdev = async function (api, params) {
         sim.switchWeapon(id);
       }
       settle(70);
-      shot(id, "game");
-      shot(id, "treated", TREATED);
+      shot(id);
     }
     if (!only || only.includes("knife")) {
       sim.switchWeapon("rifle");
       settle(60);
       sim.performMelee();
       api.pump(5);
-      shot("knife", "game");
-      shot("knife", "treated", TREATED);
+      shot("knife");
     }
     return;
   }
@@ -216,21 +214,18 @@ RCDEV.runs.lookdev = async function (api, params) {
       still(hostile(type, f, s));
     }
     settle(200);
-    shot("player, as it is played", "game");
-    shot("player, as it is played", "treated", TREATED);
+    shot("player, as it is played");
     // Close: from in front and to one side, a little above its head.
     lens = lookFrom(at(2.6, 1.5), 1.05, player, 0.6);
     api.pump(2);
-    shot("player, close", "game");
-    shot("player, close", "treated", TREATED);
+    shot("player, close");
     lens = lookFrom(at(-2.6, -1.5), 1.05, player, 0.6);
     api.pump(2);
-    shot("player, from behind", "game");
-    shot("player, from behind", "treated", TREATED);
+    shot("player, from behind");
     return;
   }
 
-  if (set === "ideas") {
+  if (set === "fight") {
     if (params.view === "over") {
       sim.v3.save.licences.relaySight = true;
       sim.setOverhead(true);
@@ -254,18 +249,7 @@ RCDEV.runs.lookdev = async function (api, params) {
       }
       api.pump(1);
     }
-    const name = params.view === "over" ? "fight from overhead" : "fight";
-    shot(name, "game");
-    shot(name, "1 surface detail", { detail: 1 });
-    shot(name, "2a occlusion from the site", { ao: 1 });
-    shot(name, "2b occlusion between parts", { contact: 1 });
-    shot(name, "2c shadow map", { shadow: 1 });
-    shot(name, "3a rim", { rim: 0.45 });
-    shot(name, "3b fog that carries light", { fog: 1 });
-    shot(name, "3c bloom off", {}, { bloomStrength: 0 });
-    shot(name, "3c bloom wider and stronger", {}, { bloomStrength: 0.75, bloomThreshold: 0.8 });
-    shot(name, "models treated", TREATED);
-    shot(name, "everything", { ...TREATED, fog: 1 });
+    shot(params.view === "over" ? "fight from overhead" : "fight");
     return;
   }
   throw new Error(`lookdev has no set "${set}".`);
