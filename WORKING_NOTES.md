@@ -3508,3 +3508,9 @@ Said after seeing the 13 look-dev sheets and my verdict table (they first typed 
 - Cost: the change takes two operations out of PRIM_FS and changes constants; no texture, pass or branch added. Timing in the Browser pane was NOT usable (pane hidden, the owner on the phone: samples 8.05, 4.37, 7.82 ms; the tool itself says hidden-pane timings are unreliable). Not claimed as measured.
 - 30 suites pass on this tree.
 - OPEN: push to main is the owner's call. dev/audit.sh to be run before any push.
+
+## 2026-12-25 18:20  AUDIT CLEAN on the matte tree (b36eb8c); waiting on the owner for the push
+
+- dev/audit.sh exit 0: 87 scenes at each of the 4 sizes with 0 issues; upright all 106 at 5 sizes; controller and controller-on-phone pass. 30 suites pass.
+- Local depth is ahead of origin/main (2073dcd) by: abe2698 (notes), a34eae7 (rim), 37358a6 (heavy weathering, kept in history only), b36eb8c (matte; takes the weathering back out), and this note. NOT pushed. Asked the owner once whether to push; do not push without their word.
+- Still theirs to say: whether the Brute at 24.3 (12% under its old 27.5) reads too dim.
