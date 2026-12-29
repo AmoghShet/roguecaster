@@ -3902,3 +3902,18 @@ All local on `depth`, nothing pushed. Commits since the plan (`971c6d8`): `58e6c
 - 30 suites pass. Audit running at this stamp.
 - Memory: `roguecaster-motion-is-3d-not-sprite.md`.
 - "Maybe. Boomstick." taken as them trying the shotgun's code; told them so.
+
+## 2026-12-30 04:28 — Owner corrects the game-over card; loves the start; push after the fix (verbatim)
+
+"Word correction. I still want frame collapse to be the main one. I just want the text showing what killed me as a much larger call out. That's all. Stop overcorrecting and trying to be sycophantic. And actually, I don't know, maybe think a little before you design and implement something. As for the starting animation, I absolutely love it. Like, this is perfect. Fix that one thing and then push it to main."
+
+- My fault: they said the cause line was a small subtitle and hard to see. I replaced the card's headline with it. The ask was only that the line be bigger. Same mistake as 25 December (rust on the models): a named fault is the whole request, and the smallest change that answers it is the one to make.
+- To do: "Descent Lost" / "Frame Collapse" back as they were; the cause as its own line under the title, much larger than body text and smaller than the title; nothing else on the card changes. Then suites, audit, push `depth:main` (their word covers this push only).
+- The run start as it now stands (first descent whole at about 0.95 s, no gun rise) is approved: "this is perfect". Do not touch it.
+
+## 2026-12-30 04:36 — The game-over card corrected; audit clean; pushing on the owner's word
+
+- Card: "Descent Lost" / "Frame Collapse" as they were; under the title a line of its own, `.head-callout` (1.3em, display face, caps, ember), "Broken by a Brute's maul"; then "Your marks remain." `DEATH_COPY = { callout(cause), body }`; the overlay's shell has `#overlayCallout`, hidden on every other screen. My first cut named the class `.callout`, which the HUD's status line owns (it drew with a "//" in front and out of place); caught on the picture, renamed.
+- It shows on phones too, where the body line is hidden. The longest cause fits on one line at every size shot.
+- 30 suites pass; `dev/audit.sh` exit 0 (87 scenes x 4 sizes, 0 issues; upright 106 x 5; controller both).
+- Owner's word for this push: "Fix that one thing and then push it to main." It covers this push only.
