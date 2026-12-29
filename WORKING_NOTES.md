@@ -3706,3 +3706,21 @@ I did not draw a sketch first (the rule for motion the owner DESCRIBES): here th
 - Dev: `dev/runs/start.js` (`?run=start&seed=<n>`, a run's first frame, caption gives clear distance). Pictures: `screenshots/spawn/1-start-facing-before-after.jpg`, `2-start-facing-shortest-views-after.jpg` (sent).
 - `sim.rand` cannot be compared between two loads in Node (the comparison of a build with itself gave 0/200), so "same random stream" was not checked that way; the map comparison is what stands.
 - Dev server on 8766 restarted as background task `bzve6kawz` (mine).
+
+## 2026-12-30 01:49 — Brainstorm groundwork: reading the combat, finding the wave (nothing built)
+
+Owner asked for brainstorms only on the reviewer's two complaints. Facts gathered for them:
+
+**Reading the combat (code).**
+- View is 60 degrees across (`FOV = PI/3`), 36 tall at 16:9. Scout 0.98 cells tall, strikes from 0.98 (wind-up 0.2 s); Brute 1.22 tall, from 1.22 (0.62 s). At striking distance each stands 53 degrees tall, about one and a half times the picture's height. At 90 across the picture is 59 tall.
+- A kill (`render/actors.js`): model shatters, 26 + 18 sparks, 12 burst particles, a light `draw.flash(tint x7, radius 5, 0.32 s)` when not crowded; hits flash too (`render/impacts.js`: x3.2 radius 2.6 0.14 s; x5 radius 4.2 0.3 s).
+- Being hit (`render/scene.js`, `ui/feedback.js`): shake, a direction band 0.35 s (light) or 0.9 s (heavy = 15% of max health), red wash only on a heavy hit or a burn, camera rock. No cause named on the death screen (nothing in `ui/death.js`).
+- Edge marks (`sim/edges.js`, `EDGE_RULES.near = 5`): only hostiles within 5 steps.
+- The scripted pilot backs away from what is close, so its kill distances say nothing about a person's. No measure of how close people fight exists.
+
+**Finding the wave (code + measured).**
+- In the Foundry, arrivals take the farthest floor cells in each of 6 sectors round the frame (`findSpawnPoint` sorts by distance, farthest first, picks from the top 4 of the least-used sector). Past the Foundry: within `ARRIVAL_RULES.reach = 22`. Cast-in 3 s with floor marks.
+- Plot (`PLOT_RULES`): ground within 4 steps of where the frame has walked; hostiles and landing outlines only on charted ground; with 3 or fewer left they show anywhere. Classic shows everything.
+- Measured, 200 runs, wave 1, frame standing still at its start (`scratchpad/spawn/contact.js`): nearest hostile lands 10.6 cells away (median, straight line; p10 8.0, p90 13.9); first hostile within 2 cells after 5.9 s median, p90 9.3 s, most 14.9 s.
+
+**Research digest (subagent read research/; its references):** 19 (a one-cell body fills the view at 0.9 cells; Witchfire, Deadlink, Marauder tells), 05 (bodies never block, no grace, no attacker cap; caps/knockback/grace "all easier. Hold unless tests show deaths from stacked hits"), 22 (Ultima Underworld kept creatures back), 09 (first person judges distance badly, time to impact well; Dead Ops Arcade 2 first person: damage x0.35, 1 s grace), 13 (kill = 44 sparks + 12 + radius-5 light 0.32 s; sourced flashes 30-150 ms; Hades major hit over 10% of health, 1.0 s against 0.3 s), 16 (wind-ups silent or too fast; a cast or cleared wave is silent; placed sound 0.32 at 8 cells), 07/09 (last hostile 7-11 s to find at waves 4-6; Diablo IV sends the last few to the player; Risk of Rain 2 skips on after 60 s; casting farther fails), 03 (automap, Wolfenstein's lost complaint), 03a/10 (arcs beat arrows 16-33% but corner error doubles; Halo, Vanguard minimap objections; Everspace probe; Vampire Crawlers one right route). Not covered by the research: corridor width, standoff distance, kill effects at point-blank, markers on a maze minimap, a last-enemy pointer.
