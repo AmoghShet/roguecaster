@@ -272,6 +272,7 @@
     state.gameOver = false;
     state.time = 0;
     state.seenEnemyTypes = new Set();
+    state.lastHurt = null;
     state.keys.clear();
     state.mouseDelta = 0;
     this.emit("runReset", {});

@@ -50,7 +50,7 @@
       const toward = Math.atan2(dy, dx);
       if (away <= wide * 0.8 && own.grazeWait <= 0) {
         own.grazeWait = 0.5;
-        sim.damagePlayer(RULES.graze, body);
+        sim.damagePlayer(RULES.graze, body, "swarfGraze");
       }
       if (own.mode === "chase" || own.mode === "spent") {
         const pace = own.mode === "spent" ? 0.35 : 1;
@@ -93,7 +93,7 @@
         body.y = own.line.y + Math.sin(own.line.angle) * own.run;
         if (!own.struck && Math.hypot(player.x - body.x, player.y - body.y) <= wide + 0.15) {
           own.struck = true;
-          sim.damagePlayer(RULES.lunge.strike, body);
+          sim.damagePlayer(RULES.lunge.strike, body, "swarfLunge");
         }
         if (own.run >= own.line.length) {
           own.line = null;

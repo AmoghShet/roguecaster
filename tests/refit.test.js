@@ -166,7 +166,7 @@ function seatAll(sim) {
   check("held: the descent's marks double", earned > before && held.state.bankedPoints - held.state.refit.marksAtStart === earned * 2 && held.state.refit.result.won, `${earned} -> ${held.state.bankedPoints - held.state.refit.marksAtStart}`);
 
   const fell = play((sim) => {
-    sim.damagePlayer(sim.state.player.maxHealth * 0.6);
+    sim.damagePlayer(sim.state.player.maxHealth * 0.6, null, "slagFloor");
     sim.state.player.health = sim.state.player.maxHealth;
   });
   const banked = fell.state.bankedPoints - fell.state.refit.marksAtStart;
@@ -179,7 +179,7 @@ function seatAll(sim) {
 
   const died = play(() => {});
   const had = died.state.bankedPoints - died.state.refit.marksAtStart;
-  died.damagePlayer(1e6);
+  died.damagePlayer(1e6, null, "slagFloor");
   check("dying loses it too", !died.state.running && died.state.bankedPoints - died.state.refit.marksAtStart === had - Math.floor(had / 2));
 }
 

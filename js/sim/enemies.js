@@ -170,6 +170,7 @@
       damage: enemy.damage,
       color: enemy.isElite ? enemy.eliteAccent : enemy.color,
       life: T.projectileLife,
+      by: enemy.type,
     };
     state.projectiles.push(projectile);
     this.emit("projectileSpawned", { projectile, enemy });
@@ -490,6 +491,7 @@
       tickTimer: 0,
       slowFactor: enemy.hazardSlowFactor,
       color,
+      by: enemy.type,
     };
     state.hazards.push(hazard);
     this.createBurst(point.x, point.y, color, 8);

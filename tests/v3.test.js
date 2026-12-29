@@ -259,4 +259,38 @@ LICENCES.sample = { label: "Sample", cost: 30 };
 }
 
 delete LICENCES.sample;
+// What broke the frame is named
+{
+  const fs = require("fs");
+  const path = require("path");
+  const { DEATH_CAUSES, DEATH_COPY, HOSTILES } = RC.data.v3;
+  const chassis = [...Object.keys(RC.data.enemies.ENEMY_ARCHETYPES), ...Object.keys(HOSTILES).filter((id) => !HOSTILES[id].boss)];
+  check("every chassis has a name for what it does to the frame", chassis.length >= 12 && chassis.every((id) => id in DEATH_CAUSES), chassis.filter((id) => !(id in DEATH_CAUSES)).join());
+  const named = [];
+  const read = (folder) => {
+    for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        read(path.join(folder, entry.name));
+      } else {
+        const source = fs.readFileSync(path.join(folder, entry.name), "utf8");
+        named.push(...[...source.matchAll(/damagePlayer\([^;\n]*, "(\w+)"\);/g), ...source.matchAll(/kind: "(beam|slagFloor|vent|slag)"/g)].map((match) => match[1]));
+      }
+    }
+  };
+  read(path.join(__dirname, "../js/sim"));
+  check("and so has every blow that names itself in the code", named.length >= 16 && named.every((id) => id in DEATH_CAUSES), named.filter((id) => !(id in DEATH_CAUSES)).join());
+
+  const sim = createSim(3);
+  sim.beginRun();
+  sim.damagePlayer(5, { type: "scout", x: 1.5, y: 2.5 });
+  check("a hostile's blow is kept by its chassis and where it stood", sim.state.lastHurt.cause === "scout" && sim.state.lastHurt.x === 1.5 && sim.state.lastHurt.y === 2.5);
+  sim.damagePlayer(5, { by: "spitter", vx: 1, vy: 0, x: 0, y: 0 });
+  check("a shot by the chassis that fired it", sim.state.lastHurt.cause === "spitter");
+  check("a blow nothing names stops the game", throws(() => sim.damagePlayer(5, null)) && throws(() => sim.damagePlayer(5, { x: 0, y: 0 })));
+  sim.damagePlayer(1e6, null, "diePour");
+  check("the run is over, and the game-over screen has its line", sim.state.gameOver && DEATH_COPY.body(sim.state.lastHurt.cause) === "Broken by the Die's pour. Your marks remain.");
+  sim.beginRun();
+  check("a new descent has been hurt by nothing", sim.state.lastHurt === null);
+}
+
 report("v3");

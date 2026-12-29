@@ -7,7 +7,7 @@
   const { POWERUP_DEFS, POWERUP_STAT_EFFECTS, pickupTypeForRoll } = RC.data.powerups;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
   const { RUN_BUFF_DEFS, getRunBuffOutputScale } = RC.data.modules;
-  const { OVERHEAD_RULES } = RC.data.v3;
+  const { OVERHEAD_RULES, DEATH_CAUSES } = RC.data.v3;
   const { STATUS } = RC.data.copy;
   const { clamp, lerp, distance, normalizeAngle } = RC.core.math;
 
@@ -224,8 +224,19 @@
     state.pickups = state.pickups.filter((pickup) => !pickup.collected);
   };
 
-  proto.damagePlayer = function (amount, source = null) {
+  // What hurt the frame, as DEATH_CAUSES names it. A shot and a pod carry the chassis that made
+  // them; a beam, a vent and slag carry their kind; anything else is a hostile, by its chassis.
+  // What has no source, or is one of a boss's blows, is named by whatever deals it.
+  function causeOf(source) {
+    return source.by ?? source.kind ?? source.type;
+  }
+
+  // state.lastHurt: what last hurt the frame and where it was, or null: { cause, x, y }.
+  proto.damagePlayer = function (amount, source = null, cause = causeOf(source)) {
     const state = this.state;
+    if (!(cause in DEATH_CAUSES)) {
+      throw new Error(`Nothing names what hurt the frame: ${JSON.stringify(cause)}.`);
+    }
     if (!state.running || state.paused || state.gameOver) {
       return;
     }
@@ -237,6 +248,7 @@
     const scaledDamage = amount * (1 - state.player.damageReduction) * this.getModuleIncomingScale(source);
     this.playSfx("playerHurt");
     state.player.health -= scaledDamage;
+    state.lastHurt = { cause, x: source ? source.x : null, y: source ? source.y : null };
     // V3: a hit too small to matter to a Reservoir Mesh does not stop regen.
     if (scaledDamage >= state.player.regenShrug) {
       state.player.lastDamageAt = state.time;

@@ -217,7 +217,7 @@
   // Blocks that come up together come up as one: a frame standing on any of them is hurt once
   // and put out onto floor that none of them took. (Raised one by one, a frame pushed off the
   // first onto the cell of the second was crushed twice in a tick.)
-  proto.raiseBlocks = function (cells, sink, crush) {
+  proto.raiseBlocks = function (cells, sink, crush, cause) {
     const state = this.state;
     const { map, player } = state;
     for (const cell of cells) {
@@ -228,7 +228,7 @@
       state.blocks.push({ x: cell.x, y: cell.y, up: state.time, down: null, sink });
     }
     if (cells.some((cell) => Math.floor(player.x) === cell.x && Math.floor(player.y) === cell.y)) {
-      this.damagePlayer(crush, null);
+      this.damagePlayer(crush, null, cause);
       this.unstickEntity(player, 0.2);
     }
     this.rebuildFlowField();

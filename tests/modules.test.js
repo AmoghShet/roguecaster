@@ -161,7 +161,7 @@ function hurt(sim, source) {
 
 // 3. Survival: what the frame takes, and from where
 {
-  const shot = { id: 1, x: 0, y: 0, vx: 1, vy: 0, damage: 10 };
+  const shot = { id: 1, x: 0, y: 0, vx: 1, vy: 0, damage: 10, by: "spitter" };
   const plain = seated("ablativePlates");
   const base = hurt(plain, place(plain, "brute", 1));
   check("a hit of 10 takes 10 off a frame with nothing that bears on it", near(base, 10));
@@ -185,7 +185,7 @@ function hurt(sim, source) {
   check("Dorsal Sheath: -40% from outside the view", near(hurt(sheath, place(sheath, "scout", 1, Math.PI)), 6));
   check("+20% from inside it", near(hurt(sheath, place(sheath, "scout", 1, 0)), 12));
   const { player } = sheath.state;
-  const fromBehind = { id: 2, x: 0, y: 0, vx: Math.cos(player.angle), vy: Math.sin(player.angle), damage: 10 };
+  const fromBehind = { id: 2, x: 0, y: 0, vx: Math.cos(player.angle), vy: Math.sin(player.angle), damage: 10, by: "spitter" };
   check("a shot is judged by the way it flew in", near(hurt(sheath, fromBehind), 6));
 }
 
@@ -237,12 +237,12 @@ function hurt(sim, source) {
   const nano = seated("nanosplice");
   const frame = nano.state.player;
   check("Nanosplice still gives and takes what v1's does", near(frame.regenRate, BASE_PLAYER_STATS.regenRate + 3) && frame.maxHealth === Math.round(BASE_PLAYER_STATS.maxHealth * 0.85));
-  nano.damagePlayer(30, null);
+  nano.damagePlayer(30, null, "slagFloor");
   const low = frame.health;
   steps(nano, 1);
   check("and regen runs at half rate under fire", Math.abs(frame.health - low - frame.regenRate * 0.5) < 0.2, (frame.health - low).toFixed(2));
   const plain = seated("ablativePlates");
-  plain.damagePlayer(30, null);
+  plain.damagePlayer(30, null, "slagFloor");
   const plainLow = plain.state.player.health;
   steps(plain, 1);
   check("which without it does not run at all", plain.state.player.health === plainLow);
@@ -251,9 +251,9 @@ function hurt(sim, source) {
   const held = mesh.state.player;
   mesh.state.time = 20;
   held.lastDamageAt = 0;
-  mesh.damagePlayer(7, null);
+  mesh.damagePlayer(7, null, "slagFloor");
   check("Reservoir Mesh: a hit for under 8 does not stop regen", held.lastDamageAt === 0 && held.health < held.maxHealth);
-  mesh.damagePlayer(8, null);
+  mesh.damagePlayer(8, null, "slagFloor");
   check("a hit for 8 does", held.lastDamageAt === 20);
 }
 

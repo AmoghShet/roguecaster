@@ -7,7 +7,7 @@
   const {
     SCREEN_ADDITIONS, LICENCES, FOUNDRY_COPY, FOUNDRY_SHELVES, TWISTS, TWIST_COPY, FORMATIONS, FORMATION_COPY, CACHE_COPY, HOSTILES, ELITES, WAGERS, TEMPER_RULES, REFIT_COPY,
     SEALS, SEAL_RULES, SEAL_COPY, ARCHIVE_COPY, DISTRICTS, ARMAMENTS, PAUSE_ARCHIVE, KIT_COPY, LICENCE_COPY, SETTINGS_COPY, VIEW_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES,
-    GRENADES, DISTRICT_COPY, STARTS, START_RULES, ENTRY_COPY, PAD_COPY,
+    GRENADES, DISTRICT_COPY, STARTS, START_RULES, ENTRY_COPY, PAD_COPY, DEATH_COPY,
   } = RC.data.v3;
   const { WEAPON_DEFS } = RC.data.weapons;
   const { TEMPER_STEP } = RC.data.modules;
@@ -371,10 +371,13 @@
         const note = sim.state.notes.directive;
         return { ...describeDirective(sim.state.twists.next), guide: note ? FIRST_GUIDES[note] : "", help: [FIRST_GUIDES.directive] };
       }
-      const definition = OVERLAY_MODES[mode];
-      if (!definition) {
+      if (!OVERLAY_MODES[mode]) {
         throw new Error(`Unknown overlay mode "${mode}".`);
       }
+      // V3: the game-over screen says what broke the frame, once, and does not restate its buttons.
+      const definition = mode === "gameover" && !sim.v3.classic
+        ? { ...OVERLAY_MODES[mode], body: DEATH_COPY.body(sim.state.lastHurt.cause), hint: "" }
+        : OVERLAY_MODES[mode];
       // During a paused run the Archive is a side trip from the pause screen.
       if (mode === "wiki" && sim.state.running) {
         return { ...definition, ...PAUSE_ARCHIVE };

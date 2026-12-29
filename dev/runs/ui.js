@@ -264,7 +264,7 @@ RCDEV.runs.ui = async function (api, params) {
     if (params.records) {
       state.newRecords = params.records.split(",");
     }
-    sim.damagePlayer(9999, null);
+    sim.damagePlayer(9999, null, "brute");
     // The screen arrives once the death sequence (1.6 s) has played.
     api.pump(120);
   } else {

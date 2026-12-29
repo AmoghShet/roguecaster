@@ -197,7 +197,7 @@ function park(sim, x, y, health = 500, type = "brute") {
     lost.applyAuxDamage(enemy, 1e6);
   }
   const held = lost.state.bankedPoints;
-  lost.damagePlayer(1e6);
+  lost.damagePlayer(1e6, null, "slagFloor");
   check("a death pays nothing extra", !lost.state.running && lost.state.bankedPoints === held);
 }
 

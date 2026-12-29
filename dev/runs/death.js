@@ -49,7 +49,7 @@ RCDEV.runs.death = async function (api, params) {
   const shown = () => `${overlay.dataset.mode}${overlay.classList.contains("hidden") ? " (hidden)" : ""}`;
   api.capture("alive");
   starts.length = 0;
-  sim.damagePlayer(9999);
+  sim.damagePlayer(9999, null, "slagFloor");
   const notes = [
     `sounds decoded: ${ready ? ready.decoded : "not within 4 s"}`,
     `effects started at the hit: ${starts.map((start) => `${start.seconds.toFixed(2)} s long, after ${start.after.toFixed(2)} s`).join("; ") || "none"}`,

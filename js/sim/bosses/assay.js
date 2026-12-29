@@ -121,14 +121,14 @@
             const hit = nearLine(player.x, player.y, aim) <= RULES.width;
             sim.emit("assayShot", { x: aim.x, y: aim.y, angle: aim.angle, length: aim.length, hit });
             if (hit) {
-              sim.damagePlayer(RULES.shot, cast.body);
+              sim.damagePlayer(RULES.shot, cast.body, "assayShot");
             }
           }
         }
         cast.aims = cast.aims.filter((aim) => time < aim.fireAt + 0.12);
         if (own.touchWait <= 0 && Math.hypot(player.x - cast.x, player.y - cast.y) <= RULES.touchWithin) {
           own.touchWait = RULES.touchRest;
-          sim.damagePlayer(RULES.touch, cast.body);
+          sim.damagePlayer(RULES.touch, cast.body, "assayTouch");
         }
       });
       const oldest = time - RULES.delays[RULES.delays.length - 1] - 1;

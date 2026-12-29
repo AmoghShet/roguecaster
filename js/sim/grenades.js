@@ -121,7 +121,7 @@
       state.grenades.bursting = false;
       const away = reached(sim, grenade, state.player, radius);
       if (away !== null) {
-        sim.damagePlayer(frameDamage * lerp(1, edgeShare, away / radius), grenade);
+        sim.damagePlayer(frameDamage * lerp(1, edgeShare, away / radius), grenade, "grenade");
       }
       sim.playSfx("fragBurst", {}, grenade);
     },

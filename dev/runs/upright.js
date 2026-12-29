@@ -528,7 +528,7 @@ RCDEV.runs.upright = async function (api, params) {
   sim.beginRun();
   api.pump(5);
   state.newRecords = [...first("twist", TWISTS, 2), ...first("formation", FORMATIONS, 2), ...first("hostile", HOSTILES, 2), ...first("weapon", ARMAMENTS, 1), ...first("grenade", GRENADES, 1), "seal:1"];
-  sim.damagePlayer(9999, null);
+  sim.damagePlayer(9999, null, "slagFloor");
   api.pump(120);
   check("the end of a run is on the handheld", state.overlayMode === "gameover" && menuFaults() === "", menuFaults() || `${node("#overlayHint").offsetHeight} px of news, ${tallest()}`);
 

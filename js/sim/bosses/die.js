@@ -86,7 +86,7 @@
         (own.mode === "pour" && nearLine(player.x, player.y, own.line, own.front) <= RULES.pour.width);
       if (burning && own.burnWait <= 0) {
         own.burnWait = 0.5;
-        sim.damagePlayer(RULES.burn, null);
+        sim.damagePlayer(RULES.burn, null, "diePour");
       }
       if (own.mode === "roll") {
         if (!own.goal) {
@@ -112,7 +112,7 @@
         }
       } else if (own.mode === "mark") {
         if (own.clock >= RULES.mark) {
-          sim.raiseBlocks(own.marks.filter((mark) => sim.isFloorCell(mark.x, mark.y)), RULES.sink, RULES.crush);
+          sim.raiseBlocks(own.marks.filter((mark) => sim.isFloorCell(mark.x, mark.y)), RULES.sink, RULES.crush, "dieBlock");
           own.marks = [];
           setMode(own, "aim");
           sim.emit("dieRise", {});

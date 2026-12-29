@@ -199,7 +199,7 @@
           sim.biteCell(mark.x, mark.y);
           sim.emit("salamanderBite", { x: mark.x + 0.5, y: mark.y + 0.5 });
           if (Math.floor(player.x) === mark.x && Math.floor(player.y) === mark.y) {
-            sim.damagePlayer(RULES.bite, null);
+            sim.damagePlayer(RULES.bite, null, "salamanderBite");
           }
         }
         if (own.clock >= RULES.drag + RULES.back) {
@@ -215,7 +215,7 @@
       const touching = own.depth < 0.5 && own.bodies.some((body) => Math.hypot(player.x - body.x, player.y - body.y) <= RULES.reach);
       if (touching && own.gnashWait <= 0) {
         own.gnashWait = RULES.gnashEvery;
-        sim.damagePlayer(RULES.gnash, null);
+        sim.damagePlayer(RULES.gnash, null, "salamanderGnash");
       }
     },
 

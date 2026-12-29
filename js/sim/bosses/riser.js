@@ -64,7 +64,7 @@
         state.enemies.push(own.body);
         sim.emit("riserBreach", { x: own.x, y: own.y });
         if (Math.hypot(player.x - own.x, player.y - own.y) <= RISER_RULES.reach) {
-          sim.damagePlayer(RISER_RULES.strike, own.body);
+          sim.damagePlayer(RISER_RULES.strike, own.body, "riserStrike");
         }
       } else if (own.mode === "up") {
         const near = Math.hypot(player.x - own.x, player.y - own.y) <= RISER_RULES.biteReach;
@@ -79,7 +79,7 @@
             own.biteWait = RISER_RULES.biteRest;
             sim.emit("riserBite", { x: own.x, y: own.y, hit: near });
             if (near) {
-              sim.damagePlayer(RISER_RULES.bite, own.body);
+              sim.damagePlayer(RISER_RULES.bite, own.body, "riserBite");
             }
           }
         }

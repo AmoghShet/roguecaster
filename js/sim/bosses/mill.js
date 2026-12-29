@@ -57,7 +57,7 @@
         }
         if (own.grindWait <= 0) {
           own.grindWait = RULES.grindEvery;
-          sim.damagePlayer(RULES.grind, own.body);
+          sim.damagePlayer(RULES.grind, own.body, "millGrind");
         }
       }
     },

@@ -219,7 +219,7 @@ RCDEV.runs.iso = async function (api, params) {
     // The frame is hurt for &amount (10) from its right: for a look at how a blow is shown.
     hurt() {
       state.invincible = false;
-      sim.damagePlayer(Number(params.amount || 10), { x: player.x + Math.cos(player.angle + Math.PI / 2) * 2, y: player.y + Math.sin(player.angle + Math.PI / 2) * 2 });
+      sim.damagePlayer(Number(params.amount || 10), { x: player.x + Math.cos(player.angle + Math.PI / 2) * 2, y: player.y + Math.sin(player.angle + Math.PI / 2) * 2 }, "brute");
     },
     // The figure walks from then on: &keys=KeyW+KeyD are held down (KeyW if not given). From
     // overhead W is up the picture, so with &face it walks ahead, sideways or backwards.
@@ -266,7 +266,7 @@ RCDEV.runs.iso = async function (api, params) {
     }
     if (Number(params.die) === i) {
       state.invincible = false;
-      sim.damagePlayer(9999, { x: player.x + 1, y: player.y });
+      sim.damagePlayer(9999, { x: player.x + 1, y: player.y }, "brute");
     }
     // &shoot=1 fires at each hostile in turn; &shoot=near at whichever is nearest, as a player would.
     if (params.shoot && i % 9 === 0 && state.enemies.length) {

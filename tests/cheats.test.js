@@ -98,11 +98,11 @@ function type(sim, word) {
   const { player } = state;
   const hurt = [];
   sim.on("playerDamaged", (event) => hurt.push(event));
-  sim.damagePlayer(10, null);
+  sim.damagePlayer(10, null, "slagFloor");
   check("a frame is mortal to begin with", !state.invincible && player.health === player.maxHealth - 10 && hurt.length === 1);
   check("the code is taken", type(sim, "ironframe") === true && state.invincible === true);
   const health = player.health;
-  sim.damagePlayer(9999, null);
+  sim.damagePlayer(9999, null, "slagFloor");
   check("nothing hurts it", player.health === health && state.running && hurt.length === 1);
   // A whole wave left to do its worst.
   for (let i = 0; i < 60 * 40; i += 1) {
@@ -110,7 +110,7 @@ function type(sim, word) {
   }
   check("it stands through a wave", state.running && player.health >= health && hurt.length === 1);
   check("typed again, it is lifted", type(sim, "ironframe") === true && state.invincible === false);
-  sim.damagePlayer(5, null);
+  sim.damagePlayer(5, null, "slagFloor");
   check("and the frame is mortal again", hurt.length === 2);
   type(sim, "ironframe");
   sim.beginRun();

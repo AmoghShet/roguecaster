@@ -702,7 +702,7 @@ RCDEV.runs.audit = async function (api, params) {
   sim.acknowledgeDirective();
   state.bankedPoints = 60;
   state.player.health = 0;
-  sim.damagePlayer(1, { x: state.player.x, y: state.player.y });
+  sim.damagePlayer(1, { x: state.player.x, y: state.player.y }, "brute");
   api.pump(400);
   if (state.overlayMode !== "gameover") {
     sim.showOverlay("gameover");
@@ -712,7 +712,7 @@ RCDEV.runs.audit = async function (api, params) {
   sim.beginRun();
   api.pump(5);
   state.player.health = 0;
-  sim.damagePlayer(1, { x: state.player.x, y: state.player.y });
+  sim.damagePlayer(1, { x: state.player.x, y: state.player.y }, "brute");
   api.pump(400);
   if (state.overlayMode !== "gameover") {
     sim.showOverlay("gameover");

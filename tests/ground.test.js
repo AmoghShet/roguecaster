@@ -13,7 +13,7 @@ const { check, report } = createChecker();
 const { STEP } = RC.sim;
 
 const BOTH = {
-  kind: "test",
+  kind: "vent",
   radius: 1,
   color: "#ffaa33",
   life: Infinity,

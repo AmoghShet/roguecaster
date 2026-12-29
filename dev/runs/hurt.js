@@ -12,6 +12,6 @@ RCDEV.runs.hurt = async function (api, params) {
   sim.damagePlayer(Number(params.amount || 16), {
     x: player.x + Math.cos(player.angle + bearing) * 2,
     y: player.y + Math.sin(player.angle + bearing) * 2,
-  });
+  }, "brute");
   api.pump(Math.round(Number(params.at || 0.1) * 60));
 };

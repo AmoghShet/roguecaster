@@ -148,7 +148,7 @@
       body.y = own.line.y + Math.sin(own.line.angle) * own.run;
       if (!own.struck && Math.hypot(player.x - body.x, player.y - body.y) <= RULES.lunge.reach) {
         own.struck = true;
-        sim.damagePlayer(RULES.lunge.strike, body);
+        sim.damagePlayer(RULES.lunge.strike, body, "blackheatLunge");
       }
       if (own.run >= own.line.length) {
         own.line = null;
@@ -167,7 +167,7 @@
         const hit = away <= RULES.swipe.reach;
         sim.emit("blackheatSwipe", { x: body.x, y: body.y, hit });
         if (hit) {
-          sim.damagePlayer(RULES.swipe.strike, body);
+          sim.damagePlayer(RULES.swipe.strike, body, "blackheatSwipe");
         }
         own.swipeWait = RULES.swipe.rest;
         setMode(own, "swiped");

@@ -1989,6 +1989,48 @@
   // by the tests, so changes are kept here and applied when a screen is drawn.
   // `buttons` go in after the screen's first. `without` are v1's buttons V3 does not draw: a page
   // cannot close its own tab, so Quit did nothing. `settings` puts the way to Settings in the corner.
+  // What broke the frame, as the game-over screen names it, by its cause (sim/player.js): a
+  // hostile by its chassis, whatever blow it was; a shot or a pod by the chassis that made it;
+  // ground by its kind; each blow of a boss by itself.
+  const DEATH_CAUSES = {
+    scout: "a Scout's blades",
+    brute: "a Brute's maul",
+    spitter: "a Spitter's shot",
+    skulker: "a Skulker's lunge",
+    relay: "a Relay",
+    bulwark: "a Bulwark's blow",
+    seeder: "a Seeder's pod",
+    ram: "a Ram's charge",
+    mite: "a Mite",
+    shade: "a Shade",
+    sighter: "a Sighter",
+    arrestor: "an Arrestor",
+    beam: "a Sighter's beam",
+    vent: "a vent in the floor",
+    slag: "your own slag",
+    slagFloor: "the slag",
+    grenade: "your own grenade",
+    riserStrike: "the Riser's strike",
+    riserBite: "the Riser's bite",
+    blackheatLunge: "the Black Heat's lunge",
+    blackheatSwipe: "the Black Heat's swipe",
+    salamanderBite: "the Salamander's bite",
+    salamanderGnash: "the Salamander's coils",
+    assayShot: "the Assay's shot",
+    assayTouch: "the Assay's touch",
+    diePour: "the Die's pour",
+    dieBlock: "the Die's block",
+    swarfGraze: "the Swarf's filings",
+    swarfLunge: "the Swarf's lunge",
+    millGrind: "the Mill's grind",
+  };
+  // The game-over screen's own lines, in place of the first game's: what broke the frame, and
+  // that its marks are kept. (The wave is in the screen's figures.)
+  const DEATH_COPY = {
+    body(cause) {
+      return `Broken by ${DEATH_CAUSES[cause]}. Your marks remain.`;
+    },
+  };
   const SCREEN_ADDITIONS = {
     start: { without: ["quit"], settings: true },
     gameover: { stats: ["Marks"] },
@@ -2044,7 +2086,7 @@
     V3_SAVE_KEY, V3_SAVE_VERSION, LICENCES, FOUNDRY_COPY, DISTRICTS, DISTRICT_COPY, TWIST_RULES, HUNTER_RULES, TWISTS, TWIST_COPY,
     MODULE_RULES, MODULES, MODULE_REWORKS, getModule, TUNE, MODULE_GAINS, MODULE_GAIN_TEXT, getModuleGain,
     FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, DEMO_RULES, MUSTER_RULES, MUSTER_COPY, PAD_RULES, PAD_COPY, CACHE_RULES, CACHE_COPY,
-    WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, SCREEN_ADDITIONS,
+    WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, DEATH_CAUSES, DEATH_COPY, SCREEN_ADDITIONS,
     SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, DECK_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, VIEW_RULES, SIGHTER_RULES, SHADE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
     SETTINGS_KEY, SETTINGS, SETTINGS_COPY, OVERHEAD_RULES, VIEW_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,

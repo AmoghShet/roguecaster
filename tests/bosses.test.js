@@ -325,7 +325,7 @@ function fight(sim, seconds) {
   if (!sim.isFloorCell(cell.x, cell.y) || sim.isSlagCell(cell.x, cell.y)) {
     throw new Error("The cell picked in the Die's hall is not dry floor.");
   }
-  sim.raiseBlocks([cell], 0.5, 45);
+  sim.raiseBlocks([cell], 0.5, 45, "dieBlock");
   check("a block raised is wall", !sim.isFloorCell(cell.x, cell.y) && state.blocks.length === 1);
   sim.clearBlocks();
   // Two blocks side by side, the frame on one: it is crushed once, and put out of both.
@@ -337,7 +337,7 @@ function fight(sim, seconds) {
   sim.on("playerDamaged", () => {
     crushed += 1;
   });
-  sim.raiseBlocks(beside, 0.5, 45);
+  sim.raiseBlocks(beside, 0.5, 45, "dieBlock");
   check("blocks that come up together crush a frame once, and put it out of all of them", beside.length === 2 && crushed === 1 && sim.isFloorCell(Math.floor(state.player.x), Math.floor(state.player.y)));
   sim.clearBlocks();
   check("and floor again when it is cleared", sim.isFloorCell(cell.x, cell.y) && state.blocks.length === 0);
