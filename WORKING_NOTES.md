@@ -3851,3 +3851,28 @@ All local on `depth`, nothing pushed. Commits since the plan (`971c6d8`): `58e6c
 **A tool fault found on the way:** the real page fails to start in a cold headless Chrome about half the time, with scripts missing: python's http.server drops some of a hundred-odd requests at once. Not the game: the page starts clean in the app's Browser pane (no console errors, fov 75). `watch.js` reloads until it starts.
 
 30 suites pass. Audit running.
+
+## 2026-12-30 04:05 — Step 3 built (idle life, hands), plus W1; what the audit caught; where the build stands
+
+**The audit caught three real faults in step 2, all fixed:**
+1. The screen-leaving state kept the overlay un-hidden for 80 ms, and held upright the pad is hidden by a rule keyed on `.overlay:not(.hidden)`: the pad stayed gone (and the upright check lost its Resume button). Now the overlay is `hidden` at once and `.hidden.leaving` only draws it for its exit, not at all when held upright. Found by bisecting the upright run across commits with a scratch worktree on port 8767.
+2. The refit cards' deal animated `transform`, which is what the audit forbids on buttons (a press's own transform replaces it). They now fade up in place (`@keyframes dealt`).
+3. Settings has a seventh row: it overflowed on phones on their side (844x390, 667x375) and on the smallest phone upright (375x548). Rows tightened under `max-height: 442px` (not portrait) and `max-height: 600px` (portrait: 1 px gaps, names at 0.9em on a line-height of 1, bars at least 16 px). On touch a row cannot go under 2.9 read-em (the finger's least height), so padding was not the lever there.
+- Also audit-only: it forced a game-over screen without a death (now gives it a cause), and the controller check walked "ahead" at whatever angle the descent began with (now faces the longest clear way).
+- A fault of my own tooling: the capture harness's stand-in death clock had no `lowered`, so with `ui=off` the weapon vanished (NaN). Fixed in `dev/shot.js`.
+
+**I1 Lights ranked (built).** `renderer.LIGHT = { warning, effect, weapon, ambient }`; `addLight(..., rank)`; `packLights` takes by rank then nearness, ambient at most `look.ambientLights` (4). Furnaces are ambient; hostile telegraphs, the Sighter's beam and a vent's closing are warnings; muzzle and blade lights are weapon. Timed (headless, real GPU, the wave-4 fight, three rounds): 12 ambient 3.35 / 3.70 / 4.04 ms, 4 ambient 3.27 / 3.78 / 4.05: no difference there. What it buys is that a warning never loses its light to a furnace; it saved no time in that scene.
+
+**I2 + I3 Gaze and step (built).** `render/actors.js`: `LOOK = { on: [1.5, 4], off: [0.4, 0.8], aside: 0.26, toward: 0.2, away: 0.6, most: 1.05, pace: 0.1 }`; each visual has `look` and `pace`; `anim.look` is the head's turn (a joint turned +a looks to its left, so it is `facingAngle - bearing to the frame`); a wind-up puts it on the frame. Scout, Brute, Bulwark, Skulker (head), Sighter (scope), Spitter (hull) take `anim.look` in place of their clock sweep; the Shade keeps its own. `anim.time` runs at each hostile's own pace (plus or minus 10%); the eye's glow rides the breath (plus or minus 0.1) on seven rigs. Checked with `lookdev set=gaze` (body held facing where the frame stood, frame stepped to each side): the head faces the lens from both sides. Picture: `screenshots/polish/I2-hostiles-look-at-you.jpg`.
+
+**I4 + hands (built).** `kit.holdingHand` (four fingers, a knuckle plate, a thumb, on the joint of what is held) on the rifle's handguard and the shotgun's pump; `kit.forearmBands` in place of the square cuff on all four guns. The lance, mortar and katana show no hand in the picture at rest, so they have only the bands. Rest: each weapon model has `rest: [rate, size]` (mortar 0.7/0.8, shotgun 0.85, katana 0.7); `viewmodel.js` `REST = { rate: 1.7, most: 4, grow: 0.5, shot: 0.1, run: 0.3, half: 3 }` drives `anim.breath` from exertion. Picture: `screenshots/polish/I4-hands-before-after.jpg`. Not seen moving by anyone.
+
+**I5 + I6 (built).** Archive: a hostile rests 2.5 s of its loop and a body swings 2.1 rad either side (a weapon keeps 0.85). `renderer.look.still` (main.js, from the device's reduced-motion setting): weapon breath, the menu's look round and the Archive's swing hold still. The furnaces' quick flicker is scaled by Flashes.
+
+**W1 (built).** A kill lights the room only when the blow's weight is `BREAK.heavy` or more.
+
+**Not built yet:** step 4 (U1 every press answered and refusals, U2 afterglow, U3 the five interface sounds, U4 motion tokens) and the rest of step 5 (W2 marks that last the wave, W3 words without tuning numbers, W4 rare breaks, W5 the frame's strain sound). Held by the plan: I7, U5, W6. Dropped: W7.
+
+**For the owner to judge, because I cannot:** the run start on twenty restarts in a row; the two cast sounds (unheard); the names in `DEATH_CAUSES`; the view at 75; the hostiles' stare; anything on a phone (nothing is pushed).
+
+30 suites pass. Final audit running.
