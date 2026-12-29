@@ -3917,3 +3917,11 @@ All local on `depth`, nothing pushed. Commits since the plan (`971c6d8`): `58e6c
 - It shows on phones too, where the body line is hidden. The longest cause fits on one line at every size shot.
 - 30 suites pass; `dev/audit.sh` exit 0 (87 scenes x 4 sizes, 0 issues; upright 106 x 5; controller both).
 - Owner's word for this push: "Fix that one thing and then push it to main." It covers this push only.
+
+## 2026-12-30 04:38 — On main: steps 1 to 3 of the polish plan, the kill light, and the owner's corrections
+
+- `git push origin depth:main`: `351d1e8..cbdb7ec`. Live check: 22 changed files byte-identical to local; the live page boots with no console errors, the view starts at 75, the game-over call-out is there.
+- On main now: the start-facing fix; R1 to R5; S1 to S7 (run start at about 0.95 s on a page's first descent and 0.5 s after, no gun rise); I1 to I6 and the hands; W1; the game-over card with its call-out.
+- Not built: step 4 (U1 to U4: every press answered and refusals, afterglow, the five interface sounds, motion tokens) and W2 to W5 (marks that last the wave, words without tuning numbers, rare breaks, the frame's strain sound). Held: I7, U5, W6. Dropped: W7.
+- The owner has not said to go on with step 4 since playing. Their word on the run start ("this is perfect") and on the damage bands ("love it") stands: leave both alone.
+- Dev server on 8766 is still mine (`bzve6kawz`).
