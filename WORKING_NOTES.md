@@ -3876,3 +3876,7 @@ All local on `depth`, nothing pushed. Commits since the plan (`971c6d8`): `58e6c
 **For the owner to judge, because I cannot:** the run start on twenty restarts in a row; the two cast sounds (unheard); the names in `DEATH_CAUSES`; the view at 75; the hostiles' stare; anything on a phone (nothing is pushed).
 
 30 suites pass. Final audit running.
+
+## 2026-12-30 04:06 — Final audit on steps 1 to 3: clean
+
+`dev/audit.sh` exit 0: 87 scenes x 4 sizes, 0 issues; upright 106 x 5 sizes, all passed; controller and controller on a phone pass. 30 suites pass. Tree committed at this entry; nothing pushed since `351d1e8`. Asked the owner whether to push steps 1 to 3 so they can play them while steps 4 and 5 are built.
