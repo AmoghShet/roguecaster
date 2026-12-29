@@ -311,7 +311,7 @@
           trailBeam(katanaTip, i - 1, 0.002 + 0.004 * fade, 1.1 * fade * fade);
         }
         const at = renderer.viewmodelToScene(point, katanaTip[0], katanaTip[1], katanaTip[2]);
-        renderer.addLight(at[0], at[1], at[2], scaled(EMBER, 0.15 + heat * 0.45), 2.4);
+        renderer.addLight(at[0], at[1], at[2], scaled(EMBER, 0.15 + heat * 0.45), 2.4, renderer.LIGHT.weapon);
       }
       return true;
     }
@@ -379,7 +379,7 @@
         trailBeam(trailBelly, i, 0.0015 + 0.003 * fade, 0.8 * fade * fade);
       }
       const at = renderer.viewmodelToScene(point, trailBelly[0], trailBelly[1], trailBelly[2]);
-      renderer.addLight(at[0], at[1], at[2], scaled(EMBER, 0.25 + heat * 0.7), 2.4);
+      renderer.addLight(at[0], at[1], at[2], scaled(EMBER, 0.25 + heat * 0.7), 2.4, renderer.LIGHT.weapon);
       return smoothstep(0, 0.15, t) * (1 - smoothstep(0.6, 1, t));
     }
 
@@ -504,7 +504,7 @@
 
         if (windUp !== null) {
           const muzzle = muzzleWorld();
-          renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(FEEL.lance.light, wind * wind * 0.5), 3.2);
+          renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(FEEL.lance.light, wind * wind * 0.5), 3.2, renderer.LIGHT.weapon);
           // Motes are drawn in toward the gap as it fills.
           if (fx(0, 1) < wind * 0.6) {
             const from = [fx(-0.2, 0.2), fx(-0.2, 0.2), fx(-0.2, 0.2)];
@@ -519,7 +519,7 @@
         if (muzzleFlash > 0) {
           const k = muzzleFlash / muzzleFeel.flash;
           const muzzle = muzzleWorld();
-          renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(muzzleFeel.light, k * k * renderer.look.flashes), 6);
+          renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(muzzleFeel.light, k * k * renderer.look.flashes), 6, renderer.LIGHT.weapon);
           // The flare is at full size on the first frame and nearly gone a few frames later: it sits
           // right over where a shot goes, and what it hides is the shot.
           drawFlare(k ** FLARE_FALLOFF);

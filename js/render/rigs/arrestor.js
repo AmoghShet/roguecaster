@@ -61,7 +61,7 @@
     const idle = 1 - walk;
     const breath = Math.sin(anim.time * 1.7);
     const plant = raise * 0.9 + strike * 0.2;
-    channels.eye = 0.9 + raise * 1.4;
+    channels.eye = 0.9 + raise * 1.4 + idle * breath * 0.1;
     channels.coil1 = 0.12 + clamp(raise * 3, 0, 1) * 0.5;
     channels.coil2 = 0.12 + clamp(raise * 3 - 1, 0, 1) * 0.5;
     channels.coil3 = 0.12 + clamp(raise * 3 - 2, 0, 1) * 0.5;

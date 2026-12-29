@@ -218,6 +218,16 @@ RCDEV.runs.pad = async function (api, params) {
     player.y = open.y + 0.5;
   };
   stand();
+  // Facing the longest clear way from there: a step ahead must be a step, whatever way the
+  // descent began facing.
+  let clear = 0;
+  for (let i = 0; i < 32; i += 1) {
+    const { distance } = sim.castRay((i / 32) * Math.PI * 2);
+    if (distance > clear) {
+      clear = distance;
+      player.angle = (i / 32) * Math.PI * 2;
+    }
+  }
   let from = { x: player.x, y: player.y, angle: player.angle };
   sticks(0, -1, 0, 0);
   alive(30);

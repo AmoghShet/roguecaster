@@ -97,7 +97,7 @@
     const idle = 1 - walk;
     const breath = Math.sin(anim.time * 1.5);
     const crouch = raise * 0.3 + strike * 0.55;
-    channels.eye = 0.8 + raise * 1.3;
+    channels.eye = 0.8 + raise * 1.3 + idle * breath * 0.1;
     channels.charge = 0.25 + raise * 1.5 + strike * 1.1;
     channels.furnace = 0.6 + 0.2 * Math.sin(anim.time * 5) + raise * 0.9;
 
@@ -114,7 +114,7 @@
     p.torso.ry = walk * s * 0.16 - raise * 0.45 + strike * 0.55 + anim.flinchYaw * 0.6;
     p.torso.rx = walk * Math.cos(anim.gait) * 0.09;
     p.head.rz = 0.16 + walk * 0.04 * Math.cos(anim.gait * 2 - 1) - raise * 0.25 + strike * 0.4 - anim.flinchPitch * 0.4;
-    p.head.ry = idle * Math.sin(anim.time * 0.7) * 0.25 * (1 - raise);
+    p.head.ry = anim.look;
     stepLegs(p, anim, LEG, REST, { stride: STRIDE, lift: 0.85, foot: 0.22 }, crouch);
 
     // Its arms are heavy: they swing behind the legs' time, and the maul behind its arm.

@@ -704,7 +704,10 @@ RCDEV.runs.audit = async function (api, params) {
   state.player.health = 0;
   sim.damagePlayer(1, { x: state.player.x, y: state.player.y }, "brute");
   api.pump(400);
+  // A frame that could not be hurt where the audit stood it is given its end by hand, with what
+  // an end always has: something that broke it.
   if (state.overlayMode !== "gameover") {
+    state.lastHurt = { cause: "brute", x: null, y: null };
     sim.showOverlay("gameover");
   }
   check("game over, pointed at the Foundry");
@@ -714,7 +717,10 @@ RCDEV.runs.audit = async function (api, params) {
   state.player.health = 0;
   sim.damagePlayer(1, { x: state.player.x, y: state.player.y }, "brute");
   api.pump(400);
+  // A frame that could not be hurt where the audit stood it is given its end by hand, with what
+  // an end always has: something that broke it.
   if (state.overlayMode !== "gameover") {
+    state.lastHurt = { cause: "brute", x: null, y: null };
     sim.showOverlay("gameover");
   }
   check("game over");

@@ -96,7 +96,7 @@
     const idle = 1 - walk;
     const breath = Math.sin(anim.time * 1.3);
     const crouch = brace * 0.25 + raise * 0.3 + strike * 0.4;
-    channels.eye = 0.8 + raise * 1.3;
+    channels.eye = 0.8 + raise * 1.3 + idle * breath * 0.1;
     channels.brace = 0.1 + brace * 0.8 + 0.12 * brace * Math.sin(anim.time * 7);
     channels.charge = 0.25 + raise * 1.5 + strike * 1.1;
 
@@ -107,7 +107,7 @@
     p.torso.rz = -0.1 - brace * 0.14 - walk * 0.04 + raise * 0.12 - strike * 0.4 + anim.flinchPitch * 0.4;
     p.torso.ry = -walk * s * 0.1 - raise * 0.55 + strike * 0.45 + anim.flinchYaw * 0.4;
     p.head.rz = 0.06 + brace * 0.1 - anim.flinchPitch * 0.3;
-    p.head.ry = idle * Math.sin(anim.time * 0.6) * 0.2 * (1 - raise) + raise * 0.4 - strike * 0.3;
+    p.head.ry = anim.look + raise * 0.4 - strike * 0.3;
     stepLegs(p, anim, LEG, REST, { stride: 0.42, lift: 0.45, foot: 0.2 }, crouch);
 
     const shield = p.shield;

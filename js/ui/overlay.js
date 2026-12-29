@@ -256,17 +256,15 @@
     const nav = RC.ui.createNav(root, sim, (row, direction) => changeSetting(row.dataset.setting, settings.position(row.dataset.setting) + direction));
     const archive = RC.ui.createArchive(root, showcase, () => nav.sync("wiki"), (record) => sim.hasRecord(record), (id) => sim.hasLicence(id));
     let shownMode = null;
-    // A screen that closes into play leaves over it (styles: .overlay.leaving) for this long, in
-    // milliseconds, and takes no press while it does. Play is the player's from the press that
-    // closed it. Between two screens nothing leaves: the next one arrives at once.
+    // A screen that closes into play is hidden at once, as far as anything that asks is told,
+    // and is drawn leaving over the play for this long, in milliseconds (styles:
+    // .overlay.leaving); it takes no press. Play is the player's from the press that closed it.
+    // Between two screens nothing leaves: the next one arrives at once.
     const LEAVE_MS = 80;
     let leaving = 0;
     function endLeaving() {
       clearTimeout(leaving);
-      if (root.classList.contains("leaving")) {
-        root.classList.remove("leaving");
-        root.classList.add("hidden");
-      }
+      root.classList.remove("leaving");
     }
     let shopLevels = null;
     let shelf = FOUNDRY_SHELVES[0].id;
@@ -859,17 +857,15 @@
         shownMode = null;
         lastPrimedOffer = null;
         nav.clear();
+        endLeaving();
+        root.classList.add("hidden");
         if (intoPlay) {
           root.classList.add("leaving");
           leaving = setTimeout(endLeaving, LEAVE_MS);
-        } else {
-          endLeaving();
-          root.classList.add("hidden");
         }
         return;
       }
-      clearTimeout(leaving);
-      root.classList.remove("leaving");
+      endLeaving();
       const view = describeMode(mode);
       root.classList.remove("hidden");
       // Held upright, Settings is on the handheld like the menus a run needs: its title on the

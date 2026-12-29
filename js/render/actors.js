@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { clamp, lerp, damp, smoothstep, createSpring, stepSpring, mat4 } = RC.core.math;
+  const { clamp, lerp, damp, smoothstep, normalizeAngle, createSpring, stepSpring, mat4 } = RC.core.math;
   const { createRigInstance, updateRig, emitRig, emitRigFlat, createDebrisField } = RC.render.rig;
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, mix, fx } = RC.render.draw;
@@ -94,9 +94,18 @@
     };
   }
 
+  // look: how far the head (or whatever a chassis looks with) is turned from the way its body
+  // faces, in radians, as its joint's own turn.
   function createAnim() {
-    return { time: 0, gait: 0, walk: 0, raise: 0, strike: 0, kind: "standard", flinchPitch: 0, flinchYaw: 0, brace: 0, links: 0 };
+    return { time: 0, gait: 0, walk: 0, raise: 0, strike: 0, kind: "standard", flinchPitch: 0, flinchYaw: 0, brace: 0, links: 0, look: 0 };
   }
+
+  // What a hostile looks at: the frame, for `on` seconds at a time, then aside by up to `aside`
+  // radians for `off` seconds, every hostile on a clock of its own. It turns to the frame over
+  // about `toward` seconds and away over about `away`, by `most` at the most; a wind-up puts it
+  // on the frame and keeps it there. `pace`: a hostile's own clock runs this much faster or
+  // slower than its kind's, so that two of a kind breathe and look apart.
+  const LOOK = { on: [1.5, 4], off: [0.4, 0.8], aside: 0.26, toward: 0.2, away: 0.6, most: 1.05, pace: 0.1 };
 
   function telegraphOf(enemy) {
     let progress = 0;
@@ -131,6 +140,8 @@
         tint: rgb(enemy.color),
         anim: createAnim(),
         seed: fx(0, 40),
+        pace: 1 + fx(-LOOK.pace, LOOK.pace),
+        look: { turn: 0, aside: 0, until: fx(...LOOK.on) },
         // How far it shows through a wall in the overhead view, 0 to 1 (showThroughWalls).
         ghost: 0,
         age: 0,
@@ -262,7 +273,7 @@
       const walkable = sim.overhead && enemy.attackKind === "standard" && !enemy.ranged && enemy.attackDuration >= strike.slow;
       const ring = walkable ? (enemy.attackRange + strike.slack) * (1.3 - telegraph.progress * 0.3) : reach * (1.5 - telegraph.progress * 0.5);
       draw.floorRing(x, z, ring, telegraph.color, 0.2 + telegraph.progress * 0.8, visual.age * 2.4, walkable ? 22 : 10);
-      renderer.addLight(x, visual.model.core * visual.scale, z, scaled(telegraph.color, telegraph.progress * 1.3), 1.9);
+      renderer.addLight(x, visual.model.core * visual.scale, z, scaled(telegraph.color, telegraph.progress * 1.3), 1.9, renderer.LIGHT.warning);
       if (enemy.attackKind === "lunge") {
         attackLine(
           x, 0.03, z,
@@ -305,6 +316,21 @@
       }
     }
 
+    function updateLook(visual, enemy, dt) {
+      const { look } = visual;
+      const { player } = sim.state;
+      look.until -= dt;
+      if (look.until <= 0) {
+        look.aside = look.aside ? 0 : (Math.random() < 0.5 ? -1 : 1) * fx(0.5, 1) * LOOK.aside;
+        look.until = fx(...(look.aside ? LOOK.off : LOOK.on));
+      }
+      const winding = enemy.attackState === "windup";
+      const aside = winding ? 0 : look.aside;
+      // A joint turned by +a looks a to its left, which is toward a smaller angle of the sim's.
+      const toFrame = normalizeAngle(enemy.facingAngle - Math.atan2(player.y - enemy.y, player.x - enemy.x));
+      look.turn = damp(look.turn, clamp(toFrame, -LOOK.most, LOOK.most) + aside, 3 / (aside ? LOOK.away : LOOK.toward), dt);
+    }
+
     function drawEnemy(enemy, dt, alpha, time) {
       let visual = visuals.get(enemy.id);
       if (!visual) {
@@ -336,6 +362,7 @@
         visual.shoveX = damp(visual.shoveX, 0, REACT.home, dt);
         visual.shoveZ = damp(visual.shoveZ, 0, REACT.home, dt);
         updateAttack(visual, enemy, dt);
+        updateLook(visual, enemy, dt);
       }
       visual.lastX = baseX;
       visual.lastZ = baseZ;
@@ -356,7 +383,8 @@
       mat4.scale(root, root, scale, scale * (0.25 + 0.75 * rise), scale);
 
       const anim = visual.anim;
-      anim.time = time + visual.seed;
+      anim.time = (time + visual.seed) * visual.pace;
+      anim.look = visual.look.turn;
       anim.gait = visual.gait;
       anim.walk = visual.walk;
       anim.raise = visual.raise;
@@ -397,7 +425,7 @@
       if (enemy.beam && sim.state.time < enemy.beam.until) {
         const height = visual.model.core * scale;
         draw.beam(x, height, z, enemy.beam.x, height, enemy.beam.y, 0.06, TELEGRAPH.beam, 4);
-        renderer.addLight(enemy.beam.x, height, enemy.beam.y, scaled(TELEGRAPH.beam, 2.5), 3);
+        renderer.addLight(enemy.beam.x, height, enemy.beam.y, scaled(TELEGRAPH.beam, 2.5), 3, renderer.LIGHT.warning);
       }
       if (enemy.carries) {
         mat4.identity(spike);

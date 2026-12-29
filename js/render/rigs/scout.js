@@ -85,12 +85,12 @@
     resetPose(instance);
     const p = instance.pose;
     const lunge = anim.strike;
-    channels.eye = 0.8 + anim.raise * 1.8;
     const walk = anim.walk;
     const s = Math.sin(anim.gait);
     const c = Math.cos(anim.gait);
     const idle = 1 - walk;
     const breath = Math.sin(anim.time * 2.1);
+    channels.eye = 0.8 + anim.raise * 1.8 + idle * breath * 0.1;
 
     p.pelvis.ty = -0.02 * walk + walk * 0.026 * Math.cos(anim.gait * 2) + idle * breath * 0.006
       - anim.raise * 0.07 - lunge * 0.05;
@@ -101,7 +101,7 @@
     p.torso.rz = REST.torso - walk * 0.1 + idle * breath * 0.015 + anim.raise * 0.3 - lunge * 0.5 + anim.flinchPitch;
     p.torso.ry = -walk * s * 0.2 + anim.flinchYaw;
     p.head.rz = REST.head + walk * 0.06 - anim.raise * 0.2 + lunge * 0.3 - anim.flinchPitch * 0.6;
-    p.head.ry = walk * s * 0.1 + idle * Math.sin(anim.time * 0.9) * 0.4 * (1 - anim.raise);
+    p.head.ry = walk * s * 0.1 + anim.look;
 
     for (const [side, sign] of [["L", 1], ["R", -1]]) {
       const swing = s * sign;

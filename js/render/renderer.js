@@ -13,6 +13,8 @@
   // The weapon is drawn with its own wider lens so it sits small and low instead of filling the narrow game view.
   const VIEWMODEL_FOV = (54 * Math.PI) / 180;
   const BLOOM_LEVELS = 5;
+  // What a dynamic light is for, most pressing first (addLight).
+  const LIGHT = { warning: 0, effect: 1, weapon: 2, ambient: 3 };
 
   // Every art-direction dial lives here.
   const look = {
@@ -24,6 +26,9 @@
     // 1 is the game as it is made.
     shake: 1,
     flashes: 1,
+    // The most of the lit shader's dynamic lights that light for its own sake (a furnace's
+    // flicker) may take. What warns, strikes or fires is lit first; see addLight.
+    ambientLights: 4,
     ambient: [0.09, 0.07, 0.12],
     fogColor: [0.034, 0.02, 0.03],
     fogDensity: 0.052,
@@ -156,22 +161,33 @@
       };
     }
 
-    // Queued per frame; when more than the shader cap are queued, the nearest to the camera win.
-    function addLight(x, y, z, color, radius) {
-      lights.push({ x, y, z, color, radius });
+    // Queued per frame. The shader lights a fixed few, and every one costs on every pixel, so
+    // they are taken by what they are for (LIGHT: a warning first, the room's own flicker last),
+    // and the nearest to the camera within each; ambient ones take look.ambientLights at most.
+    function addLight(x, y, z, color, radius, rank = LIGHT.effect) {
+      lights.push({ x, y, z, color, radius, rank });
     }
 
     function packLights() {
-      lights.sort((a, b) => {
-        const da = (a.x - camPos[0]) ** 2 + (a.z - camPos[2]) ** 2;
-        const db = (b.x - camPos[0]) ** 2 + (b.z - camPos[2]) ** 2;
-        return da - db;
-      });
-      const count = Math.min(lights.length, shaders.MAX_DYNAMIC_LIGHTS);
-      for (let i = 0; i < count; i += 1) {
-        const light = lights[i];
-        dynPos.set([light.x, light.y, light.z, light.radius], i * 4);
-        dynColor.set(light.color, i * 3);
+      for (const light of lights) {
+        light.far = (light.x - camPos[0]) ** 2 + (light.z - camPos[2]) ** 2;
+      }
+      lights.sort((a, b) => a.rank - b.rank || a.far - b.far);
+      let count = 0;
+      let ambient = 0;
+      for (const light of lights) {
+        if (count === shaders.MAX_DYNAMIC_LIGHTS) {
+          break;
+        }
+        if (light.rank === LIGHT.ambient) {
+          if (ambient === look.ambientLights) {
+            break;
+          }
+          ambient += 1;
+        }
+        dynPos.set([light.x, light.y, light.z, light.radius], count * 4);
+        dynColor.set(light.color, count * 3);
+        count += 1;
       }
       lights.length = 0;
       return count;
@@ -506,6 +522,7 @@
       shadows,
       cameraWorld,
       setWorld,
+      LIGHT,
       setLens,
       setEye,
       eyeHalfAcross,

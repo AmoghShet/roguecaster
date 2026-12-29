@@ -324,7 +324,7 @@
           streak(trailB, i, TRAIL.width * (0.3 + fade * 0.6), 0.8 * fade * fade);
         }
       }
-      renderer.addLight(trailB[0], trailB[1], trailB[2], scaled(EMBER, 0.25 + hot * 0.7), 2.4);
+      renderer.addLight(trailB[0], trailB[1], trailB[2], scaled(EMBER, 0.25 + hot * 0.7), 2.4, renderer.LIGHT.weapon);
       place(left, knife.world[knifeGrip]);
       return smoothstep(0, 0.15, t) * (1 - smoothstep(0.6, 1, t));
     }
@@ -393,7 +393,7 @@
           ]);
           renderer.worldBatch.add(SHAPES.cube, sheet, TRAIL_COLOR, 1.6 * fade * fade, 0, 0, 0);
         }
-        renderer.addLight(trailA[0], trailA[1], trailA[2], scaled(EMBER, 0.15 + hot * 0.45), 2.4);
+        renderer.addLight(trailA[0], trailA[1], trailA[2], scaled(EMBER, 0.15 + hot * 0.45), 2.4, renderer.LIGHT.weapon);
       }
       return true;
     }
@@ -709,11 +709,11 @@
         drawLanding(x, z, facing, state.grenades.held);
       }
       if (windUp !== null) {
-        renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(FEEL.lance.light, wind * wind * 0.5), 3.2);
+        renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(FEEL.lance.light, wind * wind * 0.5), 3.2, renderer.LIGHT.weapon);
       }
       if (flash > 0) {
         const k = flash / flashFeel.flash;
-        renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(flashFeel.light, k * k * renderer.look.flashes), 6);
+        renderer.addLight(muzzle[0], muzzle[1], muzzle[2], scaled(flashFeel.light, k * k * renderer.look.flashes), 6, renderer.LIGHT.weapon);
         drawFlare(k ** 2.5);
       }
       cells.update(dt);

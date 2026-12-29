@@ -66,7 +66,7 @@
     const idle = 1 - walk;
     const breath = Math.sin(anim.time * 1.4);
     const crouch = raise * 0.7 + strike * 0.35;
-    channels.eye = 0.8 + raise * 1.6;
+    channels.eye = 0.8 + raise * 1.6 + idle * breath * 0.1;
     channels.charge = 0.2 + raise * 2.2 + strike * 1.6;
     channels.furnace = 0.6 + 0.2 * Math.sin(anim.time * 6) + raise * 1.2 + strike;
 

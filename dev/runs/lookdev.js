@@ -10,6 +10,8 @@
 //     set=walk       one hostile walking at the frame, 30 pictures a second (&only=<id>, &frames=<n>, &view=side|front|top)
 //     set=strike     each chassis let loose from a few cells ahead, a picture every 0.3 s as it comes on and
 //                    strikes, through the frame's own eye (&only=<id,id>)
+//     set=gaze       a hostile held facing where the frame stood, seen from a step to each side of that:
+//                    its head should be turned to the frame (&only=<id,id>)
 //     set=close      what stands at striking distance: a Scout and a Brute where each stops to strike, then
 //                    five Scouts round the front (&gap=<cells between them>, &stop=<cells from the frame>)
 //   &across=<degrees>: the first-person lens forced to that many degrees across on a 16:9 picture.
@@ -21,6 +23,11 @@ RCDEV.runs.lookdev = async function (api, params) {
   const { RC, sim, state } = api;
   const { renderer, scene } = RC.debug;
   const set = params.set || "hostiles";
+  // &ambient=<n>: how many of the shader's lights the furnaces' flicker may take (the game's is
+  // renderer.look.ambientLights; 12 is all of them, as it was before lights were ranked).
+  if (params.ambient) {
+    renderer.look.ambientLights = Number(params.ambient);
+  }
   if (params.across) {
     const vertical = 2 * Math.atan(Math.tan((Number(params.across) * Math.PI) / 360) / (16 / 9));
     const setLens = renderer.setLens;
@@ -310,6 +317,30 @@ RCDEV.runs.lookdev = async function (api, params) {
         }
         shot(`${type} ${(i * 0.3).toFixed(1)} s`);
       }
+    }
+    return;
+  }
+
+  if (set === "gaze") {
+    const home = { x: player.x, y: player.y };
+    for (const type of (only || ["scout", "brute", "spitter"])) {
+      state.enemies = [];
+      const enemy = hostile(type, 2.2, 0);
+      const facing = Math.atan2(home.y - enemy.y, home.x - enemy.x);
+      for (const [name, side] of [["from where it faces", 0], ["from a step to its left", 1.3], ["from a step to its right", -1.3]]) {
+        player.x = home.x + across.x * side;
+        player.y = home.y + across.y * side;
+        for (let frame = 0; frame < 150; frame += 1) {
+          still(enemy);
+          enemy.facingAngle = facing;
+          player.health = player.maxHealth;
+          player.angle = Math.atan2(enemy.y - player.y, enemy.x - player.x);
+          api.pump(1);
+        }
+        shot(`${type} ${name}`);
+      }
+      player.x = home.x;
+      player.y = home.y;
     }
     return;
   }

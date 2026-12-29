@@ -47,7 +47,7 @@
     const idle = 1 - walk;
     const breath = Math.sin(anim.time * 1.7);
     const crouch = raise * 0.5;
-    channels.eye = 0.7 + raise * 2.4 + strike * 2;
+    channels.eye = 0.7 + raise * 2.4 + strike * 2 + idle * breath * 0.1;
     channels.charge = 0.2 + raise * 2 + strike * 1.5;
 
     p.pelvis.ty = -crouchDrop(LEG, REST, crouch) + walk * 0.02 * Math.cos(anim.gait * 2) + idle * breath * 0.005;
@@ -56,7 +56,7 @@
     p.torso.rz = -0.06 + idle * breath * 0.012 + anim.flinchPitch * 0.7;
     p.torso.ry = -walk * s * 0.12 + anim.flinchYaw * 0.7;
     p.scope.rz = (1 - raise) * (0.16 + idle * Math.sin(anim.time * 0.8) * 0.06) + strike * 0.3;
-    p.scope.ry = (1 - raise) * idle * Math.sin(anim.time * 0.6) * 0.5;
+    p.scope.ry = anim.look;
     p.scope.tx = -strike * 0.1;
     stepLegs(p, anim, LEG, REST, { stride: 0.42, lift: 0.5, foot: 0.2 }, crouch);
   }

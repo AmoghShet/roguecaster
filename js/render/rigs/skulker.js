@@ -96,7 +96,7 @@
     const idle = 1 - walk;
     const breath = Math.sin(anim.time * 2.4);
     const crouch = raise * (0.5 + lunge * 0.5) - strike * lunge * 0.6;
-    channels.eye = 0.8 + raise * 1.4;
+    channels.eye = 0.8 + raise * 1.4 + idle * breath * 0.1;
     channels.edge = 0.15 + raise * 1.4 + strike * 0.9;
 
     p.pelvis.ty = -crouchDrop(LEG, REST, Math.max(crouch, 0)) + strike * lunge * 0.05 + walk * 0.02 * Math.cos(anim.gait * 2) + idle * breath * 0.004;
@@ -105,7 +105,7 @@
     p.spine.rz = idle * breath * 0.012 + raise * (0.08 + lunge * 0.12) - strike * 0.16 + anim.flinchPitch;
     p.spine.ry = -walk * s * 0.2 + anim.flinchYaw + (1 - lunge) * (raise * 0.35 - strike * 0.55);
     p.head.rz = -raise * 0.15 + strike * 0.1 - anim.flinchPitch * 0.5;
-    p.head.ry = walk * s * 0.08 + idle * Math.sin(anim.time * 1.1) * 0.35 * (1 - raise);
+    p.head.ry = walk * s * 0.08 + anim.look;
     p.tail1.ry = walk * s * 0.35 + idle * Math.sin(anim.time * 1.3) * 0.2;
     p.tail2.ry = walk * Math.sin(anim.gait - 0.9) * 0.45 + idle * Math.sin(anim.time * 1.3 - 0.8) * 0.3;
     p.tail1.rz = -0.12 - raise * 0.5 + strike * 0.3;

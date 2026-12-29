@@ -1236,10 +1236,17 @@ html[data-input="touch"] .belt-keys {
 }
 
 /* The refit's cards are dealt one after another, inside the moment in which the screen takes
-   no press (js/ui/nav.js), so the deal costs the player no time. */
+   no press (js/ui/nav.js), so the deal costs the player no time. They come up in place: a
+   button moved by a transform slips from under a press (dev/audit.sh looks for one). */
 .console.arriving .offer-card {
-  animation: clamp-in 0.14s steps(4) both;
+  animation: dealt 0.14s steps(4) both;
   animation-delay: 0.08s;
+}
+
+@keyframes dealt {
+  from {
+    opacity: 0;
+  }
 }
 
 .console.arriving .offer-card:nth-child(2) {
@@ -1256,8 +1263,11 @@ html[data-input="touch"] .belt-keys {
 }
 
 /* A screen that closes into play drops out over it in two steps and takes no press
-   (js/ui/overlay.js). Its backdrop goes at once: the fight is already live. */
-.overlay.leaving {
+   (js/ui/overlay.js). It is hidden already to everything that asks; this draws it for the
+   moment it leaves. Its backdrop goes at once: the fight is already live. Held upright the
+   screen stands where the pad is, and the pad comes back without it. */
+html:not([data-portrait]) .overlay.hidden.leaving {
+  display: grid !important;
   pointer-events: none;
 }
 
@@ -2392,6 +2402,22 @@ div.refit-socket {
 
 .setting-bar i.on {
   background: linear-gradient(#ffa858, #ee7628);
+}
+
+/* A phone on its side is short: seven rows stand closer and lower. */
+@media (max-height: 442px) {
+  html:not([data-portrait]) .settings {
+    gap: 0.28em;
+    padding: 0.6em 1em;
+  }
+
+  html:not([data-portrait]) .overlay button.setting {
+    padding: 0.42em 1em 0.38em;
+  }
+
+  html:not([data-portrait]) .setting-bar {
+    height: calc(var(--read-em) * 1.25);
+  }
 }
 
 .codex {
@@ -4193,7 +4219,7 @@ html[data-portrait] .setting-bar {
   height: calc(var(--read-em) * 1.9);
 }
 
-/* Six settings and their two buttons: on all but the tallest phones each setting is one line. */
+/* Seven settings and their two buttons: on all but the tallest phones each setting is one line. */
 @media (max-height: 700px) {
   html[data-portrait] .overlay[data-mode="settings"] .settings {
     gap: 0.35em;
@@ -4212,12 +4238,29 @@ html[data-portrait] .setting-bar {
 
 /* On the shortest, Back and Reset stand side by side: the height of one button won back. */
 @media (max-height: 600px) {
+  /* Seven rows at a finger's least height each (html[data-input="touch"] .overlay button)
+     leave the two buttons no room unless everything else between them gives way. */
   html[data-portrait] .overlay[data-mode="settings"] .settings {
-    gap: 0.28em;
+    gap: 1px;
+  }
+
+  html[data-portrait] .overlay[data-mode="settings"] .console-bay {
+    padding-top: 0.25em;
   }
 
   html[data-portrait] .overlay button.setting {
-    padding: 0.45em 0.8em 0.4em;
+    padding: 0.1em 0.8em 0.08em;
+  }
+
+  /* A bar is never shorter than a finger can find (dev/runs/upright.js asks for 16 px). */
+  html[data-portrait] .setting-bar {
+    height: max(16px, calc(var(--read-em) * 1.35));
+  }
+
+  /* A name that takes two lines is what sets a row's height here: its lines stand close. */
+  html[data-portrait] .setting-name {
+    font-size: 0.9em;
+    line-height: 1;
   }
 
   html[data-portrait] .overlay[data-mode="settings"] .button-column {

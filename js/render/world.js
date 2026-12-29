@@ -182,7 +182,7 @@
           0.55 + 0.25 * Math.sin(time * 9.1 + furnace.x * 3.7) + 0.2 * Math.sin(time * 23.3 + furnace.y * 5.1);
         // The live flicker is the vent's own colour at this share of its baked strength.
         const lit = flicker * renderer.look.siteLight * FLICKER_SHARE;
-        renderer.addLight(furnace.x, furnace.height, furnace.y, [furnace.color[0] * lit, furnace.color[1] * lit, furnace.color[2] * lit], 2.6);
+        renderer.addLight(furnace.x, furnace.height, furnace.y, [furnace.color[0] * lit, furnace.color[1] * lit, furnace.color[2] * lit], 2.6, renderer.LIGHT.ambient);
         if (Math.random() < dt * 5) {
           renderer.worldParticles.spawn({
             x: furnace.x + fx(-0.25, 0.25),
