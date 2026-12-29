@@ -34,9 +34,11 @@
   //   force     how hard its pieces are thrown, for the lightest blow and the heaviest: most
   //             kills drop nearly where they stood, so that a hard one means something
   //   push      how far the pieces are carried along the line of the blow, for each unit of force
-  //   heavy     the weight of blow from which a kill shakes the view; a lighter one does not
+  //   heavy     the weight of blow from which a kill lights the room and shakes the view; a
+  //             lighter one throws its sparks and no more, so that a point-blank fight is not
+  //             a run of flashes
   //   crowd     kills within `window` seconds of each other are one event: the first `full` of
-  //             them get their sparks and their light, the rest half the sparks and no light
+  //             them get their sparks and (if heavy) their light, the rest half the sparks and no light
   const BREAK = { force: [0.7, 1.4], push: 1.5, heavy: 1.5, crowd: { window: 0.1, full: 3 } };
   const REACT = { unit: BASE_PLAYER_STATS.damage, least: 0.6, most: 1.7, pitch: 7, yaw: 5, stray: [2, 4], lean: 0.49, shove: 0.05, home: 14, held: 1 / 3, shared: 0.5 };
   // A wind-up of `read` seconds or more can be read in time. It reaches its pose by `posed` of
@@ -549,10 +551,10 @@
       const full = deaths <= BREAK.crowd.full;
       draw.sparks(renderer.worldParticles, x, core, z, tint, full ? 26 : 13, 3.4, 0, 0.4, 0);
       draw.sparks(renderer.worldParticles, x, core - 0.1, z, EMBER, full ? 18 : 9, 2.6, 0, 0.6, 0);
-      if (full) {
-        draw.flash(x, core, z, scaled(tint, 7), 5, 0.32);
-      }
       if (blow.weight >= BREAK.heavy) {
+        if (full) {
+          draw.flash(x, core, z, scaled(tint, 7), 5, 0.32);
+        }
         draw.shake(0.06, 0.2);
       }
     });
