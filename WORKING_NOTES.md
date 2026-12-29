@@ -3686,3 +3686,23 @@ I did not draw a sketch first (the rule for motion the owner DESCRIBES): here th
 - Still traced only, waiting on the owner: notes 1, 2, 6, 7, 8, 10. Do not re-ask unless they raise them.
 - Unexplained and not chased: the scripted player took more damage in waves 2-3 with the slower Brute while fewer runs ended there.
 - This push approval covers this push only.
+
+## 2026-12-30 01:37 — Fresh-eyes review (Opus 5.5) and the start-facing fix
+
+**Review.** Owner asked for a separate, naive Opus 5.5 reviewer. Started as session `fresh-eyes` (local_3550d41d-7bea-462c-b99f-2edb13f83b82, model confirmed `claude-opus-5-5`); its review is `reviews/fresh-eyes-opus-5-5.md` (untracked).
+- Not fully naive: a session in this folder gets MEMORY.md's index and the git status loaded. It quoted them and said they may have softened its read of difficulty. A truly cold read needs a session in a clean folder (owner would have to name the place).
+- It barely played: scripted keys and a frame-stepper, no mouse look, wave 2 at best. Feel, timing, difficulty for a person and sound are not judged.
+- Its read: "a first-person wave-survival shooter with a roguelite layer"; look strongest; systems thoughtful; reading the combat the weak point (point-blank fights, kill flash floods the view, lost 106 HP in wave 2 without knowing to what); steep opening; started facing a wall in 3 of 4 runs; jargon headline copy; minimap never showed where a wave was; tutorial prompts mid-screen in the first fight; power-up picked up in the countdown ran out before the wave; two Foundry tabs highlighted; Archive how-to entries look like placeholder art.
+- It left the Browser pane's save on the live origin at volume 0 with 28 marks spent.
+
+**Owner's reply (verbatim):** "fix the spawn facing a wall"; on reading the combat: "Yes; how could we fix this (brainstorm only; dont implement yet)"; on the minimap / finding the wave: "how could we fix this (brainstorm only; dont implement yet)".
+
+**Start-facing fix (built, local, not pushed).**
+- Cause: `buildArenaStage` gave the spawn `sim.rand(-PI, PI)` with no look at the map. Measured over 1000 runs: a wall within 1 cell ahead in 43.4%, median clear distance 1.43 cells.
+- Fix in `js/sim/arena.js`: `openStart(map, reachable, drawn)`. The frame starts in the nearest cell to its drawn one that has `OPEN_START = 2` cells of floor straight ahead (walks `reachable`, which is in search order from the drawn cell), facing that cell's longest cardinal run; equal runs go to the one nearer the drawn angle. Throws if a stage has no such cell. Not when `sim.v3.classic` (the first game keeps its drawn cell and angle; arena parity suite passes).
+- First cut was facing only (longest cardinal run from the drawn cell): 6.5% of runs still had a wall 1.5 cells ahead because the drawn cell sits in a one-cell jog. Tried threshold 3: start moves in 13.2% of runs, up to 5 cells. Kept 2: moves in 6.5% of runs, always exactly one cell.
+- After, 1000 runs: least 2.5 cells clear, p10 3.5, median 6.5; map identical to before for every seed. 20000 runs: none threw, least 2.5.
+- Test added to `tests/districts.test.js` (200 seeds: two cells of floor ahead; start is the first game's cell or the one beside it). Fails on the old code, passes on the fix. 30 suites pass. One run of the suite's wave-placement timing check failed under load (51.7 ms against 51.2), 4 reruns passed: noise.
+- Dev: `dev/runs/start.js` (`?run=start&seed=<n>`, a run's first frame, caption gives clear distance). Pictures: `screenshots/spawn/1-start-facing-before-after.jpg`, `2-start-facing-shortest-views-after.jpg` (sent).
+- `sim.rand` cannot be compared between two loads in Node (the comparison of a build with itself gave 0/200), so "same random stream" was not checked that way; the map comparison is what stands.
+- Dev server on 8766 restarted as background task `bzve6kawz` (mine).

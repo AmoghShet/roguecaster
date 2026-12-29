@@ -440,4 +440,25 @@ check("the districts add open floor", openFloor / SEEDS > 900, `${Math.round(ope
   check("and start from dry floor", dry);
 }
 
+// Where a run starts: looking down open floor, from the first game's cell or the one beside it
+{
+  let open = true;
+  let near = true;
+  for (let seed = 1; seed <= 200; seed += 1) {
+    const sim = createSim(seed);
+    const plain = createSim(seed, false);
+    sim.beginRun();
+    plain.beginRun();
+    const [mine, theirs] = [sim.state.arenaStages[0], plain.state.arenaStages[0]];
+    open = open && sim.castRay(sim.state.player.angle).distance > 2.49;
+    near =
+      near &&
+      Math.abs(mine.spawn.x + mine.originX - theirs.spawn.x - theirs.originX) +
+        Math.abs(mine.spawn.y + mine.originY - theirs.spawn.y - theirs.originY) <=
+        1;
+  }
+  check("a run starts with two cells of floor straight ahead", open);
+  check("from the first game's cell or the one beside it", near);
+}
+
 report("districts");

@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const grid = RC.core.grid;
-  const { clamp, distance } = RC.core.math;
+  const { clamp, distance, normalizeAngle } = RC.core.math;
   const { PLAYER_RADIUS, TUNING } = RC.data.constants;
   const { STATUS } = RC.data.copy;
   const proto = RC.sim.proto;
@@ -18,6 +18,7 @@
     [0, 1],
     [0, -1],
   ];
+  const OPEN_START = 2;
 
   // Shuffles mutate their input, so every shuffle gets its own copy: a shared array would carry
   // its order from one arena to the next and break seed reproducibility.
@@ -627,6 +628,37 @@
     return false;
   }
 
+  function longestRun(map, x, y, drawn) {
+    let best = null;
+    for (const [dx, dy] of CARDINALS) {
+      let run = 0;
+      while (map[y + dy * (run + 1)]?.[x + dx * (run + 1)] === 1) {
+        run += 1;
+      }
+      const angle = Math.atan2(dy, dx);
+      const turn = Math.abs(normalizeAngle(angle - drawn));
+      if (!best || run > best.run || (run === best.run && turn < best.turn)) {
+        best = { run, angle, turn };
+      }
+    }
+    return best;
+  }
+
+  // V3: the frame starts in the nearest cell to its drawn one with OPEN_START cells of floor
+  // straight ahead, looking down that cell's longest run (equal runs: the one nearer the drawn
+  // way). v1 started it in the drawn cell facing the drawn way, a wall within a cell in four runs
+  // of ten. `reachable` is in the order the search from the drawn cell found it, nearest first.
+  function openStart(map, reachable, drawn) {
+    for (const key of reachable) {
+      const [x, y] = key.split(",").map(Number);
+      const view = longestRun(map, x, y, drawn);
+      if (view.run >= OPEN_START) {
+        return { x: x + 0.5, y: y + 0.5, angle: view.angle };
+      }
+    }
+    throw new Error(`No cell of this stage has ${OPEN_START} cells of floor straight ahead of it.`);
+  }
+
   // A stage before the last is a window cut out of the full map, so it can have floor cells on
   // its outer edge; the map helpers treat everything outside as wall.
   function buildArenaStage(sim, fullMap, size, spawnCell, secretRoutes) {
@@ -652,6 +684,8 @@
       }
     }
 
+    // Drawn for every stage; only stage 0's angle is ever applied.
+    const drawn = sim.rand(-Math.PI, Math.PI);
     const stageRoutes = secretRoutes
       .filter(
         (route) =>
@@ -677,12 +711,9 @@
       originX,
       originY,
       secretRoutes: stageRoutes,
-      // Drawn for every stage; only stage 0's angle is ever applied.
-      spawn: {
-        x: localSpawnX + 0.5,
-        y: localSpawnY + 0.5,
-        angle: sim.rand(-Math.PI, Math.PI),
-      },
+      spawn: sim.v3.classic
+        ? { x: localSpawnX + 0.5, y: localSpawnY + 0.5, angle: drawn }
+        : openStart(map, reachable, drawn),
     };
   }
 
