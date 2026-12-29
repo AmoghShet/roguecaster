@@ -3724,3 +3724,28 @@ Owner asked for brainstorms only on the reviewer's two complaints. Facts gathere
 - Measured, 200 runs, wave 1, frame standing still at its start (`scratchpad/spawn/contact.js`): nearest hostile lands 10.6 cells away (median, straight line; p10 8.0, p90 13.9); first hostile within 2 cells after 5.9 s median, p90 9.3 s, most 14.9 s.
 
 **Research digest (subagent read research/; its references):** 19 (a one-cell body fills the view at 0.9 cells; Witchfire, Deadlink, Marauder tells), 05 (bodies never block, no grace, no attacker cap; caps/knockback/grace "all easier. Hold unless tests show deaths from stacked hits"), 22 (Ultima Underworld kept creatures back), 09 (first person judges distance badly, time to impact well; Dead Ops Arcade 2 first person: damage x0.35, 1 s grace), 13 (kill = 44 sparks + 12 + radius-5 light 0.32 s; sourced flashes 30-150 ms; Hades major hit over 10% of health, 1.0 s against 0.3 s), 16 (wind-ups silent or too fast; a cast or cleared wave is silent; placed sound 0.32 at 8 cells), 07/09 (last hostile 7-11 s to find at waves 4-6; Diablo IV sends the last few to the player; Risk of Rain 2 skips on after 60 s; casting farther fails), 03 (automap, Wolfenstein's lost complaint), 03a/10 (arcs beat arrows 16-33% but corner error doubles; Halo, Vanguard minimap objections; Everspace probe; Vampire Crawlers one right route). Not covered by the research: corridor width, standoff distance, kill effects at point-blank, markers on a maze minimap, a last-enemy pointer.
+
+## 2026-12-30 01:57 — Owner's decisions on the brainstorms; polish round asked for; research started (nothing to be built yet)
+
+**Owner (verbatim), on a polish round:** "Let's also now add like a round of polish of like say animations to the game. I'm talking idle animations, maybe a slow fade in when a game starts. Like the little things, like for example, when I start the run right now, the game just instantly starts. Whereas there's nothing to sort of ease you into the game. There's no presentation. There's no oomph. There is no person. I wouldn't say there's no personality to the game, but let's inject more personality into the game. If you need to spin up research agents using only Opus 5.5, never use Opus 5.6 if required. Like do research on these sorts of things. You know what? Not if required, actually do research first."
+
+**Owner's answers to the brainstorm options (verbatim):**
+- "Hurt cue grows and lasts longer with damage": "Yes"
+- "Death screen names what hit you": "Yes"
+- "Wider field of view (your note 7)": "Yes; i want to add an FOV slider anyway"
+- "Melee enemies hold slightly farther back": "Just a little maybe since they all sort overlap and swarm you (i like this mostly but lets explore and see if we can change / tweak it slightly)"
+- "Cap on enemies swinging at once, or a grace period after a hit": "No"
+- "Map shows landing outlines on unwalked ground for a few seconds": "Yes"
+- Not answered, so not chosen: shrinking the kill light and sparks up close; edge marks pulsing toward a landing wave; revealing enemies after a quiet spell; landing waves nearer; a landing sound; a full map.
+
+**Process they set (verbatim):** "Don't build anything yet. After your research is complete and everything else, come up with an in-depth plan before we start executing. So that way I can actually read your plan, look through all the proposed changes, and we can discuss it further. And once we've locked that in, we can start building."
+
+**Research started, five sessions, all confirmed on `claude-opus-5-5` (get_session), each writes one report into `research/`:**
+- 23 `polish-23-run-seams` local_3caf21ab-4663-4516-9110-0fc9e9d616bc -> `research/23-how-a-run-begins-and-ends.md`
+- 24 `polish-24-idle` local_a5c1a470-b8b6-4cc5-b3dd-fdae5d5f76fb -> `research/24-idle-and-ambient-motion.md`
+- 25 `polish-25-menus` local_808602ba-d3eb-402f-8be6-9f684ce6091d -> `research/25-menus-and-interface-motion.md`
+- 26 `polish-26-personality` local_6292115b-f68d-4bf2-97c6-1bb187812578 -> `research/26-what-gives-a-small-action-game-personality.md`
+- 27 `polish-27-fov-crowding` local_f2014730-5aa9-4f95-91ad-883e2cba825b -> `research/27-field-of-view-and-melee-crowding.md` (my addition: the owner asked for research on polish; the slider's range and the standoff tweak had no report behind them)
+- Each brief: shape of report 14; "the game as it stands" from code; 60-search cap; generic searches only; no agents on another model, never Opus 5.6; only file written is the report.
+
+**Next:** check each report when its session ends (a note is a report, not proof); meanwhile trace the code behind the five chosen changes; then write the plan as a file in the project root for the owner to read. Build nothing until they lock it.
