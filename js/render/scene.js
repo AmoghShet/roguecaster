@@ -513,7 +513,7 @@
           lookFrom(false);
           updateCamera(ownDt, blend, live);
           if (api.weaponShown) {
-            viewmodel.draw(ownDt, time, camera, death.lowered);
+            viewmodel.draw(ownDt, time, camera);
           }
         }
         // The hostiles go on moving where they stand while the frame dies.

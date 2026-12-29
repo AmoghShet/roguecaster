@@ -2039,12 +2039,16 @@
     swarfLunge: "the Swarf's lunge",
     millGrind: "the Mill's grind",
   };
-  // The game-over screen's own lines, in place of the first game's: what broke the frame, and
-  // that its marks are kept. (The wave is in the screen's figures.)
+  // The game-over screen's own words, in place of the first game's. What broke the frame is the
+  // screen's headline, read on from the line above it; under it, that the marks are kept. (The
+  // wave is in the screen's figures.)
   const DEATH_COPY = {
-    body(cause) {
-      return `Broken by ${DEATH_CAUSES[cause]}. Your marks remain.`;
+    eyebrow: "Frame Collapse // Broken by",
+    title(cause) {
+      const said = DEATH_CAUSES[cause];
+      return said[0].toUpperCase() + said.slice(1);
     },
+    body: "Your marks remain.",
   };
   const SCREEN_ADDITIONS = {
     start: { without: ["quit"], settings: true },

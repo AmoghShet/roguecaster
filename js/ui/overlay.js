@@ -384,9 +384,9 @@
       if (!OVERLAY_MODES[mode]) {
         throw new Error(`Unknown overlay mode "${mode}".`);
       }
-      // V3: the game-over screen says what broke the frame, once, and does not restate its buttons.
+      // V3: the game-over screen's headline is what broke the frame, and it does not restate its buttons.
       const definition = mode === "gameover" && !sim.v3.classic
-        ? { ...OVERLAY_MODES[mode], body: DEATH_COPY.body(sim.state.lastHurt.cause), hint: "" }
+        ? { ...OVERLAY_MODES[mode], eyebrow: DEATH_COPY.eyebrow, title: DEATH_COPY.title(sim.state.lastHurt.cause), body: DEATH_COPY.body, hint: "" }
         : OVERLAY_MODES[mode];
       // During a paused run the Archive is a side trip from the pause screen.
       if (mode === "wiki" && sim.state.running) {

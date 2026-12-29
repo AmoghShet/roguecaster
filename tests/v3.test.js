@@ -288,7 +288,7 @@ delete LICENCES.sample;
   check("a shot by the chassis that fired it", sim.state.lastHurt.cause === "spitter");
   check("a blow nothing names stops the game", throws(() => sim.damagePlayer(5, null)) && throws(() => sim.damagePlayer(5, { x: 0, y: 0 })));
   sim.damagePlayer(1e6, null, "diePour");
-  check("the run is over, and the game-over screen has its line", sim.state.gameOver && DEATH_COPY.body(sim.state.lastHurt.cause) === "Broken by the Die's pour. Your marks remain.");
+  check("the run is over, and what broke the frame is the game-over screen's headline", sim.state.gameOver && DEATH_COPY.eyebrow.endsWith("Broken by") && DEATH_COPY.title(sim.state.lastHurt.cause) === "The Die's pour" && DEATH_COPY.body === "Your marks remain.");
   sim.beginRun();
   check("a new descent has been hurt by nothing", sim.state.lastHurt === null);
 }

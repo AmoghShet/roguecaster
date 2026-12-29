@@ -3880,3 +3880,25 @@ All local on `depth`, nothing pushed. Commits since the plan (`971c6d8`): `58e6c
 ## 2026-12-30 04:06 — Final audit on steps 1 to 3: clean
 
 `dev/audit.sh` exit 0: 87 scenes x 4 sizes, 0 issues; upright 106 x 5 sizes, all passed; controller and controller on a phone pass. 30 suites pass. Tree committed at this entry; nothing pushed since `351d1e8`. Asked the owner whether to push steps 1 to 3 so they can play them while steps 4 and 5 are built.
+
+## 2026-12-30 04:21 — Owner's playtest of steps 1 to 3 (on the local build), verbatim
+
+"Okay, here's my running notes playing it. Loading up the game. I like the animation at the very start, but at I think it's a little too slow. It needs to be a little faster, for one. And then, secondly, it doesn't really. The gun showing up from the bottom to the top doesn't really make sense. Because that sort of style works for an absolute pixelated retro style game, right? But it doesn't necessarily work for our style of game, which is actually 3D, all things considered. That's one thing. Now let's see how damage works in this game. Oh, I like the damage. I like the damage bands a lot. Love it. Absolutely love it. Let's see how death works. The game over screen could be a lot better, I think. Like the messaging itself of like broken by what? That's like a small subtitle right now. It's not that easily seen. Maybe. Boomstick. Everything else seems fine"
+
+**What I take from it:**
+1. The run start is liked and is a little too slow: make it a little faster.
+2. The gun coming up from the bottom of the picture is a sprite game's move and does not belong in a 3D one: take it out of the start.
+3. The damage bands are loved: leave them alone.
+4. The game-over screen's "broken by" line is a small subtitle and is not easily seen: make what broke the frame the thing the screen leads with.
+5. "Maybe. Boomstick." I read as them typing the shotgun's code to try it, not as a request. (My reading; not asked.)
+6. Everything else is fine.
+
+## 2026-12-30 04:27 — The owner's three notes built (local, not pushed)
+
+1. **Run start a little faster.** `CAST.first`: black [0.12, 0.45], detail back from 0.2 to 0.95 s (it was 0.35 to 1.4), length 1.4; instruments from 0.3 s, the map last at 0.75 (they were 0.5 to 1.25); aim mark at 0.55. The restart (`again`, whole by 0.55 s) is unchanged: they spoke of "loading up the game", which is the first one. `frame_cast.wav` re-made at 0.95 s to land its knock on the whole picture (1.30 s long).
+2. **No gun rising from below.** `raise` is gone from `CAST`, `death.lowered` is gone, and `viewmodel.draw` no longer takes it: the weapon is in the hands from the first frame and assembles with the picture. The in-play swap still drops and rises; they did not speak of it.
+3. **Game over leads with the cause.** `DEATH_COPY = { eyebrow: "Frame Collapse // Broken by", title(cause), body: "Your marks remain." }`; the overlay sets all three when not classic. The longest cause ("The Black Heat's lunge") takes two lines of the title and fits. On phones the card shows no body line at all (it did not before either), so until now a phone never showed the cause; it does now.
+- Seen in real time on the real page: the first start is whole at about 0.9 s, the restart at about 0.5 s, the gun there from the first frame. Pictures: `screenshots/polish/S1-run-start-first-descent.jpg`, `S1-run-start-every-restart.jpg`, `R3-game-over-before-after.jpg`, `R3-game-over-on-phones.jpg`.
+- 30 suites pass. Audit running at this stamp.
+- Memory: `roguecaster-motion-is-3d-not-sprite.md`.
+- "Maybe. Boomstick." taken as them trying the shotgun's code; told them so.

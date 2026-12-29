@@ -21,15 +21,17 @@
   // the picture only comes up out of black (`calm`). In seconds from the descent's first frame:
   //   black   the picture is out until the first, and clear by the second
   //   derez   its detail comes back between these, in the death's steps
-  //   raise   the weapon comes up into view between these
   //   length  when the cast is over (the instruments' own timing is in styles/main.css)
+  // The weapon is in the frame's hands from the first of it and is cast in with the rest of the
+  // picture. It does not come up from below the picture: that is a sprite's entrance, and this
+  // is a place with depth (the owner's ruling).
   const CAST = {
-    first: { black: [0.25, 0.7], derez: [0.35, 1.4], raise: [0.75, 1.25], length: 1.9 },
-    again: { black: [0, 0.2], derez: [0.05, 0.55], raise: [0.1, 0.45], length: 0.9 },
-    calm: { black: [0, 0.3], derez: null, raise: null, length: 0.3 },
-    // Back from a refit: the picture and the weapon are as they were; only the instruments,
-    // which the refit's screen put out, come on again.
-    back: { black: null, derez: null, raise: null, length: 0.7 },
+    first: { black: [0.12, 0.45], derez: [0.2, 0.95], length: 1.4 },
+    again: { black: [0, 0.2], derez: [0.05, 0.55], length: 0.9 },
+    calm: { black: [0, 0.3], derez: null, length: 0.3 },
+    // Back from a refit: the picture is as it was; only the instruments, which the refit's
+    // screen put out, come on again.
+    back: { black: null, derez: null, length: 0.7 },
   };
   const through = (age, [from, to]) => clamp((age - from) / (to - from), 0, 1);
 
@@ -40,7 +42,6 @@
   //   fall     0..1, the frame slumping; stays at 1 while the game-over screen is up
   //   derez    0..1 in steps, the view losing detail; stays at 1 likewise. Coming back, in a cast
   //   black    0..1, the picture going out, or in a cast coming up
-  //   lowered  0..1, how far the weapon is still down in a cast
   // "frameCast" { kind } is told as a cast begins, for whoever sounds it.
   function createDeath(sim) {
     const stage = requireElement("stage");
@@ -134,12 +135,6 @@
           return 0;
         }
         return age < 0 ? REST_BLACK : clamp((age - BLACK_FROM) / (DURATION - BLACK_FROM), 0, 1);
-      },
-      get lowered() {
-        if (!cast || !CAST[cast.kind].raise) {
-          return 0;
-        }
-        return 1 - through(cast.age, CAST[cast.kind].raise);
       },
       // dt: real seconds since the last frame.
       update(dt) {

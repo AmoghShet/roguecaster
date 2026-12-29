@@ -849,7 +849,7 @@ writeWav("lance_shot.wav", lanceShot());
 writeWav("mortar_shot.wav", mortarShot());
 writeWav("mortar_land.wav", mortarLand(), 0.8);
 writeWav("grenade_throw.wav", grenadeThrow(), 0.5);
-writeWav("frame_cast.wav", frameCast(1.4, 22050), 0.8, 22050);
+writeWav("frame_cast.wav", frameCast(0.95, 22050), 0.8, 22050);
 writeWav("frame_cast_short.wav", frameCast(0.55, 22050), 0.8, 22050);
 writeWav("frag_burst.wav", fragBurst());
 writeWav("shock_burst.wav", shockBurst(), 0.8);
