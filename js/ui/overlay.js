@@ -122,6 +122,7 @@
         <div class="head-title">
           <p class="eyebrow" id="overlayEyebrow"></p>
           <h1 id="overlayTitle"></h1>
+          <p class="head-callout hidden" id="overlayCallout"></p>
         </div>
         <p class="lede" id="overlayBody"></p>
         <button type="button" class="guide-toggle hidden" id="overlayGuideToggle" data-action="toggle-guide" aria-pressed="false" aria-label="${escapeHtml(FIRST_GUIDE_COPY.againLabel)}"><span>${escapeHtml(FIRST_GUIDE_COPY.again)}</span></button>
@@ -226,6 +227,7 @@
     const card = requireElement("overlayCard");
     const eyebrowNode = requireElement("overlayEyebrow");
     const titleNode = requireElement("overlayTitle");
+    const calloutNode = requireElement("overlayCallout");
     const bodyNode = requireElement("overlayBody");
     const hintNode = requireElement("overlayHint");
     const guideNode = requireElement("overlayGuide");
@@ -384,9 +386,10 @@
       if (!OVERLAY_MODES[mode]) {
         throw new Error(`Unknown overlay mode "${mode}".`);
       }
-      // V3: the game-over screen's headline is what broke the frame, and it does not restate its buttons.
+      // V3: under its title the game-over screen calls out what broke the frame, and it does not
+      // restate its buttons.
       const definition = mode === "gameover" && !sim.v3.classic
-        ? { ...OVERLAY_MODES[mode], eyebrow: DEATH_COPY.eyebrow, title: DEATH_COPY.title(sim.state.lastHurt.cause), body: DEATH_COPY.body, hint: "" }
+        ? { ...OVERLAY_MODES[mode], callout: DEATH_COPY.callout(sim.state.lastHurt.cause), body: DEATH_COPY.body, hint: "" }
         : OVERLAY_MODES[mode];
       // During a paused run the Archive is a side trip from the pause screen.
       if (mode === "wiki" && sim.state.running) {
@@ -884,6 +887,8 @@
       eyebrowNode.textContent = view.eyebrow;
       eyebrowNode.classList.toggle("hidden", !view.eyebrow);
       titleNode.textContent = view.title;
+      calloutNode.textContent = view.callout || "";
+      calloutNode.classList.toggle("hidden", !view.callout);
       bodyNode.textContent = view.body;
       bodyNode.classList.remove("said");
       hintNode.textContent = view.hint;

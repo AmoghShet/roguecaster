@@ -1411,6 +1411,16 @@ html:not([data-portrait]) .overlay.hidden.leaving {
   text-transform: uppercase;
 }
 
+/* The one line a screen most needs read after its title, set well over the size of its body:
+   on the game-over screen, what broke the frame. It goes where the title goes. */
+.head-callout {
+  margin-top: 0.42em;
+  font: 700 1.3em/1.05 var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ember-hot);
+}
+
 .lede {
   font-size: 0.84em;
   line-height: 1.38;
