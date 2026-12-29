@@ -120,6 +120,7 @@
     // The player's turn sensitivity (a setting, so the page that owns the settings keeps it
     // current). Every turn made by hand is scaled by it: sim/player.js pendingTurn.
     sim.turnScale = 1;
+    sim.seenCone = RC.data.v3.EDGE_RULES.cone;
     // Whether the descent is seen from overhead (a code: OVERHEAD_RULES in data/v3.js). It
     // changes what the keys and the stick mean by "forward": sim/player.js.
     sim.overhead = false;

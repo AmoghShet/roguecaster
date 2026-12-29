@@ -5,6 +5,7 @@
 RCDEV.runs.mortar = async function (api) {
   const { sim, state, RC } = api;
   const weapon = RC.data.v3.ARMAMENTS.mortar;
+  sim.v3.castIn = 0;
   sim.beginRun();
   api.pump(3);
   const player = state.player;

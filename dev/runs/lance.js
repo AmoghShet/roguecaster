@@ -5,6 +5,7 @@
 RCDEV.runs.lance = async function (api) {
   const { sim, state, RC } = api;
   const { windUp } = RC.data.v3.ARMAMENTS.lance;
+  sim.v3.castIn = 0;
   sim.beginRun();
   api.pump(3);
   const player = state.player;

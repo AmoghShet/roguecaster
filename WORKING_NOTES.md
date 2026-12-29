@@ -3802,3 +3802,9 @@ Owner asked for brainstorms only on the reviewer's two complaints. Facts gathere
 - The run start is two cases, not one length: a first run should make an impression; a restart must be short and still be the same thing in the game's own terms (the Relay casting the frame in). Both judged on film, and the restart by twenty in a row.
 
 **Order:** POLISH_PLAN.md section 9. Step 1 now: R1 to R5, S3, S4. Each item committed as it is built. Nothing pushed without the owner's word.
+
+## 2026-12-30 02:54 — Owner, mid-build (verbatim): "note: while scrutinising also scrutinise the player + weapon model(s) and animation(s)"
+
+So the scrutiny pass covers: all twelve chassis, the bosses in a fight, every weapon in the hand (rest, fire, swap, melee, the katana and blade, charge and lob), and the player's own figure in the overhead view (walk, aim, fire, hurt, death).
+
+Built so far (uncommitted at this stamp): the Field of view setting (60 to 90 in fives, starts at 75; `renderer.setEye`, `lens.eye`, `lens.authored` for films; the weapon-to-world scale now follows the live lens; `sim.seenCone` set each frame in `main.js` from the picture's half-width plus `EDGE_RULES.margin`). Dev: `lookdev` `set=strike` (each chassis let loose, a picture every 0.3 s through the eye). First look at 75 and 90: nothing broken by the wider lens; to look at closer: the Scout's strike pose (it bows almost flat, which the 60-degree picture hid) and feet on the floor (the Scout, Seeder, Mite and Relay rigs do not use `stepLegs`).

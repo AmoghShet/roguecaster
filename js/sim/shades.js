@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { SHADE_RULES, EDGE_RULES } = RC.data.v3;
+  const { SHADE_RULES } = RC.data.v3;
   const { normalizeAngle } = RC.core.math;
 
   // The Shade (V3, SHADE_RULES). It chases as a Scout does. hostile.watched is whether the frame
@@ -12,7 +12,7 @@
   proto.isWatched = function (hostile) {
     const { player } = this.state;
     const bearing = Math.atan2(hostile.y - player.y, hostile.x - player.x);
-    return Math.abs(normalizeAngle(bearing - player.angle)) <= EDGE_RULES.cone && this.hasClearPath(player.x, player.y, hostile.x, hostile.y);
+    return Math.abs(normalizeAngle(bearing - player.angle)) <= this.seenCone && this.hasClearPath(player.x, player.y, hostile.x, hostile.y);
   };
 
   proto.runUnseenStalkerBehavior = function (enemy, context) {

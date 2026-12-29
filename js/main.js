@@ -5,7 +5,7 @@
   const { requireElement } = RC.ui.dom;
 
   const MENU_OVERLAYS = ["foundry", "wiki", "controls", "settings"];
-  const { SETTINGS_KEY, SETTINGS, OVERHEAD_RULES } = RC.data.v3;
+  const { SETTINGS_KEY, SETTINGS, OVERHEAD_RULES, EDGE_RULES } = RC.data.v3;
   // The most time one frame may stand for, in seconds. v1 stopped at 0.033 and ran slow below 30
   // frames a second. A screen held to 30 (a phone or laptop saving battery) shows every frame for
   // a hair longer than that, so there the game was always a little slow and dropped a step every
@@ -85,6 +85,7 @@
   const keepPicture = () => {
     renderer.look.shake = settings.value("shake");
     renderer.look.flashes = settings.value("flashes");
+    renderer.setEye(settings.value("fov"));
   };
   keepPicture();
   settings.onChange(keepPicture);
@@ -447,6 +448,8 @@
       sim.fireActiveWeapon();
     }
 
+    // What the rules count as seen is what the frame's own view shows (EDGE_RULES).
+    sim.seenCone = sim.overhead ? EDGE_RULES.cone : renderer.eyeHalfAcross() + EDGE_RULES.margin;
     accumulator += unheld(frameDt);
     while (accumulator >= STEP) {
       scene.beforeStep();

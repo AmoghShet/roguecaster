@@ -291,10 +291,9 @@
     // The picture's look in first person, kept to go back to, and the look the overhead view
     // takes in its place: its own lens, fog measured from the player, walls cut open round it.
     const EYE_LOOK = { fogDensity: renderer.look.fogDensity, chromatic: renderer.look.chromatic };
-    const EYE_FOV = renderer.lens.fov;
     const playerAt = new Float32Array(3);
     // Bosses and their films (render/bosses.js).
-    const bosses = RC.render.createBosses(renderer, sim, EYE_FOV, draw);
+    const bosses = RC.render.createBosses(renderer, sim, renderer.lens.authored, draw);
 
     function lookFrom(overhead, x = 0, z = 0) {
       const { look } = renderer;
@@ -432,7 +431,7 @@
       followCorridor(dt, x, y);
       lookFrom(true, x, y);
       const { look } = renderer;
-      renderer.setLens(lerp(EYE_FOV, fov, out));
+      renderer.setLens(lerp(renderer.lens.eye, fov, out));
       look.fogDensity = lerp(EYE_LOOK.fogDensity, fogDensity, out);
       look.chromatic = lerp(EYE_LOOK.chromatic, chromatic, out);
       for (let channel = 0; channel < 3; channel += 1) {

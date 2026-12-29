@@ -8,6 +8,8 @@
 //     set=player     the player's figure (the overhead view's), as it is played and close
 //     set=fight      one fight (&view=over: from overhead)
 //     set=walk       one hostile walking at the frame, 30 pictures a second (&only=<id>, &frames=<n>, &view=side|front|top)
+//     set=strike     each chassis let loose from a few cells ahead, a picture every 0.3 s as it comes on and
+//                    strikes, through the frame's own eye (&only=<id,id>)
 //     set=close      what stands at striking distance: a Scout and a Brute where each stops to strike, then
 //                    five Scouts round the front (&gap=<cells between them>, &stop=<cells from the frame>)
 //   &across=<degrees>: the first-person lens forced to that many degrees across on a 16:9 picture.
@@ -258,6 +260,57 @@ RCDEV.runs.lookdev = async function (api, params) {
     lens = lookFrom(at(-2.6, -1.5), 1.05, player, 0.6);
     api.pump(2);
     shot("player, from behind");
+    return;
+  }
+
+  if (set === "strike") {
+    for (const type of chassis.filter((id) => !only || only.includes(id))) {
+      state.enemies = [];
+      state.projectiles = [];
+      state.hazards = [];
+      let far = Math.min(view.distance - 1, 3.6);
+      while (far > 1.6 && !sim.canOccupyPoint(at(far, 0).x, at(far, 0).y, 0.3)) {
+        far -= 0.2;
+      }
+      const enemy = hostile(type, far, 0);
+      const own = { speed: enemy.speed, attackRange: enemy.attackRange };
+      settle(200);
+      Object.assign(enemy, own, { attackTimer: 0 });
+      const hold = (frames) => {
+        for (let frame = 0; frame < frames; frame += 1) {
+          player.health = player.maxHealth;
+          player.angle = view.angle;
+          api.pump(1);
+        }
+      };
+      // &dense=1: its walk in fifteenths of a second from 2.6 cells out, then its strike in
+      // thirtieths from the moment it winds up.
+      if (params.dense) {
+        for (let guard = 0; guard < 600 && Math.hypot(enemy.x - player.x, enemy.y - player.y) > 2.6; guard += 1) {
+          hold(1);
+        }
+        for (let i = 0; i < 8; i += 1) {
+          hold(4);
+          shot(`${type} walk ${i}`);
+        }
+        for (let guard = 0; guard < 600 && enemy.attackState !== "windup"; guard += 1) {
+          hold(1);
+        }
+        for (let i = 0; i < 24; i += 1) {
+          shot(`${type} strike ${String(i).padStart(2, "0")}`);
+          hold(2);
+        }
+        continue;
+      }
+      for (let i = 1; i <= 12; i += 1) {
+        for (let frame = 0; frame < 18; frame += 1) {
+          player.health = player.maxHealth;
+          player.angle = view.angle;
+          api.pump(1);
+        }
+        shot(`${type} ${(i * 0.3).toFixed(1)} s`);
+      }
+    }
     return;
   }
 

@@ -255,6 +255,17 @@ const dark = (edges) => edges.left.level === 0 && edges.right.level === 0 && edg
   let edges = read();
   check("a hostile two steps to the right marks the right edge", edges.right.level > 0 && edges.left.level === 0 && edges.behind.level === 0 && !edges.right.urgent);
   check("two steps is three quarters of the way to full", close(edges.right.level, 1 + ((EDGE_RULES.faint - 1) * 1) / (EDGE_RULES.near - 1)), String(edges.right.level));
+  // In view is what the picture shows (sim.seenCone): 42 degrees off the line of sight is out of
+  // the view the game was made with and inside a wide one.
+  beside.x = 12.5;
+  beside.y = 7.3;
+  check("a hostile 42 degrees to the right is marked in the view the game was made with", read().right.level > 0);
+  sim.seenCone = 0.87;
+  check("and not in a wide view, which shows it", dark(read()));
+  check("a Shade there counts as watched in the wide view", sim.isWatched(beside));
+  sim.seenCone = EDGE_RULES.cone;
+  check("and as unseen in the narrow one", !sim.isWatched(beside));
+  beside.x = 10.5;
   beside.y = 3.5;
   edges = read();
   check("to the left, the left edge", edges.left.level > 0 && edges.right.level === 0 && edges.behind.level === 0);

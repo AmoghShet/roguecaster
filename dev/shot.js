@@ -146,6 +146,11 @@ const RCDEV = { runs: {} };
       },
     };
 
+    // ?fov=<60..90>: the Field of view setting for this run, in its own steps of five. The
+    // harness's page keeps no settings, so without it a run has the game's starting view.
+    if (params.fov) {
+      RC.debug.settings.place("fov", (Number(params.fov) - 60) / 5);
+    }
     const name = params.run;
     if (!/^[a-z0-9-]+$/.test(name || "")) {
       throw new Error("shot.html needs ?run=<name> (lowercase letters, digits, dashes).");

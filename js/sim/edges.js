@@ -84,7 +84,7 @@
         continue;
       }
       const bearing = normalizeAngle(Math.atan2(point.y - player.y, point.x - player.x) - player.angle);
-      if (Math.abs(bearing) <= EDGE_RULES.cone) {
+      if (Math.abs(bearing) <= sim.seenCone) {
         continue;
       }
       const edge = edges[Math.abs(bearing) > EDGE_RULES.behind ? "behind" : bearing > 0 ? "right" : "left"];

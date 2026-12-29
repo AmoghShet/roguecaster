@@ -4,6 +4,7 @@
 //   ?run=weapon&ui=off&columns=4
 RCDEV.runs.weapon = async function (api) {
   const { sim, state } = api;
+  sim.v3.castIn = 0;
   sim.beginRun();
   api.pump(3);
   // One hostile parked out of the way keeps the wave open, so the game does not go to refit.

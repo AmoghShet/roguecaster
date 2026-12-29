@@ -156,10 +156,12 @@
   // The view's edge: a white mark at the left, right or bottom for a hostile out of view on that
   // side that is within `near` steps of the frame by the way it would walk (a wave being cast in
   // counts), or is winding up a strike with nothing between it and the frame. The mark is where
-  // the hostile will come into view, which is not always where it stands. `cone`: how far off the
-  // line of sight still counts as in view, in radians; past `behind` it is the bottom edge.
-  // `faint`: how strong the mark is at `near` steps; at one step it is 1.
-  const EDGE_RULES = { near: 5, cone: 0.61, behind: 2.2, faint: 0.4 };
+  // the hostile will come into view, which is not always where it stands. In view is what the
+  // picture shows: half its width and `margin` radians more (sim.seenCone, kept by main.js as the
+  // lens and the stage change). `cone` is that for the lens the game was made with on a 16:9
+  // stage; the overhead view and a sim with no picture use it. Past `behind` it is the bottom
+  // edge. `faint`: how strong the mark is at `near` steps; at one step it is 1.
+  const EDGE_RULES = { near: 5, cone: 0.61, margin: 0.086, behind: 2.2, faint: 0.4 };
   // Ground that has just opened is pointed out for `newGround` seconds: on the map, and by a
   // beacon at each door of a district that has just opened, until the frame comes within
   // `beaconReach` cells of it.
@@ -2005,6 +2007,9 @@
     { id: "music", label: "Music", min: 0, max: 1, steps: 20, initial: 1, reads: "percent" },
     { id: "sounds", label: "Sounds", min: 0, max: 1, steps: 20, initial: 1, reads: "percent" },
     { id: "turn", label: "Turn sensitivity", min: 0.5, max: 2.5, steps: 20, initial: 1, reads: "times" },
+    // Degrees across a 16:9 picture; a wider stage sees further to the sides at any setting. 60
+    // is the lens the game was made with, and the narrowest that tests/models.test.js allows.
+    { id: "fov", label: "Field of view", min: 60, max: 90, steps: 6, initial: 75, reads: "degrees" },
     // How much the picture shakes, and how hard it flashes (a struck hostile, a kill, the wash
     // when the frame is hurt, the light of a shot): each a share of the game as it is made.
     { id: "shake", label: "Screen shake", min: 0, max: 1, steps: 10, initial: 1, reads: "percent" },
@@ -2016,7 +2021,7 @@
     open: "Settings",
     eyebrow: "Settings",
     title: "Settings",
-    body: "Levels for what you hear, how fast the view turns, and how much the picture shakes and flashes. Kept on this device.",
+    body: "Levels for what you hear, how fast the view turns, how wide it is, and how much the picture shakes and flashes. Kept on this device.",
     reset: "Reset to defaults",
     back: "Back",
     backToPause: "Back To Pause",
@@ -2025,6 +2030,9 @@
     },
     times(value) {
       return `${value.toFixed(1)}\u00D7`;
+    },
+    degrees(value) {
+      return `${Math.round(value)}\u00B0`;
     },
   };
   // The Archive opened from the pause screen leads back to it.

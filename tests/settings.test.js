@@ -26,7 +26,7 @@ const throws = (action) => {
 {
   const storage = createStorage();
   const settings = RC.core.createSettings(storage, SETTINGS_KEY, SETTINGS);
-  check("the six settings the page shows, in its order", SETTINGS.filter(({ hidden }) => !hidden).map(({ id }) => id).join() === "master,music,sounds,turn,shake,flashes");
+  check("the seven settings the page shows, in its order", SETTINGS.filter(({ hidden }) => !hidden).map(({ id }) => id).join() === "master,music,sounds,turn,fov,shake,flashes");
   check("a new device has the game as it was", near(settings.value("master"), 1) && near(settings.value("music"), 1) && near(settings.value("sounds"), 1) && near(settings.value("turn"), 1) && near(settings.value("shake"), 1) && near(settings.value("flashes"), 1));
   check("every setting starts on a whole step", SETTINGS.every(({ min, max, steps, initial }) => near(((initial - min) / (max - min)) * steps, Math.round(((initial - min) / (max - min)) * steps))));
   check("nothing is written until something changes", storage.getItem(SETTINGS_KEY) === null);
@@ -41,6 +41,9 @@ const throws = (action) => {
   const told = heard.length;
   check("placing a bar where it is changes nothing and tells no one", settings.place("music", 0) === false && heard.length === told);
 
+  check("the view starts at 75 degrees across", near(settings.value("fov"), 75) && SETTINGS_COPY.degrees(settings.value("fov")) === "75\u00B0");
+  check("and runs from 60 to 90 in fives", [0, 1, 6].map((position) => (settings.place("fov", position), settings.value("fov"))).join() === "60,65,90");
+  settings.restore("fov");
   check("turn sensitivity runs from 0.5 to 2.5 in tenths", [0, 5, 6, 20].map((position) => (settings.place("turn", position), settings.value("turn").toFixed(1))).join() === "0.5,1.0,1.1,2.5");
   settings.place("master", 3);
   SETTINGS.forEach(({ id }) => settings.restore(id));

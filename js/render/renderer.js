@@ -4,14 +4,14 @@
   const { mat4 } = RC.core.math;
   const { glx, shaders, textures, primitives, particles, lightgrid, worldmesh } = RC.render;
 
-  // The lens is fixed top to bottom: 60 degrees across at 16:9, as v1 had. A wider stage sees
-  // further to the sides and no less above and below.
-  const VERTICAL_FOV = 2 * Math.atan(Math.tan(Math.PI / 6) / (16 / 9));
+  // A lens is fixed top to bottom, so a wider stage sees further to the sides and no less above
+  // and below. This is the one the game was made with, 60 degrees across at 16:9 as v1 had: a
+  // boss's film is framed for it. The frame's own view has the lens the player has set.
+  const AUTHORED_FOV = 2 * Math.atan(Math.tan(Math.PI / 6) / (16 / 9));
   const NEAR = 0.04;
   const FAR = 64;
   // The weapon is drawn with its own wider lens so it sits small and low instead of filling the narrow game view.
   const VIEWMODEL_FOV = (54 * Math.PI) / 180;
-  const VIEWMODEL_SCALE = Math.tan(VERTICAL_FOV / 2) / Math.tan(VIEWMODEL_FOV / 2);
   const BLOOM_LEVELS = 5;
 
   // Every art-direction dial lives here.
@@ -96,7 +96,7 @@
     const dynPos = new Float32Array(shaders.MAX_DYNAMIC_LIGHTS * 4);
     const dynColor = new Float32Array(shaders.MAX_DYNAMIC_LIGHTS * 3);
     const lights = [];
-    const lens = { aspect: 0, fov: VERTICAL_FOV, viewmodelFov: VIEWMODEL_FOV };
+    const lens = { aspect: 0, fov: AUTHORED_FOV, eye: AUTHORED_FOV, authored: AUTHORED_FOV, viewmodelFov: VIEWMODEL_FOV };
     const screenPoint = new Float32Array(3);
     let world = null;
     let targets = null;
@@ -261,12 +261,22 @@
       gl.disable(gl.BLEND);
     }
 
-    // The game lens's field top to bottom, in radians. First person never changes it.
-    function setLens(fov = VERTICAL_FOV) {
+    // The lens in use, as its field top to bottom in radians. With none given: the frame's own.
+    function setLens(fov = lens.eye) {
       if (fov !== lens.fov) {
         lens.fov = fov;
         lens.aspect = 0;
       }
+    }
+
+    // The frame's own lens, as degrees across a 16:9 picture (the Field of view setting).
+    function setEye(across) {
+      lens.eye = 2 * Math.atan(Math.tan((across * Math.PI) / 360) / (16 / 9));
+    }
+
+    // How far to either side of straight ahead the frame's own view shows on this stage, in radians.
+    function eyeHalfAcross() {
+      return Math.atan(Math.tan(lens.eye / 2) * lens.aspect);
     }
 
     // camera: { x, y, z, yaw, pitch, roll } in world space (y up; yaw is the sim angle).
@@ -323,11 +333,11 @@
       return out;
     }
 
+    // A point of the weapon, which has its own lens, as the point of the world drawn over it.
     function viewmodelToScene(out, x, y, z) {
+      const scale = Math.tan(lens.fov / 2) / Math.tan(VIEWMODEL_FOV / 2);
       mat4.transformPoint(viewPoint, view, x, y, z);
-      return mat4.transformPoint(
-        out, cameraWorld, viewPoint[0] * VIEWMODEL_SCALE, viewPoint[1] * VIEWMODEL_SCALE, viewPoint[2],
-      );
+      return mat4.transformPoint(out, cameraWorld, viewPoint[0] * scale, viewPoint[1] * scale, viewPoint[2]);
     }
 
     // fx: { time, flash: [r, g, b, a], chromatic, derez: 0..1, black: 0..1 }
@@ -497,6 +507,8 @@
       cameraWorld,
       setWorld,
       setLens,
+      setEye,
+      eyeHalfAcross,
       setCamera,
       floorPoint,
       viewmodelToScene,

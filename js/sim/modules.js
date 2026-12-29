@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { MODULES, MODULE_RULES, EDGE_RULES, getModuleGain } = RC.data.v3;
+  const { MODULES, MODULE_RULES, getModuleGain } = RC.data.v3;
   const { getAvailableRunBuffIdsForLane, scaleShotDamage } = RC.data.modules;
   const { distance, normalizeAngle } = RC.core.math;
 
@@ -113,7 +113,7 @@
       kind = "shot";
       bearing = Math.atan2(source.y - player.y, source.x - player.x);
     }
-    return { kind, seen: bearing === null ? null : Math.abs(normalizeAngle(bearing - player.angle)) <= EDGE_RULES.cone };
+    return { kind, seen: bearing === null ? null : Math.abs(normalizeAngle(bearing - player.angle)) <= sim.seenCone };
   }
 
   // What the seated modules multiply damage to the frame by.
@@ -154,7 +154,7 @@
           continue;
         }
         const bearing = Math.atan2(hostile.y - player.y, hostile.x - player.x);
-        if (Math.abs(normalizeAngle(bearing - player.angle)) <= EDGE_RULES.cone) {
+        if (Math.abs(normalizeAngle(bearing - player.angle)) <= sim.seenCone) {
           continue;
         }
         hostile.slowFactor = hostile.slowUntil > state.time ? Math.min(hostile.slowFactor, slow) : slow;
