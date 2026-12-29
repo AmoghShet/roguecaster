@@ -11,7 +11,10 @@
 
   const DEPTH = 1.4;
   const FILL = 0.7;
-  const SWING = 0.85;
+  // How far a model on show swings either side of facing the lens, and how fast, in radians and
+  // radians a second of its clock: a weapon a little, a hostile or a boss far enough to show its
+  // sides and most of its back.
+  const SWING = { weapon: [0.85, 0.45], body: [2.1, 0.26] };
   const FRAME = [0.1, 0.095, 0.115];
   const STEEL = [0.36, 0.35, 0.38];
   const KEY_LIGHT = [1.15, 1.0, 0.88];
@@ -21,7 +24,7 @@
   const SETTLE = 0.35;
   const WINDUP = 0.8;
   const RECOVER = 0.55;
-  const REST = 0.6;
+  const REST = 2.5;
   // Weapon rigs are built in the player's view space: where each one's middle is, and how long it is.
   const WEAPON_FIT = {
     rifle: { center: [0.115, -0.13, -0.415], length: 0.62 },
@@ -165,7 +168,8 @@
         subject.x = (anchor.x * 2 - 1) * halfHeight * renderer.lens.aspect;
         subject.y = (1 - anchor.y * 2) * halfHeight;
         subject.span = height * 2 * halfHeight * FILL;
-        const turn = Math.sin(subject.clock * 0.45) * SWING;
+        const [most, rate] = SWING[subject.kind === "weapon" ? "weapon" : "body"];
+        const turn = renderer.look.still ? 0 : Math.sin(subject.clock * rate) * most;
         const base = subject.y - subject.span / 2;
         let scale;
         if (subject.kind === "enemy") {

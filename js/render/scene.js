@@ -476,7 +476,7 @@
     }
 
     function menuCamera(x, y, yaw) {
-      renderer.setCamera({ x, y: EYE_HEIGHT, z: y, yaw: yaw + Math.sin(time * 0.11) * 0.42, pitch: 0, roll: 0 });
+      renderer.setCamera({ x, y: EYE_HEIGHT, z: y, yaw: yaw + (renderer.look.still ? 0 : Math.sin(time * 0.11) * 0.42), pitch: 0, roll: 0 });
     }
 
     // frameDt: real seconds since the last frame. alpha: how far between the last two sim steps.

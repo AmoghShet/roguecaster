@@ -89,6 +89,12 @@
   };
   keepPicture();
   settings.onChange(keepPicture);
+  const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const keepStill = () => {
+    renderer.look.still = lessMotion.matches;
+  };
+  keepStill();
+  lessMotion.addEventListener("change", keepStill);
   const feedback = RC.ui.createFeedback();
   const death = RC.ui.createDeath(sim);
   const scene = RC.render.createScene(renderer, sim, feedback, death);

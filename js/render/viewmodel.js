@@ -189,7 +189,6 @@
     let shown = weapons.rifle;
     let lastActiveId = "rifle";
     // How hard the frame has just worked, 0 to 1, and where its breath is in its cycle.
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     let exertion = 0;
     let breathPhase = 0;
     let swapFrom = weapons.rifle;
@@ -498,7 +497,7 @@
         // size (model.rest). A device that asks for less motion has none.
         exertion = clamp(exertion + camera.bobAmount * REST.run * dt, 0, 1) * 0.5 ** (dt / REST.half);
         breathPhase += dt * lerp(REST.rate, REST.most, exertion) * shown.model.rest[0];
-        anim.breath = calm.matches ? 0 : Math.sin(breathPhase) * (1 + REST.grow * exertion) * shown.model.rest[1];
+        anim.breath = renderer.look.still ? 0 : Math.sin(breathPhase) * (1 + REST.grow * exertion) * shown.model.rest[1];
         anim.bobPhase = camera.bobPhase;
         anim.bobAmount = camera.bobAmount;
         anim.swayX = gun.swayX;

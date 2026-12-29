@@ -178,8 +178,9 @@
         if (Math.hypot(furnace.x - viewX, furnace.y - viewY) > 12) {
           continue;
         }
+        // The quick part of the flicker is a flash, and the Flashes setting has it.
         const flicker =
-          0.55 + 0.25 * Math.sin(time * 9.1 + furnace.x * 3.7) + 0.2 * Math.sin(time * 23.3 + furnace.y * 5.1);
+          0.55 + 0.25 * Math.sin(time * 9.1 + furnace.x * 3.7) + 0.2 * Math.sin(time * 23.3 + furnace.y * 5.1) * renderer.look.flashes;
         // The live flicker is the vent's own colour at this share of its baked strength.
         const lit = flicker * renderer.look.siteLight * FLICKER_SHARE;
         renderer.addLight(furnace.x, furnace.height, furnace.y, [furnace.color[0] * lit, furnace.color[1] * lit, furnace.color[2] * lit], 2.6, renderer.LIGHT.ambient);

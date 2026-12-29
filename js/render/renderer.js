@@ -26,6 +26,9 @@
     // 1 is the game as it is made.
     shake: 1,
     flashes: 1,
+    // A device that asks for less motion: what moves for its own sake (the weapon's breath, the
+    // menu's look round, the Archive's turning model) holds still. Kept by main.js.
+    still: false,
     // The most of the lit shader's dynamic lights that light for its own sake (a furnace's
     // flicker) may take. What warns, strikes or fires is lit first; see addLight.
     ambientLights: 4,
