@@ -3749,3 +3749,23 @@ Owner asked for brainstorms only on the reviewer's two complaints. Facts gathere
 - Each brief: shape of report 14; "the game as it stands" from code; 60-search cap; generic searches only; no agents on another model, never Opus 5.6; only file written is the report.
 
 **Next:** check each report when its session ends (a note is a report, not proof); meanwhile trace the code behind the five chosen changes; then write the plan as a file in the project root for the owner to read. Build nothing until they lock it.
+
+## 2026-12-30 01:58 — Code traced for the five chosen changes (for the plan; nothing built)
+
+**Field-of-view slider.**
+- The lens is vertical: `VERTICAL_FOV = 2*atan(tan(30deg)/(16/9))` = 36 degrees (`render/renderer.js:9`), so 60 across at 16:9 and wider on wider screens. `renderer.setLens(fov)` already exists; overhead (`scene.js:304`), the view switch (`scene.js:435`) and boss films (`render/bosses.js:170`, `eyeFov * shot.lens`) use it. Comment there: "First person never changes it."
+- `constants.FOV / HALF_FOV / PROJECTION_PLANE` are exported but nothing reads them except a comment (`v3.js:1302`).
+- The viewmodel has its own lens (54 degrees) and `VIEWMODEL_SCALE` is a constant worked out from `VERTICAL_FOV`: it maps the muzzle into the world (`renderer.js:329`), so it must follow a live lens.
+- **Rules that depend on what is "in view" use `EDGE_RULES.cone = 0.61` rad (35 degrees each side), not the lens:** edge marks (`sim/edges.js:87`), whether a Shade is seen (`sim/shades.js:15`), and modules that care whether a blow or hostile was seen (`sim/modules.js:116,157`). A wider picture than the cone would show hostiles the rules call unseen. Plan must decide: marks follow the picture, rules keep one fixed cone for everyone (my lean), or rules follow the slider (then the slider is a balance lever).
+- `VIEW_RULES.eye = 0.6` and `tests/models.test.js` assume the 36-degree band (a close striker's body must be in the band the view shows).
+- Settings: `SETTINGS` in `data/v3.js:2003` (sliders: master, music, sounds, turn, shake, flashes); applied in `main.js:61,86,87`; copy in `SETTINGS_COPY`.
+
+**Hurt cue.** `render/scene.js:196` (shake `amount*0.008`, red wash only when heavy = 15% of max health or a burn, `HIT_FLASH 0.28`, rock), `ui/feedback.js` `INDICATOR = { light: 0.35 s peak 0.65, heavy: 0.9 s peak 1.08 }`, at most 8 bands; `ui/hud.js:546` replays "struck" on the vitals.
+
+**Death screen names what hit.** `damagePlayer(amount, source)` has 23 callers. Sources: a hostile, its shot (`projectile`), a hazard pod, a Ram, `{ kind: "beam", sighter }`, the frame's own grenade, ground (`effect`, `{ kind: "slagFloor" }`), boss bodies, and `null` for the Die's burn, the Salamander's bite and gnash, and a crush (`sim/grounds.js:231`). Nulls need a nameable source. Sequence: `ui/death.js` (1.6 s, skippable after 0.5), then overlay mode "gameover" (`data/copy.js:77`, `ui/overlay.js`).
+
+**Melee standoff and overlap.** `runMeleeChaserBehavior` (`sim/enemies.js:673`): walks in until 0.9 x attackRange (Scout 0.88 cells, Brute 1.10), starts its attack within attackRange + 0.14, and the lunge carries it to 0.55 x attackRange (Scout 0.54, Brute 0.67). `separateEnemies` (`:546`): two hostiles are pushed apart only inside 0.84 x (sum of sizes); sizes are 0.22 to 0.3, so two Scouts may stand 0.37 cells apart, far inside each other's drawn width. Nothing pushes a hostile off the frame. First game's numbers are pinned: any change goes through `TUNE`.
+
+**Map shows the landing.** `ui/minimap.js:342`: outlines of `state.arriving.hostiles` are drawn only where `sim.plotsHostileAt` (charted ground, or 3 or fewer hostiles in all). Cast-in is `ARRIVAL_RULES.castIn = 3` s; before it the muster holds the wave 8 s (`MUSTER_RULES`), from wave 1.
+
+**Run start as it is.** Start Run -> `beginRun` -> at once in the level with the HUD up -> muster 8 s ("Wave lands in", R calls it) -> cast-in 3 s -> the wave lands. So eleven seconds already pass before the first hostile exists: presentation can live inside them without delaying play.
