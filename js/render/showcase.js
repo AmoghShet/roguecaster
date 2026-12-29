@@ -66,7 +66,7 @@
       }
       const style = createWeaponStyle(id, {});
       const anim = {
-        time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, spent: 0, cycled: 1, cut: null,
+        time: 0, breath: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, spent: 0, cycled: 1, cut: null,
       };
       return { kind: "weapon", id, model, fit, style, anim, instance: createRigInstance(model.rig), clock: 0, glow: style.colors.glow };
     }
@@ -117,6 +117,7 @@
       const t = subject.clock % WEAPON_CYCLE;
       const shot = Math.exp(-t * 9);
       anim.time = subject.clock;
+      anim.breath = Math.sin(subject.clock * 1.7 * model.rest[0]) * model.rest[1];
       anim.kick = shot * 0.03;
       anim.climb = shot * 0.1;
       anim.pump = id === "shotgun" ? Math.sin(clamp((t - 0.35) / 0.5, 0, 1) * Math.PI) : 0;

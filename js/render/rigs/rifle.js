@@ -2,6 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const { defineRig, resetPose } = RC.render.rig;
+  const { holdingHand, forearmBands } = RC.render.rigs.kit;
 
   const HALF_PI = Math.PI / 2;
   const BORE_Y = 0.026;
@@ -47,10 +48,12 @@
       { joint: "gun", shape: "cube", size: [0.034, 0.04, 0.09], offset: [0, 0.012, 0.13], color: "dark" },
       { joint: "armR", shape: "cube", size: [0.046, 0.05, 0.06], offset: [0, 0.006, -0.008], color: "glove", when: "hand" },
       { joint: "armR", shape: "cube", size: [0.052, 0.052, 0.34], offset: [0, 0, 0.19], color: "plate", when: "hand" },
-      { joint: "armR", shape: "cube", size: [0.056, 0.012, 0.05], offset: [0, 0.024, 0.07], color: "steel", when: "hand" },
+      ...forearmBands("armR", "hand", 0, 0.052),
       { joint: "armL", shape: "cube", size: [0.054, 0.034, 0.07], color: "glove", when: "grip" },
       { joint: "armL", shape: "cube", size: [0.05, 0.05, 0.38], offset: [0, -0.012, 0.21], color: "plate", when: "grip" },
-      { joint: "armL", shape: "cube", size: [0.054, 0.012, 0.05], offset: [0, 0.014, 0.1], color: "steel", when: "grip" },
+      ...forearmBands("armL", "grip", -0.012, 0.05),
+      // The left hand's fingers, up the near face of the handguard.
+      ...holdingHand("gun", { x: -0.02, low: -0.006, high: 0.021, z: -0.185, span: 0.078, thumb: [-0.013, 0.048], when: "grip" }),
     ],
   });
 
@@ -62,7 +65,7 @@
   function animateRifle(instance, anim) {
     resetPose(instance);
     const p = instance.pose;
-    const breath = Math.sin(anim.time * 1.7);
+    const { breath } = anim;
     p.root.tx = anim.swayX + Math.sin(anim.bobPhase) * 0.006 * anim.bobAmount + anim.stow * 0.06;
     p.root.ty = anim.swayY - Math.abs(Math.cos(anim.bobPhase)) * 0.005 * anim.bobAmount + breath * 0.0014
       - anim.lower * 0.15 - anim.stow * 0.035;
@@ -79,5 +82,5 @@
   }
 
   RC.render.rigs = RC.render.rigs || {};
-  RC.render.rigs.rifle = { rig: rifleRig, animate: animateRifle, muzzle: MUZZLE, port: [0.03, 0.04, 0.02] };
+  RC.render.rigs.rifle = { rig: rifleRig, animate: animateRifle, muzzle: MUZZLE, port: [0.03, 0.04, 0.02], rest: [1, 1] };
 })();

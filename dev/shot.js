@@ -88,7 +88,7 @@ const RCDEV = { runs: {} };
           createInterface: () => ({ update: nothing, handleKey: () => false }),
           createTouch: () => ({ active: false, update: nothing }),
           createPad: () => ({ update: nothing, giveUp: nothing, busy: () => false }),
-          createDeath: () => ({ active: false, fall: 0, derez: 0, black: 0, update: nothing, whenDone: (callback) => callback() }),
+          createDeath: () => ({ active: false, fall: 0, derez: 0, black: 0, lowered: 0, update: nothing, whenDone: (callback) => callback() }),
           createFilm: () => ({ update: nothing }),
         };
       }

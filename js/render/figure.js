@@ -103,7 +103,7 @@
     // How far a blow has tipped the figure: ahead, and to its right.
     const knock = [createSpring(), createSpring()];
     const thrown = [0, 0];
-    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, spent: 0, cycled: 1, cut: null };
+    const anim = { time: 0, breath: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, spent: 0, cycled: 1, cut: null };
     let shown = weapons.rifle;
     let lastActiveId = "rifle";
     let swapFrom = weapons.rifle;
@@ -648,6 +648,7 @@
       wind = windUp === null ? damp(wind, 0, WIND_RELEASE, dt) : 1 - clamp(windUp / LANCE_WIND_UP, 0, 1);
 
       anim.time = time;
+      anim.breath = Math.sin(time * 1.7 * shown.model.rest[0]) * shown.model.rest[1];
       anim.bobPhase = gait;
       anim.bobAmount = walk;
       anim.kick = gun.kick.x;

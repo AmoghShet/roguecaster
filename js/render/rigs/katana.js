@@ -122,7 +122,7 @@
     const pose = anim.cut ? cutPose(anim.cut.number, anim.cut.t, anim.cut.start || REST) : REST;
     // Kept so that a cut made straight after this one can start from here.
     instance.katanaPose = pose;
-    const breath = Math.sin(anim.time * 1.7);
+    const { breath } = anim;
     const hand = [
       pose.p[0] + anim.swayX + Math.sin(anim.bobPhase) * 0.006 * anim.bobAmount,
       pose.p[1] - Math.abs(Math.cos(anim.bobPhase)) * 0.005 * anim.bobAmount + breath * 0.0016 - anim.lower * 0.24,
@@ -144,6 +144,7 @@
     animate: animateKatana,
     muzzle: [0, GUARD + BLADE, 0],
     port: [0, 0, 0],
+    rest: [0.7, 1],
     blade: "blade",
     tip: [0, GUARD + BLADE + 0.04, 0],
     root: [-0.0185, GUARD + 0.03, 0],

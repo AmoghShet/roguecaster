@@ -129,5 +129,28 @@
   }
 
   RC.render.rigs = RC.render.rigs || {};
-  RC.render.rigs.kit = { HALF_PI, SIDES, leg, standHeight, crouchDrop, bendLeg, stepLegs, ring, mix };
+  // The fingers of the frame's gloved hand closed round something it holds, as parts on the
+  // joint of what is held (so the hand goes where that goes): four fingers side by side along
+  // `span` of the held part's length about z, each standing on its face at x from `low` to
+  // `high`, a plate across their knuckles, and a thumb laid along its top at `thumb` ([x, y]).
+  function holdingHand(joint, { x, low, high, z, span, thumb, when }) {
+    const thick = 0.009;
+    const pitch = span / 4;
+    const out = Math.sign(x);
+    const parts = [];
+    for (let i = 0; i < 4; i += 1) {
+      parts.push({ joint, shape: "cube", size: [thick, high - low, pitch * 0.8], offset: [x + out * thick / 2, (low + high) / 2, z + (i - 1.5) * pitch], color: "glove", when });
+    }
+    parts.push({ joint, shape: "cube", size: [0.004, 0.009, span * 0.96], offset: [x + out * (thick + 0.002), high - 0.009, z], color: "steel", when });
+    parts.push({ joint, shape: "cube", size: [0.013, 0.009, span * 0.5], offset: [thumb[0], thumb[1], z + span * 0.3], color: "glove", when });
+    return parts;
+  }
+
+  // Two bands round the frame's forearm, as parts on the arm's joint, in place of a plate laid
+  // on top of it. `y`: where the forearm's middle hangs from the joint; `width`: the forearm's.
+  function forearmBands(joint, when, y, width) {
+    return [0.075, 0.2].map((z) => ({ joint, shape: "cube", size: [width + 0.008, width + 0.008, 0.012], offset: [0, y, z], color: "steel", when }));
+  }
+
+  RC.render.rigs.kit = { HALF_PI, SIDES, leg, standHeight, crouchDrop, bendLeg, stepLegs, ring, mix, holdingHand, forearmBands };
 })();

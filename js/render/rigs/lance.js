@@ -2,6 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const { defineRig, resetPose } = RC.render.rig;
+  const { forearmBands } = RC.render.rigs.kit;
 
   const HALF_PI = Math.PI / 2;
   const RAIL_GAP = 0.021;
@@ -64,10 +65,10 @@
       ...rail("railB", -1),
       { joint: "armR", shape: "cube", size: [0.046, 0.05, 0.06], offset: [0, 0.006, -0.008], color: "glove", when: "hand" },
       { joint: "armR", shape: "cube", size: [0.052, 0.052, 0.34], offset: [0, 0, 0.19], color: "plate", when: "hand" },
-      { joint: "armR", shape: "cube", size: [0.056, 0.012, 0.05], offset: [0, 0.024, 0.07], color: "steel", when: "hand" },
+      ...forearmBands("armR", "hand", 0, 0.052),
       { joint: "armL", shape: "cube", size: [0.058, 0.036, 0.075], offset: [0, -0.024, 0], color: "glove", when: "grip" },
       { joint: "armL", shape: "cube", size: [0.05, 0.05, 0.38], offset: [0, -0.036, 0.21], color: "plate", when: "grip" },
-      { joint: "armL", shape: "cube", size: [0.054, 0.012, 0.05], offset: [0, -0.01, 0.1], color: "steel", when: "grip" },
+      ...forearmBands("armL", "grip", -0.036, 0.05),
     ],
   });
 
@@ -77,7 +78,7 @@
   function animateLance(instance, anim) {
     resetPose(instance);
     const p = instance.pose;
-    const breath = Math.sin(anim.time * 1.7);
+    const { breath } = anim;
     const wind = anim.wind;
     // The rails stand open from the shot until the lance can fire again, and the muzzle hangs
     // low for as long: a spent lance looks spent.
@@ -105,5 +106,5 @@
     p.armL.ry = -0.8;
   }
 
-  RC.render.rigs.lance = { rig: lanceRig, animate: animateLance, muzzle: MUZZLE, port: [0.034, 0.03, 0.05] };
+  RC.render.rigs.lance = { rig: lanceRig, animate: animateLance, muzzle: MUZZLE, port: [0.034, 0.03, 0.05], rest: [1, 1] };
 })();

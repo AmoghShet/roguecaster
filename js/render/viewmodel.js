@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { clamp, damp, smoothstep, createSpring, stepSpring, mat4 } = RC.core.math;
+  const { clamp, lerp, damp, smoothstep, createSpring, stepSpring, mat4 } = RC.core.math;
   const { createRigInstance, updateRig, emitRig, createDebrisField } = RC.render.rig;
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, fx } = RC.render.draw;
@@ -144,6 +144,11 @@
   //   cut { number, t } while a katana cut plays (t 0..1 through it), else null.
 
   // The player's frame as seen from inside it: the weapon in hand, the blade, the muzzle.
+  // The weapon at rest (see draw): the breath's rate in radians a second at ease and at the
+  // most, how much deeper it is at the most, what a shot and a second of running add to the
+  // exertion behind it, and the seconds in which that halves.
+  const REST = { rate: 1.7, most: 4, grow: 0.5, shot: 0.1, run: 0.3, half: 3 };
+
   function createViewmodel(renderer, sim, draw) {
     const weapons = {};
     for (const id of Object.keys(FEEL)) {
@@ -170,7 +175,7 @@
     const point = new Float32Array(3);
     const flare = mat4.create();
     const gun = { kick: createSpring(), climb: createSpring(), twist: createSpring(), swayX: 0 };
-    const anim = { time: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, spent: 0, cycled: 1, cut: null };
+    const anim = { time: 0, breath: 0, bobPhase: 0, bobAmount: 0, swayX: 0, swayY: 0, kick: 0, climb: 0, twist: 0, lower: 0, stow: 0, pump: 0, wind: 0, spent: 0, cycled: 1, cut: null };
     const katana = RC.render.rigs.katana;
     const katanaBlade = katana.rig.index.get(katana.blade);
     const katanaTip = new Float32Array((KATANA_TRAIL_STEPS + 1) * 3);
@@ -183,6 +188,10 @@
     let wind = 0;
     let shown = weapons.rifle;
     let lastActiveId = "rifle";
+    // How hard the frame has just worked, 0 to 1, and where its breath is in its cycle.
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let exertion = 0;
+    let breathPhase = 0;
     let swapFrom = weapons.rifle;
     let heat = 0;
     let muzzleFlash = 0;
@@ -220,6 +229,7 @@
       if (sim.overhead) {
         return;
       }
+      exertion = Math.min(1, exertion + REST.shot);
       const feel = FEEL[weaponId];
       muzzleFeel = feel;
       muzzleFlash = feel.flash;
@@ -394,6 +404,7 @@
       reset() {
         heat = 0;
         wind = 0;
+        exertion = 0;
         muzzleFlash = 0;
         swipeTimer = -1;
         pumpPending = false;
@@ -482,6 +493,12 @@
         wind = windUp === null ? damp(wind, 0, WIND_RELEASE, dt) : 1 - clamp(windUp / LANCE_WIND_UP, 0, 1);
 
         anim.time = time;
+        // The weapon's rest: its breath is quicker and deeper after firing and running, and comes
+        // back down by half every REST.half seconds. Each weapon breathes at its own rate and
+        // size (model.rest). A device that asks for less motion has none.
+        exertion = clamp(exertion + camera.bobAmount * REST.run * dt, 0, 1) * 0.5 ** (dt / REST.half);
+        breathPhase += dt * lerp(REST.rate, REST.most, exertion) * shown.model.rest[0];
+        anim.breath = calm.matches ? 0 : Math.sin(breathPhase) * (1 + REST.grow * exertion) * shown.model.rest[1];
         anim.bobPhase = camera.bobPhase;
         anim.bobAmount = camera.bobAmount;
         anim.swayX = gun.swayX;
