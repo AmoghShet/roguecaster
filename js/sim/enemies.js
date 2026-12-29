@@ -559,7 +559,7 @@
         const distanceBetween = Math.hypot(dx, dy) || 0.0001;
         const jammed = (a.blockedTime || 0) > 0.18 || (b.blockedTime || 0) > 0.18;
         const phasing = this.isEnemyPhasing(a) || this.isEnemyPhasing(b);
-        const desiredDistance = (a.size + b.size) * (phasing ? 0.14 : jammed ? 0.5 : 0.84);
+        const desiredDistance = (a.size + b.size) * (phasing ? 0.14 : jammed ? 0.5 : a.ranged || b.ranged ? 0.84 : meleeShare(this, "apart", 0.84));
         const overlap = desiredDistance - distanceBetween;
         if (overlap > 0) {
           const pushStrength = phasing ? 0.12 : jammed ? 0.24 : 0.45;
@@ -668,6 +668,11 @@
     return true;
   };
 
+  // V3, the difficulty pass: a share that TUNE.melee sets in place of the first game's.
+  function meleeShare(sim, lever, first) {
+    return sim.v3.classic ? first : RC.data.v3.TUNE.melee[lever];
+  }
+
   function result(moveX, moveY, desiredFacing, speedScale = 1, shielded = false) {
     return { moveX, moveY, desiredFacing, speedScale, shielded };
   }
@@ -676,7 +681,7 @@
     const { clearPath, clearWalk, distToPlayer, directionX, directionY, flowDirection, angleToPlayer } = context;
     let moveX = 0;
     let moveY = 0;
-    if (distToPlayer > enemy.attackRange * 0.9) {
+    if (distToPlayer > enemy.attackRange * meleeShare(this, "stop", 0.9)) {
       moveX = clearWalk ? directionX : flowDirection.x;
       moveY = clearWalk ? directionY : flowDirection.y;
     }
@@ -811,7 +816,7 @@
       enemy.attackTimer <= 0
     ) {
       this.startEnemyAttack(enemy, angleToPlayer);
-    } else if (distToPlayer > enemy.attackRange * 0.9) {
+    } else if (distToPlayer > enemy.attackRange * meleeShare(this, "stop", 0.9)) {
       moveX = clearWalk ? directionX : flowDirection.x;
       moveY = clearWalk ? directionY : flowDirection.y;
     }

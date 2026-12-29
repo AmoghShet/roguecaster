@@ -13,11 +13,12 @@
 //                         [--without none|<chassis ids, comma separated>] [--elites 1|0]
 //                         [--formation drawn|<formation id>] [--start-wave 1] [--cache 0|1] [--intercept 0|1]
 //                         [--module-gain <n>] [--frame-health <n>] [--slope off|<health>,<damage>]
-//                         [--pace <chassis>=<n>,...]
+//                         [--pace <chassis>=<n>,...] [--melee stop=<n>,apart=<n>]
 //
 // The last four are the difficulty pass's levers (RC.data.v3.TUNE), each as the game has it
 // unless given: --module-gain 1 --frame-health 0 --slope off is the game before the pass, and
-// --pace brute=1 the Brute at the first game's speed.
+// --pace brute=1 the Brute at the first game's speed, --melee stop=0.9,apart=0.84 melee chassis
+// standing as the first game's do.
 //
 // --upgrades 1 gives the save every Foundry calibration and lane licence. --heal 1 makes the
 // frame whole at the start of every wave: what stalling on the last hostile would give a player
@@ -62,7 +63,7 @@ function readArguments() {
     label: "base", seeds: 300, "first-seed": 1, "max-wave": 30, "mortal-from": 1,
     own: "none", upgrades: 0, second: "none", stall: 0, heal: 0, armaments: 1, sockets: 1, turn: 7,
     ground: "any", wagers: 0, temper: 0, seat: "none", without: "none", elites: 1, formation: "drawn", "start-wave": 1, cache: 0, intercept: 0,
-    "module-gain": "game", "frame-health": "game", slope: "game", pace: "game",
+    "module-gain": "game", "frame-health": "game", slope: "game", pace: "game", melee: "game",
   };
   const given = process.argv.slice(2);
   for (let i = 0; i < given.length; i += 2) {
@@ -161,6 +162,9 @@ function playRun(seed, options) {
       standFresh: 0,
       cells: new Set(),
       edgesLit: [0, 0, 0, 0],
+      inReach: 0,
+      inReachTicks: 0,
+      mostInReach: 0,
       switches: 0,
       shots: {},
       kills: 0,
@@ -291,6 +295,11 @@ function playRun(seed, options) {
     current.standFresh += fresh.has(key) ? 1 : 0;
     current.cells.add(key);
     current.edgesLit[["left", "right", "behind"].filter((side) => state.edges[side].level > 0).length] += 1;
+    // Melee chassis close enough to begin a strike, counted while any is.
+    const inReach = state.enemies.filter((enemy) => !enemy.ranged && !enemy.boss && Math.hypot(enemy.x - player.x, enemy.y - player.y) <= enemy.attackRange + 0.14).length;
+    current.inReach += inReach;
+    current.inReachTicks += inReach ? 1 : 0;
+    current.mostInReach = Math.max(current.mostInReach, inReach);
     if (state.activeWeaponId !== weaponHeld) {
       current.switches += weaponHeld === null ? 0 : 1;
       weaponHeld = state.activeWeaponId;
@@ -452,6 +461,8 @@ function summarise(runs, maxWave) {
         killStand: shares(sumOf((record) => record.killStandZone)),
       },
       edgesLit: [0, 1, 2, 3].map((at) => sum((record) => record.edgesLit[at]) / ticks),
+      inReach: sum((record) => record.inReach) / Math.max(1, sum((record) => record.inReachTicks)),
+      mostInReach: mean(entered.map((record) => record.mostInReach)),
       killRange: sum((record) => record.killRange) / kills,
       switches: mean(entered.map((record) => record.switches)),
       shots: shares(sumOf((record) => record.shots)),
@@ -575,8 +586,8 @@ function report(label, options, summary) {
     "Out of view is the share of damage from hostiles (strikes and shots) that came from outside the view; unmarked is the share that also had no edge mark lit on that side.",
     "",
     ...table(
-      ["Wave", "Damage taken", "By kind", "By source", "Out of view", "Out of view and unmarked", "Out of view, by source", "Edge marks lit: 0 / 1 / 2 / 3"],
-      rows.map((row) => [row.wave, fixed(row.hurt, 0), tallyLine(row.hurtKind), tallyLine(row.hurtBy, 5), percent(row.unseen), percent(row.unmarked), tallyLine(row.unseenBy, 4), row.edgesLit.map(percent).join(" / ")]),
+      ["Wave", "Damage taken", "By kind", "By source", "Out of view", "Out of view and unmarked", "Out of view, by source", "Edge marks lit: 0 / 1 / 2 / 3", "Melee in reach: while any / most in the wave (mean)"],
+      rows.map((row) => [row.wave, fixed(row.hurt, 0), tallyLine(row.hurtKind), tallyLine(row.hurtBy, 5), percent(row.unseen), percent(row.unmarked), tallyLine(row.unseenBy, 4), row.edgesLit.map(percent).join(" / "), `${fixed(row.inReach)} / ${fixed(row.mostInReach)}`]),
     ),
     "## Pace",
     "",
@@ -628,6 +639,12 @@ if (options.pace !== "game") {
   for (const each of options.pace.split(",")) {
     const [chassis, share] = each.split("=");
     TUNE.pace[chassis] = Number(share);
+  }
+}
+if (options.melee !== "game") {
+  for (const each of options.melee.split(",")) {
+    const [lever, share] = each.split("=");
+    TUNE.melee[lever] = Number(share);
   }
 }
 if (options.slope !== "game") {

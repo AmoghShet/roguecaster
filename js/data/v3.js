@@ -810,7 +810,14 @@
   //   pace         a chassis's speed over the ground, as a share of the first game's. The Brute
   //                is a heavy thing and walks as one (render/rigs/brute.js): at the first
   //                game's speed its legs had to hurry.
-  const TUNE = { moduleGain: 1.35, frameHealth: 10, slope: { fromWave: 5, healthPerWave: 0.12, damagePerWave: 0.07 }, pace: { brute: 0.8 } };
+  //   melee        `stop`: where a chassis that walks up to the frame stops, as a share of its
+  //                reach (the first game's is 0.9). `apart`: how near two such chassis may stand,
+  //                as a share of their two bodies (the first game's is 0.84). At the first game's
+  //                they stand inside each other's drawn width by a third of it.
+  const TUNE = {
+    moduleGain: 1.35, frameHealth: 10, slope: { fromWave: 5, healthPerWave: 0.12, damagePerWave: 0.07 }, pace: { brute: 0.8 },
+    melee: { stop: 1, apart: 1 },
+  };
   // A module whose gain is not TUNE.moduleGain. The Piercing Chamber's is a whole number of
   // hostiles, so it is doubled or it is nothing.
   const MODULE_GAINS = { piercing: 2 };
