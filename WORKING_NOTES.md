@@ -3769,3 +3769,24 @@ Owner asked for brainstorms only on the reviewer's two complaints. Facts gathere
 **Map shows the landing.** `ui/minimap.js:342`: outlines of `state.arriving.hostiles` are drawn only where `sim.plotsHostileAt` (charted ground, or 3 or fewer hostiles in all). Cast-in is `ARRIVAL_RULES.castIn = 3` s; before it the muster holds the wave 8 s (`MUSTER_RULES`), from wave 1.
 
 **Run start as it is.** Start Run -> `beginRun` -> at once in the level with the HUD up -> muster 8 s ("Wave lands in", R calls it) -> cast-in 3 s -> the wave lands. So eleven seconds already pass before the first hostile exists: presentation can live inside them without delaying play.
+
+## 2026-12-30 02:42 — Research 23-27 in; POLISH_PLAN.md written for the owner to rule on (nothing built)
+
+**Reports (all five sessions on `claude-opus-5-5`, each checked: file exists, shape of report 14, only `research/` changed, nothing committed by them):**
+- `research/23-how-a-run-begins-and-ends.md` (59 sources): the waits exist (8 s muster, 3 s cast-in, 1.15 s after a clear), the beat at each cut does not. Ranked: death view turns to the killer and the hostiles keep moving; the death's break-up backwards at run start over 450 ms with control live; stop text false on repeat; say the death once; HUD returns as it failed; keep the restart at about a second; district name on entry (low).
+- `research/24-idle-and-ambient-motion.md` (55): heads sweep on a clock, not at the player; rest shows only 0.26-0.7 s between melee blows; median 10 furnace lights within 12 cells against a 12-light limit, nearest win. Ranked: light classes (ambient at most 4); heads look at the player; rest in parts that read + per-hostile frequency; weapon exertion; per-weapon rest; Archive; settings; weapon check.
+- `research/25-menus-and-interface-motion.md` (54): no refusal is answered; every screen exits in one frame; click arrives 96 ms late. Ranked: answer every press; afterglow; five sounds; screens leave in 0.08 s; deal refit cards inside the 450 ms lock; tokens; reduced motion; start screen power-on.
+- `research/26-what-gives-a-small-action-game-personality.md` (38): juice is for making the player feel powerful; personality is a point of view. Ranked: kill light for heavy kills only; first sighting once; marks last the wave; one attitude for words + name the killer; rare break variants; frame strain sound; one call per wave.
+- `research/27-field-of-view-and-melee-crowding.md` (75): 60 across is the narrowest default found (others 80-107); the lens, not the distance, overfills the picture (Scout 1.71 picture heights at 60, 1.29 at 75, 0.99 at 90). Ranked: slider 60-90 default 60; "in view" follows the lens; weapon lens and turning unchanged; stop at 1.0 x reach; separation 1.0 x radii; arrive round; heavy step-in.
+
+**Checked myself before using them:** `seenEnemyTypes = new Set()` at `sim/core.js:273`; the death's skip takes key repeats (`ui/death.js` `skip`, no `event.repeat` test); `packLights` sorts by distance and keeps 12; the Scout's `head.ry` is a sine of the clock; the skipped-refit line. Picture heights at 60/75/90 recomputed: 1.71 / 1.29 / 0.99.
+
+**Correction to the entry of 30 December ("Code traced for the five chosen changes"):** `damagePlayer` has 22 callers, not 23.
+
+**Plan:** `POLISH_PLAN.md` in the project root, sent to the owner with four pictures in `screenshots/polish-plan/` (untracked):
+- `1-field-of-view-60-75-90.jpg`, `2-melee-spacing-today-and-proposed.jpg` (shot with a dev-only addition to `dev/runs/lookdev.js`: `set=close`, `&across=<degrees>` forcing the lens by wrapping `renderer.setLens`, `&gap`, `&stop`), `3-run-start-today-and-proposed.png`, `4-melee-spacing-from-above.png` (drawn).
+- Items: R1-R5 (the owner's five), S1-S7 (seams), I1-I7 (idle and ambient), U1-U5 (interface), W1-W7 (world and voice); eight decisions D1-D8; five build steps.
+- Where I differ from a report or from my earlier word, said in the plan: default field of view 75, not the report's 60 (a new player never opens Settings); "seen" follows the picture (I leaned to a fixed cone on 30 December; report 27 changed it: the fixed cone is already wrong on wide screens, and an on-screen Shade at full speed reads as a bug); run start about 1.0 s, not the report's 0.45 (the owner asked for slow, and control is live); W1 (kill light on heavy kills) put to the owner as a decision because it is close to a brainstorm option they did not pick.
+- Not in the plan: the brainstorm options they did not pick; the review's four smaller notes (prompts mid-screen, power-up in the countdown, two Foundry tabs lit, Archive placeholders) are listed as noticed only.
+
+**State:** nothing in the game is changed by any of this. Local and unpushed since `351d1e8`: the start-facing fix (`99e589f`), notes, this plan, the dev capture addition. Waiting for the owner's rulings on D1-D8 before building.

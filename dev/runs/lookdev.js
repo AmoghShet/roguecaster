@@ -8,6 +8,10 @@
 //     set=player     the player's figure (the overhead view's), as it is played and close
 //     set=fight      one fight (&view=over: from overhead)
 //     set=walk       one hostile walking at the frame, 30 pictures a second (&only=<id>, &frames=<n>, &view=side|front|top)
+//     set=close      what stands at striking distance: a Scout and a Brute where each stops to strike, then
+//                    five Scouts round the front (&gap=<cells between them>, &stop=<cells from the frame>)
+//   &across=<degrees>: the first-person lens forced to that many degrees across on a 16:9 picture.
+//     The game has no such setting: this is for looking at one before it is built.
 //   &cost=<frames>: after each picture the same frame is drawn that many times over, each waited
 //     for, and the time one takes is put in the next picture's caption. Not under a virtual clock:
 //     it is for a real browser tab.
@@ -15,6 +19,11 @@ RCDEV.runs.lookdev = async function (api, params) {
   const { RC, sim, state } = api;
   const { renderer, scene } = RC.debug;
   const set = params.set || "hostiles";
+  if (params.across) {
+    const vertical = 2 * Math.atan(Math.tan((Number(params.across) * Math.PI) / 360) / (16 / 9));
+    const setLens = renderer.setLens;
+    renderer.setLens = (fov) => setLens(fov === undefined ? vertical : fov);
+  }
   const only = params.only ? params.only.split(",") : null;
   const gl = document.querySelector("canvas").getContext("webgl2");
   const pixel = new Uint8Array(4);
@@ -249,6 +258,23 @@ RCDEV.runs.lookdev = async function (api, params) {
     lens = lookFrom(at(-2.6, -1.5), 1.05, player, 0.6);
     api.pump(2);
     shot("player, from behind");
+    return;
+  }
+
+  if (set === "close") {
+    hostile("scout", 0.85, -0.25);
+    hostile("brute", 1.0, 0.45);
+    settle(200);
+    shot("a Scout and a Brute where each stops to strike");
+    state.enemies = [];
+    const gap = Number(params.gap || 0.37);
+    const stop = Number(params.stop || 0.88);
+    for (let k = -2; k <= 2; k += 1) {
+      const bearing = (k * gap) / stop;
+      hostile("scout", Math.cos(bearing) * stop, Math.sin(bearing) * stop);
+    }
+    settle(200);
+    shot(`five Scouts ${gap} apart, ${stop} from the frame`);
     return;
   }
 
