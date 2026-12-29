@@ -3790,3 +3790,15 @@ Owner asked for brainstorms only on the reviewer's two complaints. Facts gathere
 - Not in the plan: the brainstorm options they did not pick; the review's four smaller notes (prompts mid-screen, power-up in the countdown, two Foundry tabs lit, Archive placeholders) are listed as noticed only.
 
 **State:** nothing in the game is changed by any of this. Local and unpushed since `351d1e8`: the start-facing fix (`99e589f`), notes, this plan, the dev capture addition. Waiting for the owner's rulings on D1-D8 before building.
+
+## 2026-12-30 02:48 — Owner approves POLISH_PLAN.md and says to build it, thoroughly
+
+**Owner (verbatim):** "Everything sounds fine. It's just that when you now start implementing them, make sure you're very, very thorough. Like, for example, with the increase in FOV, all of our animations and all of our models should also look good and should survive scrutiny. Tiny little things like that. Or even when our startup assembly animation happens, it should be viewed both from the point of view of a new player experience as well as a repeat or returning player experience. Where if it's a roguelite, you're going to be starting runs a lot, so we can't have it be over long, but then we also don't want to like completely remove it because we want the first impression of the game to be nice, and we also want later on runs to also still have that character that is still in line with the lore and everything else we have established."
+
+**What that settles:** D1 to D8 go as I recommended (default view 75, slider 60 to 90; "seen" follows the picture; assemble-in start with a start-up sound; kill light on heavy kills only; a held key no longer skips the death; "New hostile sighted" once per save; the new sounds; rare breaks in, weapon check / start-screen power-on / per-wave call held, district name dropped).
+
+**What it adds (my reading):**
+- A wider view shows what the 60-degree picture hid (legs, feet, the floor under a hostile, the picture's stretched edges). Every chassis, every boss, the weapon, the arrival, the death and the Archive get looked at, at 75 and at 90, standing, walking and striking. Faults found are fixed, not listed.
+- The run start is two cases, not one length: a first run should make an impression; a restart must be short and still be the same thing in the game's own terms (the Relay casting the frame in). Both judged on film, and the restart by twenty in a row.
+
+**Order:** POLISH_PLAN.md section 9. Step 1 now: R1 to R5, S3, S4. Each item committed as it is built. Nothing pushed without the owner's word.
