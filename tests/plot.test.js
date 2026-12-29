@@ -167,7 +167,15 @@ const dark = (edges) => edges.left.level === 0 && edges.right.level === 0 && edg
   const far = state.enemies[0];
   check("a hostile on charted ground is plotted", sim.plotsHostileAt(near.x, near.y));
   check("one on ground not charted is not", !sim.isCharted(19, 5) && !sim.plotsHostileAt(far.x, far.y));
-  check("the same goes for where a hostile is being cast in", sim.plotsHostileAt(9.5, 5.5) && !sim.plotsHostileAt(17.5, 5.5));
+  state.arriving = { hostiles: [sim.createEnemy("scout", 17.5, 5.5, 1)], links: [], timer: 3, seconds: 3 };
+  check("a hostile being cast in is plotted where it will land, charted ground or not", !sim.isCharted(17, 5) && sim.plottedArrivals().length === 1 && sim.plottedArrivals()[0].x === 17.5 && sim.plottedArrivals()[0].shown === 1);
+  sim.landArrivals();
+  check("where it landed stays plotted, going out", sim.plottedArrivals().length === 1 && sim.plottedArrivals()[0].shown === 1);
+  state.time += PLOT_RULES.landed / 2;
+  check("half gone after half the time", close(sim.plottedArrivals()[0].shown, 0.5));
+  state.time += PLOT_RULES.landed;
+  check("and then it is gone", sim.plottedArrivals().length === 0);
+  state.enemies.pop();
   state.enemies = state.enemies.slice(0, PLOT_RULES.stragglers);
   check(`the last ${PLOT_RULES.stragglers} are plotted wherever they are`, state.enemies.every((hostile) => !sim.isCharted(Math.floor(hostile.x), Math.floor(hostile.y)) && sim.plotsHostileAt(hostile.x, hostile.y)));
   state.arriving = { hostiles: [sim.createEnemy("scout", 2.5, 5.5, 1)], links: [], timer: 5, seconds: 5 };

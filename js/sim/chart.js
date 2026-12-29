@@ -86,16 +86,35 @@
     return cellX >= 0 && cellY >= 0 && cellX < chart.width && cellY < chart.height && chart.cells[cellY * chart.width + cellX] === 1;
   };
 
-  // Whether the plot shows a hostile, or the outline of one being cast in, standing at x, y.
+  // Whether the plot shows a hostile standing at x, y.
   proto.plotsHostileAt = function (x, y) {
     const state = this.state;
     return state.enemies.length + state.arriving.hostiles.length <= PLOT_RULES.stragglers || this.isCharted(Math.floor(x), Math.floor(y));
   };
 
+  // What the plot shows of a wave arriving, charted ground or not: where each hostile is being
+  // cast in, and where each of the last to land came down, going out (`shown` from 1 to 0).
+  // state.landed: [{ x, y, color, until }].
+  proto.plottedArrivals = function () {
+    const state = this.state;
+    return [
+      ...state.arriving.hostiles.map(({ x, y, color }) => ({ x, y, color, shown: 1 })),
+      ...state.landed
+        .filter(({ until }) => until > state.time)
+        .map(({ x, y, color, until }) => ({ x, y, color, shown: (until - state.time) / PLOT_RULES.landed })),
+    ];
+  };
+
   RC.sim.wiring.push((sim) => {
     sim.state.chart = createChart();
+    sim.state.landed = [];
     sim.on("runReset", () => {
       sim.state.chart = createChart();
+      sim.state.landed = [];
+    });
+    sim.on("arrivalsLanded", ({ hostiles }) => {
+      const until = sim.state.time + PLOT_RULES.landed;
+      sim.state.landed = hostiles.map(({ x, y, color }) => ({ x, y, color, until }));
     });
     // An annex recast is ground the frame has not walked: the same doors, a new layout inside.
     sim.on("groundRecast", ({ cells }) => {

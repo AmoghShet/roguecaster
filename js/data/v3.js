@@ -149,10 +149,12 @@
   const ARRIVAL_RULES = { reach: 22, castIn: 3 };
   // The plot (the map). Ground is charted once the frame has walked within `reach` steps of it,
   // and stays charted for the descent; a recast annex is uncharted again. The plot draws only
-  // charted ground, and hostiles, landing outlines and hazards only where they stand on it. What
-  // invites the frame somewhere shows through: field tools, a killbox, doors just opened, the
-  // line to a Hunter. With `stragglers` hostiles or fewer left, they show wherever they are.
-  const PLOT_RULES = { reach: 4, stragglers: 3 };
+  // charted ground, and hostiles and hazards only where they stand on it. What invites the frame
+  // somewhere shows through: field tools, a killbox, doors just opened, the line to a Hunter, and
+  // a wave arriving: an outline where each hostile is being cast in, wherever that is, and for
+  // `landed` seconds after it lands. With `stragglers` hostiles or fewer left, they show wherever
+  // they are.
+  const PLOT_RULES = { reach: 4, stragglers: 3, landed: 2 };
   // The view's edge: a white mark at the left, right or bottom for a hostile out of view on that
   // side that is within `near` steps of the frame by the way it would walk (a wave being cast in
   // counts), or is winding up a strike with nothing between it and the frame. The mark is where

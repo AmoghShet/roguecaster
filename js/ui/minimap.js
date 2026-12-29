@@ -337,16 +337,16 @@
         ctx.setLineDash([]);
       }
 
-      // A wave being cast in shows as outlines where it will stand, on charted ground.
+      // A wave arriving shows as outlines where it will stand, through the fog, and where it
+      // landed for a moment after. One off the plot is drawn at the plot's edge on its side.
       ctx.lineWidth = 1;
-      for (const hostile of state.arriving.hostiles) {
-        if (!sim.plotsHostileAt(hostile.x, hostile.y)) {
-          continue;
-        }
-        ctx.strokeStyle = hostile.color;
-        square(px(hostile.x), py(hostile.y), 2.2);
+      for (const arrival of sim.plottedArrivals()) {
+        ctx.strokeStyle = arrival.color;
+        ctx.globalAlpha = arrival.shown;
+        square(px(clamp(arrival.x, originX + 0.5, originX + viewWidth - 0.5)), py(clamp(arrival.y, originY + 0.5, originY + viewHeight - 0.5)), 2.2);
         ctx.stroke();
       }
+      ctx.globalAlpha = 1;
 
       for (const enemy of state.enemies) {
         // The Hunter is always shown: its line ends on it.
