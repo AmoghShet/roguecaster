@@ -905,6 +905,10 @@
     giveUp(label) {
       return `Give up for ${label}`;
     },
+    // The first game says the next wave "is already moving", which the muster makes untrue.
+    skipped(nextWave) {
+      return `Refit skipped. Wave ${nextWave} is next.`;
+    },
     wagerTag: "Wager",
     wagerTake: "Take it",
     wagerTaken: "Taken",

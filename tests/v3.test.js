@@ -293,4 +293,45 @@ delete LICENCES.sample;
   check("a new descent has been hurt by nothing", sim.state.lastHurt === null);
 }
 
+// A first sighting is said once to a save; a skipped refit says what is true
+{
+  const { BANNERS } = RC.data.copy;
+  const storage = createStorage();
+  const heard = (sim) => {
+    const said = { banners: [], statuses: [] };
+    sim.on("banner", ({ text }) => said.banners.push(text));
+    sim.on("status", ({ text }) => said.statuses.push(text));
+    return said;
+  };
+  const first = createSim(11, storage);
+  const once = heard(first);
+  first.beginRun();
+  check("a save's first wave is a first sighting", once.banners.includes(BANNERS.waveNewHostile(1)) && once.statuses.some((text) => text.includes("First sighting: ")));
+  once.banners.length = 0;
+  once.statuses.length = 0;
+  first.beginRun();
+  check("its next descent's is not", !once.banners.includes(BANNERS.waveNewHostile(1)) && !once.statuses.some((text) => text.includes("First sighting")), once.banners.join(" | "));
+  const later = createSim(12, storage);
+  const again = heard(later);
+  later.beginRun();
+  check("nor is one after the page is loaded again", !again.banners.includes(BANNERS.waveNewHostile(1)) && !again.statuses.some((text) => text.includes("First sighting")));
+  const classic = createSim(11, createStorage());
+  classic.v3.classic = true;
+  const old = heard(classic);
+  classic.beginRun();
+  old.banners.length = 0;
+  classic.beginRun();
+  check("the first game says it every descent", old.banners.includes(BANNERS.waveNewHostile(1)));
+
+  for (const enemy of [...later.state.enemies]) {
+    later.applyAuxDamage(enemy, 1e6);
+  }
+  for (let guard = 0; guard < 400 && !later.state.awaitingBuffPick; guard += 1) {
+    later.step();
+  }
+  again.statuses.length = 0;
+  later.skipBuffDraft();
+  check("a skipped refit says the next wave is next, not that it is moving", again.statuses.includes(RC.data.v3.REFIT_COPY.skipped(2)) && RC.data.v3.REFIT_COPY.skipped(2) === "Refit skipped. Wave 2 is next.", again.statuses.join(" | "));
+}
+
 report("v3");

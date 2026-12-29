@@ -324,7 +324,8 @@
         return false;
       }
       state.seenEnemyTypes.add(type);
-      return true;
+      // V3: a chassis is a first sighting once to a save. v1 forgets what it met with each run.
+      return this.v3.classic || this.tell(`sighted:${type}`);
     });
     this.rebuildFlowField();
     this.showBanner(

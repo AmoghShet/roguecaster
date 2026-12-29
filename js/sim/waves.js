@@ -7,6 +7,7 @@
   const W = RC.data.waves;
   const M = RC.data.modules;
   const { STATUS } = RC.data.copy;
+  const { REFIT_COPY } = RC.data.v3;
   const { distance, normalizeAngle } = RC.core.math;
   const T = TUNING.waves;
 
@@ -354,6 +355,6 @@
     if (!state.awaitingBuffPick) {
       return;
     }
-    this.finishIntermission(STATUS.refitSkipped(state.wave + 1));
+    this.finishIntermission(this.v3.classic ? STATUS.refitSkipped(state.wave + 1) : REFIT_COPY.skipped(state.wave + 1));
   };
 })();
