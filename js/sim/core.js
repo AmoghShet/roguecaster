@@ -180,6 +180,11 @@
   proto.playSfx = function (soundId, options = {}, source = null) {
     this.emit("sfx", { soundId, options, source: source ? { x: source.x, y: source.y } : null });
   };
+  // A menu's answer to a press. V3 has a sound for each kind of answer (data/v3.js SOUNDS); v1
+  // has one click for all of them.
+  proto.playMenuSfx = function (soundId) {
+    this.playSfx(this.v3.classic ? "moduleSelect" : soundId);
+  };
   proto.showBanner = function (text) {
     this.emit("banner", { text });
   };

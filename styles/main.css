@@ -37,6 +37,34 @@
      a third the height of a desk screen's and held little further away. */
   --read-em: max(var(--stage-em), 11.5px);
   --bw: max(2px, 0.1em);
+  /* How the interface moves: short, in hard steps, nothing eased. Each is a duration and its
+     steps, named here once and used by every screen; the code reads the durations it needs
+     (js/ui/dom.js motionMs).
+       press    how long a press shows on its control
+       arrive   a plate coming on; the plates of one screen start --move-arrive-gap apart
+       leave    a screen dropping out over play
+       stamp    a readout that has changed, struck in
+       glow     a value a press has just changed, hot and settling
+       spent    marks spent falling away, once --move-spent-wait has passed
+       refuse   the jolt of a press that cannot do what it asks
+       fail     an instrument going dark, or coming on
+       attend   the slow blink of a lamp that points at something
+       wipe-*   a banner, the status line and a boss's bar drawn across */
+  --move-press: 0.08s;
+  --move-arrive: 0.14s steps(4);
+  --move-arrive-gap: 0.04s;
+  --move-leave: 0.08s steps(2);
+  --move-stamp: 0.2s steps(4);
+  --move-glow: 0.3s steps(3);
+  --move-spent: 0.3s steps(3);
+  --move-spent-wait: 0.15s;
+  --move-refuse: 0.15s step-end;
+  --move-fail: 0.42s steps(5);
+  --move-attend: 0.9s steps(2, jump-none);
+  --move-wipe-banner: 0.18s steps(9);
+  --move-wipe-banner-out: 0.16s steps(8);
+  --move-wipe-status: 0.22s steps(11);
+  --move-wipe-boss: 0.3s steps(14);
 }
 
 * {
@@ -466,7 +494,7 @@ body {
 }
 
 .strip-cell.stamp .readout {
-  animation: stamp 0.2s steps(4) both;
+  animation: stamp var(--move-stamp) both;
 }
 
 .wave-banner {
@@ -477,11 +505,11 @@ body {
 }
 
 .wave-banner.entering {
-  animation: wipe-in 0.18s steps(9) both;
+  animation: wipe-in var(--move-wipe-banner) both;
 }
 
 .wave-banner.leaving {
-  animation: wipe-out 0.16s steps(8) both;
+  animation: wipe-out var(--move-wipe-banner-out) both;
 }
 
 .banner-plate {
@@ -556,7 +584,7 @@ body {
 }
 
 .callout.entering {
-  animation: wipe-in 0.22s steps(11) both;
+  animation: wipe-in var(--move-wipe-status) both;
 }
 
 .callout.leaving {
@@ -1224,23 +1252,46 @@ html[data-input="touch"] .belt-keys {
 }
 
 .console.arriving > * {
-  animation: clamp-in 0.14s steps(4) both;
+  animation: clamp-in var(--move-arrive) both;
 }
 
 .console.arriving > :nth-child(2) {
-  animation-delay: 0.04s;
+  animation-delay: var(--move-arrive-gap);
 }
 
 .console.arriving > :nth-child(3) {
-  animation-delay: 0.08s;
+  animation-delay: calc(var(--move-arrive-gap) * 2);
+}
+
+/* The start screen powers on, the first time the page shows it (js/ui/overlay.js): its plates
+   come on one after another the way the frame's instruments do (instrument-in), the last of
+   them whole within 0.6 s. They are only faded: nothing is moved or kept from a press. */
+.overlay[data-power] :is(.console-head, .button-column button, .fine-print, .record-strip, .corner-gear) {
+  animation: instrument-in var(--move-fail) both;
+}
+
+.overlay[data-power] .button-column button {
+  animation-delay: 0.06s;
+}
+
+.overlay[data-power] .button-column button:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.overlay[data-power] .button-column button:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+.overlay[data-power] :is(.button-column button:nth-child(n + 4), .fine-print, .record-strip, .corner-gear) {
+  animation-delay: 0.18s;
 }
 
 /* The refit's cards are dealt one after another, inside the moment in which the screen takes
    no press (js/ui/nav.js), so the deal costs the player no time. They come up in place: a
    button moved by a transform slips from under a press (dev/audit.sh looks for one). */
 .console.arriving .offer-card {
-  animation: dealt 0.14s steps(4) both;
-  animation-delay: 0.08s;
+  --dealt: calc(var(--move-arrive-gap) * 2);
+  animation: dealt var(--move-arrive) var(--dealt) both;
 }
 
 @keyframes dealt {
@@ -1250,11 +1301,18 @@ html[data-input="touch"] .belt-keys {
 }
 
 .console.arriving .offer-card:nth-child(2) {
-  animation-delay: 0.12s;
+  --dealt: calc(var(--move-arrive-gap) * 3);
 }
 
 .console.arriving .offer-card:nth-child(n + 3) {
-  animation-delay: 0.16s;
+  --dealt: calc(var(--move-arrive-gap) * 4);
+}
+
+/* A card pressed in that moment is refused (.refused, below) while its deal runs on. */
+.console.arriving .offer-card.refused {
+  animation:
+    dealt var(--move-arrive) var(--dealt) both,
+    refused var(--move-refuse);
 }
 
 /* Until a press counts, the cursor is not lit. */
@@ -1276,7 +1334,7 @@ html:not([data-portrait]) .overlay.hidden.leaving {
 }
 
 .overlay.leaving .console {
-  animation: clamp-out 0.08s steps(2) both;
+  animation: clamp-out var(--move-leave) both;
 }
 
 @keyframes clamp-out {
@@ -1527,20 +1585,76 @@ html:not([data-portrait]) .overlay.hidden.leaving {
   box-shadow: 0 0 0 1px var(--ember-deep);
 }
 
-.overlay button:active:not(:disabled) {
+/* A press shows at once on what was pressed, whatever pressed it: the plate dips and its lamp
+   runs hot (js/ui/nav.js holds .pressed for a moment; :active covers a pointer held down). What
+   cannot do what it says does not dip: it is refused, below. */
+.overlay button:active:not(:disabled, [aria-disabled="true"]),
+.overlay button.pressed:not([aria-disabled="true"]) {
   transform: translateY(1px);
 }
 
-.overlay button:disabled {
+.overlay button:active:not(:disabled, [aria-disabled="true"]) .lamp,
+.overlay button.pressed:not([aria-disabled="true"]) .lamp {
+  background: #fff6ea;
+}
+
+/* What cannot be chosen: a readout shaped like a control (disabled), or a control that cannot do
+   what it says yet (aria-disabled: something that cannot be paid for, or is still sealed). Both
+   look dead. The second can still be pressed, and is refused. */
+.overlay button:is(:disabled, [aria-disabled="true"]) {
   --plate-fill: linear-gradient(rgba(9, 7, 11, 0.72), rgba(9, 7, 11, 0.72));
   color: var(--bone-faint);
   cursor: default;
 }
 
-.overlay button:disabled::before {
+.overlay button:is(:disabled, [aria-disabled="true"])::before {
   background:
     var(--plate-fill),
     var(--tile-grate) 0 0 / 0.8em 0.8em;
+}
+
+/* The cursor on it: the edge is lit, so that the cursor can be found, over a fill and words that
+   stay dead. */
+.overlay button[aria-disabled="true"][data-cursor]:not(html[data-input="touch"] .head-back) {
+  --plate-fill: linear-gradient(rgba(9, 7, 11, 0.72), rgba(9, 7, 11, 0.72));
+  color: var(--bone-dim);
+}
+
+/* A press that cannot do what it asks (js/ui/overlay.js): the control jolts aside and back in
+   three steps, and for as long as that takes its words show furnace red. `translate`, not
+   `transform`: a press's own dip is a transform, and a button placed by one slips from under
+   the pointer (dev/audit.sh). */
+.overlay button.refused {
+  animation: refused var(--move-refuse);
+}
+
+/* --lit: what is lit of a settings bar pressed past its end is furnace red with the words
+   (.setting-bar i.on reads it). Neither is named again after the first step, so both hold to
+   the end. */
+@keyframes refused {
+  0% {
+    translate: 0.25em 0;
+    color: var(--furnace);
+    --lit: var(--furnace);
+  }
+  33% {
+    translate: -0.15em 0;
+  }
+  66% {
+    translate: 0 0;
+  }
+}
+
+/* A value a press has just changed is written at once and shown hot, settling in three steps
+   (js/ui/overlay.js): the brightness is the hot copy, and nothing is drawn over the value. */
+.glow {
+  animation: glow var(--move-glow) both;
+}
+
+@keyframes glow {
+  from {
+    filter: brightness(2.4) saturate(0.5);
+  }
 }
 
 .button-column {
@@ -1854,6 +1968,44 @@ html:not([data-portrait]) .overlay.hidden.leaving {
   font-size: 0.8em;
 }
 
+/* Marks spent: the amount, dim, beside the total it came off. It stands a moment and then falls
+   away in three steps (js/ui/overlay.js). Out of the flow: the head keeps its size. The total's
+   box is no wider than the total, so that the amount stands next to it. */
+.bay-value {
+  position: relative;
+  width: fit-content;
+  margin-left: auto;
+}
+
+.spent {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(100% + 0.9em);
+  display: flex;
+  align-items: center;
+  font-size: 0.62em;
+  color: var(--bone-dim);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.spent.falling {
+  animation: spent var(--move-spent) var(--move-spent-wait) both;
+}
+
+@keyframes spent {
+  from {
+    opacity: 0.85;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 1.2em;
+  }
+}
+
 .bay-head + .glyphs {
   margin-bottom: 0.55em;
 }
@@ -1925,7 +2077,7 @@ html:not([data-portrait]) .overlay.hidden.leaving {
 .overlay .shop-tab.unseen .lamp {
   background: var(--ember-hot);
   box-shadow: 0 0 0 1px var(--ember-deep);
-  animation: blink 0.9s steps(2, jump-none) infinite;
+  animation: blink var(--move-attend) infinite;
 }
 
 .overlay button.due {
@@ -1958,9 +2110,6 @@ html:not([data-portrait]) .overlay.hidden.leaving {
   padding: 0.62em 0.7em 0.62em 1.2em;
 }
 
-.shop-row.stamped {
-  animation: stamp-row 0.24s steps(4) both;
-}
 
 .pips {
   display: flex;
@@ -2411,7 +2560,7 @@ div.refit-socket {
 }
 
 .setting-bar i.on {
-  background: linear-gradient(#ffa858, #ee7628);
+  background: var(--lit, linear-gradient(#ffa858, #ee7628));
 }
 
 /* A phone on its side is short: seven rows stand closer and lower. */
@@ -2678,17 +2827,6 @@ div.refit-socket {
   }
 }
 
-@keyframes stamp-row {
-  from {
-    transform: translateX(0.5em);
-    opacity: 0.4;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
 @keyframes blink {
   50% {
     opacity: 0.4;
@@ -2900,7 +3038,7 @@ html[data-input="touch"]:not([data-portrait]) .boss-bar {
 }
 
 .boss-bar.entering {
-  animation: wipe-in 0.3s steps(14) both;
+  animation: wipe-in var(--move-wipe-boss) both;
 }
 
 .boss-bar .label {
@@ -2987,7 +3125,7 @@ html[data-input="touch"]:not([data-portrait]) .boss-bar {
 /* The frame's instruments fail one after another while it dies, and stay dark behind the
    game-over screen. The clock is js/ui/death.js. */
 .stage[data-dead] :is(.hud > *, .relay-plot) {
-  animation: instrument-out 0.42s steps(5) both;
+  animation: instrument-out var(--move-fail) both;
 }
 
 .stage[data-dead] .hud > :nth-child(2n) {
@@ -3022,7 +3160,7 @@ html[data-input="touch"]:not([data-portrait]) .boss-bar {
 /* The frame cast in as a descent begins (js/ui/death.js): its instruments come on one after
    another, the way they fail. In full on the first descent, briefly on every one after. */
 .stage[data-cast] :is(.hud > *, .relay-plot) {
-  animation: instrument-in 0.42s steps(5) both;
+  animation: instrument-in var(--move-fail) both;
   animation-delay: 0.3s;
 }
 

@@ -39,12 +39,16 @@
     of: {
       rifleShot: "guns", shotgunShot: "guns", meleeSwing: "guns", swapWeapon: "guns", lanceCharge: "guns", lanceShot: "guns",
       mortarShot: "guns", mortarLand: "guns", grenadeThrow: "guns", fragBurst: "guns", shockBurst: "guns", katanaBreak: "guns",
-      playerHurt: "body", footstep: "body", frameDeath: "body", frameDerez: "body", frameCast: "body", frameCastShort: "body",
+      playerHurt: "body", footstep: "body", frameDeath: "body", frameDerez: "body", frameCast: "body", frameCastShort: "body", frameStrain1: "body", frameStrain2: "body", frameStrain3: "body",
       sighterAim: "threats", sighterShot: "threats", ramPlant: "threats", ramRun: "threats", ringThrow: "threats", ringClose: "threats",
       ringPress: "threats", shadeStir: "threats", hunterAlert: "threats",
       windUpBrute: "threats", windUpBulwark: "threats", windUpSkulker: "threats", windUpShade: "threats",
     },
     trim: { rifleShot: 5.6, sighterAim: 2, ramPlant: 1, ringThrow: 2, shadeStir: 7 },
+    // A blow of `from` of the frame's full health or more, short of the one that breaks it, is
+    // heard in the frame's own body: one of `takes`, never the same one twice running, and no
+    // more often than every `gap` seconds.
+    strain: { from: 0.15, gap: 3, takes: ["frameStrain1", "frameStrain2", "frameStrain3"] },
     tells: { sounds: ["sighterAim", "ramPlant", "ringThrow", "shadeStir"], floor: 0.7, cutoff: 5000, crowd: -2 },
     duck: {
       warning: { guns: -3, music: -4 },
@@ -104,7 +108,7 @@
     }
     const mixed = [
       ...Object.keys(MIX.of), ...Object.keys(MIX.trim), ...MIX.tells.sounds, MIX.duck.stir.sound, MIX.duck.hurt.sound,
-      ...Object.values(MIX.windUps.of).map((windUp) => windUp.sound),
+      ...Object.values(MIX.windUps.of).map((windUp) => windUp.sound), ...MIX.strain.takes,
     ];
     for (const soundId of mixed) {
       if (!library[soundId]) {
@@ -507,6 +511,20 @@
       }
     });
     window.addEventListener("pageshow", returned);
+    let strainedAt = -Infinity;
+    let strainTake = 0;
+    sim.on("playerDamaged", ({ amount }) => {
+      const { player, time } = sim.state;
+      if (player.health <= 0 || amount < player.maxHealth * MIX.strain.from || time - strainedAt < MIX.strain.gap) {
+        return;
+      }
+      strainedAt = time;
+      strainTake = (strainTake + 1 + Math.floor(Math.random() * (MIX.strain.takes.length - 1))) % MIX.strain.takes.length;
+      playSfx(MIX.strain.takes[strainTake]);
+    });
+    sim.on("runReset", () => {
+      strainedAt = -Infinity;
+    });
     sim.on("frameCast", ({ kind }) => {
       playSfx(kind === "first" ? "frameCast" : "frameCastShort");
     });

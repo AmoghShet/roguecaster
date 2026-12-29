@@ -152,6 +152,109 @@ function frameCast(seconds, rate) {
   }, rate);
 }
 
+// The menus' own sounds. Each is at its loudest on its first samples, so a press is heard as it
+// is made: the first game's click, which they take the place of, swells for a tenth of a second.
+// Nothing in them rises, and none rings: a rising or a ringing sound would praise the press.
+// What is low in them is driven hard enough to be heard in its overtones on a phone's speaker,
+// which carries little under 300 Hz.
+// A tick is a snap of noise and a short tone of `pitch`, with a share `body` of the octave under.
+function uiTick(t, noise, state, pitch, long, body) {
+  state.held += (noise() - state.held) * 0.55;
+  const snap = state.held * Math.exp(-t / 0.004);
+  const tone = Math.sin(2 * Math.PI * pitch * t) * Math.exp(-t / (long * 0.35));
+  const under = Math.sin(Math.PI * pitch * t) * Math.exp(-t / (long * 0.5)) * body;
+  return snap * 0.9 + tone * 0.6 + under;
+}
+
+// The cursor stepping from one control to the next: the least of them, a dry tick.
+function uiMove() {
+  const noise = createNoise(449);
+  const state = { held: 0 };
+  return render(0.035, (t) => uiTick(t, noise, state, 1240, 0.02, 0));
+}
+
+function uiConfirm() {
+  const noise = createNoise(457);
+  const state = { held: 0 };
+  return render(0.07, (t) => uiTick(t, noise, state, 880, 0.05, 0.3));
+}
+
+// Lower and shorter than a confirm: a step back, not a choice.
+function uiBack() {
+  const noise = createNoise(461);
+  const state = { held: 0 };
+  return render(0.06, (t) => uiTick(t, noise, state, 520, 0.04, 0.2));
+}
+
+// The confirm, then a heavy low stamp 60 ms after it: a thump that drops, and the clack of the
+// die meeting the plate, which is the part of it a phone's speaker plays.
+function uiPurchase() {
+  const noise = createNoise(463);
+  const state = { held: 0 };
+  let phase = 0;
+  let clack = 0;
+  return render(0.3, (t) => {
+    let out = uiTick(t, noise, state, 880, 0.05, 0.3) * 0.7;
+    const since = t - 0.06;
+    if (since >= 0) {
+      phase += (2 * Math.PI * (84 + 40 * Math.exp(-since / 0.025))) / RATE;
+      clack += (noise() - clack) * 0.2;
+      out += Math.tanh(Math.sin(phase) * 3.2) * Math.exp(-since / 0.07) * 0.8 + clack * Math.exp(-since / 0.03) * 1.4;
+    }
+    return out;
+  });
+}
+
+// A press that cannot do what it asks: two dull knocks, close together, under the confirm's
+// pitch and shorter than the confirm's ring.
+function uiRefuse() {
+  const noise = createNoise(467);
+  let held = 0;
+  return render(0.11, (t) => {
+    let out = 0;
+    for (const at of [0, 0.05]) {
+      const since = t - at;
+      if (since >= 0) {
+        held += (noise() - held) * 0.25;
+        out += (Math.tanh(Math.sin(2 * Math.PI * 233 * since) * 4) * 0.6 + held * 0.8) * Math.exp(-since / 0.016);
+      }
+    }
+    return out;
+  });
+}
+
+// The frame's own body under a heavy blow: metal taking a load and settling. It is a hostile's
+// wind-up turned about, so that it is never taken for one: where a wind-up climbs, tightens,
+// catches quicker and quicker and ends on a blow, this is loudest as the blow lands and then
+// falls in pitch, slackens and catches slower and slower until it is gone. Three takes, so
+// that two blows close together are not the same sound twice.
+//   long        how long it lasts, in seconds
+//   high, fall  its pitch as the blow lands, and how far that falls, in Hz
+//   grit        where its creak sits, in Hz: the part of it a phone's speaker can play
+//   teeth       how many times a second the creak catches, at the start and at the end
+function frameStrain({ seed, long, high, fall, grit, teeth }) {
+  const noise = createNoise(seed);
+  const pole = (hz) => 1 - Math.exp((-2 * Math.PI * hz) / RATE);
+  const above = pole(grit * 1.5);
+  const below = pole(grit * 0.6);
+  let phase = 0;
+  let caught = 0;
+  let upper = 0;
+  let lower = 0;
+  return render(long, (t) => {
+    const k = t / long;
+    const raw = noise();
+    upper += (raw - upper) * above;
+    lower += (upper - lower) * below;
+    const creak = (upper - lower) * 3;
+    phase += (2 * Math.PI * (high - fall * k)) / RATE;
+    caught += (teeth[0] + (teeth[1] - teeth[0]) * k) / RATE;
+    const bite = Math.exp(-((caught % 1) / 0.22));
+    const groan = Math.tanh(Math.sin(phase) * 3) * (0.45 + 0.55 * bite) * 0.7;
+    return (groan + creak * bite * 1.3) * Math.min(1, t / 0.004) * (1 - k) ** 1.6;
+  });
+}
+
 // The lance winding up: a whine that climbs and tightens over the wind-up, with a low hum under
 // it. Its length is the wind-up's, so the shot's crack lands on its last sample.
 function lanceCharge() {
@@ -851,6 +954,14 @@ writeWav("mortar_land.wav", mortarLand(), 0.8);
 writeWav("grenade_throw.wav", grenadeThrow(), 0.5);
 writeWav("frame_cast.wav", frameCast(0.95, 22050), 0.8, 22050);
 writeWav("frame_cast_short.wav", frameCast(0.55, 22050), 0.8, 22050);
+writeWav("ui_move.wav", uiMove(), 0.8);
+writeWav("ui_confirm.wav", uiConfirm(), 0.8);
+writeWav("ui_back.wav", uiBack(), 0.8);
+writeWav("ui_purchase.wav", uiPurchase(), 0.85);
+writeWav("ui_refuse.wav", uiRefuse(), 0.8);
+writeWav("frame_strain_1.wav", frameStrain({ seed: 479, long: 0.34, high: 124, fall: 46, grit: 760, teeth: [34, 9] }), 0.8);
+writeWav("frame_strain_2.wav", frameStrain({ seed: 487, long: 0.28, high: 140, fall: 58, grit: 940, teeth: [40, 12] }), 0.8);
+writeWav("frame_strain_3.wav", frameStrain({ seed: 491, long: 0.4, high: 108, fall: 36, grit: 620, teeth: [28, 7] }), 0.8);
 writeWav("frag_burst.wav", fragBurst());
 writeWav("shock_burst.wav", shockBurst(), 0.8);
 writeWav("katana_break.wav", katanaBreak(), 0.8);

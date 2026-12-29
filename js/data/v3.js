@@ -1520,6 +1520,10 @@
     bought(label) {
       return `${label} stamped. The Relay may issue it on later descents.`;
     },
+    // The marks a purchase took, shown falling away under the total.
+    spent(marks) {
+      return `\u2212${marks}`;
+    },
   };
 
   // The Archive's V3 cards. An entry with a record shows as an outline until the player has met it.
@@ -1585,6 +1589,18 @@
     frameDerez: { src: "assets/audio/v3/frame_derez.wav", volume: 0.5, poolSize: 1, pitch: 0 },
     frameCast: { src: "assets/audio/v3/frame_cast.wav", volume: 0.42, poolSize: 1, pitch: 0 },
     frameCastShort: { src: "assets/audio/v3/frame_cast_short.wav", volume: 0.32, poolSize: 1, pitch: 0 },
+    // The frame's own body under a heavy blow, in three takes (js/audio/audio.js, MIX.strain).
+    frameStrain1: { src: "assets/audio/v3/frame_strain_1.wav", volume: 0.6, poolSize: 1, pitch: 0.04 },
+    frameStrain2: { src: "assets/audio/v3/frame_strain_2.wav", volume: 0.6, poolSize: 1, pitch: 0.04 },
+    frameStrain3: { src: "assets/audio/v3/frame_strain_3.wav", volume: 0.6, poolSize: 1, pitch: 0.04 },
+    // The menus' own, one for each kind of answer: the cursor moved by a key or a stick, a
+    // choice made, a step back, something bought, a press that cannot do what it asks. The
+    // refusal is the quietest of the four a press can make.
+    uiMove: { src: "assets/audio/v3/ui_move.wav", volume: 0.3, poolSize: 3, pitch: 0.03, cooldownMs: 45 },
+    uiConfirm: { src: "assets/audio/v3/ui_confirm.wav", volume: 0.4, poolSize: 3, pitch: 0.02, cooldownMs: 30 },
+    uiBack: { src: "assets/audio/v3/ui_back.wav", volume: 0.34, poolSize: 2, pitch: 0.02, cooldownMs: 30 },
+    uiPurchase: { src: "assets/audio/v3/ui_purchase.wav", volume: 0.38, poolSize: 2, pitch: 0 },
+    uiRefuse: { src: "assets/audio/v3/ui_refuse.wav", volume: 0.24, poolSize: 2, pitch: 0, cooldownMs: 120 },
     lanceCharge: { src: "assets/audio/v3/lance_charge.wav", volume: 0.42, poolSize: 2, pitch: 0.02 },
     lanceShot: { src: "assets/audio/v3/lance_shot.wav", volume: 0.62, poolSize: 2, pitch: 0.03 },
     mortarShot: { src: "assets/audio/v3/mortar_shot.wav", volume: 0.6, poolSize: 2, pitch: 0.04 },

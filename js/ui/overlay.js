@@ -13,7 +13,7 @@
   const { TEMPER_STEP } = RC.data.modules;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
   const { getRunBuffDisplayName, getRunBuffScale, getRunBuffOutputScale, getSlotPowerLabel, formatPercent } = RC.data.modules;
-  const { requireElement, escapeHtml, replay } = RC.ui.dom;
+  const { requireElement, escapeHtml, replay, motionMs } = RC.ui.dom;
 
   // menu: title and breakers over the idle cast-site. compact: one stacked console.
   // wide: head, bay and control rail across the whole stage.
@@ -146,7 +146,7 @@
               FOUNDRY.label,
               escapeHtml(FOUNDRY.title),
               FOUNDRY.pointsLabel,
-              `<b class="mark"></b><span id="shopPoints">0</span>`,
+              `<b class="mark"></b><span id="shopPoints">0</span><span class="spent" id="shopSpent" aria-hidden="true"></span>`,
             )}
             <div class="shop-list" id="shopList"></div>
           </div>
@@ -248,6 +248,7 @@
     const contentNode = requireElement("overlayContent");
     const recordNode = requireElement("startRecord");
     const shopPoints = requireElement("shopPoints");
+    const shopSpent = requireElement("shopSpent");
     const shopList = requireElement("shopList");
     const slottedBuffsNode = requireElement("slottedBuffs");
     const buffOffersNode = requireElement("buffOffers");
@@ -255,20 +256,56 @@
     const sections = Object.fromEntries(
       Object.entries(SECTION_BY_MODE).map(([mode, id]) => [mode, requireElement(id)]),
     );
-    const nav = RC.ui.createNav(root, sim, (row, direction) => changeSetting(row.dataset.setting, settings.position(row.dataset.setting) + direction));
+    // A press that cannot do what it asks is answered: the control jolts (styles: .refused), and
+    // it is heard. One that only came too soon, before the screen takes presses, jolts and is
+    // not heard: a shot still being fired as a refit comes up would knock at every refit.
+    function refuse(control, heard) {
+      replay(control, "refused");
+      if (heard) {
+        sim.playSfx("uiRefuse");
+      }
+    }
+    const nav = RC.ui.createNav(
+      root,
+      sim,
+      (row, direction, held) => {
+        const id = row.dataset.setting;
+        const next = settings.position(id) + direction;
+        if (next < 0 || next > settings.definitions.find((each) => each.id === id).steps) {
+          // The end of the bar. A key held down against it knocks once, not at every repeat.
+          if (!held) {
+            refuse(row, true);
+          }
+        } else if (!changeSetting(id, next)) {
+          sim.playSfx("uiMove");
+        }
+      },
+      (control) => refuse(control, false),
+    );
     const archive = RC.ui.createArchive(root, showcase, () => nav.sync("wiki"), (record) => sim.hasRecord(record), (id) => sim.hasLicence(id));
     let shownMode = null;
+    // The page's first screen, the start screen, powers on: its plates come on one after another
+    // as the frame's instruments do (styles: .overlay[data-power]), with presses counting
+    // throughout, and any press ends it. Once: every later arrival there is the ordinary one.
+    const POWER_MS = 650;
+    let powered = false;
+    function endPower() {
+      delete root.dataset.power;
+    }
     // A screen that closes into play is hidden at once, as far as anything that asks is told,
-    // and is drawn leaving over the play for this long, in milliseconds (styles:
-    // .overlay.leaving); it takes no press. Play is the player's from the press that closed it.
+    // and is drawn leaving over the play for this long (styles: .overlay.leaving, --move-leave);
+    // it takes no press. Play is the player's from the press that closed it.
     // Between two screens nothing leaves: the next one arrives at once.
-    const LEAVE_MS = 80;
+    const leaveMs = motionMs("leave");
     let leaving = 0;
     function endLeaving() {
       clearTimeout(leaving);
       root.classList.remove("leaving");
     }
-    let shopLevels = null;
+    // What the Foundry last drew: the shelf, the marks, and each row's lit pips and level by
+    // key; null until it has drawn once. A press that changes one of them has it drawn hot as it
+    // is redrawn (styles: .glow), and marks spent fall away under the total (.spent).
+    let shopShown = null;
     let shelf = FOUNDRY_SHELVES[0].id;
     // The Controls screen's set in view: "own" (the device's keys or touch) or "pad".
     let controlSet = "own";
@@ -481,29 +518,28 @@
 
     // The Foundry shows one shelf at a time. `home` hands the cursor to the first row that can be
     // acted on.
-    function shopRow({ pips, name, description, level, button, accent = "", classes = "" }) {
+    // key: what the row is, for telling what a press changed on it. pips: [lit, of].
+    function shopRow({ key, pips: [lit, of], name, description, level, button, accent = "", classes = "" }) {
+      const pips = Array.from({ length: of }, (_, index) => `<i${index < lit ? ' class="on"' : ""} data-value="${escapeHtml(key)}:pip:${index}"></i>`).join("");
       return `<article class="shop-row plate inset spined${classes}"${accent}>
         <div class="pips">${pips}</div>
         <div class="shop-copy">
           <p class="shop-name">${escapeHtml(name)}</p>
           <p class="shop-desc">${escapeHtml(description)}</p>
         </div>
-        <p class="shop-level">${escapeHtml(level)}</p>
+        <p class="shop-level" data-value="${escapeHtml(key)}:level">${escapeHtml(level)}</p>
         ${button}
       </article>`;
     }
 
     function calibrationRows(home) {
       const state = sim.state;
-      const levels = {};
-      const rows = Object.entries(PERMANENT_UPGRADES).map(([id, upgrade]) => {
+      return Object.entries(PERMANENT_UPGRADES).map(([id, upgrade]) => {
         const level = state.persistentUpgrades[id] || 0;
         const cost = sim.getUpgradeCost(id);
         const isMaxed = cost === null;
         const canAfford = cost !== null && state.bankedPoints >= cost;
-        const stamped = shopLevels && level > shopLevels[id];
         const on = sim.isCalibrationOn(id);
-        levels[id] = level;
         // Bought at any level, it has a switch; while there is a level left to buy, a button for that.
         const toggle = level > 0
           ? `<button type="button" class="shop-buy shop-switch" data-calibration-toggle="${escapeHtml(id)}" aria-pressed="${on}">
@@ -512,21 +548,20 @@
           : "";
         const buy = isMaxed
           ? ""
-          : `<button type="button" class="shop-buy" data-upgrade-id="${escapeHtml(id)}"${home(canAfford)} ${canAfford ? "" : "disabled"}>
+          : `<button type="button" class="shop-buy" data-upgrade-id="${escapeHtml(id)}"${home(canAfford)} ${canAfford ? "" : 'aria-disabled="true"'}>
               <span>${escapeHtml(FOUNDRY.buy(cost))}</span><b class="mark"></b>
             </button>`;
         return shopRow({
-          pips: upgrade.costs.map((_, index) => `<i${index < level ? ' class="on"' : ""}></i>`).join(""),
+          key: id,
+          pips: [level, upgrade.costs.length],
           name: upgrade.label,
           description: upgrade.description,
           level: FOUNDRY.level(level, upgrade.costs.length),
           accent: upgrade.lane ? ` style="--accent:${RUN_BUFF_LANE_COLORS[upgrade.lane]};"` : "",
-          classes: `${isMaxed && on ? " maxed" : ""}${level > 0 && !on ? " switched-off" : ""}${stamped ? " stamped" : ""}`,
+          classes: `${isMaxed && on ? " maxed" : ""}${level > 0 && !on ? " switched-off" : ""}`,
           button: `<div class="shop-actions">${toggle}${buy}</div>`,
         });
       });
-      shopLevels = levels;
-      return rows;
     }
 
     // Licences are spread over three shelves; a licence names its own, and the rest are on Licenses.
@@ -539,7 +574,8 @@
         const canAfford = !owned && !need && sim.state.bankedPoints >= licence.cost;
         const lock = wave ? LICENCE_COPY.fromWave(wave) : need ? LICENCE_COPY.needs(LICENCES[need].label) : "";
         return shopRow({
-          pips: `<i${on ? ' class="on"' : ""}></i>`,
+          key: id,
+          pips: [on ? 1 : 0, 1],
           name: licence.label,
           description: lock ? `${licence.description} ${lock}` : licence.description,
           level: need ? SEAL_COPY.sealed : owned ? LICENCE_COPY.owned : "",
@@ -549,7 +585,7 @@
             ? `<button type="button" class="shop-buy shop-switch" data-licence-toggle="${escapeHtml(id)}" aria-pressed="${on}">
                 <i class="lamp"></i><span>${escapeHtml(on ? LICENCE_COPY.on : LICENCE_COPY.off)}</span>
               </button>`
-            : `<button type="button" class="shop-buy" data-licence-id="${escapeHtml(id)}"${home(canAfford)} ${canAfford ? "" : "disabled"}>
+            : `<button type="button" class="shop-buy" data-licence-id="${escapeHtml(id)}"${home(canAfford)} ${canAfford ? "" : 'aria-disabled="true"'}>
                 <span>${escapeHtml(FOUNDRY.buy(licence.cost))}</span><b class="mark"></b>
               </button>`,
         });
@@ -566,12 +602,14 @@
         const terms = seal ? SEAL_COPY.terms(seal) : SEAL_COPY.noneTerms;
         const lock = broken ? "" : ` ${SEAL_COPY.locked(SEAL_RULES.openWave, level > 1 ? SEALS[level - 2].label : "")}`;
         return shopRow({
-          pips: `<i${active ? ' class="on"' : ""}></i>`,
+          key: `seal:${level}`,
+          pips: [active ? 1 : 0, 1],
           name: seal ? seal.label : SEAL_COPY.none,
           description: terms + lock,
           level: active ? SEAL_COPY.active : broken ? "" : SEAL_COPY.sealed,
           classes: `${active ? " maxed" : ""}${broken ? "" : " sealed"}`,
-          button: `<button type="button" class="shop-buy" data-seal="${level}"${home(broken && !active)} ${broken && !active ? "" : "disabled"}>
+          // The seal in force is a readout; one not yet broken can be pressed, and refuses.
+          button: `<button type="button" class="shop-buy" data-seal="${level}"${home(broken && !active)} ${active ? "disabled" : broken ? "" : 'aria-disabled="true"'}>
             <span>${escapeHtml(active ? SEAL_COPY.active : SEAL_COPY.set)}</span>
           </button>`,
         });
@@ -586,13 +624,14 @@
         const need = sim.getStartWeaponNeed(weapon.id);
         const active = weapon.id === set;
         return shopRow({
-          pips: `<i${active ? ' class="on"' : ""}></i>`,
+          key: weapon.id,
+          pips: [active ? 1 : 0, 1],
           name: weapon.label,
           description: need ? `${weapon.summary} ${LICENCE_COPY.needs(LICENCES[need].label)}` : weapon.summary,
           level: active ? KIT_COPY.starting : need ? SEAL_COPY.sealed : "",
           accent: ` style="--accent:${weapon.color};"`,
           classes: `${active ? " maxed" : ""}${need ? " sealed" : ""}`,
-          button: `<button type="button" class="shop-buy" data-start-weapon="${escapeHtml(weapon.id)}"${home(!need && !active)} ${!need && !active ? "" : "disabled"}>
+          button: `<button type="button" class="shop-buy" data-start-weapon="${escapeHtml(weapon.id)}"${home(!need && !active)} ${active ? "disabled" : need ? 'aria-disabled="true"' : ""}>
             <span>${escapeHtml(active ? KIT_COPY.starting : KIT_COPY.set)}</span>
           </button>`,
         });
@@ -608,7 +647,8 @@
           <span>${escapeHtml(active ? ENTRY_COPY.active : ENTRY_COPY.set)}</span>
         </button>`;
       const first = shopRow({
-        pips: `<i${set === 1 ? ' class="on"' : ""}></i>`,
+        key: "start:1",
+        pips: [set === 1 ? 1 : 0, 1],
         name: DISTRICTS[0].label,
         description: ENTRY_COPY.first,
         level: set === 1 ? ENTRY_COPY.active : "",
@@ -622,14 +662,15 @@
         const active = owned && set === start.wave;
         const canAfford = open && sim.state.bankedPoints >= licence.cost;
         return shopRow({
-          pips: `<i${active ? ' class="on"' : ""}></i>`,
+          key: `start:${start.wave}`,
+          pips: [active ? 1 : 0, 1],
           name: start.label,
           description: open ? licence.description : `${licence.description} ${ENTRY_COPY.locked(start.wave + START_RULES.lead)}`,
           level: active ? ENTRY_COPY.active : owned ? LICENCE_COPY.owned : open ? "" : SEAL_COPY.sealed,
           classes: `${active ? " maxed" : ""}${open ? "" : " sealed"}`,
           button: owned
             ? setButton(start.wave, active)
-            : `<button type="button" class="shop-buy" data-start-buy="${start.wave}"${home(canAfford)} ${canAfford ? "" : "disabled"}>
+            : `<button type="button" class="shop-buy" data-start-buy="${start.wave}"${home(canAfford)} ${canAfford ? "" : 'aria-disabled="true"'}>
                 <span>${escapeHtml(FOUNDRY.buy(licence.cost))}</span><b class="mark"></b>
               </button>`,
         });
@@ -647,10 +688,8 @@
     };
 
     function renderShop() {
-      shopPoints.textContent = sim.state.bankedPoints;
-      if (shelf !== "calibrations") {
-        shopLevels = null;
-      }
+      const marks = sim.state.bankedPoints;
+      shopPoints.textContent = marks;
       let homeGiven = false;
       const home = (usable) => {
         const give = usable && !homeGiven;
@@ -671,6 +710,24 @@
       shopList.innerHTML = `<nav class="shop-shelves">${tabs}</nav>
         <p class="shop-shelf-note">${escapeHtml(FOUNDRY_SHELVES.find(({ id }) => id === shelf).note)}</p>
         ${rows}`;
+      // A pip is its lamp, lit or not; a level is its words. What is newly lit, or newly says
+      // something, glows; what went dark does not.
+      const values = new Map();
+      for (const node of shopList.querySelectorAll("[data-value]")) {
+        const value = node.matches(".pips i") ? (node.classList.contains("on") ? "on" : "") : node.textContent;
+        values.set(node.dataset.value, value);
+        if (shopShown?.shelf === shelf && value && shopShown.values.has(node.dataset.value) && shopShown.values.get(node.dataset.value) !== value) {
+          node.classList.add("glow");
+        }
+      }
+      if (shopShown && marks !== shopShown.marks) {
+        replay(shopPoints, "glow");
+      }
+      if (shopShown && marks < shopShown.marks) {
+        shopSpent.textContent = FOUNDRY_COPY.spent(shopShown.marks - marks);
+        replay(shopSpent, "falling");
+      }
+      shopShown = { shelf, marks, values };
     }
 
     // A socket is a control only while a module is primed; until then the rail just reports the frame.
@@ -810,19 +867,32 @@
       }
       const definition = settings.definitions.find((each) => each.id === id);
       const position = settings.position(id);
-      [...row.querySelector(".setting-bar").children].forEach((segment, step) => segment.classList.toggle("on", step < position));
-      row.querySelector(".setting-value").textContent = settingReads(definition);
+      // What a change lights, and what the row now reads, are drawn hot (styles: .glow).
+      [...row.querySelector(".setting-bar").children].forEach((segment, step) => {
+        const on = step < position;
+        if (on && !segment.classList.contains("on")) {
+          replay(segment, "glow");
+        }
+        segment.classList.toggle("on", on);
+      });
+      const reads = row.querySelector(".setting-value");
+      if (reads.textContent !== settingReads(definition)) {
+        reads.textContent = settingReads(definition);
+        replay(reads, "glow");
+      }
       row.setAttribute("aria-valuenow", String(position));
       row.setAttribute("aria-valuetext", settingReads(definition));
     }
     settings.onChange(paintSetting);
 
-    // A change to what is heard is answered with a sound at the new level.
+    // A change to what is heard is answered with a sound at the new level. Returns whether it was.
     function changeSetting(id, position) {
       const { steps } = settings.definitions.find((each) => each.id === id);
-      if (settings.place(id, Math.max(0, Math.min(steps, position))) && (id === "sounds" || id === "master")) {
-        sim.playSfx("moduleSelect");
+      const heard = settings.place(id, Math.max(0, Math.min(steps, position))) && (id === "sounds" || id === "master");
+      if (heard) {
+        sim.playSfx("uiConfirm");
       }
+      return heard;
     }
 
     const PANEL_RENDERERS = {
@@ -848,7 +918,7 @@
         controlSet = document.documentElement.dataset.pad ? "pad" : "own";
       }
       if (mode !== "foundry") {
-        shopLevels = null;
+        shopShown = null;
         guided = "off";
       } else if (shownMode !== "foundry" && sim.isFoundryDue()) {
         guided = "on";
@@ -864,7 +934,7 @@
         root.classList.add("hidden");
         if (intoPlay) {
           root.classList.add("leaving");
-          leaving = setTimeout(endLeaving, LEAVE_MS);
+          leaving = setTimeout(endLeaving, leaveMs);
         }
         return;
       }
@@ -930,7 +1000,16 @@
       PANEL_RENDERERS[mode]?.();
       if (mode !== shownMode) {
         shownMode = mode;
-        replay(card, "arriving");
+        if (!powered && mode === "start") {
+          root.dataset.power = "";
+          setTimeout(endPower, POWER_MS);
+          for (const press of ["keydown", "pointerdown"]) {
+            window.addEventListener(press, endPower, { once: true, capture: true });
+          }
+        } else {
+          replay(card, "arriving");
+        }
+        powered = true;
       }
       nav.sync(mode === "intermission" ? `intermission:${sim.state.pendingBuffChoice}` : mode);
     }
@@ -968,7 +1047,7 @@
       if (!action) {
         throw new Error(`Unknown overlay action "${button.dataset.action}".`);
       }
-      sim.playSfx("moduleSelect", { volumeScale: 0.55 });
+      sim.playSfx(BACK_COPY.actions.includes(button.dataset.action) ? "uiBack" : "uiConfirm");
       action();
     });
 
@@ -1015,17 +1094,36 @@
       const tab = event.target.closest("[data-control-set]");
       if (tab && tab.dataset.controlSet !== controlSet) {
         controlSet = tab.dataset.controlSet;
-        sim.playSfx("moduleSelect", { volumeScale: 0.55 });
+        sim.playSfx("uiConfirm", { volumeScale: 0.55 });
         render("controls");
       }
     });
 
+    // The Archive's lists show whatever the cursor lands on, so a key's move there is its own
+    // press and has the move's sound. A pointer's press on one is a tab's. Heard before the
+    // Archive acts, while the item still says whether it was the one already showing.
+    sections.wiki.addEventListener(
+      "click",
+      (event) => {
+        const item = event.target.closest("[data-category], [data-entry]");
+        if (item && event.detail > 0 && item.getAttribute("aria-pressed") !== "true") {
+          sim.playSfx("uiConfirm", { volumeScale: 0.55 });
+        }
+      },
+      true,
+    );
+
     shopList.addEventListener("click", (event) => {
+      const cannot = event.target.closest('button[aria-disabled="true"]');
+      if (cannot) {
+        refuse(cannot, true);
+        return;
+      }
       const tab = event.target.closest("[data-shelf]");
       if (tab) {
         if (tab.dataset.shelf !== shelf) {
           shelf = tab.dataset.shelf;
-          sim.playSfx("moduleSelect", { volumeScale: 0.55 });
+          sim.playSfx("uiConfirm", { volumeScale: 0.55 });
           render("foundry");
         }
         return;
@@ -1033,7 +1131,7 @@
       const start = event.target.closest("[data-start-weapon]");
       if (start) {
         if (sim.setStartWeapon(start.dataset.startWeapon)) {
-          sim.playSfx("moduleSelect");
+          sim.playSfx("uiConfirm");
           shopHint(KIT_COPY.chosen(sim.getWeapon(start.dataset.startWeapon).label));
         }
         return;
@@ -1042,7 +1140,7 @@
       if (entryBuy) {
         const wave = Number(entryBuy.dataset.startBuy);
         if (sim.buyStart(wave)) {
-          sim.playSfx("moduleSelect");
+          sim.playSfx("uiPurchase");
           shopHint(ENTRY_COPY.bought(LICENCES[STARTS.find((each) => each.wave === wave).licence].label));
         }
         return;
@@ -1051,7 +1149,7 @@
       if (entrySet) {
         const wave = Number(entrySet.dataset.startWave);
         if (sim.setStartWave(wave)) {
-          sim.playSfx("moduleSelect");
+          sim.playSfx("uiConfirm");
           shopHint(ENTRY_COPY.chosen(wave === 1 ? DISTRICTS[0].label : STARTS.find((each) => each.wave === wave).label, wave));
         }
         return;
@@ -1060,7 +1158,7 @@
       if (seal) {
         const level = Number(seal.dataset.seal);
         if (sim.setSeal(level)) {
-          sim.playSfx("moduleSelect");
+          sim.playSfx("uiConfirm");
           shopHint(level ? SEAL_COPY.chosen(SEALS[level - 1].label) : SEAL_COPY.cleared);
         }
         return;
@@ -1070,7 +1168,7 @@
         const id = calibration.dataset.calibrationToggle;
         const on = !sim.isCalibrationOn(id);
         if (sim.setCalibrationEnabled(id, on)) {
-          sim.playSfx("moduleSelect");
+          sim.playSfx("uiConfirm");
           shopHint(LICENCE_COPY.switched(PERMANENT_UPGRADES[id].label, on));
         }
         return;
@@ -1080,7 +1178,7 @@
         const id = toggle.dataset.licenceToggle;
         const on = !sim.hasLicence(id);
         if (sim.setLicenceEnabled(id, on)) {
-          sim.playSfx("moduleSelect");
+          sim.playSfx("uiConfirm");
           shopHint(LICENCE_COPY.switched(LICENCES[id].label, on));
         }
         return;
@@ -1090,7 +1188,7 @@
         const id = licence.dataset.licenceId;
         if (sim.buyLicence(id)) {
           guided = guided === "on" && id === INTRO_RULES.licence ? "done" : "off";
-          sim.playSfx("moduleSelect");
+          sim.playSfx("uiPurchase");
           shopHint(FOUNDRY_COPY.bought(LICENCES[id].label));
         }
         return;
@@ -1106,6 +1204,10 @@
     buffOffersNode.addEventListener("click", (event) => {
       const card = event.target.closest("[data-offer-id]");
       if (card) {
+        // A press on the card already primed puts it back: a step back, and it sounds like one.
+        if (card.dataset.offerId === sim.state.pendingBuffChoice) {
+          sim.playSfx("uiBack");
+        }
         sim.chooseOfferedBuff(card.dataset.offerId, "card");
       }
     });
@@ -1150,7 +1252,13 @@
 
     render(sim.state.overlayMode);
 
-    return { handleKey: nav.handleKey };
+    return {
+      // A controller's press comes here and not as a key.
+      handleKey(event) {
+        endPower();
+        return nav.handleKey(event);
+      },
+    };
   }
 
   RC.ui.createOverlay = createOverlay;

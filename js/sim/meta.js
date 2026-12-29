@@ -34,7 +34,7 @@
       return;
     }
     const definition = PERMANENT_UPGRADES[id];
-    this.playSfx("moduleSelect");
+    this.playMenuSfx("uiPurchase");
     state.bankedPoints -= cost;
     state.persistentUpgrades[id] += 1;
     this.saveMetaProgress();

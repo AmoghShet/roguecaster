@@ -83,7 +83,7 @@
       return;
     }
     state.refit.accepted = !state.refit.accepted;
-    this.playSfx("moduleSelect");
+    this.playMenuSfx("uiConfirm");
     this.showOverlay(state.overlayMode);
   };
 
@@ -98,7 +98,7 @@
     // A hidden boss pays a tempering that needs no licence and counts against nothing (sim/bosses.js).
     state.refit.tempersUsed += state.refit.freeTemper ? 0 : 1;
     this.recomputePlayerStats();
-    this.playSfx("moduleSelect");
+    this.playMenuSfx("uiConfirm");
     this.finishIntermission(REFIT_COPY.tempered(getRunBuffDisplayName(entry)));
   };
 

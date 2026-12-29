@@ -198,7 +198,7 @@
   // What Escape does on a screen that has somewhere to go back to: out of a menu page, off a
   // primed card, past a refit with nothing taken, back to the pause hold, or out of the pause.
   // Returns whether it did.
-  function goBack() {
+  function stepBack() {
     if (!state.running && MENU_OVERLAYS.includes(state.overlayMode)) {
       sim.showOverlay("start");
       return true;
@@ -220,6 +220,15 @@
       return true;
     }
     return false;
+  }
+
+  // Escape, or a controller's back: heard as a step back when there was one to take.
+  function goBack() {
+    const went = stepBack();
+    if (went) {
+      sim.playSfx("uiBack");
+    }
+    return went;
   }
 
   function handleKeyDown(event) {

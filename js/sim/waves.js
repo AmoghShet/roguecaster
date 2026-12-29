@@ -313,7 +313,7 @@
       if (!this.rigArmament(offer.id)) {
         return;
       }
-      this.playSfx("moduleSelect");
+      this.playMenuSfx("uiConfirm");
       this.finishIntermission(STATUS.armamentRigged(weapon.label));
       return;
     }
@@ -324,7 +324,7 @@
       }
       return;
     }
-    this.playSfx("moduleSelect");
+    this.playMenuSfx("uiConfirm");
     state.pendingBuffChoice = offer.offerId;
     this.showOverlay("intermission");
   };
@@ -339,7 +339,7 @@
     if (!offer || !buff) {
       return;
     }
-    this.playSfx("moduleSelect");
+    this.playMenuSfx("uiConfirm");
     const replaced = this.equipRunBuff(slotKey, offer);
     const powerLabel = M.getSlotPowerLabel(slotKey, buff, offer);
     const laneLabel = RUN_BUFF_LANE_LABELS[slotKey];

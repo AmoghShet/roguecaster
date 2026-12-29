@@ -62,7 +62,7 @@
     if (!this.rigArmament(offer.id, weaponId)) {
       return;
     }
-    this.playSfx("moduleSelect");
+    this.playMenuSfx("uiConfirm");
     this.finishIntermission(RC.data.copy.STATUS.armamentRigged(weapon.label));
   };
 

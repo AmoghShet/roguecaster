@@ -3925,3 +3925,46 @@ All local on `depth`, nothing pushed. Commits since the plan (`971c6d8`): `58e6c
 - Not built: step 4 (U1 to U4: every press answered and refusals, afterglow, the five interface sounds, motion tokens) and W2 to W5 (marks that last the wave, words without tuning numbers, rare breaks, the frame's strain sound). Held: I7, U5, W6. Dropped: W7.
 - The owner has not said to go on with step 4 since playing. Their word on the run start ("this is perfect") and on the damage bands ("love it") stands: leave both alone.
 - Dev server on 8766 is still mine (`bzve6kawz`).
+
+## 2026-12-30 04:41 — Owner: build the rest of the plan (verbatim)
+
+"What even is step 4? What is step 4? You can't just randomly throw shit at me. Dude, implement everything. S4 through S7."
+
+- My fault: I asked about "step 4" as if they carried the plan's numbering in their head. Say what a thing is in plain words; never ask by a label.
+- "S4 through S7" in the plan are the text fixes, instruments back after a refit, screens leaving and the held-key skip: already built and on main. What they mean is: build everything that is left.
+- Left, and now to build: menu presses answered (refusals, pressed look); menu sounds (confirm, back, purchase, refuse; no sound on mouse hover); changed values glow; motion values named in one place; floor marks that last the wave; status text without tuning numbers; rare breaks; the frame's strain sound.
+- Still held, as the plan they approved has them: the weapon check in lulls, the start screen powering on, one call per wave. Dropped: the district name.
+
+## 2026-12-30 04:46 — OVERNIGHT INSTRUCTION from the owner (verbatim). Re-read this after any compaction.
+
+"I just realized something. There's more than S7. There's way more. There's way more. There's also I3, I4, I5, I6, I7. Here is my new override plan. Implement everything that's there in the polish plan markdown. You will implement it in such a way that nothing breaks. Not at the end of it, I should have a fully functioning game. It's feature rich, nothing's broken, and it's just polished. It should have a level of polish where there's no junk. It should be crisp and polished as possible. Usage is not an issue. I have more than enough usage. Do not optimize for my usage and tokens. I would rather you get this right than you try and save my tokens and then I spend a lot of time back and forth with you. Be rigorous. When I wake up in the morning, I should see this fully done, i.e., that is in 6 to 8 hours."
+
+**What it means for the work:**
+- Everything in `POLISH_PLAN.md` is to be built, the items I had held or dropped included: I7 (weapon check in lulls), U5 (start screen powers on), W4 (rare breaks), W6 (one call per wave), W7 (district name on entry). Their rulings made after the plan stand over it: no gun rising at the start; the run start as it is ("this is perfect"); the game-over card with Frame Collapse as the headline and the cause called out under it; the damage bands as they are.
+- Nothing may break. Rigour over speed: every item looked at, every flow played, every size audited, frame time measured where an item could cost any, the suites and the audit clean, and my own diff reviewed for bugs before I call it done.
+- The owner is asleep: no questions. Where the plan leaves a choice, take the smaller, plainer one and write down why.
+- **Not pushed without their word.** Their last push word covered that push. In the morning: everything committed locally, the local server up, and the push put to them.
+
+**Already on main:** R1 to R5, S1 to S7, I1 to I6, the hands, W1.
+**Built since, uncommitted at this stamp:** refusals and the pressed look (U1), the menu sounds and the frame's strain (U3, W5).
+**To build:** U2 (glow, spent ghost), U4 (motion values named), U5, W2 (floor marks), W3 (words), W4, W6, W7, I7.
+
+## 2026-12-30 05:08 — Overnight build, part 1: the menus answer (U1 to U4) and the frame's strain (W5). Uncommitted; suites running.
+
+**Built**
+- **Refusals (U1).** What cannot be bought or is still sealed is `aria-disabled`, not `disabled`: the cursor rests on it (keys, stick, pointer) with a lit edge over a dead fill, and a press on it jolts the plate (0.15 s, three steps, words furnace red) and plays `uiRefuse`. A readout shaped like a button ("Active", "Starting") stays `disabled`. Past the end of a settings bar: the row jolts, what is lit of the bar goes red (`--lit`), one knock; a held key or a stick's own repeat does not knock again (`pad.js` now marks its repeats). A press inside the 0.45 s lock jolts and is silent: my call, a shot still being fired as a refit comes up would knock at every refit.
+- **Pressed look (U1).** `nav.js press()`: `.pressed` for 80 ms on pointer-down and on the confirm key, kept by the control's key across a redraw; the plate dips 1 px and its lamp runs hot.
+- **Sounds (U3).** Five of the menus' own, synthesised: `uiMove` (keys and stick only; the mouse-hover sound is gone, `interface.js wireHoverSound` removed), `uiConfirm`, `uiBack` (the Back button, Escape, a controller's back, un-priming a card), `uiPurchase` (confirm then a low stamp at 60 ms), `uiRefuse`. All have their first sample at full level (the old click reached a tenth of its peak after 100 ms). `sim.playMenuSfx(id)` plays v1's click in classic mode, so the v1 comparison tests are untouched. Levels set by measurement against the old click's loudest 20 ms, not by ear: move 0.052, confirm 0.079, back 0.072, purchase 0.171, refuse 0.067 (rms). Nobody has heard them.
+- **Glow and spent ghost (U2).** Foundry: a pip newly lit and a level that newly says something are drawn hot and settle in three steps over 0.3 s (`.glow`, brightness, no overlay); the marks total glows, and the amount spent stands dim beside it for 0.15 s and falls away over 0.3 s (`.spent`). Settings: the segment a step lights and the value glow. The old bought-row slide (`stamp-row`, row at 40% for its first step and moved under the pointer) is gone: the plan has the new value written at once.
+- **Motion named (U4).** `:root --move-*` (press, arrive, arrive-gap, leave, stamp, glow, spent, refuse, fail, attend, wipe-*) and every rule that had those numbers now reads them; `dom.js motionMs(name)` gives the code the two it times (press, leave). No value changed. The chunkier wipes are still an offer: one line each in `:root`.
+- **The frame's strain (W5).** Three takes (`frameStrain1..3`), one on a blow of 15% of full health or more that does not kill, never the same take twice running, at most once in 3 s of run time (`audio.js MIX.strain`). Made as a wind-up turned about (loudest as the blow lands, falling, slackening, catching slower) so it is not taken for a tell.
+
+**Checked (headless Chrome, real clock, own profile, so nobody's save is touched)**
+- Foundry: pointer onto an unaffordable button puts the cursor there; pointer press and Enter both refuse (`uiRefuse`, marks unchanged); arrow moves play `uiMove`; a purchase plays `uiPurchase`; Escape plays `uiBack`.
+- Settings: right at the end of Master: `uiRefuse`; the same as a repeat: nothing; a step: `uiConfirm` on volumes, `uiMove` on the rest.
+- Refit: Space and a pointer press inside the lock are refused and silent, the deal runs on under the jolt (`dealt:running, refused:running`); after the lock Space primes (`uiConfirm`); Escape or a second press on the primed card un-primes (`uiBack`).
+- Pictures looked at: the jolt's three steps, the cursor on what cannot be bought, the glow on a pip, a level, the total, a settings segment; the spent ghost.
+
+**Tool change:** `dev/look/watch.js` now reloads a page that started with a script missing (it showed the page's own fatal line once: `edges.left` of undefined, from a dropped `edges.js`, not a fault in the game: three clean runs after), and takes an optional last argument, an expression whose value it prints, so a check can say what the page did.
+
+**Left:** U5, W2, W3, W4, W6, W7, I7; then the full pass.

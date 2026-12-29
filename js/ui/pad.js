@@ -105,8 +105,9 @@
       delete root.dataset.pad;
     }
 
-    function press(code) {
-      handleKey({ code, repeat: false, preventDefault() {} });
+    // repeat: a direction still held, pressed again by the stick's own repeat.
+    function press(code, repeat = false) {
+      handleKey({ code, repeat, preventDefault() {} });
     }
 
     // The way the left stick is tilted, for a menu: it has to be pushed well over to count, and
@@ -144,7 +145,7 @@
           cursor.left -= dt;
           if (cursor.left <= 0) {
             cursor.left = PAD_RULES.repeat[1];
-            press(MENU_KEYS[way]);
+            press(MENU_KEYS[way], true);
           }
         }
       }

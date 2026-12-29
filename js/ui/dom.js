@@ -23,6 +23,17 @@
     node.classList.add(className);
   }
 
+  // One of the interface's named durations, in milliseconds, as the stylesheet has it (:root,
+  // --move-<name>): the code that times something the stylesheet also moves reads it from there.
+  function motionMs(name) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(`--move-${name}`);
+    const seconds = /^\s*([\d.]+)s\b/.exec(value);
+    if (!seconds) {
+      throw new Error(`The stylesheet names no duration --move-${name}.`);
+    }
+    return Number(seconds[1]) * 1000;
+  }
+
   // Per-node write cache: a frame-rate caller only touches the DOM when a value changed.
   function createWriter() {
     const written = new Map();
@@ -93,5 +104,5 @@
   // One pixel of v1's 960x540 view in stage em; 0.026 is the .stage font-size ratio in main.css.
   const V1_PIXEL_EM = 1 / (RC.data.constants.VIEW_HEIGHT * 0.026);
 
-  RC.ui.dom = { requireElement, escapeHtml, replay, createWriter, trackStage, V1_PIXEL_EM };
+  RC.ui.dom = { requireElement, escapeHtml, replay, motionMs, createWriter, trackStage, V1_PIXEL_EM };
 })();

@@ -18,6 +18,7 @@
   const PREVIEW_ON_MOVE = ".codex-tab, .codex-entry";
   // A screen that cuts into play ignores confirms this long: Space and Mouse 1 are also fire, and a
   // held or mashed shot would otherwise restart the run or seat a module the moment it appears.
+  // The page's first screen cuts into nothing, and takes presses from its first moment.
   const ARMING_MS = 450;
   // A control straight ahead always beats one off to the side; among those off to the side, a step
   // sideways costs this much more than a step along the move.
@@ -28,16 +29,31 @@
     return Math.max(0, bStart - aEnd, aStart - bEnd);
   }
 
+  // Every control the cursor can rest on. One that cannot do what it says yet (aria-disabled:
+  // something that cannot be paid for, or is still sealed) is among them, so that a press on it
+  // can be answered; one that is only a readout (disabled) is not.
+  const LIVE = "button:not(:disabled)";
+
   // One cursor for the overlay, shared by keyboard and mouse: the control carrying [data-cursor],
   // which the pointer moves too. `screen` names what is on show; the cursor goes to that screen's
   // [data-cursor-home] when the screen changes and otherwise stays on the control it was on.
-  // adjust(control, direction): a control marked [data-setting] is a bar, and with the cursor on
-  // one, left and right are a step down and a step up it, not a move.
-  function createNav(root, sim, adjust) {
+  // adjust(control, direction, held): a control marked [data-setting] is a bar, and with the
+  // cursor on one, left and right are a step down and a step up it, not a move (held: the key is
+  // repeating). refused(control): a press that came before the screen takes presses.
+  function createNav(root, sim, adjust, refused) {
     let screen = null;
     let cursorKey = null;
+    let shownBefore = false;
     let armedAt = 0;
     let arming = 0;
+    // A press shows on its control at once and for at least this long, whatever made it
+    // (styles: .pressed, --move-press). A pointer's own :active lasts only as long as the finger
+    // is down, which can be one frame, and a key has none. The control last pressed is kept by
+    // its key: what a press does may redraw it, and the look is put back on whatever now stands
+    // in its place (sync).
+    const pressedMs = RC.ui.dom.motionMs("press");
+    let pressedKey = null;
+    let pressing = 0;
 
     function keyOf(node) {
       for (const field of KEY_FIELDS) {
@@ -49,7 +65,7 @@
     }
 
     function controls() {
-      return [...root.querySelectorAll("button:not(:disabled)")].filter((node) => node.offsetParent !== null && !node.closest("[inert]"));
+      return [...root.querySelectorAll(LIVE)].filter((node) => node.offsetParent !== null && !node.closest("[inert]"));
     }
 
     // The look hangs on the attribute, not on :focus, which stops matching whenever the window
@@ -71,16 +87,29 @@
       return list.find((node) => keyOf(node) === cursorKey);
     }
 
+    function press(node) {
+      pressedKey = keyOf(node);
+      node.classList.add("pressed");
+      clearTimeout(pressing);
+      pressing = setTimeout(() => {
+        pressedKey = null;
+        for (const pressed of root.querySelectorAll("button.pressed")) {
+          pressed.classList.remove("pressed");
+        }
+      }, pressedMs);
+    }
+
     function sync(nextScreen) {
       const list = controls();
       const entering = nextScreen !== screen;
-      if (entering && screen === null) {
+      if (entering && screen === null && shownBefore) {
         armedAt = performance.now() + ARMING_MS;
         // Shown: the cursor is unlit until a press counts (styles: .overlay[data-arming]).
         root.dataset.arming = "";
         clearTimeout(arming);
         arming = setTimeout(() => delete root.dataset.arming, ARMING_MS);
       }
+      shownBefore = true;
       screen = nextScreen;
       const kept = entering ? null : list.find((node) => keyOf(node) === cursorKey);
       const target = kept || list.find((node) => node.dataset.cursorHome !== undefined) || list[0];
@@ -88,6 +117,9 @@
         throw new Error(`Overlay screen "${nextScreen}" has nothing to select.`);
       }
       place(target);
+      if (pressedKey !== null) {
+        list.find((node) => keyOf(node) === pressedKey)?.classList.add("pressed");
+      }
     }
 
     function clear() {
@@ -134,17 +166,24 @@
       }
       // Stepping into a list lands on the item it has selected, not the one that happens to be level.
       if (best.parentElement !== from.parentElement) {
-        best = best.parentElement.querySelector(':scope > button[aria-pressed="true"]:not(:disabled)') || best;
+        best = best.parentElement.querySelector(`:scope > ${LIVE}[aria-pressed="true"]`) || best;
       }
       place(best);
-      sim.playSfx("uiHover");
+      sim.playSfx("uiMove");
       if (best.matches(PREVIEW_ON_MOVE)) {
         best.click();
       }
     }
 
+    root.addEventListener("pointerdown", (event) => {
+      const control = event.target.closest(LIVE);
+      if (control && root.contains(control) && performance.now() >= armedAt) {
+        press(control);
+      }
+    });
+
     root.addEventListener("mousemove", (event) => {
-      const control = event.target.closest("button:not(:disabled)");
+      const control = event.target.closest(LIVE);
       if (control && root.contains(control) && !control.hasAttribute("data-cursor")) {
         place(control);
       }
@@ -163,6 +202,10 @@
         // detail is 0 for a click made by code (the confirm key), which has its own check.
         if (event.detail > 0 && performance.now() < armedAt) {
           event.stopPropagation();
+          const control = event.target.closest(LIVE);
+          if (control) {
+            refused(control);
+          }
         }
       },
       true,
@@ -183,7 +226,7 @@
           event.preventDefault();
           const at = current(controls());
           if (step[0] !== 0 && at?.dataset.setting !== undefined) {
-            adjust(at, step[0]);
+            adjust(at, step[0], event.repeat);
           } else {
             move(step[0], step[1]);
           }
@@ -191,8 +234,12 @@
         }
         if (CONFIRM.has(event.code)) {
           event.preventDefault();
-          if (!event.repeat && performance.now() >= armedAt) {
-            current(controls())?.click();
+          const at = event.repeat ? null : current(controls());
+          if (at && performance.now() < armedAt) {
+            refused(at);
+          } else if (at) {
+            press(at);
+            at.click();
           }
           return true;
         }
