@@ -179,8 +179,8 @@ RCDEV.runs.ui = async function (api, params) {
       ];
       state.enemies = [];
       state.player.shotSpread = 0.4;
-      feedback.damageIndicator(player.angle);
-      feedback.damageIndicator(player.angle + Math.PI / 2);
+      feedback.damageIndicator(player.angle, 0.2);
+      feedback.damageIndicator(player.angle + Math.PI / 2, 1);
       feedback.damageNumber(...ahead(2.4, -0.5), 26, { weaponId: "rifle", color: RC.data.constants.DAMAGE_NUMBER_COLORS.rifle });
       feedback.damageNumber(...ahead(2.2, 0.5), 9, { weaponId: "shotgun", color: RC.data.constants.DAMAGE_NUMBER_COLORS.shotgun });
       feedback.damageNumber(...ahead(1.8, 0.1), 41, { weaponId: "rifle", kill: true });

@@ -1052,28 +1052,37 @@ html[data-input="touch"] .belt-keys {
   width: 10%;
 }
 
+/* --depth: how far the band stands in from its edge, by the blow's weight (ui/feedback.js). */
 .damage-edge.top {
   top: 0;
   background: linear-gradient(to bottom, var(--bands));
   clip-path: polygon(0 0, 100% 0, 78% 100%, 22% 100%);
+  transform: scaleY(var(--depth, 1));
+  transform-origin: top;
 }
 
 .damage-edge.bottom {
   bottom: 0;
   background: linear-gradient(to top, var(--bands));
   clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+  transform: scaleY(var(--depth, 1));
+  transform-origin: bottom;
 }
 
 .damage-edge.left {
   left: 0;
   background: linear-gradient(to right, var(--bands));
   clip-path: polygon(0 0, 100% 22%, 100% 78%, 0 100%);
+  transform: scaleX(var(--depth, 1));
+  transform-origin: left;
 }
 
 .damage-edge.right {
   right: 0;
   background: linear-gradient(to left, var(--bands));
   clip-path: polygon(0 22%, 100% 0, 100% 100%, 0 78%);
+  transform: scaleX(var(--depth, 1));
+  transform-origin: right;
 }
 
 /* A hostile out of view on that side, close or winding up: thin and pale, where a hit is a red

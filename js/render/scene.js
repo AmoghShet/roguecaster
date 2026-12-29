@@ -13,11 +13,13 @@
   const BLAST_FELT = 13;
   const AIM_HEIGHT = 0.56;
   const HIT_FLASH = 0.28;
-  // Being hurt has two weights. A blow of `heavy` of full health or more is heavy: the red wash,
-  // long bands, and the view rocked by `rock` times as much. A lighter one shows its bands
-  // alone, short and faint. Hurt with nothing to point at (burning ground) washes by `burn` of
-  // the full wash. A blow within `again` seconds of the last adds its direction and no more.
-  const HURT = { heavy: 0.15, rock: 1.5, burn: 0.4, again: 0.15 };
+  // Being hurt is shown by its weight: 0 for a blow of `from` of full health or less, 1 for one of
+  // `full` or more. The bands that point at it last longer and stand deeper the heavier it is
+  // (ui/feedback.js); the red wash runs from `graze` of the full wash to all of it, and the view
+  // is rocked from once to `rock` times as much. Hurt with nothing to point at (burning ground)
+  // washes by `burn` of the full wash at the least. A blow within `again` seconds of the last
+  // adds its direction and no more.
+  const HURT = { from: 0.05, full: 0.2, rock: 1.5, graze: 0.2, burn: 0.4, again: 0.15 };
   // Where the eye ends up when the frame dies: lower, nose down, fallen to one side.
   const SLUMP_DROP = 0.34;
   const SLUMP_PITCH = 0.2;
@@ -195,19 +197,19 @@
 
     sim.on("playerDamaged", ({ amount, source }) => {
       const { player } = sim.state;
-      const heavy = amount >= player.maxHealth * HURT.heavy;
+      const weight = clamp((amount / player.maxHealth - HURT.from) / (HURT.full - HURT.from), 0, 1);
       const again = sim.state.time - hurtAt < HURT.again;
       hurtAt = sim.state.time;
       draw.shake(amount * 0.008, 0.3);
       if (!again) {
-        hitFlash = Math.max(hitFlash, heavy ? HIT_FLASH : source ? 0 : HIT_FLASH * HURT.burn);
+        hitFlash = Math.max(hitFlash, HIT_FLASH * Math.max(weight, source ? HURT.graze : HURT.burn));
       }
       if (source) {
         const toward = Math.atan2(source.y - player.y, source.x - player.x);
-        feedback.damageIndicator(toward, heavy);
+        feedback.damageIndicator(toward, weight);
         // The frame rocks away from the blow.
         if (!again) {
-          camera.jolt.v += Math.sin(toward - player.angle) * Math.min(amount, 24) * 0.012 * (heavy ? HURT.rock : 1);
+          camera.jolt.v += Math.sin(toward - player.angle) * Math.min(amount, 24) * 0.012 * lerp(1, HURT.rock, weight);
         }
       }
     });

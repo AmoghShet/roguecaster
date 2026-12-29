@@ -6,9 +6,12 @@
 
   const MAX_NUMBERS = 24;
   const MAX_INDICATORS = 8;
-  // The bands that point at a blow: how long they last and how strong they are at their height,
-  // for a light blow and for a heavy one.
-  const INDICATOR = { light: { life: 0.35, peak: 0.65 }, heavy: { life: 0.9, peak: 1.08 } };
+  // The band that points at a blow, by the blow's weight from 0 (a graze) to 1 (the heaviest):
+  // how long it lasts, how strong it is at its height, and how far in from the edge it stands,
+  // each from its lightest to its heaviest. It is at its height `rise` seconds after the blow,
+  // stays there for `hold` of its life, and goes.
+  const INDICATOR = { life: [0.45, 1.2], peak: [0.6, 1.1], depth: [0.7, 1.5], rise: 0.05, hold: 0.5 };
+  const mix = (range, k) => range[0] + (range[1] - range[0]) * k;
   const NUMBER_HEIGHT = 0.95;
   const EDGES = ["top", "bottom", "left", "right"];
   // A mark comes up at once and goes down over a moment, so it does not flicker as a hostile
@@ -24,6 +27,7 @@
     crosshair.innerHTML = `<i class="tick n"></i><i class="tick e"></i><i class="tick s"></i><i class="tick w"></i><i class="pip"></i>`;
     const write = createWriter();
     const strength = { top: 0, bottom: 0, left: 0, right: 0 };
+    const depth = { top: 1, bottom: 1, left: 1, right: 1 };
     const numbers = [];
     const indicators = [];
     const projected = [0, 0, 0];
@@ -105,9 +109,10 @@
         }
       },
 
-      damageIndicator(worldAngle, heavy) {
-        const { life, peak } = heavy ? INDICATOR.heavy : INDICATOR.light;
-        indicators.push({ worldAngle, life, span: life, peak });
+      // weight: 0 for a graze to 1 for the heaviest blow there is.
+      damageIndicator(worldAngle, weight) {
+        const life = mix(INDICATOR.life, weight);
+        indicators.push({ worldAngle, weight, life, span: life });
         if (indicators.length > MAX_INDICATORS) {
           indicators.shift();
         }
@@ -151,6 +156,7 @@
 
         for (const side of EDGES) {
           strength[side] = 0;
+          depth[side] = INDICATOR.depth[0];
         }
         for (let i = indicators.length - 1; i >= 0; i -= 1) {
           const indicator = indicators[i];
@@ -159,17 +165,24 @@
             indicators.splice(i, 1);
             continue;
           }
-          const pulse = Math.sin((1 - indicator.life / indicator.span) * Math.PI) * indicator.peak;
+          const age = indicator.span - indicator.life;
+          const held = indicator.span * INDICATOR.hold;
+          const going = clamp((age - held) / (indicator.span - held), 0, 1);
+          const pulse = Math.min(1, age / INDICATOR.rise) * (1 - going * going * (3 - 2 * going)) * mix(INDICATOR.peak, indicator.weight);
           const relative = indicator.worldAngle - view.playerAngle;
           const ahead = Math.cos(relative);
           const side = Math.sin(relative);
-          strength.top = Math.max(strength.top, pulse * ahead);
-          strength.bottom = Math.max(strength.bottom, pulse * -ahead);
-          strength.right = Math.max(strength.right, pulse * side);
-          strength.left = Math.max(strength.left, pulse * -side);
+          const reach = { top: ahead, bottom: -ahead, right: side, left: -side };
+          for (const edge of EDGES) {
+            strength[edge] = Math.max(strength[edge], pulse * reach[edge]);
+            if (reach[edge] > 0.2) {
+              depth[edge] = Math.max(depth[edge], mix(INDICATOR.depth, indicator.weight));
+            }
+          }
         }
         for (const side of EDGES) {
           write.style(edges[side], "opacity", clamp(strength[side], 0, 1).toFixed(2));
+          write.variable(edges[side], "--depth", depth[side].toFixed(2));
         }
 
         for (const mark of marks) {
