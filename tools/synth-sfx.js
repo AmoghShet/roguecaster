@@ -120,6 +120,38 @@ function frameDerez() {
   });
 }
 
+// The frame cast in, the derez the other way about: the low tone the picture went out on comes
+// up out of nothing, the crushed grit over it thins at each of the picture's six steps, and a
+// dull knock seats it as the picture comes whole, `seconds` in. Nothing climbs in pitch.
+function frameCast(seconds, rate) {
+  const noise = createNoise(29);
+  const STEPS = 6;
+  let tone = 0;
+  let hold = 0;
+  let heldFor = 0;
+  let low = 0;
+  return render(seconds + 0.35, (t) => {
+    const k = Math.min(1, t / seconds);
+    tone += (2 * Math.PI * (55 + 2 * (1 - k))) / rate;
+    const swell = t < seconds ? Math.pow(k, 1.6) : Math.exp(-(t - seconds) / 0.05);
+    const hum = (Math.sin(tone) + 0.45 * Math.sin(tone * 2)) * swell * 0.8;
+    const step = Math.min(STEPS, Math.floor(k * STEPS));
+    heldFor -= 1;
+    if (heldFor <= 0) {
+      const levels = 6 + step * 7;
+      hold = Math.round(noise() * levels) / levels;
+      heldFor = 1 + Math.floor((1 - step / STEPS) ** 2 * 13);
+    }
+    low += (hold - low) * 0.4;
+    const grit = t < seconds ? low * (1 - step / STEPS) * 0.55 : 0;
+    const sinceStep = (k * STEPS - step) * (seconds / STEPS);
+    const tick = t < seconds && step > 0 ? Math.sin(2 * Math.PI * 190 * sinceStep) * Math.exp(-sinceStep / 0.012) * 0.25 : 0;
+    const since = t - seconds;
+    const seat = since >= 0 ? Math.sin(2 * Math.PI * 70 * since) * Math.exp(-since / 0.07) * 0.9 : 0;
+    return hum + grit + tick + seat;
+  }, rate);
+}
+
 // The lance winding up: a whine that climbs and tightens over the wind-up, with a low hum under
 // it. Its length is the wind-up's, so the shot's crack lands on its last sample.
 function lanceCharge() {
@@ -817,6 +849,8 @@ writeWav("lance_shot.wav", lanceShot());
 writeWav("mortar_shot.wav", mortarShot());
 writeWav("mortar_land.wav", mortarLand(), 0.8);
 writeWav("grenade_throw.wav", grenadeThrow(), 0.5);
+writeWav("frame_cast.wav", frameCast(1.4, 22050), 0.8, 22050);
+writeWav("frame_cast_short.wav", frameCast(0.55, 22050), 0.8, 22050);
 writeWav("frag_burst.wav", fragBurst());
 writeWav("shock_burst.wav", shockBurst(), 0.8);
 writeWav("katana_break.wav", katanaBreak(), 0.8);

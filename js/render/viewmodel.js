@@ -424,7 +424,9 @@
       },
 
       // camera: { bobPhase, bobAmount, yawRate }
-      draw(dt, time, camera) {
+      // lowered: 0..1, how far the weapon is held down out of view by something that is not a
+      // swap (the frame being cast in).
+      draw(dt, time, camera, lowered) {
         if (wrecked) {
           wreck.update(dt);
           wreck.emit(renderer.viewBatch);
@@ -461,7 +463,7 @@
             shown = weapons[weapon.id];
           }
         }
-        const lower = swap >= 1 ? 0 : 1 - Math.abs(swap * 2 - 1);
+        const lower = Math.max(swap >= 1 ? 0 : 1 - Math.abs(swap * 2 - 1), lowered);
 
         const cycle = sim.getWeaponCycleTime();
         const cooldown = state.player.fireCooldown;

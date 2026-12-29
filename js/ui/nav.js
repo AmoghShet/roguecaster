@@ -37,6 +37,7 @@
     let screen = null;
     let cursorKey = null;
     let armedAt = 0;
+    let arming = 0;
 
     function keyOf(node) {
       for (const field of KEY_FIELDS) {
@@ -75,6 +76,10 @@
       const entering = nextScreen !== screen;
       if (entering && screen === null) {
         armedAt = performance.now() + ARMING_MS;
+        // Shown: the cursor is unlit until a press counts (styles: .overlay[data-arming]).
+        root.dataset.arming = "";
+        clearTimeout(arming);
+        arming = setTimeout(() => delete root.dataset.arming, ARMING_MS);
       }
       screen = nextScreen;
       const kept = entering ? null : list.find((node) => keyOf(node) === cursorKey);
@@ -89,6 +94,8 @@
       screen = null;
       cursorKey = null;
       root.querySelector("[data-cursor]")?.removeAttribute("data-cursor");
+      clearTimeout(arming);
+      delete root.dataset.arming;
       if (root.contains(document.activeElement)) {
         document.activeElement.blur();
       }

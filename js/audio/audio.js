@@ -39,7 +39,7 @@
     of: {
       rifleShot: "guns", shotgunShot: "guns", meleeSwing: "guns", swapWeapon: "guns", lanceCharge: "guns", lanceShot: "guns",
       mortarShot: "guns", mortarLand: "guns", grenadeThrow: "guns", fragBurst: "guns", shockBurst: "guns", katanaBreak: "guns",
-      playerHurt: "body", footstep: "body", frameDeath: "body", frameDerez: "body",
+      playerHurt: "body", footstep: "body", frameDeath: "body", frameDerez: "body", frameCast: "body", frameCastShort: "body",
       sighterAim: "threats", sighterShot: "threats", ramPlant: "threats", ramRun: "threats", ringThrow: "threats", ringClose: "threats",
       ringPress: "threats", shadeStir: "threats", hunterAlert: "threats",
       windUpBrute: "threats", windUpBulwark: "threats", windUpSkulker: "threats", windUpShade: "threats",
@@ -507,6 +507,9 @@
       }
     });
     window.addEventListener("pageshow", returned);
+    sim.on("frameCast", ({ kind }) => {
+      playSfx(kind === "first" ? "frameCast" : "frameCastShort");
+    });
     sim.on("runEnded", () => {
       playSfx("frameDeath");
       playSfx("frameDerez", { delay: DEATH_SOUND.derezDelay });

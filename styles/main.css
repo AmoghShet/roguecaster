@@ -1235,6 +1235,47 @@ html[data-input="touch"] .belt-keys {
   animation-delay: 0.08s;
 }
 
+/* The refit's cards are dealt one after another, inside the moment in which the screen takes
+   no press (js/ui/nav.js), so the deal costs the player no time. */
+.console.arriving .offer-card {
+  animation: clamp-in 0.14s steps(4) both;
+  animation-delay: 0.08s;
+}
+
+.console.arriving .offer-card:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.console.arriving .offer-card:nth-child(n + 3) {
+  animation-delay: 0.16s;
+}
+
+/* Until a press counts, the cursor is not lit. */
+.overlay[data-arming] button[data-cursor] {
+  filter: brightness(0.6) saturate(0.4);
+}
+
+/* A screen that closes into play drops out over it in two steps and takes no press
+   (js/ui/overlay.js). Its backdrop goes at once: the fight is already live. */
+.overlay.leaving {
+  pointer-events: none;
+}
+
+.overlay.leaving::before {
+  opacity: 0;
+}
+
+.overlay.leaving .console {
+  animation: clamp-out 0.08s steps(2) both;
+}
+
+@keyframes clamp-out {
+  to {
+    opacity: 0;
+    transform: translateY(0.3em);
+  }
+}
+
 .console-head {
   --c-tl: 1em;
   grid-area: head;
@@ -2939,6 +2980,74 @@ html[data-input="touch"]:not([data-portrait]) .boss-bar {
   }
   100% {
     opacity: 0;
+  }
+}
+
+/* The frame cast in as a descent begins (js/ui/death.js): its instruments come on one after
+   another, the way they fail. In full on the first descent, briefly on every one after. */
+.stage[data-cast] :is(.hud > *, .relay-plot) {
+  animation: instrument-in 0.42s steps(5) both;
+  animation-delay: 0.5s;
+}
+
+.stage[data-cast="first"] .hud > :nth-child(2n) {
+  animation-delay: 0.75s;
+}
+
+.stage[data-cast="first"] .hud > :nth-child(3n) {
+  animation-delay: 1s;
+}
+
+.stage[data-cast="first"] .relay-plot {
+  animation-delay: 1.25s;
+}
+
+/* The aim's mark comes on as the weapon comes up. */
+.stage[data-cast] .crosshair {
+  animation: instrument-in 0.3s steps(5) both;
+  animation-delay: 1.1s;
+}
+
+.stage[data-cast="again"] .crosshair {
+  animation-delay: 0.2s;
+}
+
+.stage:is([data-cast="again"], [data-cast="back"]) :is(.hud > *, .relay-plot) {
+  animation-duration: 0.3s;
+  animation-delay: 0.1s;
+}
+
+.stage:is([data-cast="again"], [data-cast="back"]) .hud > :nth-child(2n) {
+  animation-delay: 0.18s;
+}
+
+.stage:is([data-cast="again"], [data-cast="back"]) .hud > :nth-child(3n) {
+  animation-delay: 0.26s;
+}
+
+.stage:is([data-cast="again"], [data-cast="back"]) .relay-plot {
+  animation-delay: 0.34s;
+}
+
+/* Back from a refit nothing else has gone anywhere: the aim's mark stays as it is. */
+.stage[data-cast="back"] .crosshair {
+  animation: none;
+}
+
+@keyframes instrument-in {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  40%,
+  80% {
+    opacity: 0.15;
+  }
+  60%,
+  100% {
+    opacity: 1;
   }
 }
 

@@ -281,6 +281,7 @@
     state.player.health = state.player.maxHealth;
     this.emit("music", { action: "runStart" });
     this.hideOverlay();
+    this.emit("runBegan", {});
     // V3: a descent begun past wave 1 opens with refits, not with a wave (sim/starts.js).
     if (this.beginDeep()) {
       return;

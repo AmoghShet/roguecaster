@@ -3830,3 +3830,24 @@ All local on `depth`, nothing pushed. Commits since the plan (`971c6d8`): `58e6c
 **R5 (levers in, being measured).** `TUNE.melee = { stop: 1, apart: 1 }`; `meleeShare(sim, lever, first)` in `sim/enemies.js` at the chaser's and the Bulwark's stop and in `separateEnemies` for pairs of melee chassis. The Skulker's own 0.86 is left alone. `tools/measure.js` takes `--melee stop=..,apart=..` and reports melee chassis within reach. Running: 300 descents each way to wave 15 (`balance/measure/melee-first-game`, `melee-full-reach`).
 
 **Still to do in step 1:** read the R5 measurement; full suites; `dev/audit.sh` (the Settings screen has a seventh row: check it fits at every size); notes. Then step 2 (S1 run start as two cases, first run and restart; S2; S5; S6; S7).
+
+## 2026-12-30 03:37 — Step 1 measured and closed; step 2 (the seams) built
+
+**R5 measured.** 300 scripted descents each way to wave 15 (`balance/measure/melee-first-game`, `melee-full-reach`): last wave 5.58 against 5.64 (standard error 0.11 to 0.12); runs entering wave 5: 84% against 81%, wave 6: 25% against 29%. Damage taken per wave moves both ways (wave 2: 12 against 18; wave 6: 30 against 20; wave 7: 58 against 88; wave 8: 107 against 91): noise. Melee chassis within reach while any is: 1.1 to 1.4 either way. No difference outside the noise: the change is slight, as asked. Limit: the scripted player backs away, so it almost never has two in reach and cannot show crowding; only a person can judge that.
+
+**S1 The frame cast in (built).** `ui/death.js` now holds the cast as well as the death: `CAST = { first, again, calm, back }`.
+- `first` (the first descent since the page was opened): black until 0.25 s, clear by 0.7; detail back in the death's six steps from 0.35 to 1.4 s; weapon raised 0.75 to 1.25 s; instruments on one after another from 0.5 s (CSS `instrument-in`, `.stage[data-cast]`), the map last at 1.25; the aim mark with the weapon.
+- `again` (every descent after): detail back by 0.55 s, weapon up by 0.45, instruments by about 0.65.
+- `calm` (a device that asks for less motion): the picture comes up out of black in 0.3 s and nothing else moves.
+- `sim` emits `runBegan` after `hideOverlay` in `beginRun`; the cast tells `frameCast { kind }`; `audio.js` plays `frameCast` (1.75 s) or `frameCastShort` (0.9 s), synthesised in `tools/synth-sfx.js` (`frameCast(seconds, rate)`: a 55 Hz hum swelling, crushed grit thinning at each of six steps, a low knock as the picture is whole; no pitch climbs), built into `sfx-data-v3.js`. I have not heard them; nobody has.
+- Control is live from the first frame (nothing in the sim waits on it).
+- Seen in real time on the real page (new `dev/look/watch.js`: headless Chrome on a real clock, a script, screenshots at given ms): `screenshots/polish/S1-run-start-first-descent.jpg`, `S1-run-start-every-restart.jpg`. `dev/shot.sh` cannot show any of it: its virtual clock runs CSS animation to its end.
+- **The owner must judge it by restarting twenty times in a row.** Not judged by anyone yet.
+
+**S2 The death turns to what did it (built).** `render/scene.js`: `SLUMP_TURN = 2` rad; at `runEnded` the eye's turn is set from `state.lastHurt` (nothing for ground under the frame) and applied by `death.fall`; `actors.draw` gets real time while the death plays, so the hostiles go on moving where they stand. Seen: `screenshots/polish/S2-death-turns-to-the-killer.jpg` (a Brute 80 degrees to the right is in the middle of the picture by 0.55 s).
+
+**S5** instruments come on again after a refit (`CAST.back`, set when the overlay goes from "intermission" to hidden in a run). **S6** a screen that closes into play leaves over 80 ms in 2 steps (`.overlay.leaving`, `LEAVE_MS` in `ui/overlay.js`); the refit's cards are dealt at 0.08 / 0.12 / 0.16 s; the cursor is unlit for the 450 ms in which presses do not count (`data-arming`, `ui/nav.js`). **S7** the death's skip ignores a held key's repeats.
+
+**A tool fault found on the way:** the real page fails to start in a cold headless Chrome about half the time, with scripts missing: python's http.server drops some of a hundred-odd requests at once. Not the game: the page starts clean in the app's Browser pane (no console errors, fov 75). `watch.js` reloads until it starts.
+
+30 suites pass. Audit running.

@@ -1583,6 +1583,8 @@
   const SOUNDS = {
     frameDeath: { src: "assets/audio/v3/frame_death.wav", volume: 0.7, poolSize: 1, pitch: 0 },
     frameDerez: { src: "assets/audio/v3/frame_derez.wav", volume: 0.5, poolSize: 1, pitch: 0 },
+    frameCast: { src: "assets/audio/v3/frame_cast.wav", volume: 0.42, poolSize: 1, pitch: 0 },
+    frameCastShort: { src: "assets/audio/v3/frame_cast_short.wav", volume: 0.32, poolSize: 1, pitch: 0 },
     lanceCharge: { src: "assets/audio/v3/lance_charge.wav", volume: 0.42, poolSize: 2, pitch: 0.02 },
     lanceShot: { src: "assets/audio/v3/lance_shot.wav", volume: 0.62, poolSize: 2, pitch: 0.03 },
     mortarShot: { src: "assets/audio/v3/mortar_shot.wav", volume: 0.6, poolSize: 2, pitch: 0.04 },

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const RC = globalThis.RC;
-  const { clamp, lerp, damp, smoothstep, createSpring, stepSpring } = RC.core.math;
+  const { clamp, lerp, damp, smoothstep, normalizeAngle, createSpring, stepSpring } = RC.core.math;
   const { rgb, fx, createDraw } = RC.render.draw;
   const { FEEL, createViewmodel } = RC.render.viewmodel;
 
@@ -24,6 +24,9 @@
   const SLUMP_DROP = 0.34;
   const SLUMP_PITCH = 0.2;
   const SLUMP_ROLL = 0.38;
+  // As it falls the eye turns toward what broke the frame, by this much at the most (radians):
+  // about 190 degrees a second at its quickest, as the dying view turns in the first shooters.
+  const SLUMP_TURN = 2;
   // What is left of the site's fixed lighting in a blackout.
   const BLACKOUT_LIGHT = 0.05;
   const { DISTRICTS, OVERHEAD_RULES } = RC.data.v3;
@@ -43,6 +46,8 @@
 
     let time = 0;
     let hitFlash = 0;
+    // How far the dying eye turns from the way the frame faced, toward what broke it.
+    let slumpTurn = 0;
     // When the frame was last hurt, by the sim's clock.
     let hurtAt = -1;
 
@@ -67,6 +72,7 @@
     }
 
     sim.on("runReset", () => {
+      slumpTurn = 0;
       impacts.reset();
       draw.reset();
       actors.reset();
@@ -80,6 +86,10 @@
       hitFlash = 0;
     });
     sim.on("runEnded", () => {
+      const { lastHurt, player } = sim.state;
+      // What has no place of its own (the floor under the frame) turns the eye nowhere.
+      const placed = lastHurt.x !== null && Math.hypot(lastHurt.x - player.x, lastHurt.y - player.y) > 0.05;
+      slumpTurn = placed ? clamp(normalizeAngle(Math.atan2(lastHurt.y - player.y, lastHurt.x - player.x) - player.angle), -SLUMP_TURN, SLUMP_TURN) : 0;
       feedback.reset();
       if (sim.overhead) {
         figure.shatter();
@@ -283,7 +293,7 @@
         x: x + shakeX,
         y: EYE_HEIGHT - Math.abs(Math.sin(camera.bobPhase)) * 0.02 * camera.bobAmount + shakeY - death.fall * SLUMP_DROP,
         z: y + shakeX,
-        yaw,
+        yaw: yaw + death.fall * slumpTurn,
         pitch: camera.pitch.x - death.fall * SLUMP_PITCH,
         roll: camera.roll + camera.jolt.x + Math.sin(camera.bobPhase) * 0.004 * camera.bobAmount + death.fall * SLUMP_ROLL,
       };
@@ -503,10 +513,11 @@
           lookFrom(false);
           updateCamera(ownDt, blend, live);
           if (api.weaponShown) {
-            viewmodel.draw(ownDt, time, camera);
+            viewmodel.draw(ownDt, time, camera, death.lowered);
           }
         }
-        actors.draw(dt, blend, time);
+        // The hostiles go on moving where they stand while the frame dies.
+        actors.draw(ownDt, blend, time);
         props.draw(dt, blend, time);
         impacts.draw(dt);
       } else {
