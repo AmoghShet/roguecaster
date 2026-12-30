@@ -1293,29 +1293,6 @@ html[data-input="touch"] .belt-keys {
   animation-delay: calc(var(--move-arrive-gap) * 2);
 }
 
-/* The start screen powers on, the first time the page shows it (js/ui/overlay.js): its plates
-   come on one after another the way the frame's instruments do (instrument-in), the last of
-   them whole within 0.6 s. They are only faded: nothing is moved or kept from a press. */
-.overlay[data-power] :is(.console-head, .button-column button, .fine-print, .record-strip, .corner-gear) {
-  animation: instrument-in var(--move-fail) both;
-}
-
-.overlay[data-power] .button-column button {
-  animation-delay: 0.06s;
-}
-
-.overlay[data-power] .button-column button:nth-child(2) {
-  animation-delay: 0.1s;
-}
-
-.overlay[data-power] .button-column button:nth-child(3) {
-  animation-delay: 0.14s;
-}
-
-.overlay[data-power] :is(.button-column button:nth-child(n + 4), .fine-print, .record-strip, .corner-gear) {
-  animation-delay: 0.18s;
-}
-
 /* The refit's cards are dealt one after another, inside the moment in which the screen takes
    no press (js/ui/nav.js), so the deal costs the player no time. They come up in place: a
    button moved by a transform slips from under a press (dev/audit.sh looks for one). */
@@ -3216,26 +3193,21 @@ html[data-input="touch"]:not([data-portrait]) .boss-bar {
   animation-delay: 0.2s;
 }
 
-.stage:is([data-cast="again"], [data-cast="back"]) :is(.hud > *, .relay-plot) {
+.stage[data-cast="again"] :is(.hud > *, .relay-plot) {
   animation-duration: 0.3s;
   animation-delay: 0.1s;
 }
 
-.stage:is([data-cast="again"], [data-cast="back"]) .hud > :nth-child(2n) {
+.stage[data-cast="again"] .hud > :nth-child(2n) {
   animation-delay: 0.18s;
 }
 
-.stage:is([data-cast="again"], [data-cast="back"]) .hud > :nth-child(3n) {
+.stage[data-cast="again"] .hud > :nth-child(3n) {
   animation-delay: 0.26s;
 }
 
-.stage:is([data-cast="again"], [data-cast="back"]) .relay-plot {
+.stage[data-cast="again"] .relay-plot {
   animation-delay: 0.34s;
-}
-
-/* Back from a refit nothing else has gone anywhere: the aim's mark stays as it is. */
-.stage[data-cast="back"] .crosshair {
-  animation: none;
 }
 
 @keyframes instrument-in {

@@ -241,14 +241,15 @@ Everything in sections 3 to 7 is in the game. The first half (the five decisions
 | R5 | Melee hostiles stop a little further off and stand a little further apart | On `main` |
 | S1 | A run starts by the picture assembling | On `main`: about 0.95 s on a page's first run, 0.5 s after. Owner: "perfect". The gun does not rise into view: the owner ruled that out |
 | S2 | The dying view turns to what killed it | On `main` |
-| S3 to S7 | The death said once; no false "first sighting"; the HUD powers back on after a refit; screens leave; a held key no longer skips the death | On `main` |
+| S3, S4, S6, S7 | The death said once; no false "first sighting"; screens leave; a held key no longer skips the death | On `main` |
+| S5 | The HUD powers back on after a refit | Removed on the owner's word after playing it: "The flicker should only happen at the start of a new run." The HUD is back whole in one frame |
 | I1 to I6 | Warning lights rank above furnaces; hostiles look at you; breathing shows; each weapon rests its own way; the Archive turns the whole model; reduced motion is respected | On `main` |
 | **I7** | Left alone for six seconds with nothing alive, the frame turns its weapon over to look at its side, once | Built overnight |
 | **U1** | Every press is answered: what you cannot buy or set jolts and knocks; the cursor can rest on it; a press shows for 80 ms | Built overnight |
 | **U2** | A value a press changed is drawn hot and settles; marks spent fall away beside the total | Built overnight |
 | **U3** | Five menu sounds: move, confirm, back, purchase, refuse. No sound on mouse hover | Built overnight. Nobody has heard them |
 | **U4** | The interface's timings are named in one place in the stylesheet | Built overnight. No timing changed |
-| **U5** | The start screen powers on, once, when the page first opens | Built overnight |
+| **U5** | The start screen powers on, once, when the page first opens | Built overnight, then removed on the owner's word: "That just makes it look like the game is bugged out in the first interaction" |
 | W1 | Only a heavy kill lights the room | On `main` |
 | **W2** | The floor keeps a dark stain where each hostile broke, until the wave is over | Built overnight |
 | **W3** | The wave's status line says how many hostiles are live, not its threat figure or the ground's size | Built overnight |
@@ -283,7 +284,6 @@ Everything in sections 3 to 7 is in the game. The first half (the five decisions
 | The same from overhead | 4.59 ms before, 4.65 ms after (five rounds, alternating) |
 | Menu sounds: delay from the press to a tenth of the sound's peak | 0 ms for all five; the old click took 100 ms |
 | The wave's call | One in each of waves 1 to 4, 6 and 7 of a scripted descent, none in the boss's wave, none in the first game's mode |
-| Start screen power-on on a real first load | On at 0.14 s, over by 0.78 s; presses count throughout |
 
 Frame times are from headless Chrome on the laptop's own GPU at 1280 by 720. Nothing was measured on a phone.
 

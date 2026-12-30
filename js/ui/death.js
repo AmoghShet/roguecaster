@@ -29,9 +29,6 @@
     first: { black: [0.12, 0.45], derez: [0.2, 0.95], length: 1.4 },
     again: { black: [0, 0.2], derez: [0.05, 0.55], length: 0.9 },
     calm: { black: [0, 0.3], derez: null, length: 0.3 },
-    // Back from a refit: the picture is as it was; only the instruments, which the refit's
-    // screen put out, come on again.
-    back: { black: null, derez: null, length: 0.7 },
   };
   const through = (age, [from, to]) => clamp((age - from) / (to - from), 0, 1);
 
@@ -89,16 +86,10 @@
       stage.dataset.cast = cast.kind;
       sim.emit("frameCast", { kind: cast.kind });
     });
-    let screen = "hidden";
     sim.on("overlay", ({ mode }) => {
       if (mode !== "gameover") {
         clear();
       }
-      if (mode === "hidden" && screen === "intermission" && sim.state.running && !calm.matches) {
-        cast = { kind: "back", age: 0 };
-        stage.dataset.cast = "back";
-      }
-      screen = mode;
     });
     window.addEventListener("keydown", skip, true);
     window.addEventListener("pointerdown", skip, true);
@@ -128,8 +119,7 @@
       },
       get black() {
         if (cast) {
-          const { black } = CAST[cast.kind];
-          return black ? 1 - through(cast.age, black) : 0;
+          return 1 - through(cast.age, CAST[cast.kind].black);
         }
         if (!dead) {
           return 0;

@@ -284,14 +284,6 @@
     );
     const archive = RC.ui.createArchive(root, showcase, () => nav.sync("wiki"), (record) => sim.hasRecord(record), (id) => sim.hasLicence(id));
     let shownMode = null;
-    // The page's first screen, the start screen, powers on: its plates come on one after another
-    // as the frame's instruments do (styles: .overlay[data-power]), with presses counting
-    // throughout, and any press ends it. Once: every later arrival there is the ordinary one.
-    const POWER_MS = 650;
-    let powered = false;
-    function endPower() {
-      delete root.dataset.power;
-    }
     // A screen that closes into play is hidden at once, as far as anything that asks is told,
     // and is drawn leaving over the play for this long (styles: .overlay.leaving, --move-leave);
     // it takes no press. Play is the player's from the press that closed it.
@@ -1000,16 +992,7 @@
       PANEL_RENDERERS[mode]?.();
       if (mode !== shownMode) {
         shownMode = mode;
-        if (!powered && mode === "start") {
-          root.dataset.power = "";
-          setTimeout(endPower, POWER_MS);
-          for (const press of ["keydown", "pointerdown"]) {
-            window.addEventListener(press, endPower, { once: true, capture: true });
-          }
-        } else {
-          replay(card, "arriving");
-        }
-        powered = true;
+        replay(card, "arriving");
       }
       nav.sync(mode === "intermission" ? `intermission:${sim.state.pendingBuffChoice}` : mode);
     }
@@ -1252,13 +1235,7 @@
 
     render(sim.state.overlayMode);
 
-    return {
-      // A controller's press comes here and not as a key.
-      handleKey(event) {
-        endPower();
-        return nav.handleKey(event);
-      },
-    };
+    return { handleKey: nav.handleKey };
   }
 
   RC.ui.createOverlay = createOverlay;

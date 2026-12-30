@@ -4031,3 +4031,13 @@ All local on `depth`, nothing pushed. Commits since the plan (`971c6d8`): `58e6c
 - After: Pages built 156f7ed; index.html and all 128 scripts and stylesheets on the live site are byte for byte the local ones (one, js/audio/audio.js, was a stale edge copy for the first minute).
 - Not done on the live site: no boot in a browser (the files are the ones that pass here). Still unjudged by anyone: every new sound by ear, anything on a phone, whether a rare break reads as made, the chunkier wipes.
 - This entry is committed locally only; it goes up with the next push.
+
+## 2026-12-30 15:38 — owner's notes after playing the overnight build: two flickers out, the palm
+
+Owner's words: "Remove the menu flicker. That just makes it look like the game is bugged out in the first interaction. Doesn't feel stylistic. Just straight up remove that." / "Foundry seems fine. The archive is actually good." / "One thing is the palm seems a little off. I didn't even realize that was supposed to be like the palm of my character. I just thought it was part of the grip until I looked at the foundry. But apart from that, this looks great." / "Whenever a round gets finished, why do I still get the flicker? ... The flicker should only happen at the start of a new run. It makes no sense for the flicker to happen, in between rounds as well."
+
+- Start screen power-on removed whole: `.overlay[data-power]` rules, POWER_MS / powered / endPower in js/ui/overlay.js; the first start screen arrives as every screen does (`arriving`). nav.js still takes presses at once on the page's first screen (that is not a flicker).
+- HUD power-on after a refit removed whole: the `back` cast in js/ui/death.js and its CSS. The instruments flicker on only at runBegan (`first`, `again`). The run start itself is untouched.
+- Checked on the real page, headless, real clock: first load runs only `clamp-in` on the menu, no data-power; across two refits closing, stage has no data-cast and the only HUD animations are the new wave's own (`stamp` on the wave number, `wipe-in` on its status line). Pictures every ~80 ms across the close: HUD whole in the first frame.
+- 31 suites pass. Audit not yet rerun at this entry.
+- The palm, diagnosed, nothing changed yet: in first person the support hand's palm is a flat cube under the handguard, painted "glove" (0.1, 0.095, 0.11), which rig.js makes of the "dark" material, the same as the gun's own dark parts (rifle dark 0.13, 0.125, 0.14); its faces are wide enough that the model shader gives it a panel line and corner bolts. So it reads as a bolted plate of the gun. The Archive shows a weapon with neither arm, which is where the owner saw the difference. Only the viewmodel rigs paint anything "glove".
