@@ -3,7 +3,8 @@
 // Dev only. Frame time of a capture run in headless Chrome on a real clock (dev/look/lshot.sh runs
 // under a virtual one, which times nothing). The run must take &cost=<frames> (dev/runs/lookdev.js).
 //   node --experimental-websocket dev/look/cost.js "<query>" [repeats]
-// Prints each "COST ..." caption the run leaves, once per repeat. Needs the project served on 8766.
+// Prints each "COST ..." caption the run leaves, once per repeat. Needs the project served on 8766,
+// or on PORT (an earlier checkout served beside it, for a before and after).
 const { spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -47,7 +48,7 @@ async function once() {
       waiting.set(id, resolve);
       socket.send(JSON.stringify({ id, method, params }));
     });
-    await send("Page.navigate", { url: `http://localhost:8766/dev/shot.html?${query}` });
+    await send("Page.navigate", { url: `http://localhost:${process.env.PORT || 8766}/dev/shot.html?${query}` });
     const read = `(() => {
       const failed = document.getElementById("devError");
       if (failed && failed.textContent.trim()) return "FAILED " + failed.textContent.trim().slice(0, 300);

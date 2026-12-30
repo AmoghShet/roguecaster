@@ -1,6 +1,6 @@
 # Polish plan: presentation, idle life, and reading the fight
 
-*30 December 2026. A plan for the owner to read and rule on. Nothing in it is built.*
+*30 December 2026. Written as a plan for the owner to read and rule on. It was approved that day and every item in it has since been built: section 11 says what each one is now, in plain words, and where it differs from what is written below.*
 
 ## 0. What this is
 
@@ -225,3 +225,70 @@ Each step is built locally, then: the 30 test suites, the full audit, before and
 **Things the review noticed that nobody has asked me to fix:** tutorial prompts sitting mid-screen during the first fight; a timed power-up picked up in the countdown running out before the wave; two Foundry tabs highlighted at once; the Archive's how-to entries looking like placeholder art.
 
 **What the research could not tell us:** no study varies a start-of-run delay, measures idle motion against threat reading, or ranks polish by return. How much any of this is *felt* can only be judged in the game, by you.
+
+## 11. What was built (30 and 31 December 2026)
+
+Everything in sections 3 to 7 is in the game. The first half (the five decisions, the start and the death, idle life) went to `main` on 30 December. The rest was built overnight on the owner's word ("Implement everything that's there in the polish plan markdown") and is committed on the `depth` branch, not pushed.
+
+### What each item is now
+
+| | In plain words | Where it stands |
+|---|---|---|
+| R1 | Field of view setting, 60 to 90, starting at 75 | On `main` |
+| R2 | A hit's red band and wash grow with the damage | On `main`. Owner: "Love it." Not to be touched |
+| R3 | The game-over screen says what broke the frame | On `main`, as the owner corrected it: "Frame Collapse" stays the headline, the cause is a large line under it |
+| R4 | The map shows where a wave is landing | On `main` |
+| R5 | Melee hostiles stop a little further off and stand a little further apart | On `main` |
+| S1 | A run starts by the picture assembling | On `main`: about 0.95 s on a page's first run, 0.5 s after. Owner: "perfect". The gun does not rise into view: the owner ruled that out |
+| S2 | The dying view turns to what killed it | On `main` |
+| S3 to S7 | The death said once; no false "first sighting"; the HUD powers back on after a refit; screens leave; a held key no longer skips the death | On `main` |
+| I1 to I6 | Warning lights rank above furnaces; hostiles look at you; breathing shows; each weapon rests its own way; the Archive turns the whole model; reduced motion is respected | On `main` |
+| **I7** | Left alone for six seconds with nothing alive, the frame turns its weapon over to look at its side, once | Built overnight |
+| **U1** | Every press is answered: what you cannot buy or set jolts and knocks; the cursor can rest on it; a press shows for 80 ms | Built overnight |
+| **U2** | A value a press changed is drawn hot and settles; marks spent fall away beside the total | Built overnight |
+| **U3** | Five menu sounds: move, confirm, back, purchase, refuse. No sound on mouse hover | Built overnight. Nobody has heard them |
+| **U4** | The interface's timings are named in one place in the stylesheet | Built overnight. No timing changed |
+| **U5** | The start screen powers on, once, when the page first opens | Built overnight |
+| W1 | Only a heavy kill lights the room | On `main` |
+| **W2** | The floor keeps a dark stain where each hostile broke, until the wave is over | Built overnight |
+| **W3** | The wave's status line says how many hostiles are live, not its threat figure or the ground's size | Built overnight |
+| **W4** | About one kill in fifteen breaks differently | Built overnight |
+| **W5** | A heavy blow is heard in the frame's own body | Built overnight. Nobody has heard it |
+| **W6** | The first hostile of a wave to see the frame calls out, once | Built overnight. Nobody has heard it |
+| **W7** | A district's name shows small at the foot of the map the first time you walk into it | Built overnight |
+
+### Where the build differs from the plan, and why
+
+- **A press that comes too soon is refused without a sound (U1).** The plan gave every refusal a sound. A refit comes up while the player is still firing, and Space is also fire, so that press would knock at every refit. It jolts and is silent. A press on something that cannot be bought, and a press past the end of a settings bar, both knock.
+- **The old slide when a Foundry row is bought is gone (U2).** It held the row at 40% for its first step and moved the button under the pointer. The plan has the new value written at once, so the pip and the level now glow where they stand.
+- **Only one line of words changed (W3).** Every line the game speaks in a run was read. Only the wave's line spoke tuning figures, and none praises the player, so nothing else was touched.
+- **The floor's marks are stains, not shapes (W2).** They are drawn by the pass that already draws the soft shadow under a body, so the floor's own surface shows through them and they cost no new pass. Drawn as dark shapes laid on the floor, which was the first attempt, they read as plates.
+- **Two rare breaks, each made to be unmistakable (W4).** Either the part that carries the eye comes away whole and lies there after the rest is gone, its eye still lit, until the light gutters out; or the legs stand for half a second while the top is thrown off them. Both are quieter than an ordinary break: half the sparks, no light, no shake. Never a Mite, never one of a burst of kills, never one the frame is not looking at.
+- **Not every hostile calls (W6).** A Shade stalks and a Mite is one of a swarm, so neither has a call. A boss and the Hunter have their own sound.
+- **The chunkier wipes are not applied (U4).** The plan made them an offer for the owner's eye. Each is now one value in the stylesheet (`--move-wipe-banner`, `--move-wipe-status`, `--move-wipe-boss`).
+
+### Found and fixed on the way
+
+- A frame that had ever walked could never be idle: its walk dies away but never reaches zero, and the weapon check tested for zero. It tests against a small threshold.
+- On the smallest phones held on their side (667 by 375), the Hunter's warning band ran under the plates on both sides. The audit had been measuring the band while it was still opening, at no height. The audit now measures every notice at its full size, and the band's words are set smaller on those phones.
+- On a phone held upright, the district's name was placed against the second screen and not against the map, so it lay off the map's foot. It is anchored to the map there too.
+- A shot fired while the weapon was turned over would have left from where the turned muzzle was. A shot, a cut or a throw now finds the weapon at the ready.
+
+### Measured
+
+| What | Result |
+|---|---|
+| Frame time at wave 15 with all 64 floor marks in view, piled within a few cells of the lens | 5.06 ms with them, 4.69 ms once they have gone (three rounds each; this machine's noise is about 0.5 ms) |
+| Frame time of a fight, first person, before and after the whole overnight build | 4.24 ms before, 4.04 ms after (three rounds, alternating) |
+| The same from overhead | 4.59 ms before, 4.65 ms after (five rounds, alternating) |
+| Menu sounds: delay from the press to a tenth of the sound's peak | 0 ms for all five; the old click took 100 ms |
+| The wave's call | One in each of waves 1 to 4, 6 and 7 of a scripted descent, none in the boss's wave, none in the first game's mode |
+| Start screen power-on on a real first load | On at 0.14 s, over by 0.78 s; presses count throughout |
+
+Frame times are from headless Chrome on the laptop's own GPU at 1280 by 720. Nothing was measured on a phone.
+
+### Not yet judged by anyone
+
+- **Every new sound.** They are made from arithmetic and levelled by measurement against the old click, not by ear.
+- **Anything on a phone.** The layouts pass the audit at phone sizes; nothing has been played on one.
+- **Whether a rare break reads as made or as a fault.** The plan's own test is to show it without saying what it is.

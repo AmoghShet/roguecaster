@@ -223,6 +223,13 @@ RCDEV.runs.audit = async function (api, params) {
   function checkHud(label) {
     scene = label;
     scenes.push(label);
+    // A notice that is still coming on is measured as it will stand: the clock this runs under
+    // may or may not have moved since it began, and one caught at its start has no size.
+    for (const animation of document.getAnimations()) {
+      if (animation.effect.target.closest("#hud") && Number.isFinite(animation.effect.getComputedTiming().endTime)) {
+        animation.finish();
+      }
+    }
     const blocks = HUD_BLOCKS.flatMap((selector) => [...document.querySelectorAll(selector)]).filter((node) => node.offsetParent !== null && !node.closest(".hidden"));
     stats.hudBlocks += blocks.length;
     const stage = document.getElementById("stage").getBoundingClientRect();

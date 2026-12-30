@@ -3983,3 +3983,34 @@ All local on `depth`, nothing pushed. Commits since the plan (`971c6d8`): `58e6c
 - **Weapon check (I7).** After 6 s of no moving, turning, firing, swapping, throwing or being hurt, with nothing alive and nothing being cast in, the weapon turns to show its side for 0.8 s; once a lull; anything ends it; not with reduced motion. Each weapon's turn is in its rig (`check`). **Bug found by the dev picture and fixed:** the camera's bob never decays to exactly zero, so "is not moving" tested as `> 0` meant a frame that had ever walked could not be idle; it now tests against a small threshold.
 
 **Dev tooling added:** `lookdev` sets `break` (&rare=eye|stand), `marks` (&view=over), `check`; `watch.js` takes EARLY (a script run before the page's own) and reports.
+
+## 2026-12-30 06:03 — Overnight build, part 3: the checks, and what they found. Final audit running at this stamp.
+
+**Committed:** `86eff74` (menus, sounds, glow, named motion, start screen, strain), `36903cb` (floor stains, rare breaks, the call, district name, weapon check, wave line). Uncommitted at this stamp: the fixes below, the new suite, the plan's section 11, dev tooling.
+
+**Checks run**
+- **Suites:** 31 pass (30 plus the new `tests/presentation.test.js`, 88 checks: the call's rules and files, one call a wave from a hostile with a clear line within reach, none in a capstone's wave or the first game's mode; a district told once; the wave line's words with no "Threat" and no "NxM"; the menu sounds by kind, and v1's click in its mode).
+- **Audit:** exit 0 at all four sizes, upright 106 x 5, controller both. Final run after the last CSS change is in progress.
+- **A whole descent played on the real page, headless, real clock, errors captured:** Start Run by its button, the wave called with R, six hostiles broken (two the rare way), the refit: Space inside the lock refused, a card primed and seated by keys, wave 2, a Brute's 30% blow, death, the game-over card ("Frame Collapse" / "Broken by a Brute's maul" / "Your marks remain."), restart by Enter, Escape pauses, Escape resumes. Errors: none.
+- **Audio through the real engine:** context running, 81 of 81 sounds decoded, all 18 new ones played, three strains triggered. Errors: none. Nobody has heard any of it.
+- **Frame time (headless, laptop GPU, 1280x720):** wave 15 with all 64 stains in view within a few cells of the lens 5.06 ms, with them gone 4.69 ms (3 rounds; noise about 0.5). Fight, first person: before the overnight build 4.24 ms, after 4.04 (3 rounds alternating). Fight from overhead: 4.59 before, 4.65 after (5 rounds alternating).
+
+**Found by the checks and fixed**
+1. **The weapon check could never play for a frame that had walked** (bob damps toward zero, tested as `> 0`). Found by the dev picture showing no check; threshold now.
+2. **A shot fired mid-check left from the turned muzzle.** `used()` now re-poses the weapon at the ready before the shot asks for the muzzle (shotFired comes before the tracer). Photographed: shot from the right place.
+3. **The Hunter band's words overlapped the Relay plate and the rig at 667x375.** Pre-existing: the old commit has the same geometry. The audit never saw it because under its virtual clock the band was measured at scaleY(0); with my changes the clock sometimes moved and it failed 2 runs in 3. Fixed both: `checkHud` finishes every finite HUD animation before measuring (so it is the worst case every time), and the band's words are 1.25em under `max-width: 720px and max-height: 442px`.
+4. **Upright phone: the district's name was placed against the second screen, not the map** (`.relay-plot` is `position: static` there). Now `relative` with its offsets reset; map size unchanged (measured with a fixed seed).
+5. **Tabs were quieter than a cursor move** (0.55 scale carried over from the old click); a tab is a plain confirm now.
+6. `.glow` was unscoped; it is `.overlay .glow`.
+
+**Not a fault, but learnt:** the dev server drops requests from a cold headless Chrome; a page can start short of a script and fail on its first frame. `watch.js` reloads a page whose fatal line is showing.
+
+**Pictures for the owner:** `screenshots/polish/overnight/1..9-*.jpg` (untracked, as all of screenshots is).
+
+**Still nobody's judgement:** every new sound; anything on a phone; whether a rare break reads as made.
+**Not pushed.** The owner's last push word covered that push only.
+
+## 2026-12-30 06:08 — Final audit after the last CSS change: exit 0
+
+- 87 scenes at 1400x788, 1100x633, 844x390 touch and 667x375 touch: 0 issues each. Upright: 106 passed at each of five sizes. Controller and controller on a phone: passed.
+- With the 31 suites passing on the same JS, this is the state committed next. Not pushed.

@@ -19,8 +19,8 @@
 //     set=break      each chassis broken three cells ahead by the frame's own shots, a picture every eighth
 //                    of a second for three seconds (&only=<id,id>; &rare=eye|stand: the rare break of that
 //                    kind, not an ordinary one)
-//     set=marks      what a wave leaves on the floor: twenty hostiles broken about the room, then the floor
-//                    as the frame sees it, and with the wave over (&view=over: from overhead)
+//     set=marks      what a wave leaves on the floor: twenty hostiles broken about the room (&count=<n>), then
+//                    the floor as the frame sees it, and with the wave over (&view=over: from overhead)
 //   &across=<degrees>: the first-person lens forced to that many degrees across on a 16:9 picture.
 //     The game has no such setting: this is for looking at one before it is built.
 //   &cost=<frames>: after each picture the same frame is drawn that many times over, each waited
@@ -440,23 +440,29 @@ RCDEV.runs.lookdev = async function (api, params) {
     }
     const reach = Math.min(view.distance - 1.2, 9);
     const kinds = ["scout", "brute", "skulker", "spitter", "bulwark", "scout", "seeder", "ram", "scout", "sighter"];
+    // &count=<n>: how many are broken (20), a batch at a time: the floor keeps 64 marks.
+    const count = Number(params.count || 20);
     let put = 0;
-    for (let i = 0; i < 40 && put < 20; i += 1) {
-      const f = 1.6 + ((i * 7) % 10) * (reach - 1.6) / 10;
-      const s = (((i * 13) % 9) - 4) * 0.55;
-      if (sim.canOccupyPoint(at(f, s).x, at(f, s).y, 0.3)) {
-        hostile(kinds[i % kinds.length], f, s);
-        put += 1;
+    for (let batch = 0; put < count && batch < 12; batch += 1) {
+      for (let i = 0; i < 40 && state.enemies.length < 20 && put < count; i += 1) {
+        const f = 1.6 + (((i + batch * 3) * 7) % 10) * (reach - 1.6) / 10;
+        const s = ((((i + batch) * 13) % 9) - 4) * 0.55;
+        if (sim.canOccupyPoint(at(f, s).x, at(f, s).y, 0.3)) {
+          hostile(kinds[i % kinds.length], f, s);
+          put += 1;
+        }
+      }
+      settle(batch === 0 ? 200 : 20);
+      // Half fall to a light blow and half to a heavy one: the weight of the last blow told.
+      [...state.enemies].forEach((enemy, index) => {
+        sim.emit("enemyHit", { enemy, damage: index % 2 ? 9 : 60, weaponId: index % 2 ? "rifle" : "shotgun", braced: false });
+        sim.applyAuxDamage(enemy, 1e9);
+      });
+      linger(1);
+      if (batch === 0) {
+        shot(`${state.enemies.length ? "some" : "the first batch"} broken, as they fall`);
       }
     }
-    settle(200);
-    // Half fall to a light blow and half to a heavy one: the weight of the last blow told.
-    [...state.enemies].forEach((enemy, index) => {
-      sim.emit("enemyHit", { enemy, damage: index % 2 ? 9 : 60, weaponId: index % 2 ? "rifle" : "shotgun", braced: false });
-      sim.applyAuxDamage(enemy, 1e9);
-    });
-    linger(1);
-    shot(`${put} broken, as they fall`);
     linger(240);
     shot("four seconds on: the pieces are gone, the marks stay");
     sim.emit("waveEnded", { wave: state.wave });
