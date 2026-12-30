@@ -4049,3 +4049,8 @@ Owner's words: "Remove the menu flicker. That just makes it look like the game i
 - It is a lighter hand than now, and the overhead figure's hand cube stays the frame's dark (rigs/frame.js colors.frame): say both to the owner.
 - No bolts alone (same dark) was tried first: the palm still read as a plate of the gun.
 - Picture sent: screenshots/polish/palm/1-the-hand-now-and-proposed.jpg. Per the owner's rule for looks and poses, nothing is built in until they say yes.
+
+## 2026-12-30 15:45 — audit after the flicker removal
+
+- dev/audit.sh exit 0 on 6647983: 87 scenes at four sizes with 0 issues, upright 106 at five sizes, controller and controller on a phone pass. 31 suites pass.
+- State: depth is three commits ahead of origin/main (the notes of the push, the flicker removal, the palm notes). Not pushed: the live site still has both flickers. The palm candidate is in git stash, not in any commit.
