@@ -20,7 +20,7 @@
     bounty: { riser: 60, blackheat: 120, salamander: 180, assay: 240, die: 300, swarf: 220, mill: 220 },
     hidden: 1,
     hitShown: 0.09,
-    skipHold: 5,
+    skipHold: 1.5,
   };
 
   // The sets a boss's ground is built from, as rows: "#" wall, "." floor, "~" slag. `hall` is the

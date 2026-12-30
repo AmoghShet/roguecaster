@@ -561,13 +561,13 @@ RCDEV.runs.upright = async function (api, params) {
     api.pump(180);
     up(61);
     check("a finger on the picture is not a skip", bosses.filming && filled() === 0);
+    const hold = RC.data.bosses.BOSS_RULES.skipHold;
     down(62, ...centre(skip));
-    api.pump(60);
+    api.pump(Math.round(hold * 60 * 0.4));
     const part = filled();
     up(62);
     api.pump(2);
     check("held, its bar fills; let go, it empties", part > 0.1 && filled() === 0, `${part.toFixed(2)}, then ${filled().toFixed(2)}`);
-    const hold = RC.data.bosses.BOSS_RULES.skipHold;
     down(63, ...centre(skip));
     api.pump(Math.round(hold * 60) - 6);
     check("short of the full hold the film still plays", bosses.filming && filled() > 0.9, filled().toFixed(2));

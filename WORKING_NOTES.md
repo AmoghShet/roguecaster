@@ -4054,3 +4054,12 @@ Owner's words: "Remove the menu flicker. That just makes it look like the game i
 
 - dev/audit.sh exit 0 on 6647983: 87 scenes at four sizes with 0 issues, upright 106 at five sizes, controller and controller on a phone pass. 31 suites pass.
 - State: depth is three commits ahead of origin/main (the notes of the push, the flicker removal, the palm notes). Not pushed: the live site still has both flickers. The palm candidate is in git stash, not in any commit.
+
+## 2026-12-30 16:15 — owner's playtest: the hold to skip a film is too long; the proposed hand is "also bad"
+
+Owner's words: "playtest: the space to skip duration is too long" / "Your propsed hand is also bad".
+
+- The only Space-to-skip that has a duration is a boss film's "Hold Space to skip": BOSS_RULES.skipHold, 5 s, which was the owner's own number on 2026-12-25 ("hold it for 5 seconds"; I had logged it OPEN then: held from the first frame it saved only 3.8 s of the shortest film). Now 1.5 s. My number, not theirs: long enough to be a deliberate hold of one named control (a press must still begin after the film does, so a key held on the way in is not a hold), short enough to save 7.3 s of the shortest film. One value.
+- dev/runs/audit.js and upright.js held the control for a fixed 60 frames to see the bar part full; at a hold under a second that would have skipped the film. They now hold 40% of whatever the rule is.
+- Real page, real clock, played to the Riser at wave 5: W held a second does nothing; Space held a second fills to 0.67 and empties when let go; Space held skips at 1.54 s; the boss goes to its settle and the control is gone. 31 suites pass.
+- The hand: the brown, bolt-free candidate is rejected. It stays in git stash only because its bolt-free material may be wanted by whatever replaces it. Nothing of it is in the game.

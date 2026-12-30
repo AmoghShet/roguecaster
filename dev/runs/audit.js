@@ -628,7 +628,7 @@ RCDEV.runs.audit = async function (api, params) {
     // The control itself: its bar fills while it is held, empties when it is let go, and the film is skipped at the full hold.
     const hold = RC.data.bosses.BOSS_RULES.skipHold;
     press(skip, "pointerdown", 42);
-    api.pump(60);
+    api.pump(Math.round(hold * 60 * 0.4));
     const part = filled();
     press(window, "pointerup", 42);
     api.pump(2);
