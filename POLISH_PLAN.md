@@ -265,7 +265,7 @@ Everything in sections 3 to 7 is in the game. The first half (the five decisions
 - **The floor's marks are stains, not shapes (W2).** They are drawn by the pass that already draws the soft shadow under a body, so the floor's own surface shows through them and they cost no new pass. Drawn as dark shapes laid on the floor, which was the first attempt, they read as plates.
 - **Two rare breaks, each made to be unmistakable (W4).** Either the part that carries the eye comes away whole and lies there after the rest is gone, its eye still lit, until the light gutters out; or the legs stand for half a second while the top is thrown off them. Both are quieter than an ordinary break: half the sparks, no light, no shake. Never a Mite, never one of a burst of kills, never one the frame is not looking at.
 - **Not every hostile calls (W6).** A Shade stalks and a Mite is one of a swarm, so neither has a call. A boss and the Hunter have their own sound.
-- **The chunkier wipes are not applied (U4).** The plan made them an offer for the owner's eye. Each is now one value in the stylesheet (`--move-wipe-banner`, `--move-wipe-status`, `--move-wipe-boss`).
+- **The chunkier wipes are not applied (U4).** The plan made them an offer for the owner's eye. Each is now one value in the stylesheet (`--move-wipe-banner`, `--move-wipe-status`, `--move-wipe-boss`), and both versions are drawn frame by frame at 30 frames a second in `screenshots/polish/overnight/10-the-chunkier-wipes-offered.jpg`.
 
 ### Found and fixed on the way
 

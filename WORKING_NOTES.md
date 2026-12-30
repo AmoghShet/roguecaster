@@ -4014,3 +4014,12 @@ All local on `depth`, nothing pushed. Commits since the plan (`971c6d8`): `58e6c
 
 - 87 scenes at 1400x788, 1100x633, 844x390 touch and 667x375 touch: 0 issues each. Upright: 106 passed at each of five sizes. Controller and controller on a phone: passed.
 - With the 31 suites passing on the same JS, this is the state committed next. Not pushed.
+
+## 2026-12-30 06:11 — Overnight build finished. State for the morning.
+
+- **Branch `depth`, three commits ahead of `origin/main` (`cbdb7ec`), nothing pushed:** `86eff74`, `36903cb`, `d89f05c`, then this notes commit.
+- **Checks on the final state:** 31 suites pass; `dev/audit.sh` exit 0 at every size; a whole descent and every menu screen played on the real page with no error; the real page boots in the app's browser with no console error; 81 of 81 sounds decode.
+- **Also done since part 3:** every menu screen walked by pointer and keys on the real page (each press heard as its kind: confirm, back, move, refuse; no error); every cell's district index checked over five descents to wave 22 (only 0 to 3, so a district entered always has a name); the two wipes drawn frame by frame at 30 fps for the owner to judge (`screenshots/polish/overnight/10-…`).
+- **The dev server on 8766 is up** (mine, task `bzve6kawz`): http://localhost:8766/ is the build to play.
+- **For the owner to decide:** push to main or not; the chunkier wipes; the sounds once heard; whether a rare break reads as made.
+- **Rule for me:** no "step 4", no "U1" in messages to them. Plain words.
