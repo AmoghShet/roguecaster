@@ -4,7 +4,7 @@
   const { STORAGE_KEYS, BASE_PLAYER_STATS, WAVE_HEAL, TUNING } = RC.data.constants;
   const { PERMANENT_UPGRADES } = RC.data.upgrades;
   // V3: a chassis may be one of V3's.
-  const { getChassis } = RC.data.v3;
+  const { getChassis, WAVE_COPY } = RC.data.v3;
   const { emptyRunBuffLoadout } = RC.data.modules;
   const { BANNERS, STATUS } = RC.data.copy;
   const { clamp } = RC.core.math;
@@ -346,11 +346,16 @@
       typeLabel: getChassis(enemy.type).label,
     }));
     const contactLabels = firstContactTypes.map((type) => getChassis(type).label);
-    this.updateStatus(
-      state.wave === 1
-        ? STATUS.firstWave(state.enemies.length, budget, eliteEntries, contactLabels)
-        : STATUS.waveLive(state.wave, budget, expandedStage, eliteEntries, contactLabels),
-    );
+    // V3: what stands on the floor, and none of v1's tuning figures (WAVE_COPY).
+    if (!this.v3.classic) {
+      this.updateStatus(WAVE_COPY.cast(state.wave, state.enemies.length, Boolean(expandedStage), STATUS.eliteSummary(eliteEntries), STATUS.firstContactSummary(contactLabels)));
+    } else {
+      this.updateStatus(
+        state.wave === 1
+          ? STATUS.firstWave(state.enemies.length, budget, eliteEntries, contactLabels)
+          : STATUS.waveLive(state.wave, budget, expandedStage, eliteEntries, contactLabels),
+      );
+    }
     this.emit("waveStarted", { wave: state.wave });
   };
 

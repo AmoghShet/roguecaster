@@ -186,6 +186,28 @@
   // A Relay's death: what it was feeding is dazed for `seconds`. For the first `stagger` of them
   // they stand still; after that they crawl at `slow`. A strike they were winding up is lost.
   const RELAY_BREAK = { seconds: 4, stagger: 1.2, slow: 0.3 };
+  // What the Relay says as a wave is cast. The first game's lines (data/copy.js STATUS.firstWave
+  // and waveLive) also say the wave's threat budget and the ground's new size in cells, which
+  // are tuning figures spoken aloud. These say what stands on the floor, and that the ground
+  // has grown. `elites` and `sighted` are that game's own clauses, unchanged.
+  const WAVE_COPY = {
+    cast(wave, count, widened, elites, sighted) {
+      const live = `${count} ${count === 1 ? "hostile is" : "hostiles are"} live.`;
+      return `${wave === 1 ? `Ground is hot. ${live}` : `Wave ${wave}: ${live}`}${widened ? " Cast-space widened." : ""}${elites}${sighted}`;
+    },
+  };
+  // The call: the first hostile of a wave to have the frame in sight, from no more than `within`
+  // cells, says so in its chassis's own voice (SOUNDS), once a wave, and does nothing else for
+  // it: it does not slow. It is looked for every `every` seconds until it has been given. A
+  // Shade stalks and a Mite is one of a swarm: neither has one. The Hunter has its own warning.
+  const CALL_RULES = {
+    within: 12,
+    every: 0.1,
+    sounds: {
+      scout: "callScout", brute: "callBrute", spitter: "callSpitter", skulker: "callSkulker", relay: "callRelay",
+      bulwark: "callBulwark", seeder: "callSeeder", ram: "callRam", sighter: "callSighter", arrestor: "callArrestor",
+    },
+  };
   const ARRIVAL_COPY = {
     relayBroken(count) {
       return `Relay down. ${count} ${count === 1 ? "hostile" : "hostiles"} dazed.`;
@@ -1626,6 +1648,17 @@
     shadeStir: { src: "assets/audio/v3/shade_stir.wav", volume: 0.4, poolSize: 3, pitch: 0.08 },
     // A shot stopped by a braced shield, in place of the hit's own sound.
     bracedHit: { src: "assets/audio/v3/braced_hit.wav", volume: 0.5, poolSize: 3, pitch: 0.04, cooldownMs: 30 },
+    // A hostile's call (CALL_RULES).
+    callScout: { src: "assets/audio/v3/call_scout.wav", volume: 0.36, poolSize: 1, pitch: 0.03 },
+    callBrute: { src: "assets/audio/v3/call_brute.wav", volume: 0.36, poolSize: 1, pitch: 0.03 },
+    callSpitter: { src: "assets/audio/v3/call_spitter.wav", volume: 0.36, poolSize: 1, pitch: 0.03 },
+    callSkulker: { src: "assets/audio/v3/call_skulker.wav", volume: 0.36, poolSize: 1, pitch: 0.03 },
+    callRelay: { src: "assets/audio/v3/call_relay.wav", volume: 0.36, poolSize: 1, pitch: 0.03 },
+    callBulwark: { src: "assets/audio/v3/call_bulwark.wav", volume: 0.36, poolSize: 1, pitch: 0.03 },
+    callSeeder: { src: "assets/audio/v3/call_seeder.wav", volume: 0.36, poolSize: 1, pitch: 0.03 },
+    callRam: { src: "assets/audio/v3/call_ram.wav", volume: 0.36, poolSize: 1, pitch: 0.03 },
+    callSighter: { src: "assets/audio/v3/call_sighter.wav", volume: 0.3, poolSize: 1, pitch: 0.03 },
+    callArrestor: { src: "assets/audio/v3/call_arrestor.wav", volume: 0.36, poolSize: 1, pitch: 0.03 },
     // A wind-up heard: the blow falls where each file's strain ends (js/audio/audio.js, MIX.windUps).
     windUpBrute: { src: "assets/audio/v3/windup_brute.wav", volume: 0.57, poolSize: 3, pitch: 0.02 },
     windUpBulwark: { src: "assets/audio/v3/windup_bulwark.wav", volume: 0.6, poolSize: 3, pitch: 0.02 },
@@ -2120,7 +2153,7 @@
     MODULE_RULES, MODULES, MODULE_REWORKS, getModule, TUNE, MODULE_GAINS, MODULE_GAIN_TEXT, getModuleGain,
     FORMATION_RULES, FORMATIONS, FORMATION_DEBUTS, FORMATION_COPY, DEMO_RULES, MUSTER_RULES, MUSTER_COPY, PAD_RULES, PAD_COPY, CACHE_RULES, CACHE_COPY,
     WAGER_RULES, WAGERS, TEMPER_RULES, REFIT_COPY, ARMAMENT_RULES, ARMAMENTS, SOUNDS, DEATH_SOUND, DEATH_CAUSES, DEATH_COPY, SCREEN_ADDITIONS,
-    SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
+    SLAG_FLOOR, SLAG_COPY, ARRIVAL_RULES, PLOT_RULES, EDGE_RULES, START_RULES, STARTS, ENTRY_COPY, WAVE_COPY, CALL_RULES, ARRIVAL_COPY, RELAY_BREAK, DISTRICT_RULES, GROWTH_RULES, SEAL_RULES, SEALS, SEAL_COPY, FOUNDRY_SHELVES, ARCHIVE_COPY, CHEATS, CHEAT_COPY, CHEAT_CYCLE, PAUSE_ARCHIVE, KIT_COPY,
     GRENADE_RULES, GRENADES, GRENADE_COPY, DECK_COPY, ARMAMENT_COPY, LICENCE_COPY, HOSTILE_RULES, ELITE_RULES, ELITES, HOSTILES, ARRESTOR_RULES, RAM_RULES, MITE_RULES, VIEW_RULES, SIGHTER_RULES, SHADE_RULES, HOSTILE_COPY, HOSTILE_WIKI, HOSTILE_NOTES, getChassis,
     SETTINGS_KEY, SETTINGS, SETTINGS_COPY, OVERHEAD_RULES, VIEW_COPY, BACK_COPY, INTRO_RULES, INTRO_COPY, FIRST_NOTES, FIRST_GUIDES, FIRST_GUIDE_COPY, FOUNDRY_GUIDES, FIRST_ARCHIVE, FIRST_NOTE_RULES, FIRST_PROMPTS,
   };

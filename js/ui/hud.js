@@ -12,7 +12,7 @@
   const { POWERUP_DEFS } = RC.data.powerups;
   const { getRunBuffOutputScale, formatPercent } = RC.data.modules;
   const { clamp } = RC.core.math;
-  const { requireElement, escapeHtml, replay, createWriter } = RC.ui.dom;
+  const { requireElement, escapeHtml, replay, timedNote, createWriter } = RC.ui.dom;
 
   const GAUGE_STEPS = 400;
   const CRITICAL_FRACTION = 0.3;
@@ -37,37 +37,6 @@
   function readoutMarkup(value, digits) {
     const text = String(value);
     return `<i>${"0".repeat(Math.max(0, digits - text.length))}</i>${escapeHtml(text)}`;
-  }
-
-  // A line that shows for a stretch of game time, then plays its leaving animation and goes.
-  function timedNote(node, leaveTime) {
-    let timer = 0;
-    return {
-      show(duration) {
-        node.classList.remove("hidden", "leaving");
-        replay(node, "entering");
-        timer = duration;
-      },
-      tick(dt) {
-        if (timer <= 0) {
-          return;
-        }
-        const wasLeaving = timer <= leaveTime;
-        timer -= dt;
-        if (timer <= 0) {
-          node.classList.add("hidden");
-        } else if (timer <= leaveTime && !wasLeaving) {
-          node.classList.add("leaving");
-        }
-      },
-      clear() {
-        timer = 0;
-        node.classList.add("hidden");
-      },
-      get showing() {
-        return timer > 0;
-      },
-    };
   }
 
   function hudMarkup() {

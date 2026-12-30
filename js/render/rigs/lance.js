@@ -106,5 +106,7 @@
     p.armL.ry = -0.8;
   }
 
-  RC.render.rigs.lance = { rig: lanceRig, animate: animateLance, muzzle: MUZZLE, port: [0.034, 0.03, 0.05], rest: [1, 1] };
+  RC.render.rigs.lance = { rig: lanceRig, animate: animateLance, muzzle: MUZZLE, port: [0.034, 0.03, 0.05], rest: [1, 1],
+    check: [["gun", "ry", 0.7], ["gun", "rz", 0.3], ["gun", "rx", 0.1], ["root", "tx", -0.05], ["root", "ty", 0.02]],
+  };
 })();

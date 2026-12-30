@@ -1094,7 +1094,7 @@
       const tab = event.target.closest("[data-control-set]");
       if (tab && tab.dataset.controlSet !== controlSet) {
         controlSet = tab.dataset.controlSet;
-        sim.playSfx("uiConfirm", { volumeScale: 0.55 });
+        sim.playSfx("uiConfirm");
         render("controls");
       }
     });
@@ -1107,7 +1107,7 @@
       (event) => {
         const item = event.target.closest("[data-category], [data-entry]");
         if (item && event.detail > 0 && item.getAttribute("aria-pressed") !== "true") {
-          sim.playSfx("uiConfirm", { volumeScale: 0.55 });
+          sim.playSfx("uiConfirm");
         }
       },
       true,
@@ -1123,7 +1123,7 @@
       if (tab) {
         if (tab.dataset.shelf !== shelf) {
           shelf = tab.dataset.shelf;
-          sim.playSfx("uiConfirm", { volumeScale: 0.55 });
+          sim.playSfx("uiConfirm");
           render("foundry");
         }
         return;

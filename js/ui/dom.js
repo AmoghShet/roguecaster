@@ -23,6 +23,37 @@
     node.classList.add(className);
   }
 
+  // A line that shows for a stretch of game time, then plays its leaving animation and goes.
+  function timedNote(node, leaveTime) {
+    let timer = 0;
+    return {
+      show(duration) {
+        node.classList.remove("hidden", "leaving");
+        replay(node, "entering");
+        timer = duration;
+      },
+      tick(dt) {
+        if (timer <= 0) {
+          return;
+        }
+        const wasLeaving = timer <= leaveTime;
+        timer -= dt;
+        if (timer <= 0) {
+          node.classList.add("hidden");
+        } else if (timer <= leaveTime && !wasLeaving) {
+          node.classList.add("leaving");
+        }
+      },
+      clear() {
+        timer = 0;
+        node.classList.add("hidden");
+      },
+      get showing() {
+        return timer > 0;
+      },
+    };
+  }
+
   // One of the interface's named durations, in milliseconds, as the stylesheet has it (:root,
   // --move-<name>): the code that times something the stylesheet also moves reads it from there.
   function motionMs(name) {
@@ -104,5 +135,5 @@
   // One pixel of v1's 960x540 view in stage em; 0.026 is the .stage font-size ratio in main.css.
   const V1_PIXEL_EM = 1 / (RC.data.constants.VIEW_HEIGHT * 0.026);
 
-  RC.ui.dom = { requireElement, escapeHtml, replay, motionMs, createWriter, trackStage, V1_PIXEL_EM };
+  RC.ui.dom = { requireElement, escapeHtml, replay, timedNote, motionMs, createWriter, trackStage, V1_PIXEL_EM };
 })();

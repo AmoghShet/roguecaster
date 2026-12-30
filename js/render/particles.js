@@ -135,6 +135,7 @@
       clear() {
         count = 0;
       },
+      // radius: negative for a stain that lies where it is put (render/shaders.js SHADOW_VS).
       add(x, z, radius, strength) {
         if (count >= capacity) {
           throw new Error("Shadow batch capacity exceeded.");

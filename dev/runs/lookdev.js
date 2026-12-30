@@ -14,6 +14,13 @@
 //                    its head should be turned to the frame (&only=<id,id>)
 //     set=close      what stands at striking distance: a Scout and a Brute where each stops to strike, then
 //                    five Scouts round the front (&gap=<cells between them>, &stop=<cells from the frame>)
+//     set=check      each weapon's check: the frame left alone in a lull for six seconds, then a picture
+//                    every tenth of a second for a second (&only=<id,id>)
+//     set=break      each chassis broken three cells ahead by the frame's own shots, a picture every eighth
+//                    of a second for three seconds (&only=<id,id>; &rare=eye|stand: the rare break of that
+//                    kind, not an ordinary one)
+//     set=marks      what a wave leaves on the floor: twenty hostiles broken about the room, then the floor
+//                    as the frame sees it, and with the wave over (&view=over: from overhead)
 //   &across=<degrees>: the first-person lens forced to that many degrees across on a 16:9 picture.
 //     The game has no such setting: this is for looking at one before it is built.
 //   &cost=<frames>: after each picture the same frame is drawn that many times over, each waited
@@ -169,6 +176,16 @@ RCDEV.runs.lookdev = async function (api, params) {
   const settle = (frames) => {
     for (let i = 0; i < frames; i += 1) {
       state.enemies.forEach(still);
+      player.health = player.maxHealth;
+      api.pump(1);
+    }
+  };
+
+  // Time passes with nothing left alive and the wave not let end: a wave with nothing in it
+  // is over in a moment, and the refit that follows stops the picture.
+  const linger = (frames) => {
+    for (let i = 0; i < frames; i += 1) {
+      state.waveDelay = 0;
       player.health = player.maxHealth;
       api.pump(1);
     }
@@ -359,6 +376,94 @@ RCDEV.runs.lookdev = async function (api, params) {
     }
     settle(200);
     shot(`five Scouts ${gap} apart, ${stop} from the frame`);
+    return;
+  }
+
+  if (set === "check") {
+    const weapons = ["rifle", "shotgun", "lance", "mortar", "katana"].filter((id) => !only || only.includes(id));
+    for (const id of weapons) {
+      if (id !== "rifle") {
+        sim.rigArmament(id);
+        sim.switchWeapon(id);
+      }
+      // A lull has one check: a hostile on the floor for a moment ends the lull before it.
+      let far = Math.min(view.distance - 1.5, 6);
+      while (far > 2 && !sim.canOccupyPoint(at(far, 0).x, at(far, 0).y, 0.3)) {
+        far -= 0.5;
+      }
+      hostile("scout", far, 0);
+      linger(2);
+      state.enemies = [];
+      linger(60);
+      shot(`${id} at rest`);
+      linger(300 - 2);
+      for (let i = 0; i <= 10; i += 1) {
+        shot(`${id} check ${(i * 0.1).toFixed(1)} s`);
+        linger(6);
+      }
+    }
+    return;
+  }
+
+  if (set === "break") {
+    const { RARE } = RC.render.actors;
+    RARE.apart = 0;
+    RARE.every = params.rare ? 1 : 1e9;
+    RARE.stands = params.rare === "stand" ? 1 : 0;
+    for (const type of chassis.filter((id) => !only || only.includes(id))) {
+      state.enemies = [];
+      const enemy = hostile(type, 3, 0);
+      settle(200);
+      player.angle = Math.atan2(enemy.y - player.y, enemy.x - player.x);
+      enemy.health = 1;
+      for (let guard = 0; guard < 240 && state.enemies.includes(enemy); guard += 1) {
+        still(enemy);
+        player.health = player.maxHealth;
+        sim.fireActiveWeapon();
+        api.pump(1);
+      }
+      if (state.enemies.includes(enemy)) {
+        throw new Error(`The ${type} would not break.`);
+      }
+      for (let i = 0; i <= 24; i += 1) {
+        shot(`${type}${params.rare ? ` (${params.rare})` : ""} ${(i * 0.125).toFixed(2)} s`);
+        linger(i === 0 ? 7 : 8);
+      }
+    }
+    return;
+  }
+
+  if (set === "marks") {
+    if (params.view === "over") {
+      sim.v3.save.licences.relaySight = true;
+      sim.setOverhead(true);
+    }
+    const reach = Math.min(view.distance - 1.2, 9);
+    const kinds = ["scout", "brute", "skulker", "spitter", "bulwark", "scout", "seeder", "ram", "scout", "sighter"];
+    let put = 0;
+    for (let i = 0; i < 40 && put < 20; i += 1) {
+      const f = 1.6 + ((i * 7) % 10) * (reach - 1.6) / 10;
+      const s = (((i * 13) % 9) - 4) * 0.55;
+      if (sim.canOccupyPoint(at(f, s).x, at(f, s).y, 0.3)) {
+        hostile(kinds[i % kinds.length], f, s);
+        put += 1;
+      }
+    }
+    settle(200);
+    // Half fall to a light blow and half to a heavy one: the weight of the last blow told.
+    [...state.enemies].forEach((enemy, index) => {
+      sim.emit("enemyHit", { enemy, damage: index % 2 ? 9 : 60, weaponId: index % 2 ? "rifle" : "shotgun", braced: false });
+      sim.applyAuxDamage(enemy, 1e9);
+    });
+    linger(1);
+    shot(`${put} broken, as they fall`);
+    linger(240);
+    shot("four seconds on: the pieces are gone, the marks stay");
+    sim.emit("waveEnded", { wave: state.wave });
+    linger(36);
+    shot("the wave over, 0.6 s on: the marks going");
+    linger(60);
+    shot("the wave over, 1.6 s on: gone");
     return;
   }
 

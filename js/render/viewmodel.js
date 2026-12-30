@@ -148,6 +148,15 @@
   // most, how much deeper it is at the most, what a shot and a second of running add to the
   // exertion behind it, and the seconds in which that halves.
   const REST = { rate: 1.7, most: 4, grow: 0.5, shot: 0.1, run: 0.3, half: 3 };
+  // The weapon check: in a lull, with nothing alive and nothing being cast in, a frame that has
+  // not moved, turned or used anything for `after` seconds turns what it holds to show its side,
+  // holds it there, and brings it back: `seconds` in all, of which `held` is the turn out and
+  // the hold. Once a lull. Anything the frame does ends it. Each weapon's turn is its own
+  // (model.check: [joint, field, amount] for each part of the pose). `ease` is how fast the
+  // pose is come to and left. A frame whose walk has died away to `still` of a walk or less,
+  // and that turns at `still` radians a second or less, is doing neither: both die away and
+  // never quite reach nothing.
+  const CHECK = { after: 6, seconds: 0.8, held: 0.52, ease: 13, still: 0.02 };
 
   function createViewmodel(renderer, sim, draw) {
     const weapons = {};
@@ -191,6 +200,30 @@
     // How hard the frame has just worked, 0 to 1, and where its breath is in its cycle.
     let exertion = 0;
     let breathPhase = 0;
+    // The weapon check: seconds the frame has done nothing, seconds into the check (-1: none
+    // is playing), whether this lull has had its one, and how far the weapon is turned, 0 to 1.
+    let idle = 0;
+    let checking = -1;
+    let checked = false;
+    let turned = 0;
+    function busy() {
+      idle = 0;
+      checking = -1;
+    }
+    // What the frame does with the weapon finds it at the ready: it is not eased back first, and
+    // it is put back as it was before whatever is about to ask where its muzzle is.
+    function used() {
+      busy();
+      if (turned > 0) {
+        turned = 0;
+        shown.model.animate(shown.instance, anim);
+        updateRig(shown.instance, renderer.cameraWorld);
+      }
+    }
+    for (const act of ["meleeSwing", "katanaCut", "grenadeThrown", "armamentWindUp"]) {
+      sim.on(act, used);
+    }
+    sim.on("playerDamaged", busy);
     let swapFrom = weapons.rifle;
     let heat = 0;
     let muzzleFlash = 0;
@@ -225,6 +258,7 @@
     // Seen from overhead there is no weapon held up to the lens: the figure (render/figure.js)
     // answers the sim's shots and swings, and this does not.
     sim.on("shotFired", ({ weaponId }) => {
+      used();
       if (sim.overhead) {
         return;
       }
@@ -404,6 +438,9 @@
         heat = 0;
         wind = 0;
         exertion = 0;
+        busy();
+        checked = false;
+        turned = 0;
         muzzleFlash = 0;
         swipeTimer = -1;
         pumpPending = false;
@@ -455,6 +492,7 @@
         if (weapon.id !== lastActiveId) {
           swapFrom = weapons[lastActiveId];
           lastActiveId = weapon.id;
+          busy();
         }
         const swap = clamp(1 - state.weaponSwapTimer / weapon.swapTime, 0, 1);
         shown = swap < 0.5 ? swapFrom : weapons[weapon.id];
@@ -511,6 +549,31 @@
         anim.spent = shown.id === "lance" && windUp === null ? clamp(cooldown / Math.max(cycle - LANCE_WIND_UP, 0.01), 0, 1) : 0;
         anim.cycled = shown.id === "mortar" ? sim.getMortarReadiness() : cycled;
         shown.model.animate(shown.instance, anim);
+        // The weapon check (CHECK).
+        const lull = state.enemies.length === 0 && state.arriving.hostiles.length === 0 && !state.boss && !sim.isFilmPlaying();
+        if (!lull) {
+          checked = false;
+        }
+        if (!lull || camera.bobAmount > CHECK.still || Math.abs(camera.yawRate) > CHECK.still || swap < 1 || renderer.look.still) {
+          busy();
+        }
+        idle += dt;
+        if (checking < 0 && idle >= CHECK.after && !checked) {
+          checking = 0;
+          checked = true;
+        }
+        if (checking >= 0) {
+          checking += dt;
+          if (checking >= CHECK.seconds) {
+            checking = -1;
+          }
+        }
+        turned = damp(turned, checking >= 0 && checking < CHECK.held ? 1 : 0, CHECK.ease, dt);
+        if (turned > 0.001) {
+          for (const [joint, field, amount] of shown.model.check) {
+            shown.instance.pose[joint][field] += amount * turned;
+          }
+        }
         updateRig(shown.instance, renderer.cameraWorld);
         lightWeapon(shown, sim, { heat, cycled: anim.cycled, wind, cutting: Boolean(anim.cut), broke: Boolean(katanaCut && katanaCut.broke), time });
         shown.style.tags.grip = swipeTimer < 0;

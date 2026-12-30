@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const proto = RC.sim.proto;
-  const { RELAY_BREAK, ARRIVAL_COPY } = RC.data.v3;
+  const { RELAY_BREAK, ARRIVAL_COPY, CALL_RULES } = RC.data.v3;
 
   // How a wave arrives (V3). v1 puts a wave on the floor the instant the last one is cleared. Here
   // the Relay takes a few seconds to cast it in: the hostiles are placed as v1 places them, then
@@ -97,6 +97,39 @@
       arriving.timer -= dt;
       if (arriving.timer <= 0) {
         sim.landArrivals();
+      }
+    });
+
+    // The wave's call (CALL_RULES). state.called: the wave whose call has been given.
+    sim.state.called = 0;
+    let callWait = 0;
+    sim.on("runReset", () => {
+      sim.state.called = 0;
+      callWait = 0;
+    });
+    sim.on("tick", ({ dt }) => {
+      const state = sim.state;
+      if (sim.v3.classic || state.called === state.wave || !state.enemies.length) {
+        return;
+      }
+      callWait -= dt;
+      if (callWait > 0) {
+        return;
+      }
+      callWait = CALL_RULES.every;
+      const { player, twists } = state;
+      const caller = state.enemies.find(
+        (hostile) =>
+          CALL_RULES.sounds[hostile.type] &&
+          !hostile.boss &&
+          hostile !== twists.hunter &&
+          Math.hypot(hostile.x - player.x, hostile.y - player.y) <= CALL_RULES.within &&
+          sim.hasClearPath(hostile.x, hostile.y, player.x, player.y),
+      );
+      if (caller) {
+        state.called = state.wave;
+        sim.playSfx(CALL_RULES.sounds[caller.type], {}, caller);
+        sim.emit("waveCalled", { hostile: caller });
       }
     });
 

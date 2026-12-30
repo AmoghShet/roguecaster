@@ -2,7 +2,7 @@
   "use strict";
   const RC = globalThis.RC;
   const { clamp, lerp, damp, smoothstep, normalizeAngle, createSpring, stepSpring, mat4 } = RC.core.math;
-  const { createRigInstance, updateRig, emitRig, emitRigFlat, createDebrisField } = RC.render.rig;
+  const { createRigInstance, updateRig, emitRig, emitRigFlat, partHeights, createDebrisField } = RC.render.rig;
   const { SHAPES } = RC.render.primitives;
   const { rgb, scaled, mix, fx } = RC.render.draw;
   const { getChassis, OVERHEAD_RULES } = RC.data.v3;
@@ -40,6 +40,33 @@
   //   crowd     kills within `window` seconds of each other are one event: the first `full` of
   //             them get their sparks and (if heavy) their light, the rest half the sparks and no light
   const BREAK = { force: [0.7, 1.4], push: 1.5, heavy: 1.5, crowd: { window: 0.1, full: 3 } };
+  // Now and then a hostile breaks another way, and more quietly than the rest: half the
+  // sparks, and no light and no shake however hard the blow. It is the hostile's, and says
+  // nothing of the shot. One of two, each made to be seen for what it is:
+  //   eye     whatever carries its eye comes away whole and lies `linger` seconds after the
+  //           rest of it is gone, the eye still lit and lighting the floor round it (`lamp`
+  //           times its colour, over `glow` cells); then the eye gutters and goes out, `out`
+  //           seconds before the end
+  //   stand   what is below `low` of its height stands `stand` seconds where it was while the
+  //           rest is thrown off it, and then drops with `slack` of that throw; only for a
+  //           hostile with at least `parts` parts both below that line and above it
+  //   one in `every` kills, never within `apart` seconds of the last, and only one the frame
+  //   is looking at from no further than `reach` cells (the frame's own view; from overhead
+  //   every kill on the picture is looked at), and never one of a burst of kills
+  //   stands  of the rare breaks of a hostile that can stand, the share that are that one
+  const RARE = { every: 15, apart: 30, reach: 8, cone: 0.5, linger: 1.2, out: 0.45, lamp: 1.6, glow: 1.8, low: 0.42, stand: 0.55, slack: 0.25, parts: 3, stands: 0.5 };
+  // What a broken hostile leaves on the floor: one dark stain the size of its footprint, darker
+  // for a heavier blow. It stays for the rest of the wave and goes once the wave is over, so
+  // that the floor of a wave shows where it was fought. It is the floor made darker and nothing
+  // laid on it (the pass that draws a body's soft shadow draws it), so the floor's own surface
+  // shows through, and it lies under everything else that is drawn there: a warning on the
+  // floor is higher (render/draw.js floorDisc, floorRing) and glows, and this never does.
+  //   most    how many are kept; the oldest goes first
+  //   size    the blot, and the smaller one beside it that makes it uneven, in footprints;
+  //           aside: how far off the smaller one lies
+  //   shade   how much of the floor's light it takes, for the lightest blow and the heaviest
+  //   fade    seconds it takes to go once the wave is over
+  const MARK = { most: 64, size: [1.15, 0.62], aside: 0.6, shade: [0.55, 0.85], fade: 1.2 };
   const REACT = { unit: BASE_PLAYER_STATS.damage, least: 0.6, most: 1.7, pitch: 7, yaw: 5, stray: [2, 4], lean: 0.49, shove: 0.05, home: 14, held: 1 / 3, shared: 0.5 };
   // A wind-up of `read` seconds or more can be read in time. It reaches its pose by `posed` of
   // the way through and holds it, and a strike begins its swing early enough to arrive with the
@@ -126,6 +153,9 @@
     const prev = new Map();
     const debris = createDebrisField();
     const debrisRng = RC.core.rngFromSource(Math.random);
+    // The floor's marks: { x, z, radius, roll, shade, left }; left: seconds until it is gone,
+    // once that is counting.
+    const marks = [];
     const root = mat4.create();
     const onPicture = [0, 0, 0];
     const spike = mat4.create();
@@ -451,12 +481,52 @@
     // The moment of the last kill, and how many have come within BREAK.crowd.window of one another.
     let diedAt = -1;
     let deaths = 0;
+    // The moment of the last rare break.
+    let rareAt = -Infinity;
     // A new descent's clock starts again.
     sim.on("runReset", () => {
       struckAt = -1;
       diedAt = -1;
       deaths = 0;
+      rareAt = -Infinity;
     });
+    sim.on("waveEnded", () => {
+      for (const mark of marks) {
+        mark.left = MARK.fade;
+      }
+    });
+
+    // Whether this kill is one of the rare ones, and which: "eye", "stand" or null.
+    function rareBreak(enemy, visual, x, z) {
+      const { time, player } = sim.state;
+      if (enemy.type === "mite" || deaths > 1 || time - rareAt < RARE.apart || debrisRng.range(0, 1) >= 1 / RARE.every) {
+        return null;
+      }
+      if (!sim.overhead) {
+        const away = Math.hypot(x - player.x, z - player.y);
+        const off = Math.abs(normalizeAngle(Math.atan2(z - player.y, x - player.x) - player.angle));
+        if (away > RARE.reach || off > RARE.cone) {
+          return null;
+        }
+      }
+      rareAt = time;
+      const line = visual.model.height * visual.scale * RARE.low;
+      const heights = partHeights(visual.instance, visual.style);
+      const low = heights.filter(({ y }) => y < line).length;
+      const stands = low >= RARE.parts && heights.length - low >= RARE.parts;
+      return stands && debrisRng.range(0, 1) < RARE.stands ? "stand" : "eye";
+    }
+
+    // What of a hostile does not go as the rest does, for each rare break (render/rig.js shatter).
+    function stayOf(rare, visual) {
+      if (rare === "stand") {
+        const line = visual.model.height * visual.scale * RARE.low;
+        return (part, pos) => (pos[1] < line ? { hold: RARE.stand, slack: RARE.slack } : null);
+      }
+      const bearers = new Set(visual.instance.def.parts.filter((part) => part.channel === "eye").map((part) => part.joint));
+      const whole = { whole: "eye", linger: RARE.linger, out: RARE.out, tint: visual.style.colors.glow };
+      return (part) => (bearers.has(part.joint) ? whole : null);
+    }
     sim.on("enemyHit", ({ enemy, damage, weaponId, braced }) => {
       const visual = visuals.get(enemy.id);
       if (!visual) {
@@ -536,22 +606,30 @@
       const z = visual ? visual.z : enemy.y;
       // A hostile that died of something that told no blow (a burn) falls as from the lightest.
       const blow = (visual && visual.blow) || { weight: REACT.least, lineX: 0, lineZ: 0 };
-      const force = lerp(BREAK.force[0], BREAK.force[1], (blow.weight - REACT.least) / (REACT.most - REACT.least));
-      if (visual && visual.drawn) {
+      const heft = clamp((blow.weight - REACT.least) / (REACT.most - REACT.least), 0, 1);
+      const { time } = sim.state;
+      deaths = time - diedAt <= BREAK.crowd.window ? deaths + 1 : 1;
+      diedAt = time;
+      const shown = visual && visual.drawn;
+      const rare = shown ? rareBreak(enemy, visual, x, z) : null;
+      const force = lerp(BREAK.force[0], BREAK.force[1], heft);
+      if (shown) {
         visual.style.flash = 0;
         visual.style.heat = 0;
         debris.shatter(visual.instance, visual.style, debrisRng, {
           x, z, pushX: blow.lineX * BREAK.push * force, pushZ: blow.lineZ * BREAK.push * force, force,
+          stay: rare && stayOf(rare, visual),
         });
+        marks.push({ x, z, radius: visual.model.shadow * visual.scale, roll: fx(0, Math.PI * 2), shade: lerp(MARK.shade[0], MARK.shade[1], heft), left: null });
+        if (marks.length > MARK.most) {
+          marks.shift();
+        }
       }
       visuals.delete(enemy.id);
-      const { time } = sim.state;
-      deaths = time - diedAt <= BREAK.crowd.window ? deaths + 1 : 1;
-      diedAt = time;
-      const full = deaths <= BREAK.crowd.full;
+      const full = deaths <= BREAK.crowd.full && !rare;
       draw.sparks(renderer.worldParticles, x, core, z, tint, full ? 26 : 13, 3.4, 0, 0.4, 0);
       draw.sparks(renderer.worldParticles, x, core - 0.1, z, EMBER, full ? 18 : 9, 2.6, 0, 0.6, 0);
-      if (blow.weight >= BREAK.heavy) {
+      if (blow.weight >= BREAK.heavy && !rare) {
         if (full) {
           draw.flash(x, core, z, scaled(tint, 7), 5, 0.32);
         }
@@ -559,10 +637,31 @@
       }
     });
 
+    function drawMarks(dt) {
+      for (let i = marks.length - 1; i >= 0; i -= 1) {
+        const mark = marks[i];
+        if (mark.left !== null) {
+          mark.left -= dt;
+          if (mark.left <= 0) {
+            marks.splice(i, 1);
+            continue;
+          }
+        }
+        const shade = mark.shade * (mark.left === null ? 1 : mark.left / MARK.fade);
+        const aside = mark.radius * MARK.aside;
+        renderer.shadows.add(mark.x, mark.z, -mark.radius * MARK.size[0], shade);
+        renderer.shadows.add(mark.x + Math.cos(mark.roll) * aside, mark.z + Math.sin(mark.roll) * aside, -mark.radius * MARK.size[1], shade);
+      }
+    }
+
     sim.on("arenaChanged", ({ reason, offsetX, offsetY }) => {
       if (reason === "stage") {
         prev.clear();
         debris.shift(offsetX, offsetY);
+        for (const mark of marks) {
+          mark.x += offsetX;
+          mark.z += offsetY;
+        }
       }
     });
 
@@ -583,6 +682,7 @@
         visuals.clear();
         prev.clear();
         debris.clear();
+        marks.length = 0;
       },
 
       draw(dt, alpha, time) {
@@ -603,8 +703,14 @@
             visuals.delete(id);
           }
         }
+        drawMarks(dt);
         debris.update(dt);
         debris.emit(renderer.worldBatch);
+        for (const whole of debris.wholes) {
+          if (whole.lit > 0) {
+            renderer.addLight(whole.pos[0], whole.pos[1] + 0.06, whole.pos[2], scaled(whole.tint, RARE.lamp * whole.lit), RARE.glow);
+          }
+        }
       },
 
       // Where an enemy's chest is on screen this frame: the anchor for beams and impacts.
@@ -630,5 +736,6 @@
     };
   }
 
-  RC.render.actors = { createActors, createStyle, createAnim, modelOf };
+  // RARE: for the dev page that stages a break (dev/runs/lookdev.js).
+  RC.render.actors = { createActors, createStyle, createAnim, modelOf, RARE };
 })();

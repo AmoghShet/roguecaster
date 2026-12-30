@@ -463,7 +463,8 @@ void main() {
   // Soft shadows under bodies. Instance: aBlob = (x, z, radius, strength). Drawn with multiply blending.
   // A shadow lies away from where the room's light comes from: it is read from the baked light
   // at the body, and the blob is drawn out that way as far as a body uShadowLean times as tall
-  // as the blob's radius would throw it.
+  // as the blob's radius would throw it. A radius given negative is a stain on the floor, not
+  // the shadow of a body: it is that size and lies where it is put.
   const SHADOW_VS = `${HEADER}
 in vec2 aCorner;
 in vec4 aBlob;
@@ -481,10 +482,11 @@ void main() {
   vec2 gridUv = aBlob.xy * uLightGridInvSize;
   vec2 toLight = textureLod(uLightDirTex, gridUv, 0.0).rg;
   float lightHeight = max(textureLod(uLightColorTex, gridUv, 0.0).a, 0.8);
-  vec2 lean = -toLight * (aBlob.z * uShadowLean / (lightHeight * 0.9));
+  float radius = abs(aBlob.z);
+  vec2 lean = aBlob.z < 0.0 ? vec2(0.0) : -toLight * (radius * uShadowLean / (lightHeight * 0.9));
   float thrown = length(lean);
   vec2 along = thrown > 1e-4 ? lean / thrown : vec2(1.0, 0.0);
-  vec2 place = aBlob.xy + lean * 0.5 + along * (aCorner.x * (aBlob.z + thrown * 0.5)) + vec2(-along.y, along.x) * (aCorner.y * aBlob.z);
+  vec2 place = aBlob.xy + lean * 0.5 + along * (aCorner.x * (radius + thrown * 0.5)) + vec2(-along.y, along.x) * (aCorner.y * radius);
   vec3 world = vec3(place.x, 0.012, place.y);
   float dist = length(world - uFogFrom);
   vCorner = aCorner;

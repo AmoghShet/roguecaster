@@ -145,6 +145,8 @@
     muzzle: [0, GUARD + BLADE, 0],
     port: [0, 0, 0],
     rest: [0.7, 1],
+    // The turn that shows its side: the blade rolled flat to the eye (render/viewmodel.js CHECK).
+    check: [["blade", "ry", 1.2]],
     blade: "blade",
     tip: [0, GUARD + BLADE + 0.04, 0],
     root: [-0.0185, GUARD + 0.03, 0],

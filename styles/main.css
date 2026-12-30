@@ -913,6 +913,27 @@ html[data-input="touch"] .belt-keys {
   padding: 0.3em;
 }
 
+/* A district's name, small, at the plot's foot, as the frame first walks into it
+   (js/ui/minimap.js). It comes on as the status line does and goes the same way. */
+.plot-place {
+  position: absolute;
+  left: 0.3em;
+  right: 0.3em;
+  bottom: 0.3em;
+  padding: 0.42em 0.6em 0.36em;
+  background: rgba(10, 8, 12, 0.82);
+  color: var(--bone);
+  pointer-events: none;
+}
+
+.plot-place.entering {
+  animation: wipe-in var(--move-wipe-status) both;
+}
+
+.plot-place.leaving {
+  animation: fade-out 0.4s linear both;
+}
+
 .relay-plot canvas {
   display: block;
 }
@@ -1647,7 +1668,7 @@ html:not([data-portrait]) .overlay.hidden.leaving {
 
 /* A value a press has just changed is written at once and shown hot, settling in three steps
    (js/ui/overlay.js): the brightness is the hot copy, and nothing is drawn over the value. */
-.glow {
+.overlay .glow {
   animation: glow var(--move-glow) both;
 }
 

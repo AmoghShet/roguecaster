@@ -43,6 +43,8 @@
       sighterAim: "threats", sighterShot: "threats", ramPlant: "threats", ramRun: "threats", ringThrow: "threats", ringClose: "threats",
       ringPress: "threats", shadeStir: "threats", hunterAlert: "threats",
       windUpBrute: "threats", windUpBulwark: "threats", windUpSkulker: "threats", windUpShade: "threats",
+      callScout: "threats", callBrute: "threats", callSpitter: "threats", callSkulker: "threats", callRelay: "threats",
+      callBulwark: "threats", callSeeder: "threats", callRam: "threats", callSighter: "threats", callArrestor: "threats",
     },
     trim: { rifleShot: 5.6, sighterAim: 2, ramPlant: 1, ringThrow: 2, shadeStir: 7 },
     // A blow of `from` of the frame's full health or more, short of the one that breaks it, is

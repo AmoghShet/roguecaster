@@ -84,5 +84,7 @@
     p.armL.ry = -0.8;
   }
 
-  RC.render.rigs.mortar = { rig: mortarRig, animate: animateMortar, muzzle: MUZZLE, port: [0.04, 0.03, 0.03], rest: [0.7, 0.8] };
+  RC.render.rigs.mortar = { rig: mortarRig, animate: animateMortar, muzzle: MUZZLE, port: [0.04, 0.03, 0.03], rest: [0.7, 0.8],
+    check: [["gun", "ry", 0.7], ["gun", "rz", 0.3], ["gun", "rx", 0.1], ["root", "tx", -0.05], ["root", "ty", 0.02]],
+  };
 })();

@@ -668,6 +668,43 @@ function windUp({ seed, seconds, low, high, grit, teeth, blow, ring }) {
   });
 }
 
+// A hostile's call: what the first of a wave to have the frame in sight gives, once. One family
+// of ten, told apart by pitch, by how many notes and by how long. A call is short flat barks
+// with a gap between them: nothing in it climbs, tightens or ends on a blow, which is what a
+// wind-up does, and none of it is drawn out, which is what an aim or a throw is.
+//   notes   each [starts, lasts, pitch] in seconds and Hz; a note falls by `fall` of its pitch
+//   drive   how hard the tone is driven: more is harsher
+//   grit    where its rasp sits, in Hz (the part of it a phone's speaker can play), and
+//           `rasp`, how much of it there is
+function call({ seed, notes, fall, drive, grit, rasp }) {
+  const noise = createNoise(seed);
+  const pole = (hz) => 1 - Math.exp((-2 * Math.PI * hz) / RATE);
+  const above = pole(grit * 1.5);
+  const below = pole(grit * 0.6);
+  let upper = 0;
+  let lower = 0;
+  const phases = notes.map(() => 0);
+  const end = Math.max(...notes.map(([starts, lasts]) => starts + lasts));
+  return render(end + 0.03, (t) => {
+    const raw = noise();
+    upper += (raw - upper) * above;
+    lower += (upper - lower) * below;
+    const band = (upper - lower) * 3;
+    let out = 0;
+    notes.forEach(([starts, lasts, pitch], index) => {
+      const since = t - starts;
+      if (since < 0) {
+        return;
+      }
+      const k = Math.min(1, since / lasts);
+      phases[index] += (2 * Math.PI * pitch * (1 - fall * k)) / RATE;
+      const level = Math.min(1, since / 0.004) * Math.exp(-since / (lasts * 0.4));
+      out += (Math.tanh(Math.sin(phases[index]) * drive) * 0.7 + band * rasp) * level;
+    });
+    return out;
+  });
+}
+
 // A shot stopped by a braced shield: one dull, flat knock. It does not ring and its pitch does
 // not fall, which is what sets it apart from a hit that went in.
 function bracedHit() {
@@ -981,6 +1018,16 @@ writeWav("sighter_aim.wav", sighterAim(), 0.5);
 writeWav("sighter_shot.wav", sighterShot());
 writeWav("shade_stir.wav", shadeStir(), 0.6);
 writeWav("braced_hit.wav", bracedHit(), 0.85);
+writeWav("call_scout.wav", call({ seed: 601, notes: [[0, 0.07, 620], [0.1, 0.09, 540]], fall: 0.08, drive: 2.2, grit: 1900, rasp: 0.5 }), 0.7);
+writeWav("call_brute.wav", call({ seed: 607, notes: [[0, 0.14, 118], [0.19, 0.2, 104]], fall: 0.12, drive: 3.6, grit: 700, rasp: 0.9 }), 0.7);
+writeWav("call_spitter.wav", call({ seed: 613, notes: [[0, 0.06, 290], [0.07, 0.06, 250], [0.14, 0.1, 215]], fall: 0.15, drive: 2.6, grit: 500, rasp: 1.3 }), 0.7);
+writeWav("call_skulker.wav", call({ seed: 617, notes: [[0, 0.035, 980], [0.055, 0.035, 980], [0.11, 0.035, 900], [0.165, 0.05, 820]], fall: 0.04, drive: 1.8, grit: 2800, rasp: 0.7 }), 0.7);
+writeWav("call_relay.wav", call({ seed: 619, notes: [[0, 0.22, 440], [0, 0.22, 660]], fall: 0.02, drive: 1.2, grit: 1500, rasp: 0.2 }), 0.7);
+writeWav("call_bulwark.wav", call({ seed: 631, notes: [[0, 0.3, 92]], fall: 0.06, drive: 4.2, grit: 600, rasp: 0.8 }), 0.7);
+writeWav("call_seeder.wav", call({ seed: 641, notes: [[0, 0.06, 330], [0.12, 0.06, 330]], fall: 0.2, drive: 2, grit: 900, rasp: 0.6 }), 0.7);
+writeWav("call_ram.wav", call({ seed: 643, notes: [[0, 0.2, 150]], fall: 0.25, drive: 3.4, grit: 380, rasp: 1.8 }), 0.7);
+writeWav("call_sighter.wav", call({ seed: 647, notes: [[0, 0.09, 1480]], fall: 0, drive: 1, grit: 3200, rasp: 0.25 }), 0.7);
+writeWav("call_arrestor.wav", call({ seed: 653, notes: [[0, 0.11, 370], [0.15, 0.16, 277]], fall: 0.03, drive: 1.6, grit: 1200, rasp: 0.4 }), 0.7);
 writeWav("windup_brute.wav", windUp({ seed: 311, seconds: 0.62, low: 62, high: 96, grit: 900, teeth: [9, 26], blow: 95, ring: 0.07 }), 0.7);
 writeWav("windup_bulwark.wav", windUp({ seed: 313, seconds: 0.68, low: 48, high: 74, grit: 1400, teeth: [6, 18], blow: 70, ring: 0.09 }), 0.7);
 writeWav("windup_skulker.wav", windUp({ seed: 317, seconds: 0.42, low: 130, high: 210, grit: 2600, teeth: [18, 44], blow: 180, ring: 0.035 }), 0.7);

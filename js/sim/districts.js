@@ -519,9 +519,24 @@
         sim.emit("districtOpened", { district, first: sim.record(`district:${stage.district}`) });
       }
     });
+    // state.entered: the districts the frame has stood in this descent, by their index. The
+    // first time it crosses into one, that is told (districtEntered); the one a descent begins
+    // in is stood in and not crossed into.
+    sim.state.entered = new Set();
+    sim.on("runReset", () => {
+      sim.state.entered = new Set();
+    });
     sim.on("tick", ({ dt }) => {
       const state = sim.state;
       const { player } = state;
+      const zone = sim.zoneAt(player.x, player.y);
+      if (!state.entered.has(zone)) {
+        const crossed = state.entered.size > 0;
+        state.entered.add(zone);
+        if (crossed) {
+          sim.emit("districtEntered", { district: DISTRICTS[zone] });
+        }
+      }
       if (state.newGround && state.time >= state.newGround.until) {
         state.newGround = null;
       }

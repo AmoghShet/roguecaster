@@ -6,6 +6,8 @@
 
   const GRAVITY = 7.5;
   const MAX_PIECES = 720;
+  // How long a loose piece lies before it is gone, in seconds: somewhere between these.
+  const PIECE_LIFE = [1.5, 2.4];
   // What a part is made of, by the colour it is painted with (a colour's trailing number is a
   // variant of it). A part that glows has no surface: it is drawn plain.
   const MADE_OF = {
@@ -207,13 +209,65 @@
     }
   }
 
+  // How high each of a rig's parts is as it stands, for whoever has to tell its low parts from
+  // its high ones: [{ part, y }].
+  function partHeights(instance, style) {
+    const matrix = mat4.create();
+    return instance.def.parts
+      .filter((part) => !part.when || style.tags[part.when])
+      .map((part) => ({ part, y: partWorldMatrix(matrix, instance, part)[13] }));
+  }
+
+  // A light that is going out catches `rate` times a second for `seconds` before it does, and
+  // is at `dim` of itself in each catch. How lit it is, `left` seconds before it goes out:
+  const GUTTER = { rate: 18, seconds: 0.35, dim: 0.2 };
+  function guttering(left) {
+    if (left <= 0) {
+      return 0;
+    }
+    return left < GUTTER.seconds && Math.floor(left * GUTTER.rate) % 2 === 0 ? GUTTER.dim : 1;
+  }
+
+  // A loose body under gravity: { pos, vel, angle, spin, rest }, rest being the height at which
+  // it lies on the floor.
+  function fall(body, dt) {
+    body.vel[1] -= GRAVITY * dt;
+    body.pos[0] += body.vel[0] * dt;
+    body.pos[1] += body.vel[1] * dt;
+    body.pos[2] += body.vel[2] * dt;
+    if (body.pos[1] < body.rest && body.vel[1] < 0) {
+      body.pos[1] = body.rest;
+      body.vel[1] *= -0.34;
+      body.vel[0] *= 0.6;
+      body.vel[2] *= 0.6;
+      for (let axis = 0; axis < 3; axis += 1) {
+        body.spin[axis] *= 0.5;
+      }
+    }
+    for (let axis = 0; axis < 3; axis += 1) {
+      body.angle[axis] += body.spin[axis] * dt;
+    }
+  }
+
   // Debris: a destroyed rig's parts carry on as loose bodies. Each keeps its orientation-and-size
   // matrix (translation removed) and tumbles under gravity until it cools and shrinks away.
   function createDebrisField() {
     const pieces = [];
+    // Parts of a rig that came away whole (shatter, stay): each is one body that its pieces
+    // ride. `lit` is how much of its light is left, 0 to 1, and `tint` that light's colour.
+    const wholes = [];
 
     // burst: { x, z, pushX, pushZ, force } - parts fly outward from (x, z) plus a shared push.
+    // burst.stay(part, pos), if given, may say a part does not go as the rest do:
+    //   { hold, slack }    it stands where it was for `hold` seconds, and then falls with
+    //                      `slack` of the throw the rest had
+    //   { whole, linger, out, tint }
+    //                      it stays joined to every other part given the same `whole`, and
+    //                      they fall as one body; that lies `linger` seconds longer than any
+    //                      piece otherwise would, and its light, of colour `tint`, gutters and
+    //                      goes out `out` seconds before it is gone
     function shatter(instance, style, rng, burst) {
+      const joined = new Map();
       for (const part of instance.def.parts) {
         if (part.when && !style.tags[part.when]) {
           continue;
@@ -226,13 +280,15 @@
         const awayX = pos[0] - burst.x;
         const awayZ = pos[2] - burst.z;
         const away = Math.hypot(awayX, awayZ) || 1;
-        pieces.push({
+        const stay = (burst.stay && burst.stay(part, pos)) || {};
+        const throwOf = stay.hold ? stay.slack : 1;
+        const piece = {
           base: m,
           pos,
           vel: [
-            (awayX / away) * rng.range(0.4, 1.6) * burst.force + burst.pushX * rng.range(0.6, 1.5),
-            rng.range(1.2, 3.4) * burst.force,
-            (awayZ / away) * rng.range(0.4, 1.6) * burst.force + burst.pushZ * rng.range(0.6, 1.5),
+            ((awayX / away) * rng.range(0.4, 1.6) * burst.force + burst.pushX * rng.range(0.6, 1.5)) * throwOf,
+            rng.range(1.2, 3.4) * burst.force * throwOf,
+            ((awayZ / away) * rng.range(0.4, 1.6) * burst.force + burst.pushZ * rng.range(0.6, 1.5)) * throwOf,
           ],
           angle: [0, 0, 0],
           spin: [rng.range(-9, 9), rng.range(-9, 9), rng.range(-9, 9)],
@@ -241,10 +297,40 @@
           color: style.colors[part.color],
           emissive: part.emissive * style.channels[part.channel],
           surface: part.surface,
-          life: rng.range(1.5, 2.4),
+          life: rng.range(PIECE_LIFE[0], PIECE_LIFE[1]) + (stay.hold || 0),
+          hold: stay.hold || 0,
+          whole: null,
           age: 0,
           matrix: mat4.create(),
-        });
+        };
+        pieces.push(piece);
+        if (stay.whole !== undefined) {
+          if (!joined.has(stay.whole)) {
+            joined.set(stay.whole, { stay, members: [] });
+          }
+          joined.get(stay.whole).members.push(piece);
+        }
+      }
+      for (const { stay, members } of joined.values()) {
+        const centre = [0, 1, 2].map((axis) => members.reduce((sum, piece) => sum + piece.pos[axis], 0) / members.length);
+        const whole = {
+          pos: centre,
+          vel: [...members[0].vel],
+          angle: [0, 0, 0],
+          spin: [rng.range(-3, 3), rng.range(-3, 3), rng.range(-3, 3)],
+          rest: Math.max(...members.map((piece) => Math.abs(piece.pos[1] - centre[1]) + piece.rest)),
+          life: PIECE_LIFE[1] + stay.linger,
+          out: stay.out,
+          tint: stay.tint,
+          lit: 1,
+          age: 0,
+        };
+        wholes.push(whole);
+        for (const piece of members) {
+          piece.offset = [piece.pos[0] - centre[0], piece.pos[1] - centre[1], piece.pos[2] - centre[2]];
+          piece.whole = whole;
+          piece.life = whole.life;
+        }
       }
       if (pieces.length > MAX_PIECES) {
         pieces.splice(0, pieces.length - MAX_PIECES);
@@ -257,11 +343,21 @@
       mat4.scale(base, base, size[0], size[1], size[2]);
       pieces.push({
         base, pos, vel, angle: [0, 0, 0], spin, rest: Math.max(0.01, Math.min(size[0], size[1], size[2]) * 0.5),
-        shape, color, emissive, surface: MATERIALS.none, life, age: 0, matrix: mat4.create(),
+        shape, color, emissive, surface: MATERIALS.none, life, hold: 0, whole: null, age: 0, matrix: mat4.create(),
       });
     }
 
     function update(dt) {
+      for (let i = wholes.length - 1; i >= 0; i -= 1) {
+        const whole = wholes[i];
+        whole.age += dt;
+        if (whole.age >= whole.life) {
+          wholes.splice(i, 1);
+          continue;
+        }
+        fall(whole, dt);
+        whole.lit = guttering(whole.life - whole.age - whole.out);
+      }
       for (let i = pieces.length - 1; i >= 0; i -= 1) {
         const piece = pieces[i];
         piece.age += dt;
@@ -269,21 +365,8 @@
           pieces.splice(i, 1);
           continue;
         }
-        piece.vel[1] -= GRAVITY * dt;
-        piece.pos[0] += piece.vel[0] * dt;
-        piece.pos[1] += piece.vel[1] * dt;
-        piece.pos[2] += piece.vel[2] * dt;
-        if (piece.pos[1] < piece.rest && piece.vel[1] < 0) {
-          piece.pos[1] = piece.rest;
-          piece.vel[1] *= -0.34;
-          piece.vel[0] *= 0.6;
-          piece.vel[2] *= 0.6;
-          for (let axis = 0; axis < 3; axis += 1) {
-            piece.spin[axis] *= 0.5;
-          }
-        }
-        for (let axis = 0; axis < 3; axis += 1) {
-          piece.angle[axis] += piece.spin[axis] * dt;
+        if (!piece.whole && piece.age >= piece.hold) {
+          fall(piece, dt);
         }
       }
     }
@@ -293,31 +376,36 @@
         const remaining = piece.life - piece.age;
         const shrink = Math.min(1, remaining / 0.45);
         const heat = Math.max(0, 1 - piece.age / 0.3) * 0.4;
+        const body = piece.whole || piece;
         const m = piece.matrix;
         mat4.identity(m);
-        mat4.translate(m, m, piece.pos[0], piece.pos[1], piece.pos[2]);
-        mat4.rotateY(m, m, piece.angle[1]);
-        mat4.rotateZ(m, m, piece.angle[2]);
-        mat4.rotateX(m, m, piece.angle[0]);
+        mat4.translate(m, m, body.pos[0], body.pos[1], body.pos[2]);
+        mat4.rotateY(m, m, body.angle[1]);
+        mat4.rotateZ(m, m, body.angle[2]);
+        mat4.rotateX(m, m, body.angle[0]);
+        if (piece.whole) {
+          mat4.translate(m, m, piece.offset[0], piece.offset[1], piece.offset[2]);
+        }
         mat4.scale(m, m, shrink, shrink, shrink);
         mat4.multiply(m, m, piece.base);
-        batch.add(piece.shape, m, piece.color, piece.emissive * shrink, 0, 0.15, heat, piece.surface);
+        batch.add(piece.shape, m, piece.color, piece.emissive * shrink * (piece.whole ? piece.whole.lit : 1), 0, 0.15, heat, piece.surface);
       }
     }
 
     function shift(dx, dz) {
-      for (const piece of pieces) {
-        piece.pos[0] += dx;
-        piece.pos[2] += dz;
+      for (const body of [...pieces.filter((piece) => !piece.whole), ...wholes]) {
+        body.pos[0] += dx;
+        body.pos[2] += dz;
       }
     }
 
     function clear() {
       pieces.length = 0;
+      wholes.length = 0;
     }
 
-    return { shatter, add, update, emit, shift, clear, pieces };
+    return { shatter, add, update, emit, shift, clear, wholes };
   }
 
-  RC.render.rig = { defineRig, createRigInstance, resetPose, updateRig, emitRig, emitRigFlat, createDebrisField };
+  RC.render.rig = { defineRig, createRigInstance, resetPose, updateRig, emitRig, emitRigFlat, partHeights, createDebrisField };
 })();

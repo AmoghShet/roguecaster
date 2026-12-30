@@ -11,8 +11,12 @@
   const MOST_CELLS = 39;
   const { isFloorCell } = RC.core.grid;
   const { clamp } = RC.core.math;
-  const { requireElement, V1_PIXEL_EM } = RC.ui.dom;
+  const { requireElement, timedNote, V1_PIXEL_EM } = RC.ui.dom;
 
+  // The name of a district the frame has just walked into for the first time in a descent,
+  // small, at the foot of the plot: `wait` seconds after the crossing, for `shown` seconds, the
+  // last `fade` of them going (styles: .plot-place).
+  const PLACE = { wait: 0.65, shown: 2, fade: 0.4 };
   const PADDING = 6;
   const TAU = Math.PI * 2;
   const BACKING = "#0a080c";
@@ -37,6 +41,27 @@
     let layout = "";
     let gridDirty = true;
     let shown = null;
+
+    const placeNode = requireElement("plotPlace");
+    const place = timedNote(placeNode, PLACE.fade);
+    let placeWait = 0;
+    sim.on("districtEntered", ({ district }) => {
+      placeNode.textContent = district.label;
+      placeWait = PLACE.wait;
+    });
+    sim.on("tick", ({ dt }) => {
+      place.tick(dt);
+      if (placeWait > 0) {
+        placeWait -= dt;
+        if (placeWait <= 0) {
+          place.show(PLACE.shown);
+        }
+      }
+    });
+    sim.on("runReset", () => {
+      placeWait = 0;
+      place.clear();
+    });
 
     sim.on("arenaChanged", () => {
       gridDirty = true;

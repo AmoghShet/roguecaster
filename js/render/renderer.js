@@ -89,7 +89,8 @@
     const viewBatch = primitives.createPrimitiveBatch(gl, 256);
     const worldParticles = particles.createParticleSystem(gl, 3072);
     const viewParticles = particles.createParticleSystem(gl, 256);
-    const shadows = particles.createShadowBatch(gl, 256);
+    // A wave's hostiles and field tools, and the marks its dead leave (render/actors.js MARK).
+    const shadows = particles.createShadowBatch(gl, 384);
     const fullscreenVao = gl.createVertexArray();
     const maxSamples = gl.getParameter(gl.MAX_SAMPLES);
 

@@ -93,5 +93,7 @@
     p.armL.ry = -0.8;
   }
 
-  RC.render.rigs.shotgun = { rig: shotgunRig, animate: animateShotgun, muzzle: MUZZLE, port: [0.034, 0.03, 0.03], rest: [0.85, 1] };
+  RC.render.rigs.shotgun = { rig: shotgunRig, animate: animateShotgun, muzzle: MUZZLE, port: [0.034, 0.03, 0.03], rest: [0.85, 1],
+    check: [["gun", "ry", 0.7], ["gun", "rz", 0.3], ["gun", "rx", 0.1], ["root", "tx", -0.05], ["root", "ty", 0.02]],
+  };
 })();

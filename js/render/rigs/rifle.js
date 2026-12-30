@@ -82,5 +82,8 @@
   }
 
   RC.render.rigs = RC.render.rigs || {};
-  RC.render.rigs.rifle = { rig: rifleRig, animate: animateRifle, muzzle: MUZZLE, port: [0.03, 0.04, 0.02], rest: [1, 1] };
+  RC.render.rigs.rifle = { rig: rifleRig, animate: animateRifle, muzzle: MUZZLE, port: [0.03, 0.04, 0.02], rest: [1, 1],
+    // The turn that shows its side (render/viewmodel.js CHECK).
+    check: [["gun", "ry", 0.7], ["gun", "rz", 0.3], ["gun", "rx", 0.1], ["root", "tx", -0.05], ["root", "ty", 0.02]],
+  };
 })();
