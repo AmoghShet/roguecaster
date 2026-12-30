@@ -4023,3 +4023,11 @@ All local on `depth`, nothing pushed. Commits since the plan (`971c6d8`): `58e6c
 - **The dev server on 8766 is up** (mine, task `bzve6kawz`): http://localhost:8766/ is the build to play.
 - **For the owner to decide:** push to main or not; the chunkier wipes; the sounds once heard; whether a rare break reads as made.
 - **Rule for me:** no "step 4", no "U1" in messages to them. Plain words.
+
+## 2026-12-30 14:29 — the overnight build is on main
+
+- Owner: "Push to main". Pushed `depth:main`, cbdb7ec..156f7ed (the menu answers, the floor stains and rare breaks and the rest, the checks' fixes, notes).
+- Before the push: 31 suites pass; nothing changed since the audited commit d89f05c but POLISH_PLAN.md and these notes; origin/main had not moved.
+- After: Pages built 156f7ed; index.html and all 128 scripts and stylesheets on the live site are byte for byte the local ones (one, js/audio/audio.js, was a stale edge copy for the first minute).
+- Not done on the live site: no boot in a browser (the files are the ones that pass here). Still unjudged by anyone: every new sound by ear, anything on a phone, whether a rare break reads as made, the chunkier wipes.
+- This entry is committed locally only; it goes up with the next push.
